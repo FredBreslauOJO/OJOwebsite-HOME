@@ -165,6 +165,7 @@ export function initUI({ eventBus }) {
     currentChapter = ch;
 
     shell.dataset.theme = ch.theme || 'dark';
+    shell.classList.toggle('is-footer-view', Boolean(ch.hideEditorialHud));
     editorialEl.classList.add('is-transitioning');
 
     setTimeout(() => {
@@ -184,7 +185,7 @@ export function initUI({ eventBus }) {
       });
 
       thumbNumEl.textContent = ch.num;
-      caseTitleEl.textContent = ch.title === 'A HYPER BODY' ? ch.caseTitle : `${ch.caseTitle}`;
+      caseTitleEl.textContent = ch.caseTitle;
       caseBodyEl.textContent = ch.caseBody;
       caseCtaLabel.textContent = ch.caseCta;
 

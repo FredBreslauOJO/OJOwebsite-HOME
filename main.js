@@ -10,6 +10,7 @@ import { createFaceExperience } from './experiences/faceAvatar.js';
 import { createMarionetteExperience } from './experiences/marionette.js';
 import { createArchiveExperience } from './experiences/archiveSection.js';
 import { createCrystalTokenExperience } from './experiences/crystalToken.js';
+import { createFooterExperience } from './experiences/footerSection.js';
 
 const STAGE_REGISTRY = [
   { index: 0, id: 'hero',       domId: 'sec-hero',       factory: createHeroExperience },
@@ -19,6 +20,7 @@ const STAGE_REGISTRY = [
   { index: 4, id: 'marionette', domId: 'sec-marionette', factory: createMarionetteExperience },
   { index: 5, id: 'archive',    domId: 'sec-archive',    factory: createArchiveExperience },
   { index: 6, id: 'token',      domId: 'sec-token',      factory: createCrystalTokenExperience },
+  { index: 7, id: 'footer',     domId: 'sec-footer',     factory: createFooterExperience },
 ];
 
 // Monta a UI totalmente isolada antes das cenas

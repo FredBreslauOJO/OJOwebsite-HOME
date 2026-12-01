@@ -3,7 +3,7 @@
   --font-mono: 'azo-mono-web', 'azo-mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Temas Adaptativos por Seção (Pronto para fundo escuro ou claro taupe!) */
+/* Temas Adaptativos por Seção (Pronto para fundo escuro ou claro taupe) */
 .ojo-ui[data-theme="dark"] {
   --ojo-ink: #f3f0ea;
   --ojo-bg-ink: #141413;
@@ -25,7 +25,7 @@
 .ojo-ui {
   position: fixed;
   inset: 0;
-  pointer-events: none; /* Deixa o palco 3D livre no centro! */
+  pointer-events: none; /* Deixa o palco 3D livre no centro */
   z-index: 100;
   color: var(--ojo-ink);
   transition: color 0.45s ease;
@@ -111,7 +111,7 @@
   left: 4.8vw;
   max-width: 430px;
   pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.3s ease;
+  transition: opacity 0.3s ease, transform 0.35s ease;
 }
 .ojo-editorial.is-transitioning {
   opacity: 0;
@@ -254,6 +254,7 @@
   gap: 18px;
   max-width: 400px;
   pointer-events: auto;
+  transition: opacity 0.3s ease, transform 0.35s ease;
 }
 .ojo-case-thumb {
   width: 84px;
@@ -406,7 +407,170 @@
   gap: 12px;
 }
 
-@media (max-width: 820px) {
+/* Recolhimento do HUD Flutuante quando o Rodapé (08) está na tela */
+.ojo-ui.is-footer-view .ojo-editorial,
+.ojo-ui.is-footer-view .ojo-case-card {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-14px);
+}
+
+/* Layout Editorial do Rodapé (Seção 08) */
+.ojo-footer-wrap {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  height: 100vh;
+  padding: 104px 116px 40px 4.8vw; /* Reserva 116px à direita para a scrollbar curva */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #f3f0ea;
+}
+
+.ojo-ft-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 40px;
+  border-bottom: 1px solid rgba(243, 240, 234, 0.14);
+  padding-bottom: 36px;
+}
+
+.ojo-ft-cta-block {
+  max-width: 620px;
+}
+
+.ojo-ft-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: rgba(243, 240, 234, 0.6);
+  margin-bottom: 16px;
+}
+
+.ojo-ft-headline {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(28px, 3.2vw, 46px);
+  line-height: 1.12;
+  letter-spacing: 0.04em;
+  margin: 0 0 24px;
+}
+
+.ojo-ft-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: #f3f0ea;
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ojo-ft-mail:hover .ojo-circle-icon {
+  background: #f3f0ea;
+  color: #0d0f13;
+  border-color: #f3f0ea;
+}
+
+.ojo-ft-session-badge {
+  border: 1px solid rgba(243, 240, 234, 0.16);
+  padding: 20px 24px;
+  min-width: 250px;
+  background: rgba(14, 16, 22, 0.55);
+  backdrop-filter: blur(8px);
+}
+.ojo-ft-hash {
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 0.08em;
+  color: #e5a970;
+  margin: 8px 0 6px;
+}
+.ojo-ft-meta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: rgba(243, 240, 234, 0.55);
+  margin-bottom: 14px;
+}
+
+.ojo-ft-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(160px, 1fr));
+  gap: 32px;
+  max-width: 820px;
+}
+
+.ojo-ft-col-title {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  color: rgba(243, 240, 234, 0.45);
+  margin-bottom: 16px;
+}
+
+.ojo-ft-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ojo-ft-link,
+.ojo-ft-item {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.78);
+  text-decoration: none;
+}
+.ojo-ft-link {
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s ease;
+  display: inline-block;
+}
+.ojo-ft-link:hover {
+  color: #e5a970;
+  transform: translateX(4px);
+}
+
+.ojo-ft-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid rgba(243, 240, 234, 0.14);
+  padding-top: 22px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: rgba(243, 240, 234, 0.5);
+}
+
+@media (max-width: 860px) {
   .ojo-case-card { display: none; }
   .ojo-editorial { top: 15vh; max-width: 76vw; }
+  .ojo-footer-wrap {
+    padding: 88px 72px 28px 6vw;
+  }
+  .ojo-ft-top {
+    flex-direction: column;
+    gap: 20px;
+    padding-bottom: 20px;
+  }
+  .ojo-ft-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
 }

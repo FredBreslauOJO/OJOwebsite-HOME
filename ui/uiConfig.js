@@ -3,7 +3,7 @@ export const UI_CHAPTERS = [
     index: 0,
     num: '01',
     id: 'hero',
-    theme: 'dark', // Troque para 'light' quando aplicarmos o fundo claro taupe na Hero!
+    theme: 'dark', // Troque para 'light' quando aplicarmos o fundo claro taupe na Hero
     eyebrow: 'EXPERIENCE 01',
     title: 'A HYPER BODY',
     body: 'A STUDY OF FORM, PERCEPTION AND CHANGE.\nDESIGN IS ABOUT INTERFACES AND WE LIVE IN A NEW ERA OF AUGMENTED SENSES.',
@@ -126,6 +126,61 @@ export const UI_CHAPTERS = [
     ringScale: 0.96,
     caseTitle: 'Physical Export',
     caseBody: 'FLAT-BASE MANIFOLD GEOMETRY SCALED IN MILLIMETERS FOR DIRECT SLICER PRINTING.',
+    caseCta: 'STUDIO & CONTACT',
+  },
+  {
+    index: 7,
+    num: '08',
+    id: 'footer',
+    theme: 'dark',
+    hideEditorialHud: true, // Recolhe o HUD lateral flutuante ao exibir o rodapé
+    eyebrow: 'COLOPHON · 08',
+    title: 'OJO STUDIO',
+    body: '',
+    ctaLabel: 'BACK TO TOP',
+    ctaAction: 'next',
+    ringScale: 0.64,
+    caseTitle: 'OJO Studio',
+    caseBody: '',
     caseCta: 'BACK TO TOP',
   },
 ];
+
+// Dados centralizados do Rodapé (edite textos, links e contatos aqui)
+export const UI_FOOTER_CONFIG = {
+  kicker: 'INQUIRIES & COLLABORATIONS',
+  headline: 'DESIGNING INTERFACES FOR AUGMENTED SENSES.',
+  email: 'hello@ojo.studio',
+  columns: [
+    {
+      title: 'EXPERIENCE INDEX',
+      links: [
+        { label: '01 · A Hyper Body', navIndex: 0 },
+        { label: '03 · Spatial Touch', navIndex: 2 },
+        { label: '04 · Neural Mirror', navIndex: 3 },
+        { label: '05 · Autonomy', navIndex: 4 },
+        { label: '07 · Memory Crystal', navIndex: 6 },
+      ],
+    },
+    {
+      title: 'PRACTICE',
+      items: [
+        'Interactive Installations',
+        'Spatial Computing & WebGL',
+        'Computer Vision Systems',
+        'Generative Fabrication',
+      ],
+    },
+    {
+      title: 'CONNECT',
+      links: [
+        { label: 'Instagram ↗', href: 'https://instagram.com' },
+        { label: 'LinkedIn ↗', href: 'https://linkedin.com' },
+        { label: 'Vimeo ↗', href: 'https://vimeo.com' },
+        { label: 'GitHub ↗', href: 'https://github.com/FredBreslauOJO/OJOwebsite-HOME' },
+      ],
+    },
+  ],
+  copyright: '© 2026 OJO STUDIO · ALL RIGHTS RESERVED',
+  location: 'SÃO PAULO · GLOBAL',
+};
