@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>OJO · A HYPER BODY</title>
+
+  <!-- Google Fonts: Gloock -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gloock&display=swap" rel="stylesheet" />
+
+  <!-- Adobe Typekit: Azo Mono -->
+  <link rel="stylesheet" href="https://use.typekit.net/twr4ruc.css" />
+
+  <!-- CSS Estrutural do Palco 3D vs CSS Isolado da UI -->
+  <link rel="stylesheet" href="./css/main.css" />
+  <link rel="stylesheet" href="./css/ui.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- MUNDO DA UI (Totalmente separado dos palcos 3D, controlado por ui/uiController.js) -->
+  <div id="ui-root"></div>
+
+  <!-- Prévia Compartilhada da Webcam -->
+  <div class="shared-cam-pip" id="sharedCamBox">
+    <video id="sharedWebcam" playsinline muted autoplay></video>
+    <canvas id="sharedOverlay"></canvas>
+    <span class="cam-tag" id="camOwnerBadge">INPUT · CAM</span>
+  </div>
+
+  <!-- PALCO SEQUENCIAL DAS 7 SEÇÕES (01 a 07) -->
+  <main class="journey-container" id="journeyContainer">
+    <section class="stage-section" id="sec-hero" data-stage="hero" data-index="0"></section>
+    <section class="stage-section" id="sec-concept" data-stage="concept" data-index="1"></section>
+    <section class="stage-section" id="sec-hand" data-stage="hand" data-index="2"></section>
+    <section class="stage-section" id="sec-face" data-stage="face" data-index="3"></section>
+    <section class="stage-section" id="sec-marionette" data-stage="marionette" data-index="4"></section>
+    <section class="stage-section" id="sec-archive" data-stage="archive" data-index="5"></section>
+    <footer class="stage-section" id="sec-token" data-stage="token" data-index="6"></footer>
+  </main>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

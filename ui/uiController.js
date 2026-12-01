@@ -1,0 +1,219 @@
+import { UI_CHAPTERS } from './uiConfig.js';
+import { mountCurvedScrollbar } from './curvedScrollbar.js';
+
+export function initUI({ eventBus }) {
+  const root = document.getElementById('ui-root');
+  if (!root) return;
+
+  root.innerHTML = `
+    <div class="ojo-ui" id="ojoUiShell" data-theme="dark">
+      <!-- Geometria Concêntrica Sutil ao Centro (Lente) -->
+      <div class="ojo-rings-wrap" id="ojoRings">
+        <div class="ojo-ring ojo-ring-outer"></div>
+        <div class="ojo-ring ojo-ring-inner"></div>
+      </div>
+
+      <!-- Topo: Marca OJO ao Centro + Botão Menu Circular à Direita -->
+      <header class="ojo-topbar">
+        <a href="#sec-hero" class="ojo-logo" id="ojoLogoBtn" aria-label="OJO Home">
+          <svg viewBox="0 0 110 42" width="68" height="26" fill="none">
+            <ellipse cx="30" cy="22" rx="22" ry="11" stroke="currentColor" stroke-width="1.2" opacity="0.45"/>
+            <ellipse cx="80" cy="18" rx="22" ry="11" stroke="currentColor" stroke-width="1.2" opacity="0.45"/>
+            <rect x="33" y="8" width="44" height="24" rx="12" fill="currentColor"/>
+            <text x="55" y="25" text-anchor="middle" fill="var(--ojo-bg-ink)" font-family="sans-serif" font-weight="800" font-size="14" letter-spacing="1.5">OJO</text>
+          </svg>
+        </a>
+
+        <button type="button" class="ojo-menu-trigger" id="ojoMenuBtn" aria-label="Abrir Menu">
+          <span></span><span></span><span></span>
+        </button>
+      </header>
+
+      <!-- Bloco Editorial Principal à Esquerda -->
+      <section class="ojo-editorial" id="ojoEditorial">
+        <div class="ojo-eyebrow">
+          <span class="ojo-eyebrow-line"></span>
+          <span id="ojoEyebrowText">EXPERIENCE 01</span>
+        </div>
+
+        <h1 class="ojo-title" id="ojoTitle">A HYPER BODY</h1>
+        <p class="ojo-body" id="ojoBody"></p>
+
+        <div class="ojo-live-metric" id="ojoLiveMetric" style="display:none"></div>
+
+        <div class="ojo-cta-group">
+          <button type="button" class="ojo-circle-cta" id="ojoPrimaryCta">
+            <span class="ojo-circle-icon">→</span>
+            <span class="ojo-cta-label" id="ojoCtaLabel">START THE JOURNEY</span>
+          </button>
+        </div>
+
+        <div class="ojo-sub-actions" id="ojoSubActions"></div>
+      </section>
+
+      <!-- Card Inferior Esquerdo (Case / Contexto do Capítulo) -->
+      <aside class="ojo-case-card" id="ojoCaseCard">
+        <div class="ojo-case-thumb">
+          <div class="ojo-thumb-art" id="ojoThumbArt">
+            <span id="ojoThumbNum">01</span>
+          </div>
+        </div>
+        <div class="ojo-case-content">
+          <h3 class="ojo-case-title" id="ojoCaseTitle">Immersive Experiences</h3>
+          <p class="ojo-case-body" id="ojoCaseBody"></p>
+          <button type="button" class="ojo-circle-cta ojo-circle-cta--sm" id="ojoCaseBtn">
+            <span class="ojo-circle-icon">→</span>
+            <span class="ojo-cta-label" id="ojoCaseCtaLabel">VISIT THE CASE</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Gaveta de Menu / Ferramentas (Abre no botão superior direito) -->
+      <div class="ojo-drawer" id="ojoDrawer">
+        <div class="ojo-drawer-inner">
+          <span class="ojo-drawer-kicker">INDEX · CHAPTERS</span>
+          <nav class="ojo-drawer-nav" id="ojoDrawerNav"></nav>
+
+          <div class="ojo-drawer-tools">
+            <span class="ojo-drawer-kicker">SYSTEM SETTINGS</span>
+            <select id="uiCameraSelect" style="display:none"></select>
+            <button type="button" class="ojo-pill-btn" id="btnToggleLegacyHud">
+              HUD Técnico Interno: Oculto
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const shell = document.getElementById('ojoUiShell');
+  const ringsEl = document.getElementById('ojoRings');
+  const editorialEl = document.getElementById('ojoEditorial');
+  const eyebrowEl = document.getElementById('ojoEyebrowText');
+  const titleEl = document.getElementById('ojoTitle');
+  const bodyEl = document.getElementById('ojoBody');
+  const metricEl = document.getElementById('ojoLiveMetric');
+  const ctaBtn = document.getElementById('ojoPrimaryCta');
+  const ctaLabel = document.getElementById('ojoCtaLabel');
+  const subActionsEl = document.getElementById('ojoSubActions');
+
+  const thumbNumEl = document.getElementById('ojoThumbNum');
+  const caseTitleEl = document.getElementById('ojoCaseTitle');
+  const caseBodyEl = document.getElementById('ojoCaseBody');
+  const caseCtaLabel = document.getElementById('ojoCaseCtaLabel');
+  const caseBtn = document.getElementById('ojoCaseBtn');
+
+  const drawer = document.getElementById('ojoDrawer');
+  const drawerNav = document.getElementById('ojoDrawerNav');
+
+  let currentChapter = UI_CHAPTERS[0];
+
+  // Popula navegação do Menu Lateral
+  UI_CHAPTERS.forEach((ch) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'ojo-drawer-link';
+    item.innerHTML = `<small>${ch.num}</small> <span>${ch.title}</span>`;
+    item.addEventListener('click', () => {
+      drawer.classList.remove('open');
+      eventBus.emit('ui:navigate', { index: ch.index });
+    });
+    drawerNav.appendChild(item);
+  });
+
+  // Monta a Scrollbar Curva Reativa à direita
+  mountCurvedScrollbar({
+    host: shell,
+    chapters: UI_CHAPTERS,
+    onSelectIndex: (index) => eventBus.emit('ui:navigate', { index }),
+  });
+
+  function executeAction(actionSpec) {
+    if (!actionSpec) return;
+    if (actionSpec === 'next') {
+      const nextIdx = (currentChapter.index + 1) % UI_CHAPTERS.length;
+      eventBus.emit('ui:navigate', { index: nextIdx });
+    } else if (actionSpec.startsWith('proxy:')) {
+      const selector = actionSpec.slice(6);
+      document.querySelector(selector)?.click();
+    }
+  }
+
+  ctaBtn.addEventListener('click', () => executeAction(currentChapter.ctaAction));
+  caseBtn.addEventListener('click', () => {
+    const nextIdx = currentChapter.index === UI_CHAPTERS.length - 1 ? 0 : currentChapter.index + 1;
+    eventBus.emit('ui:navigate', { index: nextIdx });
+  });
+
+  document.getElementById('ojoLogoBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    eventBus.emit('ui:navigate', { index: 0 });
+  });
+
+  document.getElementById('ojoMenuBtn').addEventListener('click', () => {
+    drawer.classList.toggle('open');
+  });
+
+  document.getElementById('btnToggleLegacyHud').addEventListener('click', (e) => {
+    const active = document.body.classList.toggle('show-legacy-hud');
+    e.currentTarget.textContent = active ? 'HUD Técnico Interno: Visível' : 'HUD Técnico Interno: Oculto';
+  });
+
+  // Renderiza e anima a troca de capítulo na UI
+  function applyChapterUI(index) {
+    const ch = UI_CHAPTERS[index] || UI_CHAPTERS[0];
+    currentChapter = ch;
+
+    shell.dataset.theme = ch.theme || 'dark';
+    editorialEl.classList.add('is-transitioning');
+
+    setTimeout(() => {
+      eyebrowEl.textContent = ch.eyebrow;
+      titleEl.textContent = ch.title;
+      bodyEl.textContent = ch.body;
+      ctaLabel.textContent = ch.ctaLabel;
+
+      subActionsEl.innerHTML = '';
+      (ch.secondaryActions || []).forEach((act) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ojo-pill-btn';
+        b.textContent = act.label;
+        b.addEventListener('click', () => document.querySelector(act.proxy)?.click());
+        subActionsEl.appendChild(b);
+      });
+
+      thumbNumEl.textContent = ch.num;
+      caseTitleEl.textContent = ch.title === 'A HYPER BODY' ? ch.caseTitle : `${ch.caseTitle}`;
+      caseBodyEl.textContent = ch.caseBody;
+      caseCtaLabel.textContent = ch.caseCta;
+
+      ringsEl.style.setProperty('--ring-scale', String(ch.ringScale || 1));
+      editorialEl.classList.remove('is-transitioning');
+    }, 170);
+  }
+
+  eventBus.on('stage:active', ({ index }) => applyChapterUI(index));
+
+  // Sincroniza contadores ao vivo das cenas 3D (0/3 objetos, % rosto, 0/4 rupturas, código do cristal)
+  setInterval(() => {
+    if (!currentChapter.liveMetricSelector) {
+      metricEl.style.display = 'none';
+      return;
+    }
+    const srcEl = document.querySelector(currentChapter.liveMetricSelector);
+    if (srcEl) {
+      metricEl.style.display = 'inline-block';
+      metricEl.textContent = currentChapter.liveMetricTemplate.replace('{val}', srcEl.textContent.trim());
+    }
+  }, 150);
+
+  // Paralaxe suave nos anéis concêntricos centrais com o movimento do mouse
+  window.addEventListener('pointermove', (e) => {
+    const nx = (e.clientX / window.innerWidth - 0.5) * 18;
+    const ny = (e.clientY / window.innerHeight - 0.5) * 18;
+    ringsEl.style.transform = `translate3d(calc(-50% + ${nx.toFixed(1)}px), calc(-50% + ${ny.toFixed(1)}px), 0) scale(var(--ring-scale, 1))`;
+  });
+
+  applyChapterUI(0);
+}
