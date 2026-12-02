@@ -21,13 +21,18 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+        "three": "./core/threeBridge.js",
+        "three-raw": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/",
+        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
       }
     }
   </script>
 </head>
 <body>
+  <!-- Compositor Óptico Mestre WebGL2 (Warp & Release + Chromatic Aberration + Mouse Ripple) -->
+  <canvas id="ojo-webgl-canvas"></canvas>
+
   <!-- MUNDO DA UI (Totalmente separado dos palcos 3D, controlado por ui/uiController.js) -->
   <div id="ui-root"></div>
 
@@ -38,9 +43,9 @@
     <span class="cam-tag" id="camOwnerBadge">INPUT · CAM</span>
   </div>
 
-  <!-- PALCO SEQUENCIAL DAS 8 SEÇÕES (01 a 08) -->
+  <!-- PALCO DE CENAS INDEPENDENTES (01 a 08 — Sem Scroll de Página) -->
   <main class="journey-container" id="journeyContainer">
-    <section class="stage-section" id="sec-hero" data-stage="hero" data-index="0"></section>
+    <section class="stage-section is-active" id="sec-hero" data-stage="hero" data-index="0"></section>
     <section class="stage-section" id="sec-concept" data-stage="concept" data-index="1"></section>
     <section class="stage-section" id="sec-hand" data-stage="hand" data-index="2"></section>
     <section class="stage-section" id="sec-face" data-stage="face" data-index="3"></section>

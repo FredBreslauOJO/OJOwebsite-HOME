@@ -2,12 +2,10 @@
   --font-display: 'Gloock', Georgia, serif;
   --font-mono: 'azo-mono-web', 'azo-mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Malha Mestra: 80 colunas exatas na largura e linhas inteiras na altura */
   --u: calc(100vw / 80);
   --vh-rows: 45;
 }
 
-/* Temas Adaptativos por Seção */
 .ojo-ui[data-theme="dark"] {
   --ojo-ink: #f3f0ea;
   --ojo-bg-ink: #141413;
@@ -34,11 +32,66 @@
   pointer-events: none;
   z-index: 100;
   color: var(--ojo-ink);
-  transition: color 0.45s ease;
+  transition: color 0.35s ease;
 }
 
 /* ==========================================================================
-   GRID DE DEBUG DE 80 COLUNAS (Tecla [G] ou Botão na Gaveta do Menu)
+   CURSOR DISCRETO (Bolinha Minimalista)
+   ========================================================================== */
+.ojo-cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ojo-ink);
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  will-change: transform;
+  transition:
+    width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    opacity 0.25s ease;
+}
+.ojo-cursor-dot.is-ready {
+  opacity: 0.88;
+}
+.ojo-cursor-dot.is-hovering {
+  width: 18px;
+  height: 18px;
+  background: transparent;
+  border: 1.25px solid var(--ojo-ink);
+}
+.ojo-ui.is-drawer-open .ojo-cursor-dot {
+  --ojo-ink: #f3f0ea;
+}
+@media (pointer: coarse) {
+  .ojo-cursor-dot { display: none; }
+}
+
+/* ==========================================================================
+   PALCO DE PROFUNDIDADE ESPACIAL REAL (EIXO Z)
+   ========================================================================== */
+.ojo-z-stage {
+  position: fixed;
+  inset: 0;
+  perspective: 1050px;
+  perspective-origin: 50% 50%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.ojo-z-item {
+  will-change: transform, opacity;
+  transform-style: preserve-3d;
+}
+
+/* ==========================================================================
+   GRID DE DEBUG DE 80 COLUNAS
    ========================================================================== */
 .ojo-dev-grid {
   position: fixed;
@@ -58,7 +111,6 @@
     linear-gradient(to right, rgba(0, 0, 0, 0.14) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(0, 0, 0, 0.14) 1px, transparent 1px);
 }
-/* Moldura de Segurança: Esquerda 4u | Topo 1u | Direita 79u (1u livre) | Base (vh-rows - 2)u */
 .ojo-dev-grid::after {
   content: '';
   position: absolute;
@@ -68,7 +120,6 @@
   height: calc((var(--vh-rows) - 3) * var(--u));
   border: 1px solid rgba(56, 189, 248, 0.65);
 }
-/* Linha Guia do Eixo 78u (Centro do Menu Hambúrguer + Linha da Scrollbar) */
 .ojo-dev-grid::before {
   content: '';
   position: absolute;
@@ -81,7 +132,7 @@
 .ojo-dev-grid.visible { opacity: 1; }
 
 /* ==========================================================================
-   ANÉIS CONCÊNTRICOS CENTRAIS (24u externo / 16u interno)
+   ANÉIS CONCÊNTRICOS CENTRAIS
    ========================================================================== */
 .ojo-rings-wrap {
   --ring-scale: 1;
@@ -104,13 +155,13 @@
 .ojo-ring-inner { inset: calc(4 * var(--u)); opacity: 0.82; }
 
 /* ==========================================================================
-   TOPO: LOGO OJO (38u..42u, 1u..3u) + MENU HAMBÚRGUER (77u..79u, 1u..3u)
+   TOPO: LOGO OJO + MENU HAMBÚRGUER
    ========================================================================== */
 .ojo-topbar {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 130;
+  z-index: 150;
 }
 
 .ojo-logo {
@@ -124,7 +175,6 @@
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  cursor: pointer;
 }
 
 .ojo-logo-img {
@@ -144,7 +194,6 @@
   transform: scale(1.05);
 }
 
-/* Menu Hambúrguer: Quadrado exato 2u x 2u nas colunas 77u..79u e linhas 1u..3u (centro cravado em 78u!) */
 .ojo-menu-trigger {
   position: fixed;
   top: calc(1 * var(--u));
@@ -159,7 +208,6 @@
   display: grid;
   place-items: center;
   padding: 0;
-  cursor: pointer;
   pointer-events: auto;
   color: var(--ojo-ink);
   transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -167,7 +215,6 @@
 .ojo-ui[data-theme="light"] .ojo-menu-trigger {
   background: rgba(255, 255, 255, 0.14);
 }
-/* Quando a gaveta escura está aberta, mantém o botão claro e nítido sobre ela */
 .ojo-ui.is-drawer-open .ojo-menu-trigger {
   color: #f3f0ea;
   border-color: rgba(243, 240, 234, 0.85);
@@ -186,7 +233,7 @@
 }
 
 /* ==========================================================================
-   BLOCO EDITORIAL PRINCIPAL (Coluna 4u..20u, Snap Estrito em u)
+   BLOCO EDITORIAL PRINCIPAL (Coluna 4u..20u)
    ========================================================================== */
 .ojo-editorial {
   position: fixed;
@@ -195,11 +242,7 @@
   width: calc(16 * var(--u));
   min-width: 280px;
   pointer-events: none;
-  transition: opacity 0.3s ease, transform 0.35s ease;
-}
-.ojo-editorial.is-transitioning {
-  opacity: 0;
-  transform: translateY(calc(0.5 * var(--u)));
+  transform-style: preserve-3d;
 }
 
 .ojo-eyebrow {
@@ -271,7 +314,6 @@
   align-items: center;
   gap: calc(1 * var(--u));
   color: var(--ojo-ink);
-  cursor: pointer;
 }
 .ojo-circle-icon {
   width: calc(2 * var(--u));
@@ -340,7 +382,6 @@
   font-size: clamp(8px, calc(0.46 * var(--u)), 9.5px);
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  cursor: pointer;
   transition: all 0.25s ease;
 }
 .ojo-pill-btn:hover {
@@ -349,7 +390,7 @@
 }
 
 /* ==========================================================================
-   CARD INFERIOR ESQUERDO (Colunas 4u..24u | Linhas [R-10 .. R-2] = 8u Exatos)
+   CARD INFERIOR ESQUERDO
    ========================================================================== */
 .ojo-case-card {
   position: fixed;
@@ -361,7 +402,7 @@
   column-gap: calc(1 * var(--u));
   align-items: stretch;
   pointer-events: auto;
-  transition: opacity 0.3s ease, transform 0.35s ease;
+  will-change: transform, opacity;
 }
 
 .ojo-case-backdrop {
@@ -502,7 +543,7 @@
 }
 
 /* ==========================================================================
-   SCROLLBAR CURVA ORIGINAL (Apenas Fade no SVG + Rótulo Discreto Azo Mono)
+   NAVEGADOR CURVO LATERAL
    ========================================================================== */
 .ojo-scrollbar {
   position: fixed;
@@ -516,12 +557,10 @@
   overflow: visible;
 }
 
-/* Fade suave aplicado só às linhas SVG para disfarçar topo (sob o menu) e base */
 .ojo-scrollbar-svg {
   width: 100%;
   height: 100%;
   display: block;
-  cursor: ns-resize;
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0px,
@@ -582,7 +621,6 @@
   font-size: 9.5px;
   letter-spacing: 0.14em;
   color: var(--ojo-ink);
-  cursor: pointer;
   will-change: transform, opacity;
   transition: color 0.45s ease;
 }
@@ -590,7 +628,6 @@
   font-weight: 600;
 }
 
-/* Nome discreto da seção em Azo Mono com fade suave ao passar o mouse */
 .ojo-scroll-hover-label {
   position: absolute;
   top: 0;
@@ -611,7 +648,7 @@
 }
 
 /* ==========================================================================
-   GAVETA DO MENU (Cores Claras Travadas p/ Nunca Sumirem no Tema Light!)
+   GAVETA DO MENU + CONTROLADORES DE DEBUG (RIPPLE & WARP)
    ========================================================================== */
 .ojo-drawer {
   --ojo-ink: #f3f0ea;
@@ -622,84 +659,124 @@
   position: fixed;
   top: 0;
   right: 0;
-  width: calc(22 * var(--u));
-  min-width: 310px;
+  width: calc(23 * var(--u));
+  min-width: 325px;
   height: 100vh;
   box-sizing: border-box;
-  background: rgba(14, 15, 19, 0.95);
-  backdrop-filter: blur(18px);
+  background: rgba(12, 13, 17, 0.96);
+  backdrop-filter: blur(20px);
   border-left: 1px solid rgba(255, 255, 255, 0.12);
-  padding: calc(5 * var(--u)) calc(3 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u));
+  padding: calc(4.5 * var(--u)) calc(2.5 * var(--u)) calc(2.5 * var(--u)) calc(2 * var(--u));
   transform: translateX(100%);
   transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: auto;
-  z-index: 125;
+  z-index: 140;
   color: #f3f0ea;
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 .ojo-drawer.open { transform: translateX(0); }
 
 .ojo-drawer-kicker {
   display: block;
-  height: calc(1 * var(--u));
-  line-height: calc(1 * var(--u));
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.22em;
-  color: rgba(255, 255, 255, 0.48);
-  margin-bottom: calc(1 * var(--u));
+  color: rgba(255, 255, 255, 0.46);
+  margin-bottom: 12px;
 }
+
 .ojo-drawer-nav {
   display: flex;
   flex-direction: column;
-  margin-bottom: calc(2 * var(--u));
+  margin-bottom: 22px;
 }
+
 .ojo-drawer-link {
   background: none;
   border: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  height: calc(2 * var(--u));
-  min-height: 36px;
-  padding: 0;
+  min-height: 34px;
+  padding: 6px 0;
   text-align: left;
   color: #f3f0ea;
   display: flex;
   align-items: center;
-  gap: calc(1 * var(--u));
-  cursor: pointer;
+  gap: 12px;
 }
 .ojo-drawer-link small {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   opacity: 0.5;
-  width: calc(1.5 * var(--u));
+  width: 22px;
 }
 .ojo-drawer-link span {
   font-family: var(--font-display);
-  font-size: clamp(15px, calc(0.95 * var(--u)), 20px);
+  font-size: 16px;
   letter-spacing: 0.05em;
 }
+.ojo-drawer-link:hover span {
+  color: #e5a970;
+}
+
 .ojo-drawer-tools {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
+}
+
+.ojo-dbg-ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.78);
+}
+.ojo-dbg-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ojo-dbg-row strong {
+  color: #e5a970;
+  font-weight: 500;
+}
+.ojo-dbg-ctrl input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 99px;
+  outline: none;
+}
+.ojo-dbg-ctrl input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #f3f0ea;
+  border: none;
 }
 
 .ojo-drawer-tool-btn {
   pointer-events: auto;
   width: 100%;
-  min-height: 34px;
-  padding: 8px 14px;
+  min-height: 32px;
+  padding: 7px 14px;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(243, 240, 234, 0.35);
+  border: 1px solid rgba(243, 240, 234, 0.32);
   color: #f3f0ea;
   border-radius: 99px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.15em;
+  font-size: 9px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   text-align: left;
-  cursor: pointer;
   transition: all 0.2s ease;
 }
 .ojo-drawer-tool-btn:hover {
@@ -713,13 +790,12 @@
 }
 
 /* ==========================================================================
-   RODAPÉ (SEÇÃO 08) ALINHADO AO GRID 80u
+   RODAPÉ (SEÇÃO 08)
    ========================================================================== */
 .ojo-ui.is-footer-view .ojo-editorial,
 .ojo-ui.is-footer-view .ojo-case-card {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(calc(-1 * var(--u)));
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 .ojo-footer-wrap {
@@ -733,6 +809,8 @@
   flex-direction: column;
   justify-content: space-between;
   color: #f3f0ea;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
 }
 
 .ojo-ft-top {
@@ -851,7 +929,6 @@
   text-decoration: none;
 }
 .ojo-ft-link {
-  cursor: pointer;
   transition: color 0.2s ease, transform 0.2s ease;
   display: inline-block;
 }

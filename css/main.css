@@ -3,9 +3,11 @@
 html, body {
   margin: 0;
   padding: 0;
+  width: 100vw;
+  height: 100vh;
   background: #0d0f13;
   color: #f1efe9;
-  overflow-x: hidden;
+  overflow: hidden;
   scrollbar-width: none;
 }
 html::-webkit-scrollbar,
@@ -13,17 +15,72 @@ body::-webkit-scrollbar {
   display: none;
 }
 
-.stage-section {
-  position: relative;
+@media (pointer: fine) {
+  html, body, button, a, canvas {
+    cursor: none !important;
+  }
+  .ojo-drawer input[type="range"],
+  .ojo-drawer select {
+    cursor: pointer !important;
+  }
+}
+
+/* Canvas Mestre WebGL2 de Pós-Processamento */
+#ojo-webgl-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Container de Cenas Independentes Empilhadas (Sem Scroll de Página) */
+.journey-container {
+  position: fixed;
+  inset: 0;
   width: 100vw;
   height: 100vh;
   overflow: hidden;
+  z-index: 10;
 }
 
-.stage-section canvas {
-  display: block;
+.stage-section {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  perspective: 1050px;
+  perspective-origin: 50% 50%;
+}
+
+.stage-section.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 3;
+}
+
+.stage-section.is-transition-target {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Superfície transparente de captura de eventos 3D (OrbitControls / Raycaster) */
+.ojo-stage-hit-canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  display: block;
+  opacity: 0;
 }
 
 /* Oculta os cards antigos internos das cenas 3D */
@@ -33,7 +90,7 @@ body:not(.show-legacy-hud) .exp-hud {
   visibility: hidden !important;
 }
 
-/* Janela PiP da Webcam: Travada nas colunas 64u..75u e linhas [R-8 .. R-2] (11u x 6u exatos) */
+/* Janela PiP da Webcam */
 .shared-cam-pip {
   position: fixed;
   left: calc(64 * var(--u, 1.25vw));

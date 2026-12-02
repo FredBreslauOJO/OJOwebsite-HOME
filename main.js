@@ -1,6 +1,7 @@
 import { telemetry } from './core/telemetry.js';
 import { cameraManager } from './core/cameraManager.js';
 import { eventBus } from './core/eventBus.js';
+import { opticalEngine, OPTICAL_CONFIG } from './core/opticalPostFX.js';
 import { initUI } from './ui/uiController.js';
 
 import { createHeroExperience } from './experiences/hero.js';
@@ -23,7 +24,10 @@ const STAGE_REGISTRY = [
   { index: 7, id: 'footer',     domId: 'sec-footer',     factory: createFooterExperience },
 ];
 
-// Monta a UI totalmente isolada antes das cenas
+// Inicializa o Compositor Óptico Mestre WebGL2
+opticalEngine.init(document.getElementById('ojo-webgl-canvas'));
+
+// Monta a UI totalmente isolada
 initUI({ stages: STAGE_REGISTRY, eventBus, telemetry, cameraManager });
 
 cameraManager.bindDOM({
@@ -35,17 +39,63 @@ cameraManager.bindDOM({
 });
 
 const instances = new Map();
-const visibleSet = new Set(['hero']);
-const runningSet = new Set();
 let activeStage = STAGE_REGISTRY[0];
 
-function scrollToIndex(idx) {
-  const target = STAGE_REGISTRY[Math.max(0, Math.min(STAGE_REGISTRY.length - 1, idx))];
-  document.getElementById(target.domId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+// Transição dedicada entre cenas (bloqueia apenas acionamentos duplicados enquanto em curso)
+function navigateToIndex(rawIndex) {
+  const clampedIdx = Math.max(0, Math.min(STAGE_REGISTRY.length - 1, rawIndex));
+  const nextStage = STAGE_REGISTRY[clampedIdx];
+
+  if (!nextStage || nextStage.id === activeStage.id) return;
+  if (opticalEngine.isTransitioning) return;
+
+  const prevStage = activeStage;
+  const prevEl = document.getElementById(prevStage.domId);
+  const nextEl = document.getElementById(nextStage.domId);
+  const nextInst = instances.get(nextStage.id);
+  const prevInst = instances.get(prevStage.id);
+  const direction = nextStage.index > prevStage.index ? 1 : -1;
+
+  // Acorda a cena de destino imediatamente para renderizar em tempo real durante o crossfade
+  nextEl?.classList.add('is-transition-target', 'is-running');
+  nextInst?.resume?.();
+
+  // Notifica a UI para iniciar a animação sincronizada no eixo Z e atualizar o navegador curvo
+  eventBus.emit('transition:start', {
+    from: prevStage,
+    to: nextStage,
+    direction,
+    durationMs: OPTICAL_CONFIG.fallbackFadeOnly ? 360 : OPTICAL_CONFIG.durationMs,
+    fallback: OPTICAL_CONFIG.fallbackFadeOnly,
+  });
+
+  opticalEngine.transitionTo(
+    nextStage.id,
+    direction,
+    () => {
+      // No ápice do Snap, transfere o estado ativo do DOM
+      prevEl?.classList.remove('is-active');
+      nextEl?.classList.remove('is-transition-target');
+      nextEl?.classList.add('is-active');
+      activeStage = nextStage;
+      eventBus.emit('stage:active', nextStage);
+    },
+    () => {
+      // Ao estabilizar o Release, pausa a cena anterior para zerar consumo ocioso
+      prevEl?.classList.remove('is-running');
+      prevInst?.pause?.();
+      eventBus.emit('transition:end', { active: nextStage });
+    }
+  );
 }
 
-eventBus.on('ui:navigate', ({ index }) => scrollToIndex(index));
+eventBus.on('ui:navigate', ({ index }) => navigateToIndex(index));
+eventBus.on('ui:testTransition', () => {
+  const nextIdx = (activeStage.index + 1) % STAGE_REGISTRY.length;
+  navigateToIndex(nextIdx);
+});
 
+// Monta todas as cenas isoladas
 STAGE_REGISTRY.forEach((stage, idx) => {
   const container = document.getElementById(stage.domId);
   try {
@@ -56,7 +106,7 @@ STAGE_REGISTRY.forEach((stage, idx) => {
       eventBus,
       onComplete: () => {
         eventBus.emit('stage:completed', { index: idx, id: stage.id });
-        scrollToIndex(idx + 1);
+        navigateToIndex(idx + 1);
       },
     });
     instances.set(stage.id, inst);
@@ -65,67 +115,26 @@ STAGE_REGISTRY.forEach((stage, idx) => {
   }
 });
 
-function syncPlayback() {
-  STAGE_REGISTRY.forEach((s) => {
-    const inst = instances.get(s.id);
-    const el = document.getElementById(s.domId);
-    if (!inst || !el) return;
-
-    if (!visibleSet.has(s.id) && runningSet.has(s.id)) {
-      runningSet.delete(s.id);
-      el.classList.remove('is-running');
-      inst.pause?.();
-    }
-  });
-
-  STAGE_REGISTRY.forEach((s) => {
-    const inst = instances.get(s.id);
-    const el = document.getElementById(s.domId);
-    if (!inst || !el) return;
-
-    if (visibleSet.has(s.id)) {
-      if (!runningSet.has(s.id)) {
-        runningSet.add(s.id);
-        el.classList.add('is-running');
-        inst.resume?.();
-      }
-    }
-  });
-}
-
-// Detecta qual seção domina o centro da tela e avisa a UI
-function detectPrimaryStage() {
-  const mid = window.innerHeight * 0.5;
-  for (const s of STAGE_REGISTRY) {
-    const el = document.getElementById(s.domId);
-    if (!el) continue;
-    const rect = el.getBoundingClientRect();
-    if (rect.top <= mid && rect.bottom >= mid) {
-      if (activeStage.id !== s.id) {
-        activeStage = s;
-        eventBus.emit('stage:active', s);
-      }
-      break;
-    }
-  }
-}
-
-const observer = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      const id = entry.target.dataset.stage;
-      if (entry.isIntersecting) visibleSet.add(id);
-      else visibleSet.delete(id);
-    });
-    syncPlayback();
-  },
-  { threshold: 0.18 }
-);
-
-STAGE_REGISTRY.forEach((s) => observer.observe(document.getElementById(s.domId)));
-window.addEventListener('scroll', detectPrimaryStage, { passive: true });
-syncPlayback();
+// Ativa inicialmente apenas o capítulo 01 (Hero)
+const heroEl = document.getElementById(STAGE_REGISTRY[0].domId);
+heroEl?.classList.add('is-active', 'is-running');
+instances.get('hero')?.resume?.();
 eventBus.emit('stage:active', activeStage);
+
+// Scroll convencional NÃO muda capítulos — reservado para interações internas da cena ativa
+window.addEventListener(
+  'wheel',
+  (e) => {
+    if (e.target.closest('.ojo-drawer')) return;
+    eventBus.emit('stage:wheel', {
+      stageId: activeStage.id,
+      index: activeStage.index,
+      deltaX: e.deltaX,
+      deltaY: e.deltaY,
+    });
+  },
+  { passive: true }
+);
 
 let lastTick = performance.now();
 function tickTime() {
