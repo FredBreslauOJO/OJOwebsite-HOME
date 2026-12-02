@@ -66,17 +66,26 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
           <div class="ojo-sub-actions ojo-z-item" id="ojoSubActions"></div>
         </section>
 
-        <!-- Card Inferior Esquerdo -->
+        <!-- Card Inferior Esquerdo (Case Destacado + Thumb Animada .webm) -->
         <aside class="ojo-case-card" id="ojoCaseCard">
           <div class="ojo-case-backdrop" aria-hidden="true">
             <div class="ojo-case-blur"></div>
             <div class="ojo-case-grid"></div>
           </div>
 
-          <div class="ojo-case-thumb">
+          <div class="ojo-case-thumb" id="ojoCaseThumb" role="button" tabindex="0" aria-label="Visitar Case">
             <div class="ojo-thumb-art" id="ojoThumbArt">
               <span class="ojo-thumb-num" id="ojoThumbNum">01</span>
             </div>
+            <video
+              class="ojo-thumb-video"
+              id="ojoThumbVideo"
+              muted
+              loop
+              playsinline
+              autoplay
+              preload="auto"
+            ></video>
           </div>
 
           <div class="ojo-case-content">
@@ -136,9 +145,10 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
 
   const zTextItems = Array.from(root.querySelectorAll('.ojo-z-item'));
   const caseCardEl = document.getElementById('ojoCaseCard');
-
+  const caseThumbEl = document.getElementById('ojoCaseThumb');
   const thumbArtEl = document.getElementById('ojoThumbArt');
   const thumbNumEl = document.getElementById('ojoThumbNum');
+  const thumbVideoEl = document.getElementById('ojoThumbVideo');
   const caseTitleEl = document.getElementById('ojoCaseTitle');
   const caseBodyEl = document.getElementById('ojoCaseBody');
   const caseCtaLabel = document.getElementById('ojoCaseCtaLabel');
@@ -149,7 +159,32 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
 
   let currentChapter = UI_CHAPTERS[0];
   let logoColorTimer = null;
+  let caseFeedbackTimer = null;
   let textTimeline = null;
+  let loadedVideoSrc = '';
+
+  // Garante propriedades de autoplay silencioso no vídeo da thumb
+  thumbVideoEl.muted = true;
+  thumbVideoEl.defaultMuted = true;
+  thumbVideoEl.playsInline = true;
+
+  thumbVideoEl.addEventListener('loadeddata', () => {
+    if (loadedVideoSrc) {
+      caseThumbEl.classList.add('has-video');
+    }
+  });
+
+  thumbVideoEl.addEventListener('error', () => {
+    console.warn(`[OJO Case Thumb] Não foi possível carregar o vídeo: ${loadedVideoSrc}`);
+    caseThumbEl.classList.remove('has-video');
+  });
+
+  // Retoma reprodução caso a aba do navegador volte do segundo plano
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && loadedVideoSrc && !currentChapter.hideEditorialHud) {
+      thumbVideoEl.play().catch(() => {});
+    }
+  });
 
   // Popula Menu Lateral Editorial
   UI_CHAPTERS.forEach((ch) => {
@@ -193,10 +228,43 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     }
   }
 
+  // Abre o Case Destacado do capítulo atual (preparado para a futura área de Cases)
+  function openFeaturedCase() {
+    const fc = currentChapter.featuredCase;
+    if (!fc) return;
+
+    eventBus.emit('case:open', {
+      chapterIndex: currentChapter.index,
+      chapterId: currentChapter.id,
+      caseData: fc,
+    });
+
+    if (fc.href) {
+      window.location.href = fc.href;
+      return;
+    }
+
+    // Feedback discreto temporário enquanto a seção de Cases ainda não existe
+    clearTimeout(caseFeedbackTimer);
+    const defaultLabel = fc.cta || 'VISIT THE CASE';
+    const slugTag = (fc.slug || 'CASE').toUpperCase();
+    caseCtaLabel.textContent = `${slugTag} · SOON`;
+    caseCardEl.classList.add('is-case-triggered');
+
+    caseFeedbackTimer = setTimeout(() => {
+      caseCtaLabel.textContent = currentChapter.featuredCase?.cta || defaultLabel;
+      caseCardEl.classList.remove('is-case-triggered');
+    }, 1400);
+  }
+
   ctaBtn.addEventListener('click', () => executeAction(currentChapter.ctaAction));
-  caseBtn.addEventListener('click', () => {
-    const nextIdx = currentChapter.index === UI_CHAPTERS.length - 1 ? 0 : currentChapter.index + 1;
-    eventBus.emit('ui:navigate', { index: nextIdx });
+  caseBtn.addEventListener('click', openFeaturedCase);
+  caseThumbEl.addEventListener('click', openFeaturedCase);
+  caseThumbEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openFeaturedCase();
+    }
   });
 
   logoBtn.addEventListener('click', (e) => {
@@ -219,8 +287,46 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     }
   });
 
+  function updateCaseMedia(fc, chapterNum) {
+    thumbNumEl.textContent = chapterNum;
+
+    if (fc?.thumbVideo) {
+      thumbArtEl.style.backgroundImage = '';
+      if (loadedVideoSrc !== fc.thumbVideo) {
+        loadedVideoSrc = fc.thumbVideo;
+        caseThumbEl.classList.remove('has-video');
+        thumbVideoEl.src = fc.thumbVideo;
+        thumbVideoEl.load();
+      } else if (thumbVideoEl.readyState >= 2) {
+        caseThumbEl.classList.add('has-video');
+      }
+      thumbVideoEl.play().catch(() => {});
+      return;
+    }
+
+    // Pausa e recolhe o vídeo nos capítulos que usam imagem estática ou fallback numérico
+    if (loadedVideoSrc) {
+      thumbVideoEl.pause();
+      loadedVideoSrc = '';
+      thumbVideoEl.removeAttribute('src');
+      thumbVideoEl.load();
+    }
+    caseThumbEl.classList.remove('has-video');
+
+    if (fc?.thumbImage) {
+      thumbArtEl.style.backgroundImage = `url('${fc.thumbImage}')`;
+      thumbNumEl.style.display = 'none';
+    } else {
+      thumbArtEl.style.backgroundImage = '';
+      thumbNumEl.style.display = 'block';
+    }
+  }
+
   function populateChapterDOM(ch) {
     currentChapter = ch;
+    clearTimeout(caseFeedbackTimer);
+    caseCardEl.classList.remove('is-case-triggered');
+
     shell.dataset.theme = ch.theme || 'dark';
     shell.classList.toggle('is-footer-view', Boolean(ch.hideEditorialHud));
 
@@ -239,18 +345,16 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
       subActionsEl.appendChild(b);
     });
 
-    thumbNumEl.textContent = ch.num;
-    if (ch.thumbImage) {
-      thumbArtEl.style.backgroundImage = `url('${ch.thumbImage}')`;
-      thumbNumEl.style.display = 'none';
+    const fc = ch.featuredCase;
+    if (fc && !ch.hideEditorialHud) {
+      caseTitleEl.textContent = fc.title;
+      caseBodyEl.textContent = fc.body;
+      caseCtaLabel.textContent = fc.cta || 'VISIT THE CASE';
+      updateCaseMedia(fc, ch.num);
     } else {
-      thumbArtEl.style.backgroundImage = '';
-      thumbNumEl.style.display = 'block';
+      thumbVideoEl.pause();
     }
 
-    caseTitleEl.textContent = ch.caseTitle;
-    caseBodyEl.textContent = ch.caseBody;
-    caseCtaLabel.textContent = ch.caseCta;
     ringsEl.style.setProperty('--ring-scale', String(ch.ringScale || 1));
   }
 
@@ -379,7 +483,7 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     }
   }, 150);
 
-  // Movimento da Bolinha Discreta do Cursor + Paralaxe Sutil dos Anéis (lendo UI_DYNAMICS em tempo real)
+  // Movimento da Bolinha Discreta do Cursor + Paralaxe Sutil dos Anéis
   let curX = window.innerWidth * 0.5;
   let curY = window.innerHeight * 0.5;
   let dotX = curX;
@@ -391,7 +495,7 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     cursorDot.classList.add('is-ready');
 
     const isInteractive = Boolean(
-      e.target.closest('button, a, select, input, .ojo-scrollbar-svg') ||
+      e.target.closest('button, a, select, input, .ojo-case-thumb, .ojo-scrollbar-svg') ||
       document.body.style.cursor === 'grab' ||
       document.body.style.cursor === 'grabbing'
     );
