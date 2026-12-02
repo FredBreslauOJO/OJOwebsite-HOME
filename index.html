@@ -36,11 +36,18 @@
   <!-- MUNDO DA UI (Totalmente separado dos palcos 3D, controlado por ui/uiController.js) -->
   <div id="ui-root"></div>
 
-  <!-- Prévia Compartilhada da Webcam -->
+  <!-- Prévia Compartilhada da Webcam (Com Backdrop Blur + Sub-Grid igual ao Card Esquerdo) -->
   <div class="shared-cam-pip" id="sharedCamBox">
-    <video id="sharedWebcam" playsinline muted autoplay></video>
-    <canvas id="sharedOverlay"></canvas>
-    <span class="cam-tag" id="camOwnerBadge">INPUT · CAM</span>
+    <div class="shared-cam-backdrop" aria-hidden="true">
+      <div class="shared-cam-blur"></div>
+      <div class="shared-cam-grid"></div>
+    </div>
+
+    <div class="shared-cam-frame">
+      <video id="sharedWebcam" playsinline muted autoplay></video>
+      <canvas id="sharedOverlay"></canvas>
+      <span class="cam-tag" id="camOwnerBadge">INPUT · CAM</span>
+    </div>
   </div>
 
   <!-- PALCO DE CENAS INDEPENDENTES (01 a 08 — Sem Scroll de Página) -->

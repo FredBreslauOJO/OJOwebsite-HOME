@@ -90,27 +90,77 @@ body:not(.show-legacy-hud) .exp-hud {
   visibility: hidden !important;
 }
 
-/* Janela PiP da Webcam */
+/* ==========================================================================
+   JANELA PIP DA WEBCAM (Colunas 65u..76u | Linhas [R-8 .. R-2] = 11u x 6u)
+   ========================================================================== */
 .shared-cam-pip {
   position: fixed;
-  left: calc(64 * var(--u, 1.25vw));
+  left: calc(65 * var(--u, 1.25vw)); /* Movido +1u para a direita (era 64u) */
   top: calc((var(--vh-rows, 45) - 8) * var(--u, 1.25vw));
   width: calc(11 * var(--u, 1.25vw));
   height: calc(6 * var(--u, 1.25vw));
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: #07080a;
   z-index: 95;
   opacity: 0;
   pointer-events: none;
   transform: translateY(calc(0.5 * var(--u, 1.25vw)));
   transition: opacity 0.4s ease, transform 0.4s ease;
 }
+
 .shared-cam-pip.visible {
   opacity: 1;
   transform: translateY(0);
 }
-.shared-cam-pip video,
-.shared-cam-pip canvas {
+
+/* Camada Traseira Idêntica ao Elemento da Esquerda (Blur Escuro + Grid 0.5u em Fase) */
+.shared-cam-backdrop {
+  position: absolute;
+  inset: calc(-2 * var(--u, 1.25vw)) calc(-2.5 * var(--u, 1.25vw)) calc(-2 * var(--u, 1.25vw)) calc(-2.5 * var(--u, 1.25vw));
+  z-index: 0;
+  pointer-events: none;
+}
+
+.shared-cam-blur {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 70% 68% at 50% 50%,
+    rgba(6, 8, 11, 0.84) 0%,
+    rgba(6, 8, 11, 0.56) 46%,
+    rgba(6, 8, 11, 0) 76%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 30%, rgba(0, 0, 0, 0.42) 58%, transparent 76%);
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, #000 30%, rgba(0, 0, 0, 0.42) 58%, transparent 76%);
+}
+
+.shared-cam-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.10) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.10) 1px, transparent 1px);
+  background-size: calc(0.5 * var(--u, 1.25vw)) calc(0.5 * var(--u, 1.25vw));
+  background-position: 0 0;
+  -webkit-mask-image: radial-gradient(ellipse 66% 66% at 50% 50%, #000 22%, rgba(0, 0, 0, 0.45) 55%, transparent 74%);
+  mask-image: radial-gradient(ellipse 66% 66% at 50% 50%, #000 22%, rgba(0, 0, 0, 0.45) 55%, transparent 74%);
+}
+
+/* Moldura Interna com Cantos Levemente Arredondados */
+.shared-cam-frame {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(6px, calc(0.42 * var(--u, 1.25vw)), 10px);
+  overflow: hidden;
+  border: 1px solid rgba(243, 240, 234, 0.24);
+  background: #07080a;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+}
+
+.shared-cam-frame video,
+.shared-cam-frame canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -118,16 +168,22 @@ body:not(.show-legacy-hud) .exp-hud {
   object-fit: cover;
   transform: scaleX(-1);
 }
+
 .cam-tag {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: calc(0.35 * var(--u, 7px));
+  left: calc(0.35 * var(--u, 7px));
   height: calc(1 * var(--u, 18px));
   line-height: calc(1 * var(--u, 18px));
   padding: 0 calc(0.5 * var(--u, 9px));
+  border-radius: 4px;
   font-family: 'azo-mono-web', 'azo-mono', monospace;
-  font-size: 9px;
+  font-size: clamp(8px, calc(0.44 * var(--u, 9px)), 9.5px);
   letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(0, 0, 0, 0.6);
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.88);
+  background: rgba(8, 10, 14, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
