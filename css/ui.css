@@ -1,15 +1,22 @@
 :root {
   --font-display: 'Gloock', Georgia, serif;
   --font-mono: 'azo-mono-web', 'azo-mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Unidade Base da Malha do Photoshop: 1/80 da largura da tela */
+  --u: calc(100vw / 80);
+
+  /* Eixo exato da linha reta da Scrollbar Curva (120px width - 96px baseX = 24px da direita) */
+  --scrollbar-axis-right: 24px;
 }
 
-/* Temas Adaptativos por Seção (Pronto para fundo escuro ou claro taupe) */
+/* Temas Adaptativos por Seção */
 .ojo-ui[data-theme="dark"] {
   --ojo-ink: #f3f0ea;
   --ojo-bg-ink: #141413;
-  --ojo-muted: rgba(243, 240, 234, 0.66);
-  --ojo-line: rgba(243, 240, 234, 0.24);
-  --ojo-ring: rgba(243, 240, 234, 0.16);
+  --ojo-muted: rgba(243, 240, 234, 0.68);
+  --ojo-line: rgba(243, 240, 234, 0.36);
+  --ojo-line-strong: rgba(243, 240, 234, 0.78);
+  --ojo-ring: rgba(243, 240, 234, 0.18);
   --ojo-accent: #e5a970;
 }
 
@@ -17,28 +24,57 @@
   --ojo-ink: #181715;
   --ojo-bg-ink: #dbd5cd;
   --ojo-muted: rgba(24, 23, 21, 0.68);
-  --ojo-line: rgba(24, 23, 21, 0.28);
-  --ojo-ring: rgba(255, 255, 255, 0.42);
+  --ojo-line: rgba(24, 23, 21, 0.34);
+  --ojo-line-strong: rgba(24, 23, 21, 0.78);
+  --ojo-ring: rgba(255, 255, 255, 0.48);
   --ojo-accent: #b86b35;
 }
 
 .ojo-ui {
   position: fixed;
   inset: 0;
-  pointer-events: none; /* Deixa o palco 3D livre no centro */
+  pointer-events: none;
   z-index: 100;
   color: var(--ojo-ink);
   transition: color 0.45s ease;
 }
 
-/* Anéis Concêntricos Centrais */
+/* ==========================================================================
+   GRID GUIA OPCIONAL DE 80 COLUNAS (Ligável pelo Menu p/ Conferência)
+   ========================================================================== */
+.ojo-dev-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: var(--u) var(--u);
+}
+.ojo-dev-grid::after {
+  content: '';
+  position: absolute;
+  top: calc(2 * var(--u));
+  bottom: calc(2.6 * var(--u));
+  left: calc(4 * var(--u));
+  right: var(--scrollbar-axis-right);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+.ojo-dev-grid.visible { opacity: 1; }
+
+/* ==========================================================================
+   ANÉIS CONCÊNTRICOS CENTRAIS (25u externo / 16u interno na grade 80u)
+   ========================================================================== */
 .ojo-rings-wrap {
   --ring-scale: 1;
   position: fixed;
   top: 50%;
   left: 50%;
-  width: min(56vh, 520px);
-  height: min(56vh, 520px);
+  width: clamp(320px, calc(25 * var(--u)), 680px);
+  height: clamp(320px, calc(25 * var(--u)), 680px);
   transform: translate3d(-50%, -50%, 0) scale(var(--ring-scale));
   transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
@@ -50,66 +86,88 @@
   transition: border-color 0.45s ease;
 }
 .ojo-ring-outer { inset: 0; }
-.ojo-ring-inner { inset: 17%; opacity: 0.7; }
+.ojo-ring-inner { inset: 18%; opacity: 0.78; }
 
-/* Topo: Logo Central + Botão Menu Circular */
+/* ==========================================================================
+   ITEM 1 & 4: LOGO OJO (P&B -> COR) E BOTÃO MENU NO EIXO DA SCROLLBAR
+   ========================================================================== */
 .ojo-topbar {
   position: fixed;
-  top: 26px;
+  top: 0;
   left: 0;
   right: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   pointer-events: none;
   z-index: 130;
 }
 
 .ojo-logo {
+  position: fixed;
+  top: clamp(20px, calc(2 * var(--u)), 38px);
+  left: 50%;
+  transform: translateX(-50%);
   pointer-events: auto;
-  color: var(--ojo-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-decoration: none;
-  transition: transform 0.3s ease, opacity 0.3s ease;
+  cursor: pointer;
 }
-.ojo-logo:hover { transform: scale(1.05); }
 
+.ojo-logo-img {
+  width: clamp(58px, calc(4.1 * var(--u)), 84px);
+  height: auto;
+  display: block;
+  /* Em repouso: 100% Preto e Branco */
+  filter: grayscale(100%) contrast(1.08);
+  transition:
+    filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* No Hover e no Click: revela as cores originais do SVG */
+.ojo-logo:hover .ojo-logo-img,
+.ojo-logo:active .ojo-logo-img,
+.ojo-logo.is-clicked .ojo-logo-img {
+  filter: grayscale(0%) saturate(1.1) contrast(1.02);
+  transform: scale(1.05);
+}
+
+/* Botão do Menu: Centro cravado exatamente sobre a linha da Scrollbar (right: 24px + translateX(50%)) */
 .ojo-menu-trigger {
   position: fixed;
-  top: 24px;
-  right: 26px;
-  width: 38px;
-  height: 38px;
+  top: clamp(18px, calc(1.85 * var(--u)), 36px);
+  right: var(--scrollbar-axis-right);
+  width: clamp(34px, calc(2.05 * var(--u)), 40px);
+  height: clamp(34px, calc(2.05 * var(--u)), 40px);
+  transform: translateX(50%);
   border-radius: 50%;
-  border: 1px solid var(--ojo-line);
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 4px;
+  border: 1.8px solid var(--ojo-line-strong); /* Linha mais grossa e definida no círculo */
+  background: rgba(14, 15, 19, 0.35);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
   padding: 0;
   cursor: pointer;
   pointer-events: auto;
   color: var(--ojo-ink);
-  transition: border-color 0.3s ease, transform 0.3s ease;
+  transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ojo-ui[data-theme="light"] .ojo-menu-trigger {
+  background: rgba(219, 213, 205, 0.45);
 }
 .ojo-menu-trigger:hover {
   border-color: var(--ojo-ink);
-  transform: scale(1.06);
-}
-.ojo-menu-trigger span {
-  width: 14px;
-  height: 1px;
-  background: currentColor;
-  display: block;
+  transform: translateX(50%) scale(1.07);
 }
 
-/* Bloco Editorial Principal à Esquerda */
+/* ==========================================================================
+   ITEM 3: BLOCO EDITORIAL PRINCIPAL À ESQUERDA (Coluna 4u)
+   ========================================================================== */
 .ojo-editorial {
   position: fixed;
-  top: 21vh;
-  left: 4.8vw;
-  max-width: 430px;
+  top: clamp(118px, calc(9.4 * var(--u)), 210px);
+  left: calc(4 * var(--u));
+  width: clamp(290px, calc(16 * var(--u)), 460px);
   pointer-events: none;
   transition: opacity 0.3s ease, transform 0.35s ease;
 }
@@ -121,16 +179,16 @@
 .ojo-eyebrow {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: calc(0.65 * var(--u));
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: clamp(9px, calc(0.55 * var(--u)), 11px);
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ojo-muted);
-  margin-bottom: 16px;
+  margin-bottom: calc(0.95 * var(--u));
 }
 .ojo-eyebrow-line {
-  width: 34px;
+  width: clamp(22px, calc(1.9 * var(--u)), 36px);
   height: 1px;
   background: currentColor;
   display: inline-block;
@@ -139,22 +197,23 @@
 .ojo-title {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(32px, 3.3vw, 50px);
-  letter-spacing: 0.07em;
-  line-height: 1.08;
-  margin: 0 0 20px;
+  font-size: clamp(30px, calc(2.18 * var(--u)), 50px);
+  letter-spacing: 0.055em;
+  line-height: 1.06;
+  margin: 0 0 calc(1.35 * var(--u));
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .ojo-body {
   font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1.95;
-  letter-spacing: 0.13em;
+  font-size: clamp(8.5px, calc(0.54 * var(--u)), 10.5px);
+  line-height: 2.05;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--ojo-muted);
   white-space: pre-line;
-  margin: 0 0 26px;
+  margin: 0 0 calc(1.8 * var(--u));
 }
 
 .ojo-live-metric {
@@ -164,10 +223,10 @@
   color: var(--ojo-accent);
   border-left: 2px solid var(--ojo-accent);
   padding-left: 10px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
-/* Botão Circular com Seta ( → ) */
+/* Botões Circulares com Seta de Farpa Única ( ⇀ ) */
 .ojo-cta-group { pointer-events: auto; display: inline-block; }
 
 .ojo-circle-cta {
@@ -177,24 +236,30 @@
   padding: 0;
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: clamp(12px, calc(0.85 * var(--u)), 18px);
   color: var(--ojo-ink);
   cursor: pointer;
 }
 .ojo-circle-icon {
-  width: 42px;
-  height: 42px;
+  width: clamp(34px, calc(2.0 * var(--u)), 44px);
+  height: clamp(34px, calc(2.0 * var(--u)), 44px);
   border-radius: 50%;
-  border: 1px solid var(--ojo-line);
+  border: 1.25px solid var(--ojo-line);
   display: grid;
   place-items: center;
-  font-size: 13px;
   transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ojo-arrow-svg {
+  width: 54%;
+  height: 54%;
+  display: block;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ojo-cta-label {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.2em;
+  font-size: clamp(8.5px, calc(0.54 * var(--u)), 10.5px);
+  letter-spacing: 0.17em;
+  word-spacing: 0.25em;
   text-transform: uppercase;
   color: var(--ojo-muted);
   transition: color 0.25s ease, transform 0.25s ease;
@@ -203,7 +268,10 @@
   border-color: var(--ojo-ink);
   background: var(--ojo-ink);
   color: var(--ojo-bg-ink);
-  transform: scale(1.06);
+  transform: scale(1.05);
+}
+.ojo-circle-cta:hover .ojo-arrow-svg {
+  transform: translateX(1.5px);
 }
 .ojo-circle-cta:hover .ojo-cta-label {
   color: var(--ojo-ink);
@@ -211,15 +279,13 @@
 }
 
 .ojo-circle-cta--sm .ojo-circle-icon {
-  width: 24px;
-  height: 24px;
-  font-size: 10px;
+  width: 26px;
+  height: 26px;
 }
 .ojo-circle-cta--sm { gap: 10px; }
 
-/* Botões Secundários Contextuais (Calibrar, Pular, GLB...) */
 .ojo-sub-actions {
-  margin-top: 16px;
+  margin-top: 14px;
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
@@ -244,53 +310,160 @@
   color: var(--ojo-ink);
 }
 
-/* Card Editorial Inferior Esquerdo */
+/* ==========================================================================
+   ITEM 2: CARD INFERIOR ESQUERDO (Blur Escuro + Grid Técnico + Barra Branca)
+   ========================================================================== */
 .ojo-case-card {
+  --thumb-w: clamp(92px, calc(4.85 * var(--u)), 126px);
   position: fixed;
-  left: 4.8vw;
-  bottom: 36px;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  max-width: 400px;
+  left: calc(4 * var(--u));
+  bottom: clamp(24px, calc(2.6 * var(--u)), 48px);
+  display: grid;
+  grid-template-columns: var(--thumb-w) clamp(210px, calc(14.5 * var(--u)), 330px);
+  column-gap: clamp(16px, calc(1.3 * var(--u)), 28px);
+  align-items: stretch;
   pointer-events: auto;
   transition: opacity 0.3s ease, transform 0.35s ease;
 }
-.ojo-case-thumb {
-  width: 84px;
-  height: 112px;
-  flex-shrink: 0;
-  border: 1px solid var(--ojo-line);
-  padding: 4px;
+
+/* Camada Atmosférica Traseira: Blur Escuro + Malha Quadriculada com Fade Radial */
+.ojo-case-backdrop {
+  position: absolute;
+  inset: -46px -72px -44px -46px;
+  z-index: 0;
+  pointer-events: none;
 }
+
+.ojo-case-blur {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 68% 66% at 48% 52%,
+    rgba(6, 8, 11, 0.80) 0%,
+    rgba(6, 8, 11, 0.52) 44%,
+    rgba(6, 8, 11, 0) 76%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 48% 52%, #000 28%, rgba(0, 0, 0, 0.4) 56%, transparent 76%);
+  mask-image: radial-gradient(ellipse 68% 68% at 48% 52%, #000 28%, rgba(0, 0, 0, 0.4) 56%, transparent 76%);
+}
+
+.ojo-case-grid {
+  --sub-grid: clamp(14px, calc(0.75 * var(--u)), 18px);
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.095) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.095) 1px, transparent 1px);
+  background-size: var(--sub-grid) var(--sub-grid);
+  -webkit-mask-image: radial-gradient(ellipse 64% 65% at 48% 52%, #000 20%, rgba(0, 0, 0, 0.45) 54%, transparent 74%);
+  mask-image: radial-gradient(ellipse 64% 65% at 48% 52%, #000 20%, rgba(0, 0, 0, 0.45) 54%, transparent 74%);
+}
+
+/* Miniatura 5:8 Sem Moldura Externa */
+.ojo-case-thumb {
+  position: relative;
+  z-index: 2;
+  width: var(--thumb-w);
+  aspect-ratio: 5 / 8;
+  overflow: hidden;
+  background: #0d161e;
+}
+
 .ojo-thumb-art {
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle at 50% 35%, rgba(229, 169, 112, 0.28), rgba(15, 20, 28, 0.92));
+  background:
+    radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.55) 0%, transparent 22%),
+    linear-gradient(180deg, #b8cdd6 0%, #688999 42%, #14394d 72%, #0c2636 100%);
+  background-size: cover;
+  background-position: center;
   display: grid;
   place-items: center;
+}
+
+.ojo-thumb-num {
   font-family: var(--font-display);
   font-size: 22px;
   letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
 }
+
+/* Coluna Direita do Card (Texto sempre claro sobre o blur escuro) */
+.ojo-case-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: calc(0.45 * var(--u));
+  color: #f3f0ea;
+}
+
 .ojo-case-title {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 16px;
-  margin: 0 0 8px;
-  letter-spacing: 0.03em;
-}
-.ojo-case-body {
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  line-height: 1.85;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: var(--ojo-muted);
-  margin: 0 0 10px;
+  font-size: clamp(16px, calc(1.12 * var(--u)), 21px);
+  margin: 0 0 calc(0.75 * var(--u));
+  letter-spacing: 0.015em;
+  color: #ffffff;
 }
 
-/* Scrollbar Curva Reativa na Borda Direita */
+.ojo-case-body {
+  font-family: var(--font-mono);
+  font-size: clamp(8px, calc(0.51 * var(--u)), 10px);
+  line-height: 2.25;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.86);
+  white-space: pre-line;
+  margin: 0;
+}
+
+.ojo-case-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: calc(0.8 * var(--u));
+}
+
+.ojo-circle-cta--case {
+  color: #f3f0ea;
+  gap: 13px;
+}
+.ojo-circle-cta--case .ojo-circle-icon {
+  width: clamp(25px, calc(1.48 * var(--u)), 30px);
+  height: clamp(25px, calc(1.48 * var(--u)), 30px);
+  border: 1.25px solid rgba(255, 255, 255, 0.82);
+}
+.ojo-circle-cta--case .ojo-cta-label {
+  font-size: clamp(8.5px, calc(0.54 * var(--u)), 10.5px);
+  letter-spacing: 0.14em;
+  word-spacing: 0.2em;
+  color: rgba(243, 240, 234, 0.82);
+}
+.ojo-circle-cta--case:hover .ojo-circle-icon {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0b0e12;
+}
+.ojo-circle-cta--case:hover .ojo-cta-label {
+  color: #ffffff;
+}
+
+/* Barra Horizontal Branca na Base (Alinhada à base da miniatura) */
+.ojo-case-bar {
+  width: clamp(36px, calc(2.35 * var(--u)), 48px);
+  height: 2px;
+  background: #ffffff;
+  margin-top: clamp(10px, calc(0.75 * var(--u)), 15px);
+}
+
+/* ==========================================================================
+   SCROLLBAR CURVA REATIVA (Intocada em JS — Apenas Fade de Topo e Base via Mask!)
+   ========================================================================== */
 .ojo-scrollbar {
   position: fixed;
   top: 0;
@@ -300,6 +473,27 @@
   pointer-events: auto;
   z-index: 120;
   user-select: none;
+  /* Oculta a linha na altura do botão do Menu e aplica fade suave no topo e na base */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 74px,
+    rgba(0, 0, 0, 0.35) 106px,
+    #000 13.8%,
+    #000 88.2%,
+    rgba(0, 0, 0, 0.35) 93.5%,
+    transparent 98.5%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 74px,
+    rgba(0, 0, 0, 0.35) 106px,
+    #000 13.8%,
+    #000 88.2%,
+    rgba(0, 0, 0, 0.35) 93.5%,
+    transparent 98.5%
+  );
 }
 .ojo-scrollbar-svg {
   width: 100%;
@@ -346,7 +540,9 @@
   font-weight: 600;
 }
 
-/* Gaveta Lateral do Menu */
+/* ==========================================================================
+   GAVETA LATERAL DO MENU & RODAPÉ (SEÇÃO 08)
+   ========================================================================== */
 .ojo-drawer {
   position: fixed;
   top: 0;
@@ -404,10 +600,9 @@
 .ojo-drawer-tools {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
-/* Recolhimento do HUD Flutuante quando o Rodapé (08) está na tela */
 .ojo-ui.is-footer-view .ojo-editorial,
 .ojo-ui.is-footer-view .ojo-case-card {
   opacity: 0;
@@ -415,13 +610,12 @@
   transform: translateY(-14px);
 }
 
-/* Layout Editorial do Rodapé (Seção 08) */
 .ojo-footer-wrap {
   position: relative;
   z-index: 20;
   width: 100%;
   height: 100vh;
-  padding: 104px 116px 40px 4.8vw; /* Reserva 116px à direita para a scrollbar curva */
+  padding: 104px 116px 40px calc(4 * var(--u));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -437,9 +631,7 @@
   padding-bottom: 36px;
 }
 
-.ojo-ft-cta-block {
-  max-width: 620px;
-}
+.ojo-ft-cta-block { max-width: 620px; }
 
 .ojo-ft-kicker {
   display: block;
@@ -560,17 +752,9 @@
 
 @media (max-width: 860px) {
   .ojo-case-card { display: none; }
-  .ojo-editorial { top: 15vh; max-width: 76vw; }
-  .ojo-footer-wrap {
-    padding: 88px 72px 28px 6vw;
-  }
-  .ojo-ft-top {
-    flex-direction: column;
-    gap: 20px;
-    padding-bottom: 20px;
-  }
-  .ojo-ft-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
+  .ojo-editorial { top: 15vh; width: 76vw; }
+  .ojo-title { white-space: normal; }
+  .ojo-footer-wrap { padding: 88px 72px 28px 6vw; }
+  .ojo-ft-top { flex-direction: column; gap: 20px; padding-bottom: 20px; }
+  .ojo-ft-grid { grid-template-columns: 1fr 1fr; gap: 20px; }
 }

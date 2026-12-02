@@ -1,35 +1,44 @@
 import { UI_CHAPTERS } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
 
+// Seta arquitetônica de farpa única idêntica ao layout do Photoshop
+const HARPOON_ARROW_SVG = `
+  <svg class="ojo-arrow-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M5.5 13.5H18.5L14.2 9.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+`;
+
 export function initUI({ eventBus }) {
   const root = document.getElementById('ui-root');
   if (!root) return;
 
   root.innerHTML = `
     <div class="ojo-ui" id="ojoUiShell" data-theme="dark">
-      <!-- Geometria Concêntrica Sutil ao Centro (Lente) -->
+      <!-- Overlay opcional da Grid de 80 unidades (ligável no menu p/ conferência) -->
+      <div class="ojo-dev-grid" id="ojoDevGrid"></div>
+
+      <!-- Geometria Concêntrica Central (25u externa / 16u interna) -->
       <div class="ojo-rings-wrap" id="ojoRings">
         <div class="ojo-ring ojo-ring-outer"></div>
         <div class="ojo-ring ojo-ring-inner"></div>
       </div>
 
-      <!-- Topo: Marca OJO ao Centro + Botão Menu Circular à Direita -->
+      <!-- Topo: Logo OJO (P&B -> Cor no Hover/Click) + Menu Cravado no Eixo da Scrollbar -->
       <header class="ojo-topbar">
         <a href="#sec-hero" class="ojo-logo" id="ojoLogoBtn" aria-label="OJO Home">
-          <svg viewBox="0 0 110 42" width="68" height="26" fill="none">
-            <ellipse cx="30" cy="22" rx="22" ry="11" stroke="currentColor" stroke-width="1.2" opacity="0.45"/>
-            <ellipse cx="80" cy="18" rx="22" ry="11" stroke="currentColor" stroke-width="1.2" opacity="0.45"/>
-            <rect x="33" y="8" width="44" height="24" rx="12" fill="currentColor"/>
-            <text x="55" y="25" text-anchor="middle" fill="var(--ojo-bg-ink)" font-family="sans-serif" font-weight="800" font-size="14" letter-spacing="1.5">OJO</text>
-          </svg>
+          <img src="./assets/logoOJO.svg" alt="OJO" class="ojo-logo-img" />
         </a>
 
         <button type="button" class="ojo-menu-trigger" id="ojoMenuBtn" aria-label="Abrir Menu">
-          <span></span><span></span><span></span>
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <line x1="3" y1="6"  x2="17" y2="6"  stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+            <line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+            <line x1="3" y1="14" x2="17" y2="14" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+          </svg>
         </button>
       </header>
 
-      <!-- Bloco Editorial Principal à Esquerda -->
+      <!-- Bloco Editorial Principal à Esquerda (Coluna 4u) -->
       <section class="ojo-editorial" id="ojoEditorial">
         <div class="ojo-eyebrow">
           <span class="ojo-eyebrow-line"></span>
@@ -43,7 +52,7 @@ export function initUI({ eventBus }) {
 
         <div class="ojo-cta-group">
           <button type="button" class="ojo-circle-cta" id="ojoPrimaryCta">
-            <span class="ojo-circle-icon">→</span>
+            <span class="ojo-circle-icon">${HARPOON_ARROW_SVG}</span>
             <span class="ojo-cta-label" id="ojoCtaLabel">START THE JOURNEY</span>
           </button>
         </div>
@@ -51,32 +60,47 @@ export function initUI({ eventBus }) {
         <div class="ojo-sub-actions" id="ojoSubActions"></div>
       </section>
 
-      <!-- Card Inferior Esquerdo (Case / Contexto do Capítulo) -->
+      <!-- Card Inferior Esquerdo com Blur Escuro + Grid Técnico Quadriculado -->
       <aside class="ojo-case-card" id="ojoCaseCard">
+        <div class="ojo-case-backdrop" aria-hidden="true">
+          <div class="ojo-case-blur"></div>
+          <div class="ojo-case-grid"></div>
+        </div>
+
         <div class="ojo-case-thumb">
           <div class="ojo-thumb-art" id="ojoThumbArt">
-            <span id="ojoThumbNum">01</span>
+            <span class="ojo-thumb-num" id="ojoThumbNum">01</span>
           </div>
         </div>
+
         <div class="ojo-case-content">
-          <h3 class="ojo-case-title" id="ojoCaseTitle">Immersive Experiences</h3>
-          <p class="ojo-case-body" id="ojoCaseBody"></p>
-          <button type="button" class="ojo-circle-cta ojo-circle-cta--sm" id="ojoCaseBtn">
-            <span class="ojo-circle-icon">→</span>
-            <span class="ojo-cta-label" id="ojoCaseCtaLabel">VISIT THE CASE</span>
-          </button>
+          <div class="ojo-case-copy">
+            <h3 class="ojo-case-title" id="ojoCaseTitle">Immersive Experiences</h3>
+            <p class="ojo-case-body" id="ojoCaseBody"></p>
+          </div>
+
+          <div class="ojo-case-footer">
+            <button type="button" class="ojo-circle-cta ojo-circle-cta--case" id="ojoCaseBtn">
+              <span class="ojo-circle-icon">${HARPOON_ARROW_SVG}</span>
+              <span class="ojo-cta-label" id="ojoCaseCtaLabel">VISIT THE CASE</span>
+            </button>
+            <div class="ojo-case-bar"></div>
+          </div>
         </div>
       </aside>
 
-      <!-- Gaveta de Menu / Ferramentas (Abre no botão superior direito) -->
+      <!-- Gaveta Lateral do Menu -->
       <div class="ojo-drawer" id="ojoDrawer">
         <div class="ojo-drawer-inner">
           <span class="ojo-drawer-kicker">INDEX · CHAPTERS</span>
           <nav class="ojo-drawer-nav" id="ojoDrawerNav"></nav>
 
           <div class="ojo-drawer-tools">
-            <span class="ojo-drawer-kicker">SYSTEM SETTINGS</span>
+            <span class="ojo-drawer-kicker">SYSTEM & LAYOUT TOOLS</span>
             <select id="uiCameraSelect" style="display:none"></select>
+            <button type="button" class="ojo-pill-btn" id="btnToggleGrid80">
+              Grid Guia (80u): Oculta
+            </button>
             <button type="button" class="ojo-pill-btn" id="btnToggleLegacyHud">
               HUD Técnico Interno: Oculto
             </button>
@@ -87,7 +111,9 @@ export function initUI({ eventBus }) {
   `;
 
   const shell = document.getElementById('ojoUiShell');
+  const devGridEl = document.getElementById('ojoDevGrid');
   const ringsEl = document.getElementById('ojoRings');
+  const logoBtn = document.getElementById('ojoLogoBtn');
   const editorialEl = document.getElementById('ojoEditorial');
   const eyebrowEl = document.getElementById('ojoEyebrowText');
   const titleEl = document.getElementById('ojoTitle');
@@ -97,6 +123,7 @@ export function initUI({ eventBus }) {
   const ctaLabel = document.getElementById('ojoCtaLabel');
   const subActionsEl = document.getElementById('ojoSubActions');
 
+  const thumbArtEl = document.getElementById('ojoThumbArt');
   const thumbNumEl = document.getElementById('ojoThumbNum');
   const caseTitleEl = document.getElementById('ojoCaseTitle');
   const caseBodyEl = document.getElementById('ojoCaseBody');
@@ -107,8 +134,8 @@ export function initUI({ eventBus }) {
   const drawerNav = document.getElementById('ojoDrawerNav');
 
   let currentChapter = UI_CHAPTERS[0];
+  let logoColorTimer = null;
 
-  // Popula navegação do Menu Lateral
   UI_CHAPTERS.forEach((ch) => {
     const item = document.createElement('button');
     item.type = 'button';
@@ -121,7 +148,7 @@ export function initUI({ eventBus }) {
     drawerNav.appendChild(item);
   });
 
-  // Monta a Scrollbar Curva Reativa à direita
+  // Mantém a Scrollbar Curva intacta
   mountCurvedScrollbar({
     host: shell,
     chapters: UI_CHAPTERS,
@@ -145,8 +172,12 @@ export function initUI({ eventBus }) {
     eventBus.emit('ui:navigate', { index: nextIdx });
   });
 
-  document.getElementById('ojoLogoBtn').addEventListener('click', (e) => {
+  // Logo: revela a cor original no Hover (via CSS) e pulsa/mantém cor ao clicar!
+  logoBtn.addEventListener('click', (e) => {
     e.preventDefault();
+    logoBtn.classList.add('is-clicked');
+    clearTimeout(logoColorTimer);
+    logoColorTimer = setTimeout(() => logoBtn.classList.remove('is-clicked'), 1400);
     eventBus.emit('ui:navigate', { index: 0 });
   });
 
@@ -154,12 +185,16 @@ export function initUI({ eventBus }) {
     drawer.classList.toggle('open');
   });
 
+  document.getElementById('btnToggleGrid80').addEventListener('click', (e) => {
+    const visible = devGridEl.classList.toggle('visible');
+    e.currentTarget.textContent = visible ? 'Grid Guia (80u): Visível' : 'Grid Guia (80u): Oculta';
+  });
+
   document.getElementById('btnToggleLegacyHud').addEventListener('click', (e) => {
     const active = document.body.classList.toggle('show-legacy-hud');
     e.currentTarget.textContent = active ? 'HUD Técnico Interno: Visível' : 'HUD Técnico Interno: Oculto';
   });
 
-  // Renderiza e anima a troca de capítulo na UI
   function applyChapterUI(index) {
     const ch = UI_CHAPTERS[index] || UI_CHAPTERS[0];
     currentChapter = ch;
@@ -185,6 +220,14 @@ export function initUI({ eventBus }) {
       });
 
       thumbNumEl.textContent = ch.num;
+      if (ch.thumbImage) {
+        thumbArtEl.style.backgroundImage = `url('${ch.thumbImage}')`;
+        thumbNumEl.style.display = 'none';
+      } else {
+        thumbArtEl.style.backgroundImage = '';
+        thumbNumEl.style.display = 'block';
+      }
+
       caseTitleEl.textContent = ch.caseTitle;
       caseBodyEl.textContent = ch.caseBody;
       caseCtaLabel.textContent = ch.caseCta;
@@ -196,7 +239,6 @@ export function initUI({ eventBus }) {
 
   eventBus.on('stage:active', ({ index }) => applyChapterUI(index));
 
-  // Sincroniza contadores ao vivo das cenas 3D (0/3 objetos, % rosto, 0/4 rupturas, código do cristal)
   setInterval(() => {
     if (!currentChapter.liveMetricSelector) {
       metricEl.style.display = 'none';
@@ -209,10 +251,9 @@ export function initUI({ eventBus }) {
     }
   }, 150);
 
-  // Paralaxe suave nos anéis concêntricos centrais com o movimento do mouse
   window.addEventListener('pointermove', (e) => {
-    const nx = (e.clientX / window.innerWidth - 0.5) * 18;
-    const ny = (e.clientY / window.innerHeight - 0.5) * 18;
+    const nx = (e.clientX / window.innerWidth - 0.5) * 16;
+    const ny = (e.clientY / window.innerHeight - 0.5) * 16;
     ringsEl.style.transform = `translate3d(calc(-50% + ${nx.toFixed(1)}px), calc(-50% + ${ny.toFixed(1)}px), 0) scale(var(--ring-scale, 1))`;
   });
 
