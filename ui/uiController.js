@@ -2,6 +2,7 @@ import { gsap } from 'gsap';
 import { UI_CHAPTERS } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
 import { mountDebugPanel, UI_DYNAMICS } from './debugPanel.js';
+import { initUIAudio } from './uiAudio.js';
 import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
 
 const HARPOON_ARROW_SVG = `
@@ -163,7 +164,9 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
   let textTimeline = null;
   let loadedVideoSrc = '';
 
-  // Garante propriedades de autoplay silencioso no vídeo da thumb
+  // Inicializa o motor de áudio da UI (Transições + Slider Hover/Click)
+  initUIAudio({ eventBus });
+
   thumbVideoEl.muted = true;
   thumbVideoEl.defaultMuted = true;
   thumbVideoEl.playsInline = true;
@@ -179,7 +182,6 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     caseThumbEl.classList.remove('has-video');
   });
 
-  // Retoma reprodução caso a aba do navegador volte do segundo plano
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && loadedVideoSrc && !currentChapter.hideEditorialHud) {
       thumbVideoEl.play().catch(() => {});
@@ -228,7 +230,6 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     }
   }
 
-  // Abre o Case Destacado do capítulo atual (preparado para a futura área de Cases)
   function openFeaturedCase() {
     const fc = currentChapter.featuredCase;
     if (!fc) return;
@@ -244,7 +245,6 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
       return;
     }
 
-    // Feedback discreto temporário enquanto a seção de Cases ainda não existe
     clearTimeout(caseFeedbackTimer);
     const defaultLabel = fc.cta || 'VISIT THE CASE';
     const slugTag = (fc.slug || 'CASE').toUpperCase();
@@ -304,7 +304,6 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
       return;
     }
 
-    // Pausa e recolhe o vídeo nos capítulos que usam imagem estática ou fallback numérico
     if (loadedVideoSrc) {
       thumbVideoEl.pause();
       loadedVideoSrc = '';

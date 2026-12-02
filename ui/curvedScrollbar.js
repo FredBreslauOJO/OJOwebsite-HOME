@@ -1,3 +1,5 @@
+import { playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
+
 export const SCROLLBAR_PARAMS = {
   svgWidth: 160,
   padTopRatio: 0.14,
@@ -35,6 +37,8 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   labelsLayer.className = 'ojo-scroll-labels';
 
   let hoveredIdx = -1;
+  let lastSoundHoverIdx = -1;
+  let lastDragIdx = -1;
   const maxIdx = Math.max(1, chapters.length - 1);
 
   const labelItems = chapters.map((ch, idx) => {
@@ -49,12 +53,19 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
 
     btn.addEventListener('pointerenter', () => {
       hoveredIdx = idx;
+      if (lastSoundHoverIdx !== idx) {
+        lastSoundHoverIdx = idx;
+        playSliderHoverSound();
+      }
     });
+
     btn.addEventListener('pointerleave', () => {
       if (hoveredIdx === idx) hoveredIdx = -1;
     });
+
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      playSliderClickSound();
       onSelectIndex(idx);
     });
 
@@ -74,7 +85,6 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   let trackHoverIdx = -1;
   let isDragging = false;
 
-  // Sincroniza progresso da curva com as cenas independentes (sem depender de scroll)
   eventBus.on('transition:start', ({ to }) => {
     if (to && typeof to.index === 'number') {
       targetProgress = to.index / maxIdx;
@@ -107,40 +117,66 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     const botY = winH * SCROLLBAR_PARAMS.padBotRatio;
     const trackLen = botY - topY;
 
+    // Restringe a detecção por proximidade à faixa direita da linha e dos números
+    const rect = wrapper.getBoundingClientRect();
+    const localX = e.clientX - rect.left;
+    const axisRightPx = 2 * (winW / 80);
+    const baseX = SCROLLBAR_PARAMS.svgWidth - axisRightPx;
+    const isNearTrackX = localX >= baseX - 72;
+
     let nearest = -1;
-    let minD = 22;
-    for (let i = 0; i < labelItems.length; i++) {
-      const yItem = topY + (i / maxIdx) * trackLen;
-      const d = Math.abs(e.clientY - yItem);
-      if (d < minD) {
-        minD = d;
-        nearest = i;
+    if (isNearTrackX) {
+      let minD = 22;
+      for (let i = 0; i < labelItems.length; i++) {
+        const yItem = topY + (i / maxIdx) * trackLen;
+        const d = Math.abs(e.clientY - yItem);
+        if (d < minD) {
+          minD = d;
+          nearest = i;
+        }
       }
     }
     trackHoverIdx = nearest;
 
+    const currentActiveHover = hoveredIdx >= 0 ? hoveredIdx : trackHoverIdx;
+    if (currentActiveHover !== lastSoundHoverIdx) {
+      if (currentActiveHover >= 0 && !isDragging) {
+        playSliderHoverSound();
+      }
+      lastSoundHoverIdx = currentActiveHover;
+    }
+
     if (isDragging) {
       const p = Math.max(0, Math.min(1, (e.clientY - topY) / Math.max(1, trackLen)));
       targetProgress = p;
-      onSelectIndex(Math.round(p * maxIdx));
+      const dragIdx = Math.round(p * maxIdx);
+      if (dragIdx !== lastDragIdx) {
+        lastDragIdx = dragIdx;
+        playSliderHoverSound();
+        onSelectIndex(dragIdx);
+      }
     }
   });
 
   wrapper.addEventListener('pointerleave', () => {
     hoverY = null;
     trackHoverIdx = -1;
+    lastSoundHoverIdx = -1;
   });
 
   svg.addEventListener('pointerdown', (e) => {
     isDragging = true;
     svg.setPointerCapture(e.pointerId);
     const chosenIdx = indexFromClientY(e.clientY);
+    lastDragIdx = chosenIdx;
     targetProgress = chosenIdx / maxIdx;
+    playSliderClickSound();
     onSelectIndex(chosenIdx);
   });
 
   svg.addEventListener('pointerup', (e) => {
     isDragging = false;
+    lastDragIdx = -1;
     svg.releasePointerCapture(e.pointerId);
     const snappedIdx = Math.round(targetProgress * maxIdx);
     targetProgress = snappedIdx / maxIdx;
