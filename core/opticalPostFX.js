@@ -2,13 +2,13 @@ import * as THREE from 'three-raw';
 import { gsap } from 'gsap';
 
 export const OPTICAL_CONFIG = {
-  // Parâmetros da Transição Warp & Release
-  durationMs: 560,
-  warpIntensity: 0.62,
-  curvature: 1.05,
-  zoomAmount: 0.08,
-  chromaAmount: 0.48,
-  textDepthZ: 165,
+  // Parâmetros da Transição Warp & Release (Configurados no máximo dos sliders)
+  durationMs: 950,
+  warpIntensity: 1.4,
+  curvature: 2.0,
+  zoomAmount: 0.24,
+  chromaAmount: 1.5,
+  textDepthZ: 300,
 
   // Parâmetros do Cursor Ripple (Arrasto)
   rippleRadiusPx: 90,
@@ -437,7 +437,6 @@ class OpticalPostFXEngine {
 
     this.tl?.kill();
 
-    // Modo Fallback (Reduced Motion ou Dispositivo Limitado): Crossfade limpo sem deformação
     if (OPTICAL_CONFIG.fallbackFadeOnly) {
       let swapped = false;
       this.tl = gsap.timeline({
@@ -459,7 +458,6 @@ class OpticalPostFXEngine {
       return true;
     }
 
-    // Sequência Cinematográfica Warp & Release sincronizada via GSAP
     const dur = Math.max(0.28, OPTICAL_CONFIG.durationMs / 1000);
     const tApex = dur * 0.40;
     let apexTriggered = false;
@@ -477,7 +475,6 @@ class OpticalPostFXEngine {
       },
     });
 
-    // 1. Compressão rápida até o Snap (0 -> 40%)
     this.tl.to(this.anim, {
       warpNorm: 1.0,
       duration: tApex,
@@ -490,7 +487,6 @@ class OpticalPostFXEngine {
       ease: 'power2.in',
     }, 0);
 
-    // 2. Pico de Aberração Cromática no Snap e queda imediata no início do Release
     this.tl.to(this.anim, {
       chromaNorm: 1.0,
       duration: tApex,
@@ -503,7 +499,6 @@ class OpticalPostFXEngine {
       ease: 'power3.out',
     }, tApex);
 
-    // 3. Dissolução Óptica / Crossfade mascarada no momento de maior distorção (31% -> 53%)
     this.tl.to(this.anim, {
       mix: 1.0,
       duration: dur * 0.22,
@@ -516,7 +511,6 @@ class OpticalPostFXEngine {
       },
     }, dur * 0.31);
 
-    // 4. Release elástico controlado sem oscilação cartunesca (40% -> 100%)
     this.tl.to(this.anim, {
       warpNorm: 0.0,
       duration: dur - tApex,
@@ -544,7 +538,6 @@ class OpticalPostFXEngine {
     this.masterRenderer.setRenderTarget(this.rippleB);
     this.masterRenderer.render(this.quadScene, this.quadCam);
 
-    // Swap ping-pong FBO
     const temp = this.rippleA;
     this.rippleA = this.rippleB;
     this.rippleB = temp;
@@ -560,7 +553,6 @@ class OpticalPostFXEngine {
     requestAnimationFrame(() => this.renderLoop());
     if (!this.masterRenderer) return;
 
-    // Monitoramento automático de performance para fallback suave em máquinas muito fracas
     const now = performance.now();
     const dtMs = now - this.lastFrameTime;
     this.lastFrameTime = now;
@@ -573,17 +565,14 @@ class OpticalPostFXEngine {
       this.slowFrameStreak = Math.max(0, this.slowFrameStreak - 1);
     }
 
-    // 1. Atualiza campo de Ripple do Cursor
     this.stepRipplePass();
 
-    // 2. Renderiza cena atual (e a cena de destino caso em transição) em seus RenderTargets HDR
     const fromMeta = this.renderStageToTarget(this.activeStageId, this.rtFrom);
     let toMeta = fromMeta;
     if (this.isTransitioning && this.targetStageId) {
       toMeta = this.renderStageToTarget(this.targetStageId, this.rtTo);
     }
 
-    // 3. Composição Óptica Final na Tela
     const cu = this.compositeMat.uniforms;
     cu.tFrom.value = this.rtFrom.texture;
     cu.tTo.value = this.rtTo.texture;
@@ -591,7 +580,6 @@ class OpticalPostFXEngine {
     cu.uWarp.value = this.isTransitioning ? this.anim.warpNorm * OPTICAL_CONFIG.warpIntensity : 0.0;
     cu.uCurvature.value = OPTICAL_CONFIG.curvature;
     cu.uZoomFrom.value = this.isTransitioning ? this.anim.zoomFrom : 0.0;
-    // Cena de entrada pré-compensa sutilmente o zoom proporcional ao warp para estabilizar sem salto
     cu.uZoomTo.value = this.isTransitioning
       ? -OPTICAL_CONFIG.zoomAmount * 0.30 * this.anim.warpNorm
       : 0.0;
@@ -613,7 +601,6 @@ class OpticalPostFXEngine {
 
 export const opticalEngine = new OpticalPostFXEngine();
 
-// Renderizador Virtual que conecta qualquer cena Three.js existente ao Compositor Óptico
 export class StageWebGLRenderer {
   constructor() {
     this.domElement = document.createElement('canvas');
