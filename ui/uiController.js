@@ -1,44 +1,58 @@
 import { UI_CHAPTERS } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
 
-// Seta arquitetônica de farpa única idêntica ao layout do Photoshop
 const HARPOON_ARROW_SVG = `
   <svg class="ojo-arrow-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M5.5 13.5H18.5L14.2 9.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
 `;
 
+// Sincroniza --u (largura / 80) e --vh-rows (linhas inteiras na vertical) para snap exato em X e Y
+function syncMasterGridVariables() {
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  const u = vw / 80;
+  const vhRows = Math.max(20, Math.floor(vh / u));
+
+  const docStyle = document.documentElement.style;
+  docStyle.setProperty('--u', `${u}px`);
+  docStyle.setProperty('--vh-rows', String(vhRows));
+}
+
 export function initUI({ eventBus }) {
+  syncMasterGridVariables();
+  window.addEventListener('resize', syncMasterGridVariables);
+
   const root = document.getElementById('ui-root');
   if (!root) return;
 
   root.innerHTML = `
-    <div class="ojo-ui" id="ojoUiShell" data-theme="dark">
-      <!-- Overlay opcional da Grid de 80 unidades (ligável no menu p/ conferência) -->
+    <div class="ojo-ui" id="ojoUiShell" data-theme="light">
+      <!-- Grid Guia de 80 Colunas (com eixo 78u destacado para conferência) -->
       <div class="ojo-dev-grid" id="ojoDevGrid"></div>
 
-      <!-- Geometria Concêntrica Central (25u externa / 16u interna) -->
+      <!-- Anéis Concêntricos Centrais (24u externo / 16u interno — múltiplos inteiros de u) -->
       <div class="ojo-rings-wrap" id="ojoRings">
         <div class="ojo-ring ojo-ring-outer"></div>
         <div class="ojo-ring ojo-ring-inner"></div>
       </div>
 
-      <!-- Topo: Logo OJO (P&B -> Cor no Hover/Click) + Menu Cravado no Eixo da Scrollbar -->
+      <!-- Topo: Logo OJO (38u..42u, linhas 1u..3u) + Menu Hambúrguer (77u..79u, linhas 1u..3u) -->
       <header class="ojo-topbar">
         <a href="#sec-hero" class="ojo-logo" id="ojoLogoBtn" aria-label="OJO Home">
           <img src="./assets/logoOJO.svg" alt="OJO" class="ojo-logo-img" />
         </a>
 
         <button type="button" class="ojo-menu-trigger" id="ojoMenuBtn" aria-label="Abrir Menu">
-          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
-            <line x1="3" y1="6"  x2="17" y2="6"  stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
-            <line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
-            <line x1="3" y1="14" x2="17" y2="14" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+          <svg viewBox="0 0 24 24" class="ojo-menu-svg" fill="none" aria-hidden="true">
+            <line x1="5" y1="8"  x2="19" y2="8"  stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            <line x1="5" y1="16" x2="19" y2="16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
           </svg>
         </button>
       </header>
 
-      <!-- Bloco Editorial Principal à Esquerda (Coluna 4u) -->
+      <!-- Bloco Editorial Principal à Esquerda (Coluna 4u, Linha 9u) -->
       <section class="ojo-editorial" id="ojoEditorial">
         <div class="ojo-eyebrow">
           <span class="ojo-eyebrow-line"></span>
@@ -60,7 +74,7 @@ export function initUI({ eventBus }) {
         <div class="ojo-sub-actions" id="ojoSubActions"></div>
       </section>
 
-      <!-- Card Inferior Esquerdo com Blur Escuro + Grid Técnico Quadriculado -->
+      <!-- Card Inferior Esquerdo (Coluna 4u, Linhas [R-10 .. R-2] = 8u exatos de altura) -->
       <aside class="ojo-case-card" id="ojoCaseCard">
         <div class="ojo-case-backdrop" aria-hidden="true">
           <div class="ojo-case-blur"></div>
@@ -148,7 +162,6 @@ export function initUI({ eventBus }) {
     drawerNav.appendChild(item);
   });
 
-  // Mantém a Scrollbar Curva intacta
   mountCurvedScrollbar({
     host: shell,
     chapters: UI_CHAPTERS,
@@ -172,7 +185,6 @@ export function initUI({ eventBus }) {
     eventBus.emit('ui:navigate', { index: nextIdx });
   });
 
-  // Logo: revela a cor original no Hover (via CSS) e pulsa/mantém cor ao clicar!
   logoBtn.addEventListener('click', (e) => {
     e.preventDefault();
     logoBtn.classList.add('is-clicked');
@@ -252,8 +264,8 @@ export function initUI({ eventBus }) {
   }, 150);
 
   window.addEventListener('pointermove', (e) => {
-    const nx = (e.clientX / window.innerWidth - 0.5) * 16;
-    const ny = (e.clientY / window.innerHeight - 0.5) * 16;
+    const nx = (e.clientX / window.innerWidth - 0.5) * 14;
+    const ny = (e.clientY / window.innerHeight - 0.5) * 14;
     ringsEl.style.transform = `translate3d(calc(-50% + ${nx.toFixed(1)}px), calc(-50% + ${ny.toFixed(1)}px), 0) scale(var(--ring-scale, 1))`;
   });
 

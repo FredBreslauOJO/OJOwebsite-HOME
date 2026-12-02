@@ -6,11 +6,11 @@ html, body {
   background: #0d0f13;
   color: #f1efe9;
   overflow-x: hidden;
-  scrollbar-width: none; /* Firefox */
+  scrollbar-width: none;
 }
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
-  display: none; /* Chrome / Edge */
+  display: none;
 }
 
 .stage-section {
@@ -26,26 +26,26 @@ body::-webkit-scrollbar {
   height: 100%;
 }
 
-/* Oculta os cards antigos internos das cenas 3D (a nova UI assume o controle) */
+/* Oculta os cards antigos internos das cenas 3D */
 body:not(.show-legacy-hud) .exp-hud {
   opacity: 0 !important;
   pointer-events: none !important;
   visibility: hidden !important;
 }
 
-/* Janela PiP da Webcam */
+/* Janela PiP da Webcam: Travada nas colunas 64u..75u e linhas [R-8 .. R-2] (11u x 6u exatos) */
 .shared-cam-pip {
   position: fixed;
-  right: 76px;
-  bottom: 34px;
-  width: 200px;
-  aspect-ratio: 16 / 9;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  left: calc(64 * var(--u, 1.25vw));
+  top: calc((var(--vh-rows, 45) - 8) * var(--u, 1.25vw));
+  width: calc(11 * var(--u, 1.25vw));
+  height: calc(6 * var(--u, 1.25vw));
+  border: 1px solid rgba(255, 255, 255, 0.24);
   background: #07080a;
   z-index: 95;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(10px);
+  transform: translateY(calc(0.5 * var(--u, 1.25vw)));
   transition: opacity 0.4s ease, transform 0.4s ease;
 }
 .shared-cam-pip.visible {
@@ -63,12 +63,14 @@ body:not(.show-legacy-hud) .exp-hud {
 }
 .cam-tag {
   position: absolute;
-  top: 6px;
-  left: 8px;
+  top: 0;
+  left: 0;
+  height: calc(1 * var(--u, 18px));
+  line-height: calc(1 * var(--u, 18px));
+  padding: 0 calc(0.5 * var(--u, 9px));
   font-family: 'azo-mono-web', 'azo-mono', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.8);
-  background: rgba(0, 0, 0, 0.55);
-  padding: 2px 6px;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.6);
 }
