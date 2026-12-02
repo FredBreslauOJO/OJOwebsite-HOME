@@ -69,6 +69,10 @@
 .ojo-ui.is-drawer-open .ojo-cursor-dot {
   --ojo-ink: #f3f0ea;
 }
+/* Oculta a bolinha customizada enquanto o console técnico [M] está aberto para precisão nos sliders */
+.ojo-ui.is-debug-open .ojo-cursor-dot {
+  opacity: 0 !important;
+}
 @media (pointer: coarse) {
   .ojo-cursor-dot { display: none; }
 }
@@ -648,7 +652,7 @@
 }
 
 /* ==========================================================================
-   GAVETA DO MENU + CONTROLADORES DE DEBUG (RIPPLE & WARP)
+   GAVETA LATERAL DO MENU (Limpa — Apenas Índice Editorial)
    ========================================================================== */
 .ojo-drawer {
   --ojo-ink: #f3f0ea;
@@ -659,21 +663,22 @@
   position: fixed;
   top: 0;
   right: 0;
-  width: calc(23 * var(--u));
-  min-width: 325px;
+  width: calc(22 * var(--u));
+  min-width: 310px;
   height: 100vh;
   box-sizing: border-box;
   background: rgba(12, 13, 17, 0.96);
   backdrop-filter: blur(20px);
   border-left: 1px solid rgba(255, 255, 255, 0.12);
-  padding: calc(4.5 * var(--u)) calc(2.5 * var(--u)) calc(2.5 * var(--u)) calc(2 * var(--u));
+  padding: calc(5 * var(--u)) calc(3 * var(--u)) calc(2.5 * var(--u)) calc(2.5 * var(--u));
   transform: translateX(100%);
   transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: auto;
   z-index: 140;
   color: #f3f0ea;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .ojo-drawer.open { transform: translateX(0); }
 
@@ -683,57 +688,213 @@
   font-size: 9px;
   letter-spacing: 0.22em;
   color: rgba(255, 255, 255, 0.46);
-  margin-bottom: 12px;
+  margin-bottom: 18px;
 }
 
 .ojo-drawer-nav {
   display: flex;
   flex-direction: column;
-  margin-bottom: 22px;
 }
 
 .ojo-drawer-link {
   background: none;
   border: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  min-height: 34px;
-  padding: 6px 0;
+  min-height: 44px;
+  padding: 8px 0;
   text-align: left;
   color: #f3f0ea;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 .ojo-drawer-link small {
   font-family: var(--font-mono);
   font-size: 9.5px;
   opacity: 0.5;
-  width: 22px;
+  width: 24px;
 }
 .ojo-drawer-link span {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 18px;
   letter-spacing: 0.05em;
+  transition: color 0.25s ease, transform 0.25s ease;
 }
 .ojo-drawer-link:hover span {
   color: #e5a970;
+  transform: translateX(4px);
 }
 
-.ojo-drawer-tools {
+/* ==========================================================================
+   PAINEL TÉCNICO OCULTO SEPARADO (Acionado pela Tecla [M])
+   ========================================================================== */
+.ojo-debug-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(6, 7, 10, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s ease, visibility 0.24s ease;
+  cursor: default !important;
+}
+
+.ojo-debug-modal.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Restaura cursor nativo dentro do console [M] para precisão nos sliders e selects */
+.ojo-debug-modal,
+.ojo-debug-modal * {
+  cursor: auto !important;
+}
+.ojo-debug-modal button,
+.ojo-debug-modal select,
+.ojo-debug-modal input[type="range"],
+.ojo-debug-modal label {
+  cursor: pointer !important;
+}
+
+.ojo-debug-card {
+  width: min(760px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: rgba(14, 16, 21, 0.96);
+  border: 1px solid rgba(243, 240, 234, 0.18);
+  border-radius: 12px;
+  padding: 22px 26px 26px;
+  color: #f3f0ea;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+  transform: translateY(8px) scale(0.985);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  scrollbar-width: thin;
+}
+.ojo-debug-modal.is-open .ojo-debug-card {
+  transform: translateY(0) scale(1);
+}
+
+.ojo-debug-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+.ojo-m-badge {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: #e5a970;
+  margin-bottom: 4px;
+}
+.ojo-debug-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+.ojo-debug-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ojo-debug-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 240, 234, 0.28);
+  background: transparent;
+  color: #f3f0ea;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s ease;
+}
+.ojo-debug-close:hover {
+  background: #f3f0ea;
+  color: #0d0f13;
+}
+
+.ojo-debug-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.ojo-debug-col {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 18px;
+}
+
+.ojo-m-section {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ojo-m-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.48);
+  margin-bottom: 2px;
+}
+
+.ojo-cam-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.ojo-dbg-select {
+  display: block !important;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(243, 240, 234, 0.26);
+  background: #141720;
+  color: #f3f0ea;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  outline: none;
+}
+
+.ojo-dbg-btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .ojo-dbg-ctrl {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(243, 240, 234, 0.78);
+  color: rgba(243, 240, 234, 0.80);
 }
 .ojo-dbg-row {
   display: flex;
@@ -767,17 +928,22 @@
   pointer-events: auto;
   width: 100%;
   min-height: 32px;
-  padding: 7px 14px;
+  padding: 7px 12px;
   background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(243, 240, 234, 0.32);
+  border: 1px solid rgba(243, 240, 234, 0.28);
   color: #f3f0ea;
   border-radius: 99px;
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.14em;
+  font-size: 8.5px;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  text-align: left;
+  text-align: center;
   transition: all 0.2s ease;
+}
+.ojo-btn-inline {
+  width: auto;
+  white-space: nowrap;
+  padding: 7px 14px;
 }
 .ojo-drawer-tool-btn:hover {
   background: rgba(255, 255, 255, 0.12);
@@ -954,6 +1120,7 @@
   .ojo-case-card { display: none; }
   .ojo-editorial { top: calc(7 * var(--u)); width: calc(68 * var(--u)); }
   .ojo-title { white-space: normal; line-height: 1.15; }
+  .ojo-debug-grid { grid-template-columns: 1fr; }
   .ojo-footer-wrap { padding: 88px 72px 28px calc(4 * var(--u)); }
   .ojo-ft-top { flex-direction: column; gap: 20px; }
   .ojo-ft-grid { grid-template-columns: 1fr 1fr; gap: 20px; }
