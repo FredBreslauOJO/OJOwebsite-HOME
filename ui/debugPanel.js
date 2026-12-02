@@ -1,7 +1,6 @@
 import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
 import { SCROLLBAR_PARAMS } from './curvedScrollbar.js';
 
-// Parâmetros globais de velocidade e resposta de elementos (acessíveis por qualquer módulo ou cena 3D)
 export const UI_DYNAMICS = {
   globalSceneSpeed: 1.0,
   cursorFollowSpeed: 0.42,
@@ -11,15 +10,261 @@ export const UI_DYNAMICS = {
 const customGroupsRegistry = [];
 let dynamicMountContainer = null;
 
-/**
- * Permite que qualquer experiência futura adicione controles ao painel [M] sem editar este arquivo.
- * Exemplo: registerDebugGroup({ title: 'HERO · ATMOSPHERE', controls: [...] })
- */
 export function registerDebugGroup(groupDef) {
   customGroupsRegistry.push(groupDef);
   if (dynamicMountContainer) {
     renderCustomGroup(groupDef, dynamicMountContainer);
   }
+}
+
+function injectDebugStyles() {
+  if (document.getElementById('ojo-debug-panel-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'ojo-debug-panel-styles';
+  style.textContent = `
+    #ojoDebugModal {
+      --dbg-mono: 'azo-mono-web', 'azo-mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --dbg-display: 'Gloock', Georgia, serif;
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      background: rgba(6, 8, 12, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      pointer-events: auto;
+      box-sizing: border-box;
+    }
+
+    #ojoDebugModal.is-open {
+      display: grid;
+    }
+
+    body.ojo-debug-open,
+    body.ojo-debug-open #ojoDebugModal,
+    body.ojo-debug-open #ojoDebugModal * {
+      cursor: default !important;
+    }
+
+    body.ojo-debug-open #ojoDebugModal button,
+    body.ojo-debug-open #ojoDebugModal select,
+    body.ojo-debug-open #ojoDebugModal input[type="range"],
+    body.ojo-debug-open #ojoDebugModal label {
+      cursor: pointer !important;
+    }
+
+    #ojoDebugModal .ojo-debug-card {
+      width: min(780px, 94vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: rgba(13, 15, 20, 0.96);
+      border: 1px solid rgba(243, 240, 234, 0.18);
+      border-radius: 12px;
+      padding: 22px 26px 26px;
+      color: #f3f0ea;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+      box-sizing: border-box;
+      scrollbar-width: thin;
+    }
+
+    #ojoDebugModal .ojo-debug-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+
+    #ojoDebugModal .ojo-m-badge {
+      display: block;
+      font-family: var(--dbg-mono);
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      color: #e5a970;
+      margin-bottom: 4px;
+    }
+
+    #ojoDebugModal .ojo-debug-title {
+      font-family: var(--dbg-display);
+      font-weight: 400;
+      font-size: 22px;
+      letter-spacing: 0.04em;
+      margin: 0;
+      color: #f3f0ea;
+    }
+
+    #ojoDebugModal .ojo-debug-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #ojoDebugModal .ojo-debug-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(243, 240, 234, 0.32);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f3f0ea;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      transition: all 0.2s ease;
+    }
+
+    #ojoDebugModal .ojo-debug-close:hover {
+      background: #f3f0ea;
+      color: #0d0f13;
+      border-color: #f3f0ea;
+    }
+
+    #ojoDebugModal .ojo-debug-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    #ojoDebugModal .ojo-debug-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #ojoDebugModal .ojo-m-section {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #ojoDebugModal .ojo-m-kicker {
+      display: block;
+      font-family: var(--dbg-mono);
+      font-size: 9px;
+      letter-spacing: 0.2em;
+      color: rgba(255, 255, 255, 0.48);
+      margin-bottom: 2px;
+    }
+
+    #ojoDebugModal .ojo-cam-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    #ojoDebugModal .ojo-dbg-select {
+      display: block !important;
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(243, 240, 234, 0.26);
+      background: #141720;
+      color: #f3f0ea;
+      font-family: var(--dbg-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      outline: none;
+    }
+
+    #ojoDebugModal .ojo-dbg-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    #ojoDebugModal .ojo-dbg-ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-family: var(--dbg-mono);
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.82);
+    }
+
+    #ojoDebugModal .ojo-dbg-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #ojoDebugModal .ojo-dbg-row strong {
+      color: #e5a970;
+      font-weight: 500;
+    }
+
+    #ojoDebugModal .ojo-dbg-ctrl input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 99px;
+      outline: none;
+      margin: 4px 0;
+    }
+
+    #ojoDebugModal .ojo-dbg-ctrl input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #f3f0ea;
+      border: none;
+    }
+
+    #ojoDebugModal .ojo-dbg-btn {
+      width: 100%;
+      min-height: 32px;
+      padding: 7px 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(243, 240, 234, 0.28);
+      color: #f3f0ea;
+      border-radius: 99px;
+      font-family: var(--dbg-mono);
+      font-size: 8.5px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    #ojoDebugModal .ojo-dbg-btn.ojo-btn-inline {
+      width: auto;
+      white-space: nowrap;
+      padding: 7px 14px;
+    }
+
+    #ojoDebugModal .ojo-dbg-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: #ffffff;
+    }
+
+    #ojoDebugModal .ojo-dbg-btn.is-active {
+      border-color: #38bdf8;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    @media (max-width: 780px) {
+      #ojoDebugModal .ojo-debug-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  `;
+  document.head.appendChild(style);
 }
 
 function renderCustomGroup(groupDef, parentEl) {
@@ -62,20 +307,26 @@ function renderCustomGroup(groupDef, parentEl) {
 }
 
 export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
+  injectDebugStyles();
+
+  // Remove eventual instância anterior caso recarregado via HMR
+  document.getElementById('ojoDebugModal')?.remove();
+
   const overlay = document.createElement('aside');
-  overlay.className = 'ojo-debug-modal';
   overlay.id = 'ojoDebugModal';
+  overlay.hidden = true;
+  overlay.style.display = 'none';
   overlay.setAttribute('aria-hidden', 'true');
 
   overlay.innerHTML = `
     <div class="ojo-debug-card" role="dialog" aria-label="Painel Técnico OJO">
       <header class="ojo-debug-header">
         <div>
-          <span class="ojo-m-badge">DEV CONSOLE · [M]</span>
+          <span class="ojo-m-badge">DEV CONSOLE · PRESSIONE [M] OU [ESC] PARA FECHAR</span>
           <h2 class="ojo-debug-title">System & Calibration</h2>
         </div>
         <div class="ojo-debug-header-actions">
-          <button type="button" class="ojo-drawer-tool-btn ojo-btn-inline" id="btnCopyDebugPreset">
+          <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnCopyDebugPreset">
             Copiar Preset JSON
           </button>
           <button type="button" class="ojo-debug-close" id="btnCloseDebugModal" title="Fechar [M / Esc]">
@@ -93,21 +344,21 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
               <select id="uiCameraSelect" class="ojo-dbg-select" title="Selecionar câmera">
                 <option value="">Câmera inativa (clique em Conectar)</option>
               </select>
-              <button type="button" class="ojo-drawer-tool-btn ojo-btn-inline" id="btnInitCamDebug">
+              <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnInitCamDebug">
                 Conectar
               </button>
             </div>
             <div class="ojo-dbg-btn-grid">
-              <button type="button" class="ojo-drawer-tool-btn" id="btnToggleCamPip">
+              <button type="button" class="ojo-dbg-btn" id="btnToggleCamPip">
                 Janela PiP: Auto
               </button>
-              <button type="button" class="ojo-drawer-tool-btn" id="btnToggleGrid80">
+              <button type="button" class="ojo-dbg-btn" id="btnToggleGrid80">
                 Grid Guia (80u): Oculta [G]
               </button>
-              <button type="button" class="ojo-drawer-tool-btn" id="btnToggleLegacyHud">
+              <button type="button" class="ojo-dbg-btn" id="btnToggleLegacyHud">
                 HUD Interno Cenas: Oculto
               </button>
-              <button type="button" class="ojo-drawer-tool-btn ${OPTICAL_CONFIG.fallbackFadeOnly ? 'is-active' : ''}" id="btnToggleFallback">
+              <button type="button" class="ojo-dbg-btn ${OPTICAL_CONFIG.fallbackFadeOnly ? 'is-active' : ''}" id="btnToggleFallback">
                 Fallback Fade: ${OPTICAL_CONFIG.fallbackFadeOnly ? 'Ativo' : 'Off'}
               </button>
             </div>
@@ -213,7 +464,7 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
               <input type="range" id="rngTextDepthZ" min="0" max="300" step="5" value="${OPTICAL_CONFIG.textDepthZ}" />
             </label>
 
-            <button type="button" class="ojo-drawer-tool-btn" id="btnTestWarpNow" style="margin-top:4px;">
+            <button type="button" class="ojo-dbg-btn" id="btnTestWarpNow" style="margin-top:4px;">
               Testar Transição Agora ↻
             </button>
           </div>
@@ -250,7 +501,9 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
     </div>
   `;
 
-  host.appendChild(overlay);
+  // Monta diretamente no body para nunca herdar pointer-events:none da camada editorial
+  document.body.appendChild(overlay);
+
   dynamicMountContainer = overlay.querySelector('#ojoCustomDebugSlot');
   customGroupsRegistry.forEach((g) => renderCustomGroup(g, dynamicMountContainer));
 
@@ -258,16 +511,18 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
 
   function setOpen(nextState) {
     isOpen = Boolean(nextState);
+    overlay.hidden = !isOpen;
+    overlay.style.display = isOpen ? 'grid' : 'none';
     overlay.classList.toggle('is-open', isOpen);
     overlay.setAttribute('aria-hidden', String(!isOpen));
-    host.classList.toggle('is-debug-open', isOpen);
+    document.body.classList.toggle('ojo-debug-open', isOpen);
+    host?.classList.toggle('is-debug-open', isOpen);
   }
 
   function toggleOpen() {
     setOpen(!isOpen);
   }
 
-  // Helper de sliders
   function bindSlider(inputId, labelId, targetObj, key, formatFn, onChange) {
     const inp = overlay.querySelector(`#${inputId}`);
     const lbl = overlay.querySelector(`#${labelId}`);
@@ -280,7 +535,6 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
     });
   }
 
-  // Sliders de Velocidade e Física
   bindSlider('rngSceneSpeed', 'valSceneSpeed', UI_DYNAMICS, 'globalSceneSpeed', (v) => `${v.toFixed(2)}x`, (v) => {
     eventBus.emit('debug:speedChange', { speed: v });
   });
@@ -289,7 +543,6 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
   bindSlider('rngScrollOmega',  'valScrollOmega',  SCROLLBAR_PARAMS, 'mainOmega',          (v) => v.toFixed(1));
   bindSlider('rngScrollEcho',   'valScrollEcho',   SCROLLBAR_PARAMS, 'echoOmega',          (v) => v.toFixed(1));
 
-  // Sliders de Transição Óptica & Ripple
   bindSlider('rngTransDuration',  'valTransDuration',  OPTICAL_CONFIG, 'durationMs',     (v) => `${v}ms`);
   bindSlider('rngWarpInt',        'valWarpInt',        OPTICAL_CONFIG, 'warpIntensity',  (v) => v.toFixed(2));
   bindSlider('rngCurvature',      'valCurvature',      OPTICAL_CONFIG, 'curvature',      (v) => v.toFixed(2));
@@ -300,7 +553,6 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
   bindSlider('rngRippleStrength', 'valRippleStrength', OPTICAL_CONFIG, 'rippleStrength', (v) => v.toFixed(2));
   bindSlider('rngRippleReverb',   'valRippleReverb',   OPTICAL_CONFIG, 'rippleReverb',   (v) => v.toFixed(2));
 
-  // Controles de Câmera
   const btnInitCam = overlay.querySelector('#btnInitCamDebug');
   btnInitCam.addEventListener('click', async () => {
     if (!cameraManager) return;
@@ -325,7 +577,6 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
     e.currentTarget.textContent = forcePipVisible ? 'Janela PiP: Visível' : 'Janela PiP: Auto';
   });
 
-  // Grid 80u [G]
   const btnGrid80 = overlay.querySelector('#btnToggleGrid80');
   function toggleDebugGrid() {
     if (!devGridEl) return;
@@ -335,26 +586,23 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
   }
   btnGrid80.addEventListener('click', toggleDebugGrid);
 
-  // HUD Técnico Legado
   overlay.querySelector('#btnToggleLegacyHud').addEventListener('click', (e) => {
     const active = document.body.classList.toggle('show-legacy-hud');
     e.currentTarget.classList.toggle('is-active', active);
     e.currentTarget.textContent = active ? 'HUD Interno Cenas: Visível' : 'HUD Interno Cenas: Oculto';
   });
 
-  // Fallback Fade Simples
   overlay.querySelector('#btnToggleFallback').addEventListener('click', (e) => {
     OPTICAL_CONFIG.fallbackFadeOnly = !OPTICAL_CONFIG.fallbackFadeOnly;
     e.currentTarget.classList.toggle('is-active', OPTICAL_CONFIG.fallbackFadeOnly);
     e.currentTarget.textContent = `Fallback Fade: ${OPTICAL_CONFIG.fallbackFadeOnly ? 'Ativo' : 'Off'}`;
   });
 
-  // Testar Transição
   overlay.querySelector('#btnTestWarpNow').addEventListener('click', () => {
-    eventBus.emit('ui:testTransition');
+    setOpen(false);
+    setTimeout(() => eventBus.emit('ui:testTransition'), 60);
   });
 
-  // Copiar Preset JSON calibrado para a área de transferência
   overlay.querySelector('#btnCopyDebugPreset').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     const snapshot = {
@@ -374,26 +622,34 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
     }
   });
 
-  // Fechar no botão X ou clicando no fundo externo do modal
   overlay.querySelector('#btnCloseDebugModal').addEventListener('click', () => setOpen(false));
   overlay.addEventListener('pointerdown', (e) => {
     if (e.target === overlay) setOpen(false);
   });
 
-  // Atalhos Globais: [M] abre/fecha o painel de configurações; [G] liga/desliga o grid; [Esc] fecha
+  // Ignora atalho apenas se o usuário estiver digitando texto real (nunca trava após mexer em sliders/selects)
   window.addEventListener('keydown', (e) => {
-    const tag = e.target?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
+    const el = e.target;
+    const isTypingText =
+      el?.tagName === 'TEXTAREA' ||
+      el?.isContentEditable ||
+      (el?.tagName === 'INPUT' && !['range', 'button', 'checkbox', 'radio'].includes(el.type));
+
+    if (isTypingText) {
       if (e.key === 'Escape' && isOpen) setOpen(false);
       return;
     }
 
-    if (e.key === 'm' || e.key === 'M') {
+    if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') {
       e.preventDefault();
+      if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur?.();
+      }
       toggleOpen();
-    } else if (e.key === 'g' || e.key === 'G') {
+    } else if (e.code === 'KeyG' || e.key === 'g' || e.key === 'G') {
       toggleDebugGrid();
     } else if (e.key === 'Escape' && isOpen) {
+      e.preventDefault();
       setOpen(false);
     }
   });
