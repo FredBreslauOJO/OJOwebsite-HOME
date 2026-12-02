@@ -1,19 +1,15 @@
-:root {
-  --font-display: 'Gloock', Georgia, serif;
-  --font-mono: 'azo-mono-web', 'azo-mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --u: calc(100vw / 80);
-  --vh-rows: 45;
-}
+/* ==========================================================================
+   HYPERBODY UI · Conectada aos Tokens do Design System (tokens.css)
+   ========================================================================== */
 
 .ojo-ui[data-theme="dark"] {
-  --ojo-ink: #f3f0ea;
+  --ojo-ink: var(--ds-palette-ivory);
   --ojo-bg-ink: #141413;
   --ojo-muted: rgba(243, 240, 234, 0.72);
   --ojo-line: rgba(243, 240, 234, 0.38);
   --ojo-line-strong: rgba(243, 240, 234, 0.85);
   --ojo-ring: rgba(243, 240, 234, 0.20);
-  --ojo-accent: #e5a970;
+  --ojo-accent: var(--ds-palette-amber);
 }
 
 .ojo-ui[data-theme="light"] {
@@ -23,10 +19,13 @@
   --ojo-line: rgba(22, 21, 20, 0.38);
   --ojo-line-strong: rgba(22, 21, 20, 0.85);
   --ojo-ring: rgba(255, 255, 255, 0.46);
-  --ojo-accent: #9a5220;
+  --ojo-accent: var(--ds-palette-amber-deep);
 }
 
 .ojo-ui {
+  --font-display: var(--ds-font-display);
+  --font-mono: var(--ds-font-mono);
+
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -35,8 +34,25 @@
   transition: color 0.35s ease;
 }
 
+/* Adapta cores da barra institucional superior esquerda ao tema de cada cena */
+.ojo-ui .ds-exp-escape-link,
+.ojo-ui .ds-lang-switch__btn[aria-pressed="true"] {
+  color: var(--ojo-ink);
+}
+.ojo-ui .ds-exp-escape-link {
+  opacity: 0.66;
+}
+.ojo-ui .ds-exp-escape-link:hover {
+  opacity: 1;
+}
+.ojo-ui .ds-lang-switch__btn[aria-pressed="false"],
+.ojo-ui .ds-lang-switch__sep {
+  color: var(--ojo-muted);
+  opacity: 0.65;
+}
+
 /* ==========================================================================
-   CURSOR DISCRETO (Bolinha Minimalista)
+   CURSOR DISCRETO
    ========================================================================== */
 .ojo-cursor-dot {
   position: fixed;
@@ -51,27 +67,21 @@
   opacity: 0;
   will-change: transform;
   transition:
-    width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.22s var(--ds-ease-out-quint),
+    height 0.22s var(--ds-ease-out-quint),
     background-color 0.25s ease,
     border-color 0.25s ease,
     opacity 0.25s ease;
 }
-.ojo-cursor-dot.is-ready {
-  opacity: 0.88;
-}
+.ojo-cursor-dot.is-ready { opacity: 0.88; }
 .ojo-cursor-dot.is-hovering {
   width: 18px;
   height: 18px;
   background: transparent;
   border: 1.25px solid var(--ojo-ink);
 }
-.ojo-ui.is-drawer-open .ojo-cursor-dot {
-  --ojo-ink: #f3f0ea;
-}
-.ojo-ui.is-debug-open .ojo-cursor-dot {
-  opacity: 0 !important;
-}
+.ojo-ui.is-drawer-open .ojo-cursor-dot { --ojo-ink: #f3f0ea; }
+.ojo-ui.is-debug-open .ojo-cursor-dot { opacity: 0 !important; }
 @media (pointer: coarse) {
   .ojo-cursor-dot { display: none; }
 }
@@ -145,7 +155,7 @@
   width: calc(24 * var(--u));
   height: calc(24 * var(--u));
   transform: translate3d(-50%, -50%, 0) scale(var(--ring-scale));
-  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.65s var(--ds-ease-out-expo);
   pointer-events: none;
 }
 .ojo-ring {
@@ -158,7 +168,7 @@
 .ojo-ring-inner { inset: calc(4 * var(--u)); opacity: 0.82; }
 
 /* ==========================================================================
-   TOPO: LOGO OJO + MENU HAMBÚRGUER
+   TOPO: LOGO OJO + MENU HAMBÚRGUER DE CAPÍTULOS
    ========================================================================== */
 .ojo-topbar {
   position: fixed;
@@ -186,8 +196,8 @@
   display: block;
   filter: grayscale(100%) contrast(1.08);
   transition:
-    filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    filter 0.38s var(--ds-ease-out-quint),
+    transform 0.35s var(--ds-ease-out-quint);
 }
 
 .ojo-logo:hover .ojo-logo-img,
@@ -213,7 +223,7 @@
   padding: 0;
   pointer-events: auto;
   color: var(--ojo-ink);
-  transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease, transform 0.3s var(--ds-ease-out-quint);
 }
 .ojo-ui[data-theme="light"] .ojo-menu-trigger {
   background: rgba(255, 255, 255, 0.14);
@@ -328,13 +338,13 @@
   border: 1.3px solid var(--ojo-line);
   display: grid;
   place-items: center;
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: all 0.3s var(--ds-ease-out-quint);
 }
 .ojo-arrow-svg {
   width: 54%;
   height: 54%;
   display: block;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.3s var(--ds-ease-out-quint);
 }
 .ojo-cta-label {
   font-family: var(--font-mono);
@@ -462,7 +472,7 @@
   background-position: center;
   display: grid;
   place-items: center;
-  transition: opacity 0.35s ease, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.35s ease, transform 0.65s var(--ds-ease-out-expo);
 }
 
 .ojo-thumb-video {
@@ -475,19 +485,12 @@
   display: block;
   opacity: 0;
   transform: scale(1.001);
-  transition:
-    opacity 0.35s ease,
-    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.35s ease, transform 0.65s var(--ds-ease-out-expo);
   pointer-events: none;
 }
 
-.ojo-case-thumb.has-video .ojo-thumb-video {
-  opacity: 1;
-}
-
-.ojo-case-thumb.has-video .ojo-thumb-art {
-  opacity: 0;
-}
+.ojo-case-thumb.has-video .ojo-thumb-video { opacity: 1; }
+.ojo-case-thumb.has-video .ojo-thumb-art { opacity: 0; }
 
 .ojo-case-card:hover .ojo-case-thumb.has-video .ojo-thumb-video,
 .ojo-case-card:hover .ojo-thumb-art {
@@ -571,21 +574,15 @@
 .ojo-case-thumb:hover ~ .ojo-case-content .ojo-cta-label {
   color: #ffffff;
 }
-.ojo-case-card.is-case-triggered .ojo-circle-cta--case .ojo-cta-label {
-  color: #e5a970;
-}
 
 .ojo-case-bar {
   width: calc(2 * var(--u));
   height: 2px;
   background: #ffffff;
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+  transition: width 0.35s var(--ds-ease-out-quint), background-color 0.25s ease;
 }
 .ojo-case-card:hover .ojo-case-bar {
   width: calc(3 * var(--u));
-}
-.ojo-case-card.is-case-triggered .ojo-case-bar {
-  background: #e5a970;
 }
 
 /* ==========================================================================
@@ -670,9 +667,7 @@
   will-change: transform, opacity;
   transition: color 0.45s ease;
 }
-.ojo-scroll-num.is-peak {
-  font-weight: 600;
-}
+.ojo-scroll-num.is-peak { font-weight: 600; }
 
 .ojo-scroll-hover-label {
   position: absolute;
@@ -689,12 +684,10 @@
   transition: opacity 0.28s ease;
   will-change: transform, opacity;
 }
-.ojo-scroll-hover-label.is-visible {
-  opacity: 0.72;
-}
+.ojo-scroll-hover-label.is-visible { opacity: 0.72; }
 
 /* ==========================================================================
-   GAVETA LATERAL DO MENU (Limpa — Apenas Índice Editorial)
+   GAVETA LATERAL EXCLUSIVA DE HYPERBODY
    ========================================================================== */
 .ojo-drawer {
   --ojo-ink: #f3f0ea;
@@ -714,7 +707,7 @@
   border-left: 1px solid rgba(255, 255, 255, 0.12);
   padding: calc(5 * var(--u)) calc(3 * var(--u)) calc(2.5 * var(--u)) calc(2.5 * var(--u));
   transform: translateX(100%);
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.45s var(--ds-ease-out-expo);
   pointer-events: auto;
   z-index: 140;
   color: #f3f0ea;
@@ -733,10 +726,7 @@
   margin-bottom: 18px;
 }
 
-.ojo-drawer-nav {
-  display: flex;
-  flex-direction: column;
-}
+.ojo-drawer-nav { display: flex; flex-direction: column; }
 
 .ojo-drawer-link {
   background: none;
@@ -768,7 +758,7 @@
 }
 
 /* ==========================================================================
-   RODAPÉ (SEÇÃO 08)
+   COLOFÃO INTERNO DE HYPERBODY (SEÇÃO 08)
    ========================================================================== */
 .ojo-ui.is-footer-view .ojo-editorial,
 .ojo-ui.is-footer-view .ojo-case-card {
@@ -806,7 +796,7 @@
   display: block;
   height: calc(1 * var(--u));
   line-height: calc(1 * var(--u));
-  font-family: var(--font-mono);
+  font-family: var(--ds-font-mono);
   font-size: clamp(8.5px, calc(0.50 * var(--u)), 10px);
   letter-spacing: 0.22em;
   color: rgba(243, 240, 234, 0.6);
@@ -814,7 +804,7 @@
 }
 
 .ojo-ft-headline {
-  font-family: var(--font-display);
+  font-family: var(--ds-font-display);
   font-weight: 400;
   font-size: clamp(24px, calc(2.0 * var(--u)), 46px);
   line-height: calc(2.5 * var(--u));
@@ -828,7 +818,7 @@
   gap: calc(1 * var(--u));
   color: #f3f0ea;
   text-decoration: none;
-  font-family: var(--font-mono);
+  font-family: var(--ds-font-mono);
   font-size: clamp(9px, calc(0.55 * var(--u)), 12px);
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -849,7 +839,7 @@
   backdrop-filter: blur(8px);
 }
 .ojo-ft-hash {
-  font-family: var(--font-display);
+  font-family: var(--ds-font-display);
   font-size: calc(1.4 * var(--u));
   line-height: calc(2 * var(--u));
   letter-spacing: 0.08em;
@@ -857,7 +847,7 @@
   margin: 0;
 }
 .ojo-ft-meta {
-  font-family: var(--font-mono);
+  font-family: var(--ds-font-mono);
   font-size: 9px;
   line-height: calc(1 * var(--u));
   letter-spacing: 0.16em;
@@ -875,7 +865,7 @@
   display: block;
   height: calc(1 * var(--u));
   line-height: calc(1 * var(--u));
-  font-family: var(--font-mono);
+  font-family: var(--ds-font-mono);
   font-size: 9.5px;
   letter-spacing: 0.22em;
   color: rgba(243, 240, 234, 0.45);
@@ -899,7 +889,7 @@
   height: calc(1 * var(--u));
   line-height: calc(1 * var(--u));
   text-align: left;
-  font-family: var(--font-mono);
+  font-family: var(--ds-font-mono);
   font-size: clamp(8.5px, calc(0.50 * var(--u)), 10.5px);
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -922,7 +912,7 @@
   height: calc(2 * var(--u));
   border-top: 1px solid rgba(243, 240, 234, 0.14);
   padding-top: calc(0.5 * var(--u));
-  font-family: var(--font-mono);
+  font-family: var(--ds-font-mono);
   font-size: 9.5px;
   letter-spacing: 0.18em;
   color: rgba(243, 240, 234, 0.5);

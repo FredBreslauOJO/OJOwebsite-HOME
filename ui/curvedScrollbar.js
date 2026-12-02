@@ -1,4 +1,6 @@
 import { playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
+import { resolveLocalizedChapter } from './uiConfig.js';
+import { i18n } from '../i18n/index.js';
 
 export const SCROLLBAR_PARAMS = {
   svgWidth: 160,
@@ -41,15 +43,16 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   let lastDragIdx = -1;
   const maxIdx = Math.max(1, chapters.length - 1);
 
-  const labelItems = chapters.map((ch, idx) => {
+  const labelItems = chapters.map((rawCh, idx) => {
+    const loc = resolveLocalizedChapter(rawCh);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ojo-scroll-num';
-    btn.textContent = ch.num;
+    btn.textContent = rawCh.num;
 
     const hoverTag = document.createElement('span');
     hoverTag.className = 'ojo-scroll-hover-label';
-    hoverTag.textContent = ch.hoverLabel || ch.title;
+    hoverTag.textContent = loc.hoverLabel || loc.title;
 
     btn.addEventListener('pointerenter', () => {
       hoveredIdx = idx;
@@ -70,7 +73,15 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     });
 
     labelsLayer.append(btn, hoverTag);
-    return { btn, hoverTag };
+    return { btn, hoverTag, rawCh };
+  });
+
+  // Atualiza rótulos de hover sem reiniciar a experiência ao trocar PT / EN
+  i18n.onChange(() => {
+    labelItems.forEach(({ hoverTag, rawCh }) => {
+      const loc = resolveLocalizedChapter(rawCh);
+      hoverTag.textContent = loc.hoverLabel || loc.title;
+    });
   });
 
   wrapper.appendChild(labelsLayer);
@@ -117,7 +128,6 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     const botY = winH * SCROLLBAR_PARAMS.padBotRatio;
     const trackLen = botY - topY;
 
-    // Restringe a detecção por proximidade à faixa direita da linha e dos números
     const rect = wrapper.getBoundingClientRect();
     const localX = e.clientX - rect.left;
     const axisRightPx = 2 * (winW / 80);
@@ -194,6 +204,8 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
 
   function animateLoop(now) {
     requestAnimationFrame(animateLoop);
+    if (!document.body.classList.contains('is-experience-route')) return;
+
     const dt = Math.min(Math.max((now - lastTime) / 1000, 1 / 240), 0.05);
     lastTime = now;
 

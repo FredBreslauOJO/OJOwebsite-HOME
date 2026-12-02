@@ -1,90 +1,107 @@
 import * as THREE from 'three';
 import { UI_FOOTER_CONFIG } from '../ui/uiConfig.js';
+import { i18n } from '../i18n/index.js';
 
-export function createFooterExperience({ container, telemetry, eventBus }) {
-  const columnsHtml = UI_FOOTER_CONFIG.columns
-    .map((col) => {
-      const listHtml = (col.links || [])
-        .map((lnk) =>
-          typeof lnk.navIndex === 'number'
-            ? `<li><button type="button" class="ojo-ft-link" data-nav="${lnk.navIndex}">${lnk.label}</button></li>`
-            : `<li><a class="ojo-ft-link" href="${lnk.href}" target="_blank" rel="noopener">${lnk.label}</a></li>`
-        )
-        .concat((col.items || []).map((txt) => `<li class="ojo-ft-item">${txt}</li>`))
-        .join('');
-
-      return `
-        <div class="ojo-ft-col">
-          <span class="ojo-ft-col-title">${col.title}</span>
-          <ul class="ojo-ft-list">${listHtml}</ul>
-        </div>
-      `;
-    })
-    .join('');
-
+export function createFooterExperience({ container, telemetry, eventBus, router }) {
   const uiLayer = document.createElement('div');
   uiLayer.className = 'ojo-footer-wrap';
-  uiLayer.innerHTML = `
-    <div class="ojo-ft-top">
-      <div class="ojo-ft-cta-block">
-        <span class="ojo-ft-kicker">— ${UI_FOOTER_CONFIG.kicker}</span>
-        <h2 class="ojo-ft-headline">${UI_FOOTER_CONFIG.headline}</h2>
-        <a href="mailto:${UI_FOOTER_CONFIG.email}" class="ojo-ft-mail">
-          <span class="ojo-circle-icon">↗</span>
-          <span>${UI_FOOTER_CONFIG.email}</span>
-        </a>
-      </div>
-
-      <div class="ojo-ft-session-badge">
-        <span class="ojo-ft-col-title">SESSION SIGNATURE</span>
-        <div class="ojo-ft-hash" id="ftTokenHash">#------</div>
-        <div class="ojo-ft-meta" id="ftSessionMeta">0s ACTIVE · ARTIFACT READY</div>
-        <button type="button" class="ojo-pill-btn" id="ftBackToToken">← VIEW CRYSTAL (07)</button>
-      </div>
-    </div>
-
-    <div class="ojo-ft-grid">
-      ${columnsHtml}
-    </div>
-
-    <div class="ojo-ft-bottom">
-      <span>${UI_FOOTER_CONFIG.copyright}</span>
-      <span>${UI_FOOTER_CONFIG.location}</span>
-      <button type="button" class="ojo-circle-cta ojo-circle-cta--sm" id="ftBackToTop">
-        <span class="ojo-cta-label">BACK TO TOP</span>
-        <span class="ojo-circle-icon">↑</span>
-      </button>
-    </div>
-  `;
   container.appendChild(uiLayer);
 
-  // Eventos de navegação interna do rodapé
-  uiLayer.querySelectorAll('[data-nav]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      eventBus.emit('ui:navigate', { index: Number(btn.dataset.nav) });
+  function renderFooterHTML() {
+    const columnsHtml = UI_FOOTER_CONFIG.columns
+      .map((col) => {
+        const listHtml = (col.links || [])
+          .map((lnk) => {
+            if (typeof lnk.navIndex === 'number') {
+              return `<li><button type="button" class="ojo-ft-link" data-nav="${lnk.navIndex}">${lnk.label}</button></li>`;
+            }
+            if (lnk.route) {
+              const label = lnk.i18nKey ? i18n.t(lnk.i18nKey) : lnk.label;
+              return `<li><button type="button" class="ojo-ft-link" data-route="${lnk.route}">${label} →</button></li>`;
+            }
+            return `<li><a class="ojo-ft-link" href="${lnk.href}" target="_blank" rel="noopener">${lnk.label}</a></li>`;
+          })
+          .concat((col.items || []).map((txt) => `<li class="ojo-ft-item">${txt}</li>`))
+          .join('');
+
+        return `
+          <div class="ojo-ft-col">
+            <span class="ojo-ft-col-title">${col.title}</span>
+            <ul class="ojo-ft-list">${listHtml}</ul>
+          </div>
+        `;
+      })
+      .join('');
+
+    const dna = telemetry.computeCrystalDNA();
+
+    uiLayer.innerHTML = `
+      <div class="ojo-ft-top">
+        <div class="ojo-ft-cta-block">
+          <span class="ojo-ft-kicker">— ${i18n.t('contact.eyebrow')}</span>
+          <h2 class="ojo-ft-headline">${UI_FOOTER_CONFIG.headline}</h2>
+          <a href="mailto:${UI_FOOTER_CONFIG.email}" class="ojo-ft-mail">
+            <span class="ojo-circle-icon">↗</span>
+            <span>${UI_FOOTER_CONFIG.email}</span>
+          </a>
+        </div>
+
+        <div class="ojo-ft-session-badge">
+          <span class="ojo-ft-col-title">SESSION SIGNATURE</span>
+          <div class="ojo-ft-hash" id="ftTokenHash">#${dna.tokenCode}</div>
+          <div class="ojo-ft-meta" id="ftSessionMeta">${dna.totalActiveSec}S RECORDED · ${dna.facets} FACETS</div>
+          <button type="button" class="ojo-pill-btn" id="ftBackToToken">← VIEW CRYSTAL (07)</button>
+        </div>
+      </div>
+
+      <div class="ojo-ft-grid">
+        ${columnsHtml}
+      </div>
+
+      <div class="ojo-ft-bottom">
+        <span>${UI_FOOTER_CONFIG.copyright}</span>
+        <span>${i18n.t('contact.locationValue')}</span>
+        <button type="button" class="ojo-circle-cta ojo-circle-cta--sm" id="ftBackToTop">
+          <span class="ojo-cta-label">${i18n.t('nav.home')}</span>
+          <span class="ojo-circle-icon">↑</span>
+        </button>
+      </div>
+    `;
+
+    uiLayer.querySelectorAll('[data-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        eventBus.emit('ui:navigate', { index: Number(btn.dataset.nav) });
+      });
     });
-  });
 
-  uiLayer.querySelector('#ftBackToToken').addEventListener('click', () => {
-    eventBus.emit('ui:navigate', { index: 6 });
-  });
+    uiLayer.querySelectorAll('[data-route]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        router?.navigate(btn.dataset.route);
+      });
+    });
 
-  uiLayer.querySelector('#ftBackToTop').addEventListener('click', () => {
-    eventBus.emit('ui:navigate', { index: 0 });
-  });
+    uiLayer.querySelector('#ftBackToToken')?.addEventListener('click', () => {
+      eventBus.emit('ui:navigate', { index: 6 });
+    });
 
-  const hashEl = uiLayer.querySelector('#ftTokenHash');
-  const metaEl = uiLayer.querySelector('#ftSessionMeta');
+    uiLayer.querySelector('#ftBackToTop')?.addEventListener('click', () => {
+      router?.navigate('/');
+    });
+  }
+
+  renderFooterHTML();
+  i18n.onChange(renderFooterHTML);
 
   function refreshSessionSummary() {
+    const hashEl = uiLayer.querySelector('#ftTokenHash');
+    const metaEl = uiLayer.querySelector('#ftSessionMeta');
+    if (!hashEl || !metaEl) return;
     const dna = telemetry.computeCrystalDNA();
     hashEl.textContent = `#${dna.tokenCode}`;
     metaEl.textContent = `${dna.totalActiveSec}S RECORDED · ${dna.facets} FACETS`;
   }
-  refreshSessionSummary();
   telemetry.onChange(refreshSessionSummary);
 
-  // Fundo 3D minimalista (Horizonte topográfico em wireframe sutil reagindo ao cursor)
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a0b0e);
 

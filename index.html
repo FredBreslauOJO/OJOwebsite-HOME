@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
-  <title>OJO · A HYPER BODY</title>
+  <title>OJO STUDIO</title>
 
   <!-- Google Fonts: Gloock -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -14,10 +14,15 @@
   <!-- Adobe Typekit: Azo Mono -->
   <link rel="stylesheet" href="https://use.typekit.net/twr4ruc.css" />
 
-  <!-- CSS Estrutural do Palco 3D vs CSS Isolado da UI -->
+  <!-- Design System Centralizado (Fonte Única de Verdade) -->
+  <link rel="stylesheet" href="./design-system/tokens.css" />
+  <link rel="stylesheet" href="./design-system/components.css" />
+
+  <!-- Estilos do App Shell Institucional e da Experiência HYPERBODY -->
   <link rel="stylesheet" href="./css/main.css" />
   <link rel="stylesheet" href="./css/ui.css" />
 
+  <!-- Mapa declarativo (não baixa nenhum byte de Three.js/GSAP até ser requisitado sob demanda) -->
   <script type="importmap">
     {
       "imports": {
@@ -29,39 +34,43 @@
     }
   </script>
 </head>
-<body>
-  <!-- Compositor Óptico Mestre WebGL2 (Warp & Release + Chromatic Aberration + Mouse Ripple) -->
-  <canvas id="ojo-webgl-canvas"></canvas>
+<body class="is-institutional-route">
+  <!-- NÍVEL A: CAMADA INSTITUCIONAL & WELCOME INDEX (Prioridade 0 · Zero dependência de WebGL) -->
+  <div id="app-shell">
+    <div id="global-header-slot"></div>
+    <main id="institutional-view" aria-live="polite"></main>
+  </div>
 
-  <!-- MUNDO DA UI (Totalmente separado dos palcos 3D, controlado por ui/uiController.js) -->
-  <div id="ui-root"></div>
+  <!-- NÍVEL B: CAMADA EXPERIENCIAL HYPERBODY (Isolada · Carregada sob demanda em /experience) -->
+  <div id="experience-layer" aria-hidden="true">
+    <canvas id="ojo-webgl-canvas"></canvas>
+    <div id="ui-root"></div>
 
-  <!-- Prévia Compartilhada da Webcam (Com Backdrop Blur + Sub-Grid igual ao Card Esquerdo) -->
-  <div class="shared-cam-pip" id="sharedCamBox">
-    <div class="shared-cam-backdrop" aria-hidden="true">
-      <div class="shared-cam-blur"></div>
-      <div class="shared-cam-grid"></div>
+    <div class="shared-cam-pip" id="sharedCamBox">
+      <div class="shared-cam-backdrop" aria-hidden="true">
+        <div class="shared-cam-blur"></div>
+        <div class="shared-cam-grid"></div>
+      </div>
+      <div class="shared-cam-frame">
+        <video id="sharedWebcam" playsinline muted autoplay></video>
+        <canvas id="sharedOverlay"></canvas>
+        <span class="cam-tag" id="camOwnerBadge">INPUT · CAM</span>
+      </div>
     </div>
 
-    <div class="shared-cam-frame">
-      <video id="sharedWebcam" playsinline muted autoplay></video>
-      <canvas id="sharedOverlay"></canvas>
-      <span class="cam-tag" id="camOwnerBadge">INPUT · CAM</span>
+    <div class="journey-container" id="journeyContainer">
+      <section class="stage-section is-active" id="sec-hero" data-stage="hero" data-index="0"></section>
+      <section class="stage-section" id="sec-concept" data-stage="concept" data-index="1"></section>
+      <section class="stage-section" id="sec-hand" data-stage="hand" data-index="2"></section>
+      <section class="stage-section" id="sec-face" data-stage="face" data-index="3"></section>
+      <section class="stage-section" id="sec-marionette" data-stage="marionette" data-index="4"></section>
+      <section class="stage-section" id="sec-archive" data-stage="archive" data-index="5"></section>
+      <section class="stage-section" id="sec-token" data-stage="token" data-index="6"></section>
+      <footer class="stage-section stage-footer" id="sec-footer" data-stage="footer" data-index="7"></footer>
     </div>
   </div>
 
-  <!-- PALCO DE CENAS INDEPENDENTES (01 a 08 — Sem Scroll de Página) -->
-  <main class="journey-container" id="journeyContainer">
-    <section class="stage-section is-active" id="sec-hero" data-stage="hero" data-index="0"></section>
-    <section class="stage-section" id="sec-concept" data-stage="concept" data-index="1"></section>
-    <section class="stage-section" id="sec-hand" data-stage="hand" data-index="2"></section>
-    <section class="stage-section" id="sec-face" data-stage="face" data-index="3"></section>
-    <section class="stage-section" id="sec-marionette" data-stage="marionette" data-index="4"></section>
-    <section class="stage-section" id="sec-archive" data-stage="archive" data-index="5"></section>
-    <section class="stage-section" id="sec-token" data-stage="token" data-index="6"></section>
-    <footer class="stage-section stage-footer" id="sec-footer" data-stage="footer" data-index="7"></footer>
-  </main>
-
-  <script type="module" src="./main.js"></script>
+  <!-- Entry Point Leve do App Shell -->
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

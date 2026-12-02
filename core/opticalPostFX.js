@@ -1,8 +1,17 @@
 import * as THREE from 'three-raw';
 import { gsap } from 'gsap';
 
+export function checkWebGLSupport() {
+  try {
+    const testCanvas = document.createElement('canvas');
+    const gl = testCanvas.getContext('webgl2') || testCanvas.getContext('webgl');
+    return Boolean(gl);
+  } catch {
+    return false;
+  }
+}
+
 export const OPTICAL_CONFIG = {
-  // Parâmetros da Transição Warp & Release (Configurados no máximo dos sliders)
   durationMs: 950,
   warpIntensity: 1.4,
   curvature: 2.0,
@@ -10,12 +19,10 @@ export const OPTICAL_CONFIG = {
   chromaAmount: 1.5,
   textDepthZ: 300,
 
-  // Parâmetros do Cursor Ripple (Arrasto)
   rippleRadiusPx: 90,
   rippleStrength: 0.36,
   rippleReverb: 0.82,
 
-  // Fallback para dispositivos limitados ou prefers-reduced-motion
   fallbackFadeOnly: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false,
 };
 
@@ -27,7 +34,6 @@ const VERT_QUAD = /* glsl */ `
   }
 `;
 
-// Simulação 2D Ping-Pong de Ondas (Ripple + Reverberação confinada à Área de Efeito em pixels)
 const FRAG_RIPPLE_SIM = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
@@ -82,7 +88,6 @@ const FRAG_RIPPLE_SIM = /* glsl */ `
   }
 `;
 
-// Shader Principal de Pós-Processamento: Warp & Release + Aberração Cromática + Zoom + Ripple + ACES ToneMapping
 const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
@@ -108,7 +113,6 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   uniform int uToToneMap;
   uniform float uToExposure;
 
-  // Curva ACES Filmic idêntica ao pipeline interno do Three.js
   vec3 RRTAndODTFit(vec3 v) {
     vec3 a = v * (v + 0.0245786) - 0.000090537;
     vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
@@ -149,7 +153,6 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     float r2 = dot(ca, ca) / maxR2;
     float r4 = r2 * r2;
 
-    // Lente flexível sob tensão: curvatura suave nas bordas + sutil perspectiva direcional
     float persp = 1.0 + warp * 0.015 * dirSign * c.y * (1.0 - r2 * 0.5);
     float k1 = -warp * 0.28 * curvature;
     float k2 = -warp * 0.16 * curvature * curvature;
@@ -176,7 +179,6 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     float aspect = uResolution.x / max(1.0, uResolution.y);
     float r2 = dot(c * vec2(aspect, 1.0), c * vec2(aspect, 1.0));
 
-    // Aberração cromática óptica ponderada pelas bordas de maior distorção
     float disp = chroma * (0.0035 + 0.026 * r2);
     vec2 shift = c * disp;
 
@@ -198,7 +200,6 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   void main() {
     vec2 uv = vUv;
 
-    // Distorção local do Ripple no arrasto do cursor
     if (uRippleStrength > 0.001) {
       float hL = texture2D(tRipple, uv - vec2(uRippleTexel.x, 0.0)).r;
       float hR = texture2D(tRipple, uv + vec2(uRippleTexel.x, 0.0)).r;
@@ -250,6 +251,7 @@ class OpticalPostFXEngine {
     this.activeStageId = 'hero';
     this.targetStageId = null;
     this.isTransitioning = false;
+    this.isRunning = false;
     this.tl = null;
 
     this.anim = {
@@ -269,7 +271,9 @@ class OpticalPostFXEngine {
     this.lastFrameTime = performance.now();
   }
 
-  init(canvasEl) {
+  init(canvasEl, { startPaused = false } = {}) {
+    if (this.masterRenderer) return;
+
     this.masterRenderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
       antialias: false,
@@ -364,20 +368,50 @@ class OpticalPostFXEngine {
     this.onResize();
     window.addEventListener('resize', () => this.onResize());
 
-    window.addEventListener('pointermove', (e) => {
-      const gx = e.clientX;
-      const gy = window.innerHeight - e.clientY;
-      if (!this.hasPointer) {
-        this.prevMousePx.set(gx, gy);
-        this.mousePx.set(gx, gy);
-        this.hasPointer = true;
-      } else {
-        this.mousePx.set(gx, gy);
-      }
-      this.pointerMovedFlag = 1.0;
-    }, { passive: true });
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!this.isRunning) return;
+        const gx = e.clientX;
+        const gy = window.innerHeight - e.clientY;
+        if (!this.hasPointer) {
+          this.prevMousePx.set(gx, gy);
+          this.mousePx.set(gx, gy);
+          this.hasPointer = true;
+        } else {
+          this.mousePx.set(gx, gy);
+        }
+        this.pointerMovedFlag = 1.0;
+      },
+      { passive: true }
+    );
 
-    this.renderLoop();
+    if (!startPaused) {
+      this.setActive(true);
+    }
+  }
+
+  /**
+   * Compila shaders e sobe texturas da Scene 01 em um único quadro sem deixar loop rodando
+   */
+  warmupStage(stageId) {
+    if (!this.masterRenderer) return;
+    this.quadMesh.material = this.rippleSimMat;
+    this.masterRenderer.compile(this.quadScene, this.quadCam);
+    this.quadMesh.material = this.compositeMat;
+    this.masterRenderer.compile(this.quadScene, this.quadCam);
+    this.renderStageToTarget(stageId, this.rtFrom);
+    this.masterRenderer.setRenderTarget(null);
+  }
+
+  setActive(active) {
+    const next = Boolean(active);
+    if (next === this.isRunning) return;
+    this.isRunning = next;
+    if (this.isRunning) {
+      this.lastFrameTime = performance.now();
+      this.renderLoop();
+    }
   }
 
   onResize() {
@@ -475,48 +509,28 @@ class OpticalPostFXEngine {
       },
     });
 
-    this.tl.to(this.anim, {
-      warpNorm: 1.0,
-      duration: tApex,
-      ease: 'power3.in',
-    }, 0);
+    this.tl.to(this.anim, { warpNorm: 1.0, duration: tApex, ease: 'power3.in' }, 0);
+    this.tl.to(this.anim, { zoomFrom: OPTICAL_CONFIG.zoomAmount, duration: dur * 0.54, ease: 'power2.in' }, 0);
+    this.tl.to(this.anim, { chromaNorm: 1.0, duration: tApex, ease: 'power4.in' }, 0);
+    this.tl.to(this.anim, { chromaNorm: 0.0, duration: dur * 0.26, ease: 'power3.out' }, tApex);
 
-    this.tl.to(this.anim, {
-      zoomFrom: OPTICAL_CONFIG.zoomAmount,
-      duration: dur * 0.54,
-      ease: 'power2.in',
-    }, 0);
-
-    this.tl.to(this.anim, {
-      chromaNorm: 1.0,
-      duration: tApex,
-      ease: 'power4.in',
-    }, 0);
-
-    this.tl.to(this.anim, {
-      chromaNorm: 0.0,
-      duration: dur * 0.26,
-      ease: 'power3.out',
-    }, tApex);
-
-    this.tl.to(this.anim, {
-      mix: 1.0,
-      duration: dur * 0.22,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        if (!apexTriggered && this.anim.mix >= 0.45) {
-          apexTriggered = true;
-          onApexSwap?.();
-        }
+    this.tl.to(
+      this.anim,
+      {
+        mix: 1.0,
+        duration: dur * 0.22,
+        ease: 'power2.inOut',
+        onUpdate: () => {
+          if (!apexTriggered && this.anim.mix >= 0.45) {
+            apexTriggered = true;
+            onApexSwap?.();
+          }
+        },
       },
-    }, dur * 0.31);
+      dur * 0.31
+    );
 
-    this.tl.to(this.anim, {
-      warpNorm: 0.0,
-      duration: dur - tApex,
-      ease: 'expo.out',
-    }, tApex);
-
+    this.tl.to(this.anim, { warpNorm: 0.0, duration: dur - tApex, ease: 'expo.out' }, tApex);
     return true;
   }
 
@@ -550,8 +564,8 @@ class OpticalPostFXEngine {
   }
 
   renderLoop() {
+    if (!this.isRunning || !this.masterRenderer) return;
     requestAnimationFrame(() => this.renderLoop());
-    if (!this.masterRenderer) return;
 
     const now = performance.now();
     const dtMs = now - this.lastFrameTime;

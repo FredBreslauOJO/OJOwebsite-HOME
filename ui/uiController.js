@@ -1,37 +1,21 @@
 import { gsap } from 'gsap';
-import { UI_CHAPTERS } from './uiConfig.js';
+import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
 import { mountDebugPanel, UI_DYNAMICS } from './debugPanel.js';
 import { initUIAudio } from './uiAudio.js';
 import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
+import { HARPOON_ARROW_SVG, createLanguageSelector } from '../design-system/components.js';
+import { syncMasterGridVars } from '../design-system/tokens.js';
 
-const HARPOON_ARROW_SVG = `
-  <svg class="ojo-arrow-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M5.5 13.5H18.5L14.2 9.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
-`;
-
-function syncMasterGridVariables() {
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const vh = window.innerHeight;
-  const u = vw / 80;
-  const vhRows = Math.max(20, Math.floor(vh / u));
-
-  const docStyle = document.documentElement.style;
-  docStyle.setProperty('--u', `${u}px`);
-  docStyle.setProperty('--vh-rows', String(vhRows));
-}
-
-export function initUI({ eventBus, cameraManager, telemetry }) {
-  syncMasterGridVariables();
-  window.addEventListener('resize', syncMasterGridVariables);
+export function initUI({ eventBus, cameraManager, telemetry, router, i18n }) {
+  syncMasterGridVars();
 
   const root = document.getElementById('ui-root');
   if (!root) return;
 
   root.innerHTML = `
     <div class="ojo-ui" id="ojoUiShell" data-theme="light">
-      <!-- Cursor Discreto Customizado -->
+      <!-- Cursor Discreto Customizado (Ativo exclusivamente em /experience) -->
       <div class="ojo-cursor-dot" id="ojoCursorDot" aria-hidden="true"></div>
 
       <!-- Overlay da Grid Guia de 80 Colunas -->
@@ -39,7 +23,6 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
 
       <!-- Palco de Perspectiva Real para Profundidade no Eixo Z -->
       <div class="ojo-z-stage" id="ojoZStage">
-        <!-- Anéis Concêntricos Centrais -->
         <div class="ojo-rings-wrap" id="ojoRings">
           <div class="ojo-ring ojo-ring-outer"></div>
           <div class="ojo-ring ojo-ring-inner"></div>
@@ -49,10 +32,10 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
         <section class="ojo-editorial" id="ojoEditorial">
           <div class="ojo-eyebrow ojo-z-item">
             <span class="ojo-eyebrow-line"></span>
-            <span id="ojoEyebrowText">EXPERIENCE 01</span>
+            <span id="ojoEyebrowText"></span>
           </div>
 
-          <h1 class="ojo-title ojo-z-item" id="ojoTitle">A HYPER BODY</h1>
+          <h1 class="ojo-title ojo-z-item" id="ojoTitle"></h1>
           <p class="ojo-body ojo-z-item" id="ojoBody"></p>
 
           <div class="ojo-live-metric ojo-z-item" id="ojoLiveMetric" style="display:none"></div>
@@ -60,7 +43,7 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
           <div class="ojo-cta-group ojo-z-item">
             <button type="button" class="ojo-circle-cta" id="ojoPrimaryCta">
               <span class="ojo-circle-icon">${HARPOON_ARROW_SVG}</span>
-              <span class="ojo-cta-label" id="ojoCtaLabel">START THE JOURNEY</span>
+              <span class="ojo-cta-label" id="ojoCtaLabel"></span>
             </button>
           </div>
 
@@ -91,14 +74,14 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
 
           <div class="ojo-case-content">
             <div class="ojo-case-copy">
-              <h3 class="ojo-case-title" id="ojoCaseTitle">Immersive Experiences</h3>
+              <h3 class="ojo-case-title" id="ojoCaseTitle"></h3>
               <p class="ojo-case-body" id="ojoCaseBody"></p>
             </div>
 
             <div class="ojo-case-footer">
               <button type="button" class="ojo-circle-cta ojo-circle-cta--case" id="ojoCaseBtn">
                 <span class="ojo-circle-icon">${HARPOON_ARROW_SVG}</span>
-                <span class="ojo-cta-label" id="ojoCaseCtaLabel">VISIT THE CASE</span>
+                <span class="ojo-cta-label" id="ojoCaseCtaLabel"></span>
               </button>
               <div class="ojo-case-bar"></div>
             </div>
@@ -106,13 +89,30 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
         </aside>
       </div>
 
-      <!-- Topo: Logo OJO + Menu Hambúrguer -->
+      <!-- Rota Institucional Discreta no Topo Esquerdo (Permite sair de HYPERBODY ou trocar idioma) -->
+      <nav class="ds-exp-escape-bar" id="ojoExpEscapeBar" aria-label="Institutional Shortcuts">
+        <button type="button" class="ds-exp-escape-link" data-exp-route="/" data-i18n="nav.backToStudio">
+          ${i18n.t('nav.backToStudio')}
+        </button>
+        <button type="button" class="ds-exp-escape-link" data-exp-route="/work" data-i18n="nav.work">
+          ${i18n.t('nav.work')}
+        </button>
+        <button type="button" class="ds-exp-escape-link" data-exp-route="/about" data-i18n="nav.about">
+          ${i18n.t('nav.about')}
+        </button>
+        <button type="button" class="ds-exp-escape-link" data-exp-route="/contact" data-i18n="nav.contact">
+          ${i18n.t('nav.contact')}
+        </button>
+        <div id="ojoExpLangSlot"></div>
+      </nav>
+
+      <!-- Topo Central e Direito: Logo OJO (retorna ao Index /) + Menu de Capítulos HYPERBODY -->
       <header class="ojo-topbar">
-        <a href="#sec-hero" class="ojo-logo" id="ojoLogoBtn" aria-label="OJO Home">
+        <a href="${router.resolveHref('/')}" class="ojo-logo" id="ojoLogoBtn" aria-label="OJO Studio Index">
           <img src="./assets/logoOJO.svg" alt="OJO" class="ojo-logo-img" />
         </a>
 
-        <button type="button" class="ojo-menu-trigger" id="ojoMenuBtn" aria-label="Abrir Menu">
+        <button type="button" class="ojo-menu-trigger" id="ojoMenuBtn" aria-label="Capítulos HYPERBODY">
           <svg viewBox="0 0 24 24" class="ojo-menu-svg" fill="none" aria-hidden="true">
             <line x1="5" y1="8"  x2="19" y2="8"  stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
             <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
@@ -121,10 +121,10 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
         </button>
       </header>
 
-      <!-- Gaveta Lateral Limpa (Apenas Índice Editorial de Capítulos) -->
+      <!-- Gaveta Lateral Exclusiva da Experiência HYPERBODY -->
       <div class="ojo-drawer" id="ojoDrawer">
         <div class="ojo-drawer-inner">
-          <span class="ojo-drawer-kicker">INDEX · CHAPTERS</span>
+          <span class="ojo-drawer-kicker" data-i18n="nav.chaptersHeader">${i18n.t('nav.chaptersHeader')}</span>
           <nav class="ojo-drawer-nav" id="ojoDrawerNav"></nav>
         </div>
       </div>
@@ -158,13 +158,24 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
   const drawer = document.getElementById('ojoDrawer');
   const drawerNav = document.getElementById('ojoDrawerNav');
 
-  let currentChapter = UI_CHAPTERS[0];
+  // Seletor discreto de idioma dentro da experiência
+  document.getElementById('ojoExpLangSlot').appendChild(createLanguageSelector({ i18n }));
+
+  // Atalhos institucionais durante HYPERBODY
+  root.querySelectorAll('[data-exp-route]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      drawer.classList.remove('open');
+      shell.classList.remove('is-drawer-open');
+      router.navigate(btn.dataset.expRoute);
+    });
+  });
+
+  let activeChapterIndex = 0;
+  let currentChapter = resolveLocalizedChapter(UI_CHAPTERS[0]);
   let logoColorTimer = null;
-  let caseFeedbackTimer = null;
   let textTimeline = null;
   let loadedVideoSrc = '';
 
-  // Inicializa o motor de áudio da UI (Transições + Slider Hover/Click)
   initUIAudio({ eventBus });
 
   thumbVideoEl.muted = true;
@@ -172,37 +183,42 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
   thumbVideoEl.playsInline = true;
 
   thumbVideoEl.addEventListener('loadeddata', () => {
-    if (loadedVideoSrc) {
-      caseThumbEl.classList.add('has-video');
-    }
+    if (loadedVideoSrc) caseThumbEl.classList.add('has-video');
   });
 
   thumbVideoEl.addEventListener('error', () => {
-    console.warn(`[OJO Case Thumb] Não foi possível carregar o vídeo: ${loadedVideoSrc}`);
     caseThumbEl.classList.remove('has-video');
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && loadedVideoSrc && !currentChapter.hideEditorialHud) {
+    if (
+      !document.hidden &&
+      loadedVideoSrc &&
+      !currentChapter.hideEditorialHud &&
+      document.body.classList.contains('is-experience-route')
+    ) {
       thumbVideoEl.play().catch(() => {});
     }
   });
 
-  // Popula Menu Lateral Editorial
-  UI_CHAPTERS.forEach((ch) => {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = 'ojo-drawer-link';
-    item.innerHTML = `<small>${ch.num}</small> <span>${ch.title}</span>`;
-    item.addEventListener('click', () => {
-      drawer.classList.remove('open');
-      shell.classList.remove('is-drawer-open');
-      eventBus.emit('ui:navigate', { index: ch.index });
+  function renderDrawerChapters() {
+    drawerNav.innerHTML = '';
+    UI_CHAPTERS.forEach((rawCh) => {
+      const loc = resolveLocalizedChapter(rawCh);
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'ojo-drawer-link';
+      item.innerHTML = `<small>${loc.num}</small> <span>${loc.title}</span>`;
+      item.addEventListener('click', () => {
+        drawer.classList.remove('open');
+        shell.classList.remove('is-drawer-open');
+        eventBus.emit('ui:navigate', { index: loc.index });
+      });
+      drawerNav.appendChild(item);
     });
-    drawerNav.appendChild(item);
-  });
+  }
+  renderDrawerChapters();
 
-  // Monta Navegador Curvo à direita
   mountCurvedScrollbar({
     host: shell,
     chapters: UI_CHAPTERS,
@@ -210,7 +226,6 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     onSelectIndex: (index) => eventBus.emit('ui:navigate', { index }),
   });
 
-  // Monta o Painel Oculto Separado (abre/fecha com a tecla [M])
   mountDebugPanel({
     host: shell,
     eventBus,
@@ -233,28 +248,11 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
   function openFeaturedCase() {
     const fc = currentChapter.featuredCase;
     if (!fc) return;
-
     eventBus.emit('case:open', {
       chapterIndex: currentChapter.index,
       chapterId: currentChapter.id,
       caseData: fc,
     });
-
-    if (fc.href) {
-      window.location.href = fc.href;
-      return;
-    }
-
-    clearTimeout(caseFeedbackTimer);
-    const defaultLabel = fc.cta || 'VISIT THE CASE';
-    const slugTag = (fc.slug || 'CASE').toUpperCase();
-    caseCtaLabel.textContent = `${slugTag} · SOON`;
-    caseCardEl.classList.add('is-case-triggered');
-
-    caseFeedbackTimer = setTimeout(() => {
-      caseCtaLabel.textContent = currentChapter.featuredCase?.cta || defaultLabel;
-      caseCardEl.classList.remove('is-case-triggered');
-    }, 1400);
   }
 
   ctaBtn.addEventListener('click', () => executeAction(currentChapter.ctaAction));
@@ -267,12 +265,13 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     }
   });
 
+  // Logo central na experiência leva de volta ao Welcome Index (/)
   logoBtn.addEventListener('click', (e) => {
     e.preventDefault();
     logoBtn.classList.add('is-clicked');
     clearTimeout(logoColorTimer);
-    logoColorTimer = setTimeout(() => logoBtn.classList.remove('is-clicked'), 1400);
-    eventBus.emit('ui:navigate', { index: 0 });
+    logoColorTimer = setTimeout(() => logoBtn.classList.remove('is-clicked'), 900);
+    router.navigate('/');
   });
 
   document.getElementById('ojoMenuBtn').addEventListener('click', () => {
@@ -321,10 +320,11 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     }
   }
 
-  function populateChapterDOM(ch) {
+  function populateChapterDOM(index) {
+    activeChapterIndex = index;
+    const rawCh = UI_CHAPTERS[index] || UI_CHAPTERS[0];
+    const ch = resolveLocalizedChapter(rawCh);
     currentChapter = ch;
-    clearTimeout(caseFeedbackTimer);
-    caseCardEl.classList.remove('is-case-triggered');
 
     shell.dataset.theme = ch.theme || 'dark';
     shell.classList.toggle('is-footer-view', Boolean(ch.hideEditorialHud));
@@ -348,7 +348,7 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     if (fc && !ch.hideEditorialHud) {
       caseTitleEl.textContent = fc.title;
       caseBodyEl.textContent = fc.body;
-      caseCtaLabel.textContent = fc.cta || 'VISIT THE CASE';
+      caseCtaLabel.textContent = fc.cta;
       updateCaseMedia(fc, ch.num);
     } else {
       thumbVideoEl.pause();
@@ -356,6 +356,13 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
 
     ringsEl.style.setProperty('--ring-scale', String(ch.ringScale || 1));
   }
+
+  // Troca de idioma em tempo real sem reiniciar o motor 3D
+  i18n.onChange(() => {
+    renderDrawerChapters();
+    populateChapterDOM(activeChapterIndex);
+    i18n.translateDOM(root);
+  });
 
   // Coreografia de Textos no Eixo Z sincronizada via GSAP com o Warp & Release
   eventBus.on('transition:start', ({ from, to, durationMs, fallback }) => {
@@ -409,7 +416,7 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     }
 
     textTimeline.call(() => {
-      populateChapterDOM(toCh);
+      populateChapterDOM(toCh.index);
       if (!toCh.hideEditorialHud) {
         gsap.set(zTextItems, {
           z: -zDist,
@@ -469,7 +476,6 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     }
   });
 
-  // Sincroniza contadores ao vivo das cenas 3D
   setInterval(() => {
     if (!currentChapter.liveMetricSelector) {
       metricEl.style.display = 'none';
@@ -482,32 +488,37 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
     }
   }, 150);
 
-  // Movimento da Bolinha Discreta do Cursor + Paralaxe Sutil dos Anéis
   let curX = window.innerWidth * 0.5;
   let curY = window.innerHeight * 0.5;
   let dotX = curX;
   let dotY = curY;
 
-  window.addEventListener('pointermove', (e) => {
-    curX = e.clientX;
-    curY = e.clientY;
-    cursorDot.classList.add('is-ready');
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!document.body.classList.contains('is-experience-route')) return;
+      curX = e.clientX;
+      curY = e.clientY;
+      cursorDot.classList.add('is-ready');
 
-    const isInteractive = Boolean(
-      e.target.closest('button, a, select, input, .ojo-case-thumb, .ojo-scrollbar-svg') ||
-      document.body.style.cursor === 'grab' ||
-      document.body.style.cursor === 'grabbing'
-    );
-    cursorDot.classList.toggle('is-hovering', isInteractive);
+      const isInteractive = Boolean(
+        e.target.closest('button, a, select, input, .ojo-case-thumb, .ojo-scrollbar-svg') ||
+          document.body.style.cursor === 'grab' ||
+          document.body.style.cursor === 'grabbing'
+      );
+      cursorDot.classList.toggle('is-hovering', isInteractive);
 
-    const pAmt = UI_DYNAMICS.ringParallaxAmount;
-    const nx = (e.clientX / window.innerWidth - 0.5) * pAmt;
-    const ny = (e.clientY / window.innerHeight - 0.5) * pAmt;
-    ringsEl.style.transform = `translate3d(calc(-50% + ${nx.toFixed(1)}px), calc(-50% + ${ny.toFixed(1)}px), 0) scale(var(--ring-scale, 1))`;
-  }, { passive: true });
+      const pAmt = UI_DYNAMICS.ringParallaxAmount;
+      const nx = (e.clientX / window.innerWidth - 0.5) * pAmt;
+      const ny = (e.clientY / window.innerHeight - 0.5) * pAmt;
+      ringsEl.style.transform = `translate3d(calc(-50% + ${nx.toFixed(1)}px), calc(-50% + ${ny.toFixed(1)}px), 0) scale(var(--ring-scale, 1))`;
+    },
+    { passive: true }
+  );
 
   function animateCursorDot() {
     requestAnimationFrame(animateCursorDot);
+    if (!document.body.classList.contains('is-experience-route')) return;
     const speed = UI_DYNAMICS.cursorFollowSpeed;
     dotX += (curX - dotX) * speed;
     dotY += (curY - dotY) * speed;
@@ -515,5 +526,5 @@ export function initUI({ eventBus, cameraManager, telemetry }) {
   }
   animateCursorDot();
 
-  populateChapterDOM(UI_CHAPTERS[0]);
+  populateChapterDOM(0);
 }
