@@ -7,7 +7,6 @@ const HARPOON_ARROW_SVG = `
   </svg>
 `;
 
-// Sincroniza --u (largura / 80) e --vh-rows (linhas inteiras na vertical) para snap exato em X e Y
 function syncMasterGridVariables() {
   const vw = document.documentElement.clientWidth || window.innerWidth;
   const vh = window.innerHeight;
@@ -28,16 +27,16 @@ export function initUI({ eventBus }) {
 
   root.innerHTML = `
     <div class="ojo-ui" id="ojoUiShell" data-theme="light">
-      <!-- Grid Guia de 80 Colunas (com eixo 78u destacado para conferência) -->
+      <!-- Overlay de Debug da Grid de 80 Colunas -->
       <div class="ojo-dev-grid" id="ojoDevGrid"></div>
 
-      <!-- Anéis Concêntricos Centrais (24u externo / 16u interno — múltiplos inteiros de u) -->
+      <!-- Anéis Concêntricos Centrais (24u externo / 16u interno) -->
       <div class="ojo-rings-wrap" id="ojoRings">
         <div class="ojo-ring ojo-ring-outer"></div>
         <div class="ojo-ring ojo-ring-inner"></div>
       </div>
 
-      <!-- Topo: Logo OJO (38u..42u, linhas 1u..3u) + Menu Hambúrguer (77u..79u, linhas 1u..3u) -->
+      <!-- Topo: Logo OJO (38u..42u, 1u..3u) + Menu Hambúrguer (77u..79u, 1u..3u) -->
       <header class="ojo-topbar">
         <a href="#sec-hero" class="ojo-logo" id="ojoLogoBtn" aria-label="OJO Home">
           <img src="./assets/logoOJO.svg" alt="OJO" class="ojo-logo-img" />
@@ -74,7 +73,7 @@ export function initUI({ eventBus }) {
         <div class="ojo-sub-actions" id="ojoSubActions"></div>
       </section>
 
-      <!-- Card Inferior Esquerdo (Coluna 4u, Linhas [R-10 .. R-2] = 8u exatos de altura) -->
+      <!-- Card Inferior Esquerdo (Coluna 4u, Linhas [R-10 .. R-2] = 8u exatos) -->
       <aside class="ojo-case-card" id="ojoCaseCard">
         <div class="ojo-case-backdrop" aria-hidden="true">
           <div class="ojo-case-blur"></div>
@@ -103,7 +102,7 @@ export function initUI({ eventBus }) {
         </div>
       </aside>
 
-      <!-- Gaveta Lateral do Menu -->
+      <!-- Gaveta Lateral do Menu (com botões de Debug sempre visíveis em contraste claro) -->
       <div class="ojo-drawer" id="ojoDrawer">
         <div class="ojo-drawer-inner">
           <span class="ojo-drawer-kicker">INDEX · CHAPTERS</span>
@@ -112,10 +111,10 @@ export function initUI({ eventBus }) {
           <div class="ojo-drawer-tools">
             <span class="ojo-drawer-kicker">SYSTEM & LAYOUT TOOLS</span>
             <select id="uiCameraSelect" style="display:none"></select>
-            <button type="button" class="ojo-pill-btn" id="btnToggleGrid80">
-              Grid Guia (80u): Oculta
+            <button type="button" class="ojo-drawer-tool-btn" id="btnToggleGrid80">
+              Grid Guia (80u): Oculta [G]
             </button>
-            <button type="button" class="ojo-pill-btn" id="btnToggleLegacyHud">
+            <button type="button" class="ojo-drawer-tool-btn" id="btnToggleLegacyHud">
               HUD Técnico Interno: Oculto
             </button>
           </div>
@@ -126,6 +125,7 @@ export function initUI({ eventBus }) {
 
   const shell = document.getElementById('ojoUiShell');
   const devGridEl = document.getElementById('ojoDevGrid');
+  const btnGrid80 = document.getElementById('btnToggleGrid80');
   const ringsEl = document.getElementById('ojoRings');
   const logoBtn = document.getElementById('ojoLogoBtn');
   const editorialEl = document.getElementById('ojoEditorial');
@@ -157,6 +157,7 @@ export function initUI({ eventBus }) {
     item.innerHTML = `<small>${ch.num}</small> <span>${ch.title}</span>`;
     item.addEventListener('click', () => {
       drawer.classList.remove('open');
+      shell.classList.remove('is-drawer-open');
       eventBus.emit('ui:navigate', { index: ch.index });
     });
     drawerNav.appendChild(item);
@@ -179,6 +180,12 @@ export function initUI({ eventBus }) {
     }
   }
 
+  function toggleDebugGrid() {
+    const visible = devGridEl.classList.toggle('visible');
+    btnGrid80.classList.toggle('is-active', visible);
+    btnGrid80.textContent = visible ? 'Grid Guia (80u): Visível [G]' : 'Grid Guia (80u): Oculta [G]';
+  }
+
   ctaBtn.addEventListener('click', () => executeAction(currentChapter.ctaAction));
   caseBtn.addEventListener('click', () => {
     const nextIdx = currentChapter.index === UI_CHAPTERS.length - 1 ? 0 : currentChapter.index + 1;
@@ -194,16 +201,24 @@ export function initUI({ eventBus }) {
   });
 
   document.getElementById('ojoMenuBtn').addEventListener('click', () => {
-    drawer.classList.toggle('open');
+    const isOpen = drawer.classList.toggle('open');
+    shell.classList.toggle('is-drawer-open', isOpen);
   });
 
-  document.getElementById('btnToggleGrid80').addEventListener('click', (e) => {
-    const visible = devGridEl.classList.toggle('visible');
-    e.currentTarget.textContent = visible ? 'Grid Guia (80u): Visível' : 'Grid Guia (80u): Oculta';
+  btnGrid80.addEventListener('click', toggleDebugGrid);
+
+  // Atalho rápido na tecla 'G' para ligar/desligar a grade de debug a qualquer hora
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'g' || e.key === 'G') {
+      if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+        toggleDebugGrid();
+      }
+    }
   });
 
   document.getElementById('btnToggleLegacyHud').addEventListener('click', (e) => {
     const active = document.body.classList.toggle('show-legacy-hud');
+    e.currentTarget.classList.toggle('is-active', active);
     e.currentTarget.textContent = active ? 'HUD Técnico Interno: Visível' : 'HUD Técnico Interno: Oculto';
   });
 
