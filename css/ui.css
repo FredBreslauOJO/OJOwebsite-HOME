@@ -393,7 +393,7 @@
 }
 
 /* ==========================================================================
-   CARD INFERIOR ESQUERDO
+   CARD INFERIOR ESQUERDO (Case Destacado + Thumb Animada .webm 5u x 8u)
    ========================================================================== */
 .ojo-case-card {
   position: fixed;
@@ -448,7 +448,8 @@
   width: calc(5 * var(--u));
   height: calc(8 * var(--u));
   overflow: hidden;
-  background: #0d161e;
+  background: #0a0d12;
+  outline: none;
 }
 
 .ojo-thumb-art {
@@ -461,6 +462,36 @@
   background-position: center;
   display: grid;
   place-items: center;
+  transition: opacity 0.35s ease, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ojo-thumb-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  opacity: 0;
+  transform: scale(1.001);
+  transition:
+    opacity 0.35s ease,
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.ojo-case-thumb.has-video .ojo-thumb-video {
+  opacity: 1;
+}
+
+.ojo-case-thumb.has-video .ojo-thumb-art {
+  opacity: 0;
+}
+
+.ojo-case-card:hover .ojo-case-thumb.has-video .ojo-thumb-video,
+.ojo-case-card:hover .ojo-thumb-art {
+  transform: scale(1.05);
 }
 
 .ojo-thumb-num {
@@ -530,19 +561,31 @@
   word-spacing: 0.2em;
   color: rgba(243, 240, 234, 0.84);
 }
-.ojo-circle-cta--case:hover .ojo-circle-icon {
+.ojo-circle-cta--case:hover .ojo-circle-icon,
+.ojo-case-thumb:hover ~ .ojo-case-content .ojo-circle-cta--case .ojo-circle-icon {
   background: #ffffff;
   border-color: #ffffff;
   color: #0b0e12;
 }
-.ojo-circle-cta--case:hover .ojo-cta-label {
+.ojo-circle-cta--case:hover .ojo-cta-label,
+.ojo-case-thumb:hover ~ .ojo-case-content .ojo-cta-label {
   color: #ffffff;
+}
+.ojo-case-card.is-case-triggered .ojo-circle-cta--case .ojo-cta-label {
+  color: #e5a970;
 }
 
 .ojo-case-bar {
   width: calc(2 * var(--u));
   height: 2px;
   background: #ffffff;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+.ojo-case-card:hover .ojo-case-bar {
+  width: calc(3 * var(--u));
+}
+.ojo-case-card.is-case-triggered .ojo-case-bar {
+  background: #e5a970;
 }
 
 /* ==========================================================================
