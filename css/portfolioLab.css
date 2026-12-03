@@ -1,0 +1,729 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --u: calc(100vw / 80);
+  --plab-serif: 'Gloock', Georgia, serif;
+  --plab-mono: 'azo-mono-web', 'azo-mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --plab-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #080a0f;
+  color: #f3f0ea;
+  font-family: var(--plab-sans);
+  user-select: none;
+}
+
+@media (pointer: fine) {
+  html, body, button, a {
+    cursor: none !important;
+  }
+}
+
+/* ==========================================================================
+   CURSOR DISCRETO ADAPTATIVO (Branco no Escuro / Preto na Tela Editorial Branca)
+   ========================================================================== */
+body[data-lab-ink="light"] {
+  --plab-ink: #f3f0ea;
+  --plab-ink-muted: rgba(243, 240, 234, 0.68);
+  --plab-border: rgba(243, 240, 234, 0.35);
+}
+
+body[data-lab-ink="dark"] {
+  --plab-ink: #121211;
+  --plab-ink-muted: rgba(18, 18, 17, 0.64);
+  --plab-border: rgba(18, 18, 17, 0.28);
+}
+
+.plab-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--plab-ink);
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  will-change: transform;
+  transition:
+    width 0.2s ease,
+    height 0.2s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    opacity 0.2s ease;
+}
+
+.plab-cursor.is-ready { opacity: 0.92; }
+
+.plab-cursor.is-hover {
+  width: 20px;
+  height: 20px;
+  background: transparent;
+  border: 1.3px solid var(--plab-ink);
+}
+
+/* Canvas WebGL2 para o Warp & Release */
+#plab-warp-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 900;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+body.is-warping #plab-warp-canvas {
+  opacity: 1;
+  visibility: visible;
+}
+
+#plab-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   CAMADA 0: HEROSHOT DINÂMICO FULLSCREEN (Muda conforme a Roleta gira)
+   ========================================================================== */
+.plab-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #090c12;
+  overflow: hidden;
+}
+
+.plab-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.045);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.plab-hero-slide.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.plab-hero-slide video,
+.plab-hero-slide img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.plab-hero-slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 68% 48%,
+    rgba(8, 10, 15, 0.16) 0%,
+    rgba(8, 10, 15, 0.56) 65%,
+    rgba(8, 10, 15, 0.78) 100%
+  );
+  transition: opacity 0.6s ease;
+}
+
+/* ==========================================================================
+   TOPO INSTITUCIONAL (Visível no Seletor)
+   ========================================================================== */
+.plab-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(4.5 * var(--u));
+  min-height: 64px;
+  padding: 0 calc(3.5 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 40;
+  transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.in-case-mode .plab-topbar {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-16px);
+}
+
+.plab-brand img {
+  width: clamp(46px, calc(3.2 * var(--u)), 68px);
+  height: auto;
+  display: block;
+  filter: grayscale(100%) brightness(1.2);
+  transition: filter 0.3s ease;
+}
+.plab-brand:hover img {
+  filter: grayscale(0%);
+}
+
+.plab-topnav {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+}
+
+.plab-topnav button {
+  background: none;
+  border: none;
+  padding: 6px 0;
+  color: rgba(243, 240, 234, 0.68);
+  font-family: var(--plab-mono);
+  font-size: clamp(8.5px, calc(0.5 * var(--u)), 10.5px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transition: color 0.25s ease;
+}
+.plab-topnav button:hover,
+.plab-topnav button.is-active {
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   ESTADO 1: SELETOR DE PROJETOS EM ROLETA (Ref: image_554b6b.jpg)
+   ========================================================================== */
+.plab-selector {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: auto;
+  transition:
+    opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.in-case-mode .plab-selector {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-22px) scale(0.985);
+}
+
+.plab-proj-counter {
+  position: absolute;
+  top: calc(7.5 * var(--u));
+  left: calc(3.5 * var(--u));
+  font-family: var(--plab-mono);
+  font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
+  letter-spacing: 0.16em;
+  color: rgba(243, 240, 234, 0.78);
+}
+
+/* Tambor da Roleta */
+.plab-wheel-viewport {
+  position: absolute;
+  top: 50%;
+  left: calc(3.5 * var(--u));
+  right: calc(4 * var(--u));
+  height: 52vh;
+  transform: translateY(-54%);
+  perspective: 900px;
+  perspective-origin: 20% 50%;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.35) 14%,
+    #000 32%,
+    #000 68%,
+    rgba(0, 0, 0, 0.35) 86%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.35) 14%,
+    #000 32%,
+    #000 68%,
+    rgba(0, 0, 0, 0.35) 86%,
+    transparent 100%
+  );
+}
+
+.plab-wheel-list {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.plab-wheel-item {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform-origin: 0% 50%;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  color: #ffffff;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.plab-wheel-title {
+  font-family: var(--plab-serif);
+  font-weight: 400;
+  font-size: clamp(32px, calc(3.35 * var(--u)), 68px);
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+  text-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+/* Pílula discreta ao lado do título ativo (igual à referência anexa) */
+.plab-wheel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(18, 22, 30, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  font-family: var(--plab-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: rgba(243, 240, 234, 0.78);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.plab-wheel-item.is-center .plab-wheel-badge {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Bloco inferior que entra suavemente quando a roleta para em um projeto */
+.plab-selector-details {
+  position: absolute;
+  left: calc(3.5 * var(--u));
+  bottom: calc(4.2 * var(--u));
+  width: clamp(290px, calc(20 * var(--u)), 420px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--u));
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.32s ease,
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.plab-selector-details.is-spinning {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+/* Botão Retangular Outline fiel à referência */
+.plab-rect-cta {
+  min-width: clamp(128px, calc(7.5 * var(--u)), 164px);
+  height: clamp(34px, calc(2.1 * var(--u)), 42px);
+  padding: 0 20px;
+  background: transparent;
+  border: 1.5px solid #ffffff;
+  color: #ffffff;
+  font-family: var(--plab-mono);
+  font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.28s ease, color 0.28s ease, transform 0.28s ease;
+}
+
+.plab-rect-cta:hover {
+  background: #ffffff;
+  color: #090b10;
+  transform: translateX(3px);
+}
+
+.plab-selector-desc {
+  margin: 0;
+  font-family: var(--plab-mono);
+  font-size: clamp(8px, calc(0.46 * var(--u)), 9.5px);
+  line-height: 2.0;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.78);
+}
+
+/* ==========================================================================
+   ESTADO 2: INTERIOR DO CASE (Fluxo Contínuo sem Quebra)
+   ========================================================================== */
+.plab-case {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+body.in-case-mode .plab-case {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Barra superior do Case: Voltar (Warp) + Contador Simples da Galeria */
+.plab-case-Controls {
+  position: fixed;
+  top: calc(1.5 * var(--u));
+  left: calc(4 * var(--u));
+  right: calc(4 * var(--u));
+  height: calc(2.5 * var(--u));
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 120;
+  pointer-events: none;
+}
+
+.plab-back-btn {
+  pointer-events: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--plab-ink);
+  font-family: var(--plab-mono);
+  font-size: clamp(8.5px, calc(0.5 * var(--u)), 10px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+}
+
+.plab-back-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.3px solid var(--plab-border);
+  display: grid;
+  place-items: center;
+  transition: all 0.28s ease;
+}
+
+.plab-back-btn:hover .plab-back-circle {
+  background: var(--plab-ink);
+  border-color: var(--plab-ink);
+  color: #0b0d12;
+}
+body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
+  color: #f4f2ed;
+}
+
+.plab-gallery-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  font-family: var(--plab-mono);
+  font-size: clamp(9px, calc(0.52 * var(--u)), 11px);
+  letter-spacing: 0.2em;
+  color: var(--plab-ink);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.3s ease, transform 0.3s ease, color 0.3s ease;
+}
+
+.plab-gallery-hud.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.plab-gallery-caption {
+  opacity: 0.65;
+  font-size: clamp(8px, calc(0.46 * var(--u)), 9.5px);
+}
+
+.plab-gallery-counter {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--plab-border);
+  background: rgba(10, 12, 16, 0.32);
+  backdrop-filter: blur(8px);
+}
+
+/* STOP 0: Capa Fullscreen Hero */
+.plab-case-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  padding: calc(6 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  will-change: transform, opacity;
+}
+
+.plab-cover-content {
+  max-width: calc(44 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(1 * var(--u));
+}
+
+.plab-eyebrow {
+  font-family: var(--plab-mono);
+  font-size: clamp(8.5px, calc(0.5 * var(--u)), 10.5px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #e5a970;
+}
+
+.plab-cover-title {
+  margin: 0;
+  font-family: var(--plab-serif);
+  font-weight: 400;
+  font-size: clamp(38px, calc(3.8 * var(--u)), 78px);
+  line-height: 1.04;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.plab-cover-short {
+  margin: 4px 0 0;
+  font-family: var(--plab-mono);
+  font-size: clamp(9px, calc(0.54 * var(--u)), 11px);
+  line-height: 1.85;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.82);
+}
+
+.plab-scroll-hint {
+  position: absolute;
+  right: calc(4 * var(--u));
+  bottom: calc(4 * var(--u));
+  font-family: var(--plab-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(243, 240, 234, 0.65);
+}
+
+/* STOP 1: Tela Editorial Branca / Neutra com Grid 80u Sutil e Textos em Preto */
+.plab-editorial-white {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background-color: #f4f2ed;
+  background-image:
+    linear-gradient(to right, rgba(18, 18, 17, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 18, 17, 0.045) 1px, transparent 1px);
+  background-size: var(--u) var(--u);
+  color: #121211;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(4 * var(--u));
+  will-change: transform, opacity;
+}
+
+.plab-editorial-grid {
+  width: 100%;
+  display: grid;
+  /* Esquerda: 32u (col 4u..36u) | Gap: 6u | Direita: 34u (col 42u..76u) */
+  grid-template-columns: calc(32 * var(--u)) calc(34 * var(--u));
+  column-gap: calc(6 * var(--u));
+  align-items: center;
+}
+
+.plab-ed-left {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.2 * var(--u));
+}
+
+.plab-ed-kicker {
+  font-family: var(--plab-mono);
+  font-size: clamp(8.5px, calc(0.5 * var(--u)), 10px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(18, 18, 17, 0.52);
+}
+
+.plab-ed-headline {
+  margin: 0;
+  font-family: var(--plab-serif);
+  font-weight: 400;
+  font-size: clamp(26px, calc(2.25 * var(--u)), 46px);
+  line-height: 1.16;
+  letter-spacing: 0.01em;
+  color: #111110;
+}
+
+.plab-ed-right {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.8 * var(--u));
+}
+
+.plab-ed-meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(1 * var(--u));
+  padding-bottom: calc(1.2 * var(--u));
+  border-bottom: 1px solid rgba(18, 18, 17, 0.16);
+}
+
+.plab-ed-meta div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plab-ed-meta small {
+  font-family: var(--plab-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  color: rgba(18, 18, 17, 0.48);
+}
+
+.plab-ed-meta strong {
+  font-family: var(--plab-mono);
+  font-weight: 500;
+  font-size: clamp(9px, calc(0.52 * var(--u)), 10.5px);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #111110;
+}
+
+.plab-ed-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.35 * var(--u));
+}
+
+.plab-ed-block {
+  padding-bottom: calc(1.2 * var(--u));
+  border-bottom: 1px solid rgba(18, 18, 17, 0.10);
+}
+
+.plab-ed-block:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.plab-ed-block h3 {
+  margin: 0 0 6px;
+  font-family: var(--plab-mono);
+  font-weight: 600;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: #9a5220;
+}
+
+.plab-ed-block p {
+  margin: 0;
+  font-family: var(--plab-sans);
+  font-size: clamp(13px, calc(0.76 * var(--u)), 15px);
+  line-height: 1.65;
+  color: rgba(18, 18, 17, 0.84);
+}
+
+/* STOPS 2..N: TÚNEL ÓPTICO DE MÍDIA (Caixa 0->100% + Frames Centrais -> Fundo) */
+.plab-tunnel-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.plab-tunnel-item {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  transform-origin: 50% 50%;
+  overflow: hidden;
+  background: #0a0c11;
+  will-change: transform, opacity, border-radius;
+}
+
+.plab-tunnel-item video,
+.plab-tunnel-item img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Escurecimento progressivo quando o frame do centro expande e vira fundo do túnel */
+.plab-tunnel-dim {
+  position: absolute;
+  inset: 0;
+  background: #06070a;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* Moldura sutil enquanto o item está estacionado no centro */
+.plab-tunnel-border {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* Feedback visual ao arrastar arquivos da pasta /assets/teste na janela */
+body.is-dragging-files::after {
+  content: 'SOLTE O VÍDEO E AS IMAGENS DA IM MOTORS AQUI';
+  position: fixed;
+  inset: 16px;
+  z-index: 9800;
+  border: 1.5px dashed #e5a970;
+  border-radius: 12px;
+  background: rgba(8, 10, 15, 0.86);
+  backdrop-filter: blur(10px);
+  display: grid;
+  place-items: center;
+  font-family: var(--plab-mono);
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: #e5a970;
+}
+
+@media (max-width: 920px) {
+  .plab-editorial-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}

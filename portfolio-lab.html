@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>OJO · PORTFOLIO LAB (ISOLADO)</title>
+
+  <!-- Fontes Oficiais OJO: Gloock + Adobe Azo Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gloock&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://use.typekit.net/twr4ruc.css" />
+
+  <!-- Reutiliza apenas os Tokens Base (somente leitura) + CSS 100% Isolado do Lab -->
+  <link rel="stylesheet" href="./design-system/tokens.css" />
+  <link rel="stylesheet" href="./css/portfolioLab.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./core/threeBridge.js",
+        "three-raw": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/",
+        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
+      }
+    }
+  </script>
+</head>
+<body data-lab-ink="light">
+  <!-- Cursor Discreto Isolado -->
+  <div class="plab-cursor" id="plabCursor" aria-hidden="true"></div>
+
+  <!-- Input oculto para carregar rapidamente os arquivos de /assets/teste via tecla [T] ou Drag & Drop -->
+  <input type="file" id="plabFileInput" multiple accept="video/*,image/*" hidden />
+
+  <!-- Canvas Óptico WebGL2 para o Warp & Release no botão Voltar -->
+  <canvas id="plab-warp-canvas"></canvas>
+
+  <!-- PALCO PRINCIPAL DO PROTÓTIPO -->
+  <div id="plab-stage">
+    <!-- Camada 0: Heroshot Dinâmico compartilhado entre a Roleta e a Capa do Case -->
+    <div class="plab-hero-bg" id="plabHeroBg"></div>
+
+    <!-- Cabeçalho Institucional (Visível na Roleta) -->
+    <header class="plab-topbar" id="plabTopbar">
+      <a href="./portfolio-lab.html" class="plab-brand" aria-label="OJO Studio">
+        <img src="./assets/logoOJO.svg" alt="OJO" />
+      </a>
+      <nav class="plab-topnav">
+        <button type="button" class="is-active">PORTFOLIO</button>
+        <button type="button" id="btnLoadTestFiles" title="Carregar vídeo e imagens da pasta assets/teste [Tecla T]">
+          CARREGAR /TESTE [T]
+        </button>
+      </nav>
+    </header>
+
+    <!-- ESTADO 1: SELETOR EM ROLETA -->
+    <section class="plab-selector" id="plabSelector">
+      <div class="plab-proj-counter" id="plabSelectorCounter">PROJETOS 03/06</div>
+
+      <div class="plab-wheel-viewport" id="plabWheelViewport">
+        <div class="plab-wheel-list" id="plabWheelList"></div>
+      </div>
+
+      <div class="plab-selector-details" id="plabSelectorDetails">
+        <button type="button" class="plab-rect-cta" id="btnOpenCase">
+          <span>EXPLORAR CASE</span>
+        </button>
+        <p class="plab-selector-desc" id="plabSelectorDesc"></p>
+      </div>
+    </section>
+
+    <!-- ESTADO 2: INTERIOR DO CASE (Capa -> Tela Branca Editorial -> Caixa 0..100% -> Túnel -> Loop) -->
+    <section class="plab-case" id="plabCase" aria-hidden="true">
+      <!-- Botão fixo de retorno com transição Warp & Release -->
+      <div class="plab-case-Controls">
+        <button type="button" class="plab-back-btn" id="btnBackWarp">
+          <span class="plab-back-circle">←</span>
+          <span>VOLTAR AOS PROJETOS</span>
+        </button>
+
+        <div class="plab-gallery-hud" id="plabGalleryHud">
+          <span class="plab-gallery-caption" id="plabGalleryCaption"></span>
+          <span class="plab-gallery-counter" id="plabGalleryCounter">01 / 05</span>
+        </div>
+      </div>
+
+      <!-- Stop 0: Capa Fullscreen do Case (Usa o mesmo Heroshot já visível ao fundo) -->
+      <div class="plab-case-cover" id="plabCaseCover">
+        <div class="plab-cover-content">
+          <span class="plab-eyebrow" id="plabCoverEyebrow"></span>
+          <h1 class="plab-cover-title" id="plabCoverTitle"></h1>
+          <p class="plab-cover-short" id="plabCoverShort"></p>
+        </div>
+        <div class="plab-scroll-hint">ROLE PARA EXPLORAR ↓</div>
+      </div>
+
+      <!-- Stop 1: Tela Editorial Branca / Neutra (Headline à Esquerda | Dados + Desafio/Processo/Resultado à Direita) -->
+      <div class="plab-editorial-white" id="plabEditorialWhite">
+        <div class="plab-editorial-grid">
+          <div class="plab-ed-left">
+            <span class="plab-ed-kicker" id="plabEdKicker">01 · O DESAFIO</span>
+            <h2 class="plab-ed-headline" id="plabEdHeadline"></h2>
+          </div>
+
+          <div class="plab-ed-right">
+            <div class="plab-ed-meta" id="plabEdMeta"></div>
+            <div class="plab-ed-blocks">
+              <article class="plab-ed-block">
+                <h3>DESAFIO</h3>
+                <p id="plabEdChallenge"></p>
+              </article>
+              <article class="plab-ed-block">
+                <h3>PROCESSO</h3>
+                <p id="plabEdProcess"></p>
+              </article>
+              <article class="plab-ed-block">
+                <h3>RESULTADO</h3>
+                <p id="plabEdResult"></p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stops 2..N: Camada de Expansão Central (0 -> 100%) e Sequência em Túnel -->
+      <div class="plab-tunnel-stage" id="plabTunnelStage"></div>
+    </section>
+  </div>
+
+  <script type="module" src="./pages/portfolioLab.js"></script>
+</body>
+</html>
