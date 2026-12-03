@@ -24,6 +24,21 @@ body.is-drawer-open {
   --ojo-cursor-color: #f3f0ea;
 }
 
+/* Força o cursor SEMPRE branco na página inicial de boas-vindas (/) */
+body.is-welcome-route,
+body.is-welcome-route[data-cursor-theme] {
+  --ojo-cursor-color: #ffffff !important;
+}
+
+body.is-welcome-route #ojoCursorDot.ojo-cursor-dot:not(.is-hovering) {
+  background-color: #ffffff !important;
+}
+
+body.is-welcome-route #ojoCursorDot.ojo-cursor-dot.is-hovering {
+  background-color: transparent !important;
+  border-color: #ffffff !important;
+}
+
 #ojoCursorDot.ojo-cursor-dot {
   position: fixed;
   top: 0;
