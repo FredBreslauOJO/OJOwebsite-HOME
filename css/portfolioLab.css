@@ -110,16 +110,17 @@ body.is-warping #plab-warp-canvas {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transform: scale(1.045);
+  transform: scale(1.04) translateZ(0);
+  backface-visibility: hidden;
   transition:
-    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.15s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
 .plab-hero-slide.is-active {
   opacity: 1;
-  transform: scale(1);
+  transform: scale(1) translateZ(0);
 }
 
 .plab-hero-slide video,
@@ -230,7 +231,6 @@ body.in-case-mode .plab-selector {
   color: rgba(243, 240, 234, 0.78);
 }
 
-/* Máscara externa separada do contexto de transformação para compatibilidade total */
 .plab-wheel-mask {
   position: absolute;
   top: 47%;
@@ -279,6 +279,7 @@ body.in-case-mode .plab-selector {
   text-align: left;
   color: #ffffff;
   white-space: nowrap;
+  backface-visibility: hidden;
   will-change: transform, opacity;
 }
 
@@ -315,6 +316,7 @@ body.in-case-mode .plab-selector {
   transform: translateX(0);
 }
 
+/* Controlado de forma contínua e sem pisca-pisca durante o snap */
 .plab-selector-details {
   position: absolute;
   left: calc(3.5 * var(--u));
@@ -325,16 +327,17 @@ body.in-case-mode .plab-selector {
   align-items: flex-start;
   gap: calc(1.5 * var(--u));
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
+  will-change: opacity, transform;
   transition:
-    opacity 0.32s ease,
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.28s ease,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.plab-selector-details.is-spinning {
+.plab-selector-details.is-snapping {
   opacity: 0;
   pointer-events: none;
-  transform: translateY(10px);
+  transform: translate3d(0, 8px, 0);
 }
 
 .plab-rect-cta {
@@ -483,6 +486,7 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  backface-visibility: hidden;
   will-change: transform, opacity;
 }
 
@@ -531,7 +535,7 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   color: rgba(243, 240, 234, 0.65);
 }
 
-/* STOP 1: Tela Editorial Branca / Neutra */
+/* STOP 1: Tela Editorial Branca / Neutra (Mantida em GPU via visibility em vez de display:none) */
 .plab-editorial-white {
   position: absolute;
   inset: 0;
@@ -545,6 +549,8 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   display: flex;
   align-items: center;
   padding: 0 calc(4 * var(--u));
+  backface-visibility: hidden;
+  transform: translate3d(0, 100%, 0);
   will-change: transform, opacity;
 }
 
@@ -649,7 +655,7 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   color: rgba(18, 18, 17, 0.84);
 }
 
-/* STOPS 2..N: TÚNEL ÓPTICO DE MÍDIA */
+/* STOPS 2..N: TÚNEL ÓPTICO DE MÍDIA (Pré-promovido na GPU sem descartar texturas PNG) */
 .plab-tunnel-stage {
   position: absolute;
   inset: 0;
@@ -666,6 +672,10 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   transform-origin: 50% 50%;
   overflow: hidden;
   background: #0a0c11;
+  visibility: hidden;
+  opacity: 0;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
   will-change: transform, opacity, border-radius;
 }
 
@@ -677,6 +687,7 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   height: 100%;
   object-fit: cover;
   display: block;
+  backface-visibility: hidden;
 }
 
 .plab-tunnel-dim {
