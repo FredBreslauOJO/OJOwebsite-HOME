@@ -3,7 +3,6 @@ import { LAB_PROJECTS, INITIAL_PROJECT_INDEX } from './portfolioLabData.js';
 import { opticalEngine, checkWebGLSupport } from '../core/opticalPostFX.js';
 import { initUIAudio, playTransitionSound, playSliderHoverSound } from '../ui/uiAudio.js';
 
-// Sincroniza --u (1/80 da largura)
 function syncGridUnit() {
   const vw = document.documentElement.clientWidth || window.innerWidth;
   document.documentElement.style.setProperty('--u', `${vw / 80}px`);
@@ -11,12 +10,22 @@ function syncGridUnit() {
 syncGridUnit();
 window.addEventListener('resize', syncGridUnit);
 
-// Inicializa áudio e o motor óptico existente para o Warp & Release no botão Voltar
-initUIAudio();
+// Barramento local isolado para evitar erro de desestruturação em initUIAudio({ eventBus })
+const labBus = { on() {}, emit() {} };
+try {
+  initUIAudio({ eventBus: labBus });
+} catch (err) {
+  console.warn('[Portfolio Lab] Inicialização de áudio ignorada:', err);
+}
+
 const warpCanvas = document.getElementById('plab-warp-canvas');
-const hasWebGL = checkWebGLSupport();
-if (hasWebGL) {
-  opticalEngine.init(warpCanvas, { startPaused: true });
+const hasWebGL = typeof checkWebGLSupport === 'function' ? checkWebGLSupport() : false;
+if (hasWebGL && opticalEngine) {
+  try {
+    opticalEngine.init(warpCanvas, { startPaused: true });
+  } catch (err) {
+    console.warn('[Portfolio Lab] WebGL Warp indisponível:', err);
+  }
 }
 
 // Referências DOM
@@ -26,9 +35,8 @@ const selectorCounterEl = document.getElementById('plabSelectorCounter');
 const selectorDescEl = document.getElementById('plabSelectorDesc');
 const wheelListEl = document.getElementById('plabWheelList');
 const btnOpenCase = document.getElementById('btnOpenCase');
+const btnOpenCaseLabel = document.getElementById('btnOpenCaseLabel');
 const btnBackWarp = document.getElementById('btnBackWarp');
-const btnLoadTestFiles = document.getElementById('btnLoadTestFiles');
-const fileInputEl = document.getElementById('plabFileInput');
 
 const coverEl = document.getElementById('plabCaseCover');
 const coverEyebrow = document.getElementById('plabCoverEyebrow');
@@ -48,14 +56,12 @@ const galleryCaptionEl = document.getElementById('plabGalleryCaption');
 const galleryCounterEl = document.getElementById('plabGalleryCounter');
 const cursorEl = document.getElementById('plabCursor');
 
-// Estado Principal
 let mode = 'selector'; // 'selector' | 'case' | 'warping'
 let activeIndex = INITIAL_PROJECT_INDEX;
 let wheelPos = INITIAL_PROJECT_INDEX;
 let wheelTarget = INITIAL_PROJECT_INDEX;
 let wheelSnapTimer = null;
 
-// Estado de Scroll Contínuo dentro do Case
 let caseProgress = 0;
 let caseTarget = 0;
 let caseMaxStop = 5;
@@ -72,12 +78,14 @@ function smoothstep(x, e0, e1) {
 }
 
 // ============================================================================
-// 1. MONTAGEM DOS HEROSHOTS E DA ROLETA DE PROJETOS
+// 1. HEROSHOTS & ROLETA DE 12 PROJETOS OJO
 // ============================================================================
 let heroSlides = [];
 let wheelItemEls = [];
 
-function createMediaElement(mediaSpec, fallbackGradient = '') {
+function createMediaElement(mediaSpec) {
+  if (!mediaSpec || mediaSpec.type === 'none' || !mediaSpec.src) return null;
+
   if (mediaSpec.type === 'video') {
     const vid = document.createElement('video');
     vid.muted = true;
@@ -87,14 +95,8 @@ function createMediaElement(mediaSpec, fallbackGradient = '') {
     vid.preload = 'metadata';
     if (mediaSpec.poster) vid.poster = mediaSpec.poster;
     vid.src = mediaSpec.src;
-
     vid.addEventListener('error', () => {
-      if (mediaSpec.fallbackVideo && vid.src !== mediaSpec.fallbackVideo) {
-        vid.src = mediaSpec.fallbackVideo;
-        vid.play().catch(() => {});
-      } else {
-        vid.style.display = 'none';
-      }
+      vid.style.display = 'none';
     });
     return vid;
   }
@@ -103,11 +105,7 @@ function createMediaElement(mediaSpec, fallbackGradient = '') {
   img.src = mediaSpec.src;
   img.alt = mediaSpec.caption || '';
   img.addEventListener('error', () => {
-    if (fallbackGradient) {
-      img.style.display = 'none';
-    } else if (!img.src.includes('PlaceholderHero.png')) {
-      img.src = './assets/PlaceholderHero.png';
-    }
+    img.style.display = 'none';
   });
   return img;
 }
@@ -119,10 +117,10 @@ function buildSelectorAndHeroes() {
   heroSlides = LAB_PROJECTS.map((proj, idx) => {
     const slide = document.createElement('div');
     slide.className = 'plab-hero-slide';
-    slide.style.background = proj.hero.fallbackGradient || '#0c1017';
+    slide.style.background = proj.hero?.fallbackGradient || '#0c1017';
 
-    const mediaEl = createMediaElement(proj.hero, proj.hero.fallbackGradient);
-    slide.appendChild(mediaEl);
+    const mediaEl = createMediaElement(proj.hero);
+    if (mediaEl) slide.appendChild(mediaEl);
     heroBgEl.appendChild(slide);
 
     return { slide, mediaEl, idx };
@@ -132,16 +130,17 @@ function buildSelectorAndHeroes() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'plab-wheel-item';
-    const mediaTag = proj.hero.type === 'video' ? 'FILM' : 'CASE';
+
+    const badgeText = proj.hasCase ? `CASE · ${String(proj.gallery.length).padStart(2, '0')}` : 'EM BREVE';
     btn.innerHTML = `
       <span class="plab-wheel-title">${proj.title}</span>
-      <span class="plab-wheel-badge">${mediaTag} · ${String(proj.gallery.length).padStart(2, '0')}</span>
+      <span class="plab-wheel-badge">${badgeText}</span>
     `;
 
     btn.addEventListener('click', () => {
       if (mode !== 'selector') return;
       if (Math.abs(wheelPos - idx) < 0.18) {
-        enterCaseSeamless();
+        if (proj.hasCase) enterCaseSeamless();
       } else {
         wheelTarget = idx;
       }
@@ -152,13 +151,14 @@ function buildSelectorAndHeroes() {
   });
 
   applyActiveProjectHero(activeIndex, true);
-  updateSelectorDetailsCopy(activeIndex);
 }
 
 function applyActiveProjectHero(nextIdx, force = false) {
   if (!force && nextIdx === activeIndex) return;
   activeIndex = nextIdx;
-  if (!force) playSliderHoverSound();
+  if (!force) {
+    try { playSliderHoverSound(); } catch {}
+  }
 
   const totalStr = String(LAB_PROJECTS.length).padStart(2, '0');
   const curStr = String(activeIndex + 1).padStart(2, '0');
@@ -167,30 +167,32 @@ function applyActiveProjectHero(nextIdx, force = false) {
   heroSlides.forEach(({ slide, mediaEl }, i) => {
     const isCurrent = i === activeIndex;
     slide.classList.toggle('is-active', isCurrent);
-    if (mediaEl.tagName === 'VIDEO') {
+    if (mediaEl && mediaEl.tagName === 'VIDEO') {
       if (isCurrent) mediaEl.play().catch(() => {});
       else mediaEl.pause();
     }
   });
 
-  updateSelectorDetailsCopy(activeIndex);
-}
+  const proj = LAB_PROJECTS[activeIndex];
+  selectorDescEl.textContent = proj.selectorBrief || '';
 
-function updateSelectorDetailsCopy(idx) {
-  const proj = LAB_PROJECTS[idx];
-  selectorDescEl.textContent = proj.selectorBrief;
+  if (proj.hasCase) {
+    btnOpenCase.classList.remove('is-disabled');
+    btnOpenCaseLabel.textContent = 'ABRIR CASE';
+  } else {
+    btnOpenCase.classList.add('is-disabled');
+    btnOpenCaseLabel.textContent = 'CASE EM BREVE';
+  }
 }
 
 // ============================================================================
-// 2. MONTAGEM DO CONTEÚDO INTERNO DO CASE E GALERIA EM TÚNEL
+// 2. MONTAGEM DO CONTEÚDO INTERNO DO CASE (IM MOTORS)
 // ============================================================================
 function populateCaseDOM(proj) {
-  // Stop 0: Capa Hero
   coverEyebrow.textContent = `${proj.client} · ${proj.year} · ${proj.scope}`;
   coverTitle.textContent = proj.title;
   coverShort.textContent = proj.coverShort;
 
-  // Stop 1: Tela Editorial Branca
   edHeadline.textContent = proj.headline;
   edMeta.innerHTML = `
     <div><small>CLIENTE</small><strong>${proj.client}</strong></div>
@@ -201,7 +203,6 @@ function populateCaseDOM(proj) {
   edProcess.textContent = proj.process;
   edResult.textContent = proj.result;
 
-  // Stops 2..M+1: Itens da Galeria + Slide Final de Retorno Contínuo ao Heroshot
   tunnelStageEl.innerHTML = '';
   const galleryItems = proj.gallery || [];
 
@@ -216,21 +217,23 @@ function populateCaseDOM(proj) {
     const borderEl = document.createElement('div');
     borderEl.className = 'plab-tunnel-border';
 
-    wrap.append(mediaEl, dimEl, borderEl);
+    if (mediaEl) wrap.appendChild(mediaEl);
+    wrap.append(dimEl, borderEl);
     tunnelStageEl.appendChild(wrap);
     return { wrap, mediaEl, dimEl, borderEl, caption: item.caption || '' };
   });
 
-  // Slide espelho do Heroshot no final do túnel para devolver à Roleta com ZERO corte!
+  // Slide espelho do Heroshot no fim da galeria para retorno contínuo à roleta sem quebra
   const returnWrap = document.createElement('div');
   returnWrap.className = 'plab-tunnel-item';
   returnWrap.style.zIndex = String(15 + galleryItems.length);
-  returnWrap.style.background = proj.hero.fallbackGradient || '#090c12';
-  const returnMedia = createMediaElement(proj.hero, proj.hero.fallbackGradient);
+  returnWrap.style.background = proj.hero?.fallbackGradient || '#090c12';
+  const returnMedia = createMediaElement(proj.hero);
   const returnVignette = document.createElement('div');
   returnVignette.style.cssText =
-    'position:absolute;inset:0;background:radial-gradient(circle at 68% 48%,rgba(8,10,15,0.16) 0%,rgba(8,10,15,0.56) 65%,rgba(8,10,15,0.78) 100%);pointer-events:none;';
-  returnWrap.append(returnMedia, returnVignette);
+    'position:absolute;inset:0;background:radial-gradient(circle at 68% 48%,rgba(8,10,15,0.14) 0%,rgba(8,10,15,0.54) 65%,rgba(8,10,15,0.78) 100%);pointer-events:none;';
+  if (returnMedia) returnWrap.appendChild(returnMedia);
+  returnWrap.appendChild(returnVignette);
   tunnelStageEl.appendChild(returnWrap);
 
   tunnelItemsDOM.push({
@@ -242,18 +245,18 @@ function populateCaseDOM(proj) {
     caption: '',
   });
 
-  // Stop 0 = Capa | Stop 1 = Tela Branca | Stops 2..(M+1) = Galeria | Stop M+2 = Loop p/ Roleta
   caseMaxStop = galleryItems.length + 2;
 }
 
 // ============================================================================
-// 3. TRANSIÇÕES: ENTRADA SEM QUEBRA, RETORNO NO FIM E BOTÃO VOLTAR COM WARP
+// 3. TRANSIÇÕES: ENTRADA SEM QUEBRA, LOOP FINAL E BOTÃO VOLTAR COM WARP
 // ============================================================================
 function enterCaseSeamless() {
   if (mode !== 'selector') return;
   const proj = LAB_PROJECTS[activeIndex];
-  populateCaseDOM(proj);
+  if (!proj?.hasCase) return;
 
+  populateCaseDOM(proj);
   caseProgress = 0;
   caseTarget = 0;
   renderCaseFrame(0);
@@ -265,7 +268,6 @@ function enterCaseSeamless() {
 
 function finishSeamlessLoopToSelector() {
   if (mode !== 'case') return;
-  // Pausa vídeos internos do túnel antes de devolver o controle à Roleta
   tunnelItemsDOM.forEach(({ mediaEl }) => {
     if (mediaEl?.tagName === 'VIDEO') mediaEl.pause();
   });
@@ -278,9 +280,6 @@ function finishSeamlessLoopToSelector() {
   applyActiveProjectHero(activeIndex, true);
 }
 
-/**
- * Captura o estado visual exato do Lab em uma CanvasTexture para o Warp & Release
- */
 function captureLabSnapshot({ forSelector = false } = {}) {
   const w = Math.max(2, window.innerWidth);
   const h = Math.max(2, window.innerHeight);
@@ -292,7 +291,6 @@ function captureLabSnapshot({ forSelector = false } = {}) {
   const ctx = c.getContext('2d');
   ctx.scale(dpr, dpr);
 
-  // Se estiver na Tela Editorial Branca (Stop ~1) e capturando a saída:
   if (!forSelector && caseProgress > 0.55 && caseProgress < 1.65) {
     ctx.fillStyle = '#f4f2ed';
     ctx.fillRect(0, 0, w, h);
@@ -301,7 +299,6 @@ function captureLabSnapshot({ forSelector = false } = {}) {
     ctx.fillRect(0, 0, w, h);
   }
 
-  // Desenha mídias visíveis nas posições e escalas atuais
   const rootScope = forSelector ? heroBgEl : document.getElementById('plab-stage');
   rootScope.querySelectorAll('video, img').forEach((el) => {
     const st = getComputedStyle(el);
@@ -333,7 +330,7 @@ function captureLabSnapshot({ forSelector = false } = {}) {
   });
 
   if (forSelector) {
-    ctx.fillStyle = 'rgba(8, 10, 15, 0.52)';
+    ctx.fillStyle = 'rgba(8, 10, 15, 0.50)';
     ctx.fillRect(0, 0, w, h);
   }
 
@@ -348,7 +345,11 @@ function captureLabSnapshot({ forSelector = false } = {}) {
 function backToSelectorWithWarp() {
   if (mode !== 'case') return;
 
-  if (!hasWebGL || !opticalEngine.masterRenderer) {
+  if (
+    !hasWebGL ||
+    !opticalEngine?.masterRenderer ||
+    typeof opticalEngine.transitionTextureToTexture !== 'function'
+  ) {
     finishSeamlessLoopToSelector();
     return;
   }
@@ -357,7 +358,7 @@ function backToSelectorWithWarp() {
   const fromTex = captureLabSnapshot({ forSelector: false });
   const toTex = captureLabSnapshot({ forSelector: true });
 
-  playTransitionSound();
+  try { playTransitionSound(); } catch {}
   document.body.classList.add('is-warping');
   opticalEngine.onResize();
   opticalEngine.setActive(true);
@@ -391,9 +392,8 @@ btnBackWarp.addEventListener('click', backToSelectorWithWarp);
 // 4. COREOGRAFIA CONTÍNUA DO CASE (Capa -> Branco -> Caixa 0..100% -> Túnel)
 // ============================================================================
 function renderCaseFrame(p) {
-  const M = Math.max(1, tunnelItemsDOM.length - 1); // Quantidade real de mídias na galeria
+  const M = Math.max(1, tunnelItemsDOM.length - 1);
 
-  // A. Stop 0 -> 1: Capa recua sutilmente enquanto a Tela Editorial Branca sobe cobrindo tudo
   const whiteEnter = smoothstep(p, 0.04, 0.96);
   coverEl.style.opacity = (1 - smoothstep(p, 0.0, 0.65)).toFixed(3);
   coverEl.style.transform = `translate3d(0, ${(-whiteEnter * 48).toFixed(1)}px, 0)`;
@@ -403,15 +403,12 @@ function renderCaseFrame(p) {
   whiteScreenEl.style.transform = `translate3d(0, ${whiteY.toFixed(2)}%, 0) scale(${whiteRecedeScale.toFixed(4)})`;
   whiteScreenEl.style.display = p > 2.05 ? 'none' : 'flex';
 
-  // Inverte automaticamente a cor do cursor e do botão Voltar sobre a tela branca!
   const isWhiteDominant = p > 0.52 && p < 1.72;
   document.body.dataset.labInk = isWhiteDominant ? 'dark' : 'light';
 
-  // B. Stops 1 -> M+2: Caixa crescendo do zero (Stop 1->2) + Túnel (Stops 2..M+1) + Portal Final (M+1..M+2)
-  const g = p - 1.0; // g = 0 na Tela Branca; g = 1 no Item 01 100%; g = 2 no Item 02 no centro...
-  const FRAME_SCALE = 0.625; // Exatamente 50u de 80u (50 / 80 = 0.625)!
+  const g = p - 1.0;
+  const FRAME_SCALE = 0.625; // 50u de 80u
 
-  // Atualiza Contador Simples (01 / M)
   if (g > 0.55 && g < M + 0.55) {
     galleryHudEl.classList.add('is-visible');
     const currentMediaNum = clamp(Math.round(g), 1, M);
@@ -424,7 +421,6 @@ function renderCaseFrame(p) {
   tunnelItemsDOM.forEach((item, i) => {
     const { wrap, mediaEl, dimEl, borderEl, isReturnPortal } = item;
 
-    // Portal final (g: M -> M + 1): Heroshot emerge do centro até 100% e devolve à Roleta!
     if (isReturnPortal) {
       if (g <= M + 0.02) {
         wrap.style.display = 'none';
@@ -442,7 +438,7 @@ function renderCaseFrame(p) {
       return;
     }
 
-    // Item 0 (Primeiro item da galeria): Cresce do ZERO do centro (g: 0 -> 1) cobrindo toda a tela branca!
+    // Primeiro item: caixa cresce do ZERO no centro até cobrir 100% da tela branca
     if (i === 0) {
       if (g <= 0.002 || g >= 3.05) {
         wrap.style.display = 'none';
@@ -461,7 +457,6 @@ function renderCaseFrame(p) {
         scale = tGrow;
         radius = (1 - tGrow) * 12;
       } else if (g <= 2.0) {
-        // Vira fundo do túnel enquanto o Item 2 vem para o meio
         const tBg = smoothstep(g, 1.0, 2.0);
         scale = 1.0 + tBg * 0.10;
         dim = tBg * 0.56;
@@ -479,7 +474,7 @@ function renderCaseFrame(p) {
       return;
     }
 
-    // Itens i >= 1: Emergem do túnel para o Frame Central (g: i -> i+1) e depois expandem virando Fundo (g: i+1 -> i+2)!
+    // Demais itens: surgem no frame central (50u) e depois expandem virando o fundo do próximo
     const startG = i + 0.04;
     const endG = i + 3.05;
 
@@ -499,14 +494,12 @@ function renderCaseFrame(p) {
     let radius = 0;
 
     if (g <= i + 1.0) {
-      // Vem do fundo central até estacionar no Frame do meio (50u)
       const tIn = smoothstep(g, startG, i + 1.0);
       scale = 0.22 + (FRAME_SCALE - 0.22) * tIn;
       opacity = smoothstep(g, startG, i + 0.38);
       borderAlpha = tIn;
       radius = 8;
     } else if (g <= i + 2.0) {
-      // A imagem que estava no meio expande (0.625 -> 1.08) e vira o novo fundo do túnel!
       const tExpand = smoothstep(g, i + 1.0, i + 1.72);
       const tTunnel = smoothstep(g, i + 1.25, i + 2.0);
       scale = FRAME_SCALE + (1.0 - FRAME_SCALE) * tExpand + tTunnel * 0.09;
@@ -528,7 +521,7 @@ function renderCaseFrame(p) {
 }
 
 // ============================================================================
-// 5. INPUTS DE SCROLL, ARRASTO E TECLADO + LOOP PRINCIPAL 60/120 FPS
+// 5. INPUTS DE SCROLL, ARRASTO, TECLADO & LOOP DE ANIMAÇÃO
 // ============================================================================
 window.addEventListener(
   'wheel',
@@ -545,7 +538,6 @@ window.addEventListener(
         wheelTarget = clamp(Math.round(wheelTarget), 0, LAB_PROJECTS.length - 1);
       }, 140);
     } else if (mode === 'case') {
-      // Limita o avanço máximo por gesto para nunca pular a Tela Branca ou itens do túnel acidentalmente
       const nextRaw = caseTarget + normDelta * 0.48;
       caseTarget = clamp(nextRaw, 0, Math.min(caseMaxStop, caseProgress + 1.18));
 
@@ -558,7 +550,6 @@ window.addEventListener(
   { passive: false }
 );
 
-// Arrasto vertical com mouse/touch na Roleta
 let dragStartY = null;
 let dragStartTarget = 0;
 window.addEventListener('pointerdown', (e) => {
@@ -568,7 +559,7 @@ window.addEventListener('pointerdown', (e) => {
 });
 window.addEventListener('pointermove', (e) => {
   if (dragStartY === null || mode === 'warping') return;
-  const dy = (dragStartY - e.clientY) / 160;
+  const dy = (dragStartY - e.clientY) / 150;
   if (mode === 'selector') {
     wheelTarget = clamp(dragStartTarget + dy, -0.35, LAB_PROJECTS.length - 0.65);
   } else if (mode === 'case') {
@@ -585,14 +576,8 @@ window.addEventListener('pointerup', () => {
   }
 });
 
-// Setas do teclado e tecla [T] para carregar pasta /assets/teste
 window.addEventListener('keydown', (e) => {
   if (mode === 'warping') return;
-
-  if (e.key === 't' || e.key === 'T') {
-    fileInputEl.click();
-    return;
-  }
 
   if (mode === 'selector') {
     if (e.key === 'ArrowDown') wheelTarget = clamp(Math.round(wheelTarget) + 1, 0, LAB_PROJECTS.length - 1);
@@ -605,26 +590,26 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Cursor Customizado
 let curX = window.innerWidth * 0.5, curY = window.innerHeight * 0.5;
 let dotX = curX, dotY = curY;
-window.addEventListener('pointermove', (e) => {
-  curX = e.clientX;
-  curY = e.clientY;
-  cursorEl.classList.add('is-ready');
-  cursorEl.classList.toggle('is-hover', Boolean(e.target?.closest?.('button, a')));
-}, { passive: true });
+window.addEventListener(
+  'pointermove',
+  (e) => {
+    curX = e.clientX;
+    curY = e.clientY;
+    cursorEl.classList.add('is-ready');
+    cursorEl.classList.toggle('is-hover', Boolean(e.target?.closest?.('button:not(.is-disabled), a')));
+  },
+  { passive: true }
+);
 
-// Loop Principal
 function tick() {
   requestAnimationFrame(tick);
 
-  // Cursor
   dotX += (curX - dotX) * 0.42;
   dotY += (curY - dotY) * 0.42;
   cursorEl.style.transform = `translate3d(${dotX.toFixed(1)}px, ${dotY.toFixed(1)}px, 0) translate(-50%, -50%)`;
 
-  // Física da Roleta
   if (mode === 'selector') {
     const prevWheel = wheelPos;
     wheelPos += (wheelTarget - wheelPos) * 0.12;
@@ -637,23 +622,29 @@ function tick() {
     const isSettled = Math.abs(wheelTarget - wheelPos) < 0.045 && Math.abs(wheelPos - prevWheel) < 0.008;
     selectorDetailsEl.classList.toggle('is-spinning', !isSettled);
 
-    // Posiciona os títulos em cilindro/roleta fiel à referência
-    const stepPx = Math.min(72, window.innerHeight * 0.078);
+    // Compressão progressiva de escala e entrelinha idêntica à referência da roleta
+    const baseStep = Math.min(64, window.innerHeight * 0.068);
     wheelItemEls.forEach((el, idx) => {
       const d = idx - wheelPos;
       const absD = Math.abs(d);
-      const y = d * stepPx * (1 - Math.min(0.24, absD * 0.055));
-      const scale = Math.max(0.46, 1 - absD * 0.21);
-      const rotX = clamp(-d * 11, -38, 38);
-      const opacity = absD < 0.15 ? 1 : Math.max(0.08, 0.52 * Math.exp(-absD * 0.48));
 
-      el.style.transform = `translate3d(0, calc(-50% + ${y.toFixed(1)}px), 0) rotateX(${rotX.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      if (absD > 4.2) {
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        return;
+      }
+
+      el.style.pointerEvents = 'auto';
+      const y = Math.sign(d) * baseStep * Math.pow(absD, 0.78);
+      const scale = 1 / (1 + absD * 0.68);
+      const opacity = absD < 0.14 ? 1 : Math.max(0.08, 0.56 * Math.exp(-absD * 0.52));
+
+      el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) translateY(-50%) scale(${scale.toFixed(3)})`;
       el.style.opacity = opacity.toFixed(3);
       el.classList.toggle('is-center', idx === nearest && isSettled);
     });
   }
 
-  // Física Contínua do Case
   if (mode === 'case') {
     caseProgress += (caseTarget - caseProgress) * 0.105;
     if (Math.abs(caseTarget - caseProgress) < 0.0008) {
@@ -662,93 +653,11 @@ function tick() {
 
     renderCaseFrame(caseProgress);
 
-    // Ao chegar ao fim do último slide de retorno, religa a Roleta sem nenhum corte!
     if (caseTarget === caseMaxStop && caseProgress >= caseMaxStop - 0.015) {
       finishSeamlessLoopToSelector();
     }
   }
 }
 
-// ============================================================================
-// 6. DRAG & DROP OU SELETOR [T] PARA TESTAR OS ARQUIVOS REAIS DA IM MOTORS
-// ============================================================================
-function injectIMMotorsFiles(fileList) {
-  const files = Array.from(fileList || []);
-  if (!files.length) return;
-
-  const videos = files.filter((f) => f.type.startsWith('video/'));
-  const images = files.filter((f) => f.type.startsWith('image/'));
-
-  const imProject = LAB_PROJECTS.find((p) => p.slug === 'im-motors');
-  if (!imProject) return;
-
-  if (videos.length > 0) {
-    imProject.hero = {
-      type: 'video',
-      src: URL.createObjectURL(videos[0]),
-      poster: images[0] ? URL.createObjectURL(images[0]) : '',
-      fallbackGradient: imProject.hero.fallbackGradient,
-    };
-  } else if (images.length > 0) {
-    imProject.hero = {
-      type: 'image',
-      src: URL.createObjectURL(images[0]),
-      fallbackGradient: imProject.hero.fallbackGradient,
-    };
-  }
-
-  const newGallery = [];
-  videos.forEach((v, idx) => {
-    newGallery.push({
-      type: 'video',
-      src: URL.createObjectURL(v),
-      caption: `IM MOTORS · FILM ${String(idx + 1).padStart(2, '0')} (${v.name})`,
-    });
-  });
-  images.forEach((img, idx) => {
-    newGallery.push({
-      type: 'image',
-      src: URL.createObjectURL(img),
-      caption: `IM MOTORS · STILL ${String(idx + 1).padStart(2, '0')} (${img.name})`,
-    });
-  });
-
-  if (newGallery.length > 0) {
-    imProject.gallery = newGallery;
-  }
-
-  const imIdx = LAB_PROJECTS.findIndex((p) => p.slug === 'im-motors');
-  wheelPos = imIdx;
-  wheelTarget = imIdx;
-  activeIndex = imIdx;
-  buildSelectorAndHeroes();
-
-  if (mode === 'case') {
-    populateCaseDOM(imProject);
-    caseProgress = 0;
-    caseTarget = 0;
-    renderCaseFrame(0);
-  }
-}
-
-btnLoadTestFiles.addEventListener('click', () => fileInputEl.click());
-fileInputEl.addEventListener('change', (e) => injectIMMotorsFiles(e.target.files));
-
-window.addEventListener('dragover', (e) => {
-  e.preventDefault();
-  document.body.classList.add('is-dragging-files');
-});
-window.addEventListener('dragleave', (e) => {
-  if (!e.relatedTarget) document.body.classList.remove('is-dragging-files');
-});
-window.addEventListener('drop', (e) => {
-  e.preventDefault();
-  document.body.classList.remove('is-dragging-files');
-  if (e.dataTransfer?.files?.length) {
-    injectIMMotorsFiles(e.dataTransfer.files);
-  }
-});
-
-// Inicialização
 buildSelectorAndHeroes();
 tick();

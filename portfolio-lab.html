@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="data:," />
-  <title>OJO · PORTFOLIO LAB (ISOLADO)</title>
+  <title>OJO · PORTFOLIO LAB</title>
 
   <!-- Fontes Oficiais OJO: Gloock + Adobe Azo Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Gloock&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://use.typekit.net/twr4ruc.css" />
 
-  <!-- Reutiliza apenas os Tokens Base (somente leitura) + CSS 100% Isolado do Lab -->
+  <!-- Tokens Base (somente leitura) + CSS 100% Isolado do Lab -->
   <link rel="stylesheet" href="./design-system/tokens.css" />
   <link rel="stylesheet" href="./css/portfolioLab.css" />
 
@@ -31,9 +31,6 @@
   <!-- Cursor Discreto Isolado -->
   <div class="plab-cursor" id="plabCursor" aria-hidden="true"></div>
 
-  <!-- Input oculto para carregar rapidamente os arquivos de /assets/teste via tecla [T] ou Drag & Drop -->
-  <input type="file" id="plabFileInput" multiple accept="video/*,image/*" hidden />
-
   <!-- Canvas Óptico WebGL2 para o Warp & Release no botão Voltar -->
   <canvas id="plab-warp-canvas"></canvas>
 
@@ -49,23 +46,24 @@
       </a>
       <nav class="plab-topnav">
         <button type="button" class="is-active">PORTFOLIO</button>
-        <button type="button" id="btnLoadTestFiles" title="Carregar vídeo e imagens da pasta assets/teste [Tecla T]">
-          CARREGAR /TESTE [T]
-        </button>
+        <button type="button">SOBRE</button>
+        <button type="button">CONTATO</button>
       </nav>
     </header>
 
     <!-- ESTADO 1: SELETOR EM ROLETA -->
     <section class="plab-selector" id="plabSelector">
-      <div class="plab-proj-counter" id="plabSelectorCounter">PROJETOS 03/06</div>
+      <div class="plab-proj-counter" id="plabSelectorCounter">PROJETOS 03/12</div>
 
-      <div class="plab-wheel-viewport" id="plabWheelViewport">
-        <div class="plab-wheel-list" id="plabWheelList"></div>
+      <div class="plab-wheel-mask">
+        <div class="plab-wheel-viewport" id="plabWheelViewport">
+          <div class="plab-wheel-list" id="plabWheelList"></div>
+        </div>
       </div>
 
       <div class="plab-selector-details" id="plabSelectorDetails">
         <button type="button" class="plab-rect-cta" id="btnOpenCase">
-          <span>EXPLORAR CASE</span>
+          <span id="btnOpenCaseLabel">ABRIR CASE</span>
         </button>
         <p class="plab-selector-desc" id="plabSelectorDesc"></p>
       </div>
@@ -73,8 +71,7 @@
 
     <!-- ESTADO 2: INTERIOR DO CASE (Capa -> Tela Branca Editorial -> Caixa 0..100% -> Túnel -> Loop) -->
     <section class="plab-case" id="plabCase" aria-hidden="true">
-      <!-- Botão fixo de retorno com transição Warp & Release -->
-      <div class="plab-case-Controls">
+      <div class="plab-case-controls">
         <button type="button" class="plab-back-btn" id="btnBackWarp">
           <span class="plab-back-circle">←</span>
           <span>VOLTAR AOS PROJETOS</span>
@@ -82,7 +79,7 @@
 
         <div class="plab-gallery-hud" id="plabGalleryHud">
           <span class="plab-gallery-caption" id="plabGalleryCaption"></span>
-          <span class="plab-gallery-counter" id="plabGalleryCounter">01 / 05</span>
+          <span class="plab-gallery-counter" id="plabGalleryCounter">01 / 08</span>
         </div>
       </div>
 
@@ -96,11 +93,11 @@
         <div class="plab-scroll-hint">ROLE PARA EXPLORAR ↓</div>
       </div>
 
-      <!-- Stop 1: Tela Editorial Branca / Neutra (Headline à Esquerda | Dados + Desafio/Processo/Resultado à Direita) -->
+      <!-- Stop 1: Tela Editorial Branca / Neutra -->
       <div class="plab-editorial-white" id="plabEditorialWhite">
         <div class="plab-editorial-grid">
           <div class="plab-ed-left">
-            <span class="plab-ed-kicker" id="plabEdKicker">01 · O DESAFIO</span>
+            <span class="plab-ed-kicker">01 · O DESAFIO</span>
             <h2 class="plab-ed-headline" id="plabEdHeadline"></h2>
           </div>
 

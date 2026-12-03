@@ -71,7 +71,6 @@ body[data-lab-ink="dark"] {
   border: 1.3px solid var(--plab-ink);
 }
 
-/* Canvas WebGL2 para o Warp & Release */
 #plab-warp-canvas {
   position: fixed;
   inset: 0;
@@ -97,7 +96,7 @@ body.is-warping #plab-warp-canvas {
 }
 
 /* ==========================================================================
-   CAMADA 0: HEROSHOT DINÂMICO FULLSCREEN (Muda conforme a Roleta gira)
+   CAMADA 0: HEROSHOT DINÂMICO FULLSCREEN
    ========================================================================== */
 .plab-hero-bg {
   position: absolute;
@@ -139,15 +138,14 @@ body.is-warping #plab-warp-canvas {
   inset: 0;
   background: radial-gradient(
     circle at 68% 48%,
-    rgba(8, 10, 15, 0.16) 0%,
-    rgba(8, 10, 15, 0.56) 65%,
+    rgba(8, 10, 15, 0.14) 0%,
+    rgba(8, 10, 15, 0.54) 65%,
     rgba(8, 10, 15, 0.78) 100%
   );
-  transition: opacity 0.6s ease;
 }
 
 /* ==========================================================================
-   TOPO INSTITUCIONAL (Visível no Seletor)
+   TOPO INSTITUCIONAL
    ========================================================================== */
 .plab-topbar {
   position: fixed;
@@ -184,7 +182,7 @@ body.in-case-mode .plab-topbar {
 .plab-topnav {
   display: flex;
   align-items: center;
-  gap: calc(2 * var(--u));
+  gap: calc(2.2 * var(--u));
 }
 
 .plab-topnav button {
@@ -204,7 +202,7 @@ body.in-case-mode .plab-topbar {
 }
 
 /* ==========================================================================
-   ESTADO 1: SELETOR DE PROJETOS EM ROLETA (Ref: image_554b6b.jpg)
+   ESTADO 1: SELETOR DE PROJETOS EM ROLETA
    ========================================================================== */
 .plab-selector {
   position: absolute;
@@ -232,41 +230,39 @@ body.in-case-mode .plab-selector {
   color: rgba(243, 240, 234, 0.78);
 }
 
-/* Tambor da Roleta */
-.plab-wheel-viewport {
+/* Máscara externa separada do contexto de transformação para compatibilidade total */
+.plab-wheel-mask {
   position: absolute;
-  top: 50%;
+  top: 47%;
   left: calc(3.5 * var(--u));
   right: calc(4 * var(--u));
-  height: 52vh;
-  transform: translateY(-54%);
-  perspective: 900px;
-  perspective-origin: 20% 50%;
+  height: 48vh;
+  transform: translateY(-50%);
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    rgba(0, 0, 0, 0.35) 14%,
-    #000 32%,
-    #000 68%,
-    rgba(0, 0, 0, 0.35) 86%,
+    rgba(0, 0, 0, 0.45) 14%,
+    #000 30%,
+    #000 70%,
+    rgba(0, 0, 0, 0.45) 86%,
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    rgba(0, 0, 0, 0.35) 14%,
-    #000 32%,
-    #000 68%,
-    rgba(0, 0, 0, 0.35) 86%,
+    rgba(0, 0, 0, 0.45) 14%,
+    #000 30%,
+    #000 70%,
+    rgba(0, 0, 0, 0.45) 86%,
     transparent 100%
   );
 }
 
+.plab-wheel-viewport,
 .plab-wheel-list {
   position: relative;
   width: 100%;
   height: 100%;
-  transform-style: preserve-3d;
 }
 
 .plab-wheel-item {
@@ -276,7 +272,7 @@ body.in-case-mode .plab-selector {
   transform-origin: 0% 50%;
   background: none;
   border: none;
-  padding: 4px 0;
+  padding: 2px 0;
   display: inline-flex;
   align-items: center;
   gap: 18px;
@@ -289,13 +285,12 @@ body.in-case-mode .plab-selector {
 .plab-wheel-title {
   font-family: var(--plab-serif);
   font-weight: 400;
-  font-size: clamp(32px, calc(3.35 * var(--u)), 68px);
-  line-height: 1.08;
+  font-size: clamp(32px, calc(3.35 * var(--u)), 66px);
+  line-height: 1.06;
   letter-spacing: 0.01em;
   text-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 
-/* Pílula discreta ao lado do título ativo (igual à referência anexa) */
 .plab-wheel-badge {
   display: inline-flex;
   align-items: center;
@@ -303,13 +298,13 @@ body.in-case-mode .plab-selector {
   height: 26px;
   padding: 0 11px;
   border-radius: 999px;
-  background: rgba(18, 22, 30, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(18, 22, 30, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(8px);
   font-family: var(--plab-mono);
   font-size: 9px;
   letter-spacing: 0.14em;
-  color: rgba(243, 240, 234, 0.78);
+  color: rgba(243, 240, 234, 0.85);
   opacity: 0;
   transform: translateX(-6px);
   transition: opacity 0.28s ease, transform 0.28s ease;
@@ -320,7 +315,6 @@ body.in-case-mode .plab-selector {
   transform: translateX(0);
 }
 
-/* Bloco inferior que entra suavemente quando a roleta para em um projeto */
 .plab-selector-details {
   position: absolute;
   left: calc(3.5 * var(--u));
@@ -343,9 +337,8 @@ body.in-case-mode .plab-selector {
   transform: translateY(10px);
 }
 
-/* Botão Retangular Outline fiel à referência */
 .plab-rect-cta {
-  min-width: clamp(128px, calc(7.5 * var(--u)), 164px);
+  min-width: clamp(134px, calc(8 * var(--u)), 172px);
   height: clamp(34px, calc(2.1 * var(--u)), 42px);
   padding: 0 20px;
   background: transparent;
@@ -358,13 +351,19 @@ body.in-case-mode .plab-selector {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.28s ease, color 0.28s ease, transform 0.28s ease;
+  transition: background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease, opacity 0.28s ease, transform 0.28s ease;
 }
 
-.plab-rect-cta:hover {
+.plab-rect-cta:not(.is-disabled):hover {
   background: #ffffff;
   color: #090b10;
   transform: translateX(3px);
+}
+
+.plab-rect-cta.is-disabled {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: rgba(243, 240, 234, 0.48);
+  pointer-events: none;
 }
 
 .plab-selector-desc {
@@ -378,7 +377,7 @@ body.in-case-mode .plab-selector {
 }
 
 /* ==========================================================================
-   ESTADO 2: INTERIOR DO CASE (Fluxo Contínuo sem Quebra)
+   ESTADO 2: INTERIOR DO CASE (IM MOTORS)
    ========================================================================== */
 .plab-case {
   position: absolute;
@@ -396,8 +395,7 @@ body.in-case-mode .plab-case {
   pointer-events: auto;
 }
 
-/* Barra superior do Case: Voltar (Warp) + Contador Simples da Galeria */
-.plab-case-Controls {
+.plab-case-controls {
   position: fixed;
   top: calc(1.5 * var(--u));
   left: calc(4 * var(--u));
@@ -465,7 +463,7 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
 }
 
 .plab-gallery-caption {
-  opacity: 0.65;
+  opacity: 0.72;
   font-size: clamp(8px, calc(0.46 * var(--u)), 9.5px);
 }
 
@@ -473,11 +471,10 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   padding: 5px 12px;
   border-radius: 999px;
   border: 1px solid var(--plab-border);
-  background: rgba(10, 12, 16, 0.32);
+  background: rgba(10, 12, 16, 0.36);
   backdrop-filter: blur(8px);
 }
 
-/* STOP 0: Capa Fullscreen Hero */
 .plab-case-cover {
   position: absolute;
   inset: 0;
@@ -534,7 +531,7 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   color: rgba(243, 240, 234, 0.65);
 }
 
-/* STOP 1: Tela Editorial Branca / Neutra com Grid 80u Sutil e Textos em Preto */
+/* STOP 1: Tela Editorial Branca / Neutra */
 .plab-editorial-white {
   position: absolute;
   inset: 0;
@@ -554,7 +551,6 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
 .plab-editorial-grid {
   width: 100%;
   display: grid;
-  /* Esquerda: 32u (col 4u..36u) | Gap: 6u | Direita: 34u (col 42u..76u) */
   grid-template-columns: calc(32 * var(--u)) calc(34 * var(--u));
   column-gap: calc(6 * var(--u));
   align-items: center;
@@ -653,7 +649,7 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   color: rgba(18, 18, 17, 0.84);
 }
 
-/* STOPS 2..N: TÚNEL ÓPTICO DE MÍDIA (Caixa 0->100% + Frames Centrais -> Fundo) */
+/* STOPS 2..N: TÚNEL ÓPTICO DE MÍDIA */
 .plab-tunnel-stage {
   position: absolute;
   inset: 0;
@@ -683,7 +679,6 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   display: block;
 }
 
-/* Escurecimento progressivo quando o frame do centro expande e vira fundo do túnel */
 .plab-tunnel-dim {
   position: absolute;
   inset: 0;
@@ -693,7 +688,6 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   will-change: opacity;
 }
 
-/* Moldura sutil enquanto o item está estacionado no centro */
 .plab-tunnel-border {
   position: absolute;
   inset: 0;
@@ -701,24 +695,6 @@ body[data-lab-ink="dark"] .plab-back-btn:hover .plab-back-circle {
   pointer-events: none;
   opacity: 0;
   will-change: opacity;
-}
-
-/* Feedback visual ao arrastar arquivos da pasta /assets/teste na janela */
-body.is-dragging-files::after {
-  content: 'SOLTE O VÍDEO E AS IMAGENS DA IM MOTORS AQUI';
-  position: fixed;
-  inset: 16px;
-  z-index: 9800;
-  border: 1.5px dashed #e5a970;
-  border-radius: 12px;
-  background: rgba(8, 10, 15, 0.86);
-  backdrop-filter: blur(10px);
-  display: grid;
-  place-items: center;
-  font-family: var(--plab-mono);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  color: #e5a970;
 }
 
 @media (max-width: 920px) {
