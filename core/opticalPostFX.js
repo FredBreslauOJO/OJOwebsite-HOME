@@ -12,12 +12,12 @@ export function checkWebGLSupport() {
 }
 
 export const OPTICAL_CONFIG = {
-  durationMs: 620,
-  warpIntensity: 0.95,
-  curvature: 1.45,
-  zoomAmount: 0.14,
-  chromaAmount: 0.85,
-  textDepthZ: 220,
+  durationMs: 950,
+  warpIntensity: 1.50,
+  curvature: 2.00,
+  zoomAmount: 0.24,
+  chromaAmount: 1.50,
+  textDepthZ: 350,
 
   rippleRadiusPx: 95,
   rippleStrength: 0.45,
