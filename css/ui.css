@@ -34,22 +34,6 @@
   transition: color 0.35s ease;
 }
 
-.ojo-ui .ds-exp-escape-link,
-.ojo-ui .ds-lang-switch__btn[aria-pressed="true"] {
-  color: var(--ojo-ink);
-}
-.ojo-ui .ds-exp-escape-link {
-  opacity: 0.66;
-}
-.ojo-ui .ds-exp-escape-link:hover {
-  opacity: 1;
-}
-.ojo-ui .ds-lang-switch__btn[aria-pressed="false"],
-.ojo-ui .ds-lang-switch__sep {
-  color: var(--ojo-muted);
-  opacity: 0.65;
-}
-
 /* ==========================================================================
    PALCO DE PROFUNDIDADE ESPACIAL REAL (EIXO Z)
    ========================================================================== */
@@ -132,7 +116,7 @@
 .ojo-ring-inner { inset: calc(4 * var(--u)); opacity: 0.82; }
 
 /* ==========================================================================
-   TOPO: LOGO OJO + MENU HAMBÚRGUER DE CAPÍTULOS
+   TOPO: LOGO OJO + MENU HAMBÚRGUER
    ========================================================================== */
 .ojo-topbar {
   position: fixed;
@@ -651,7 +635,7 @@
 .ojo-scroll-hover-label.is-visible { opacity: 0.72; }
 
 /* ==========================================================================
-   GAVETA LATERAL EXCLUSIVA DE HYPERBODY
+   GAVETA DO MENU HAMBÚRGUER (1. HYPER BODY + Sublista + 2. WORK + 3. ABOUT + 4. CONTACT)
    ========================================================================== */
 .ojo-drawer {
   --ojo-ink: #f3f0ea;
@@ -662,14 +646,15 @@
   position: fixed;
   top: 0;
   right: 0;
-  width: calc(22 * var(--u));
-  min-width: 310px;
+  width: calc(23 * var(--u));
+  min-width: 330px;
   height: 100vh;
   box-sizing: border-box;
   background: rgba(12, 13, 17, 0.96);
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   border-left: 1px solid rgba(255, 255, 255, 0.12);
-  padding: calc(5 * var(--u)) calc(3 * var(--u)) calc(2.5 * var(--u)) calc(2.5 * var(--u));
+  padding: calc(4.2 * var(--u)) calc(3 * var(--u)) calc(2.2 * var(--u)) calc(2.5 * var(--u));
   transform: translateX(100%);
   transition: transform 0.45s var(--ds-ease-out-expo);
   pointer-events: auto;
@@ -677,48 +662,185 @@
   color: #f3f0ea;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-.ojo-drawer.open { transform: translateX(0); }
 
-.ojo-drawer-kicker {
-  display: block;
+.ojo-drawer.open {
+  transform: translateX(0);
+}
+
+.ojo-drawer-inner {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Topo discreto da gaveta: Voltar ao Início + Seletor PT / EN */
+.ojo-drawer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.ojo-drawer-home-link {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: 0.22em;
-  color: rgba(255, 255, 255, 0.46);
-  margin-bottom: 18px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.56);
+  transition: color 0.22s ease, transform 0.22s ease;
 }
 
-.ojo-drawer-nav { display: flex; flex-direction: column; }
+.ojo-drawer-home-link:hover {
+  color: #f3f0ea;
+  transform: translateX(-2px);
+}
+
+.ojo-drawer .ds-lang-switch__btn[aria-pressed="true"] {
+  color: #f3f0ea;
+}
+.ojo-drawer .ds-lang-switch__btn[aria-pressed="false"],
+.ojo-drawer .ds-lang-switch__sep {
+  color: rgba(243, 240, 234, 0.42);
+}
+.ojo-drawer .ds-lang-switch__btn:hover {
+  color: #e5a970;
+}
+
+/* Árvore Principal: 1. HYPER BODY, 2. WORK, 3. ABOUT, 4. CONTACT */
+.ojo-drawer-hierarchy {
+  display: flex;
+  flex-direction: column;
+}
+
+.ojo-drawer-group {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  padding-bottom: 14px;
+}
+
+.ojo-drawer-primary {
+  background: none;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  padding: 13px 0;
+  width: 100%;
+  text-align: left;
+  color: #f3f0ea;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.ojo-drawer-group .ojo-drawer-primary {
+  border-bottom: none;
+  padding-bottom: 10px;
+}
+
+.ojo-drawer-index {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: rgba(243, 240, 234, 0.48);
+  width: 24px;
+  flex-shrink: 0;
+  transition: color 0.25s ease;
+}
+
+.ojo-drawer-primary.is-active-section .ojo-drawer-index {
+  color: #e5a970;
+}
+
+.ojo-drawer-primary-text {
+  font-family: var(--font-display);
+  font-size: clamp(19px, calc(1.15 * var(--u)), 23px);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.ojo-drawer-primary:hover .ojo-drawer-primary-text {
+  color: #e5a970;
+  transform: translateX(4px);
+}
+
+.ojo-drawer-primary:hover .ojo-drawer-index {
+  color: #e5a970;
+}
+
+/* Sublista indentada dos Capítulos 01..08 */
+.ojo-drawer-sublist {
+  margin-left: 10px;
+  padding-left: 20px;
+  border-left: 1px solid rgba(243, 240, 234, 0.14);
+  display: flex;
+  flex-direction: column;
+}
 
 .ojo-drawer-link {
   background: none;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  min-height: 44px;
-  padding: 8px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  min-height: 31px;
+  padding: 5px 0;
   text-align: left;
-  color: #f3f0ea;
+  color: rgba(243, 240, 234, 0.72);
   display: flex;
-  align-items: center;
-  gap: 14px;
+  align-items: baseline;
+  gap: 12px;
+  transition: color 0.22s ease;
 }
+
+.ojo-drawer-link:last-child {
+  border-bottom: none;
+}
+
 .ojo-drawer-link small {
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  opacity: 0.5;
-  width: 24px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  opacity: 0.48;
+  width: 20px;
+  flex-shrink: 0;
+  transition: opacity 0.22s ease, color 0.22s ease;
 }
+
 .ojo-drawer-link span {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 14px;
   letter-spacing: 0.05em;
-  transition: color 0.25s ease, transform 0.25s ease;
+  text-transform: uppercase;
+  transition: color 0.22s ease, transform 0.22s ease;
 }
+
+.ojo-drawer-link:hover {
+  color: #f3f0ea;
+}
+
 .ojo-drawer-link:hover span {
   color: #e5a970;
-  transform: translateX(4px);
+  transform: translateX(3px);
+}
+
+.ojo-drawer-link.is-active {
+  color: #f3f0ea;
+}
+
+.ojo-drawer-link.is-active small,
+.ojo-drawer-link.is-active span {
+  color: #e5a970;
+  opacity: 1;
 }
 
 /* ==========================================================================
