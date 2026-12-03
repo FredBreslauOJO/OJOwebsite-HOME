@@ -1,4 +1,4 @@
-import { OPTICAL_CONFIG } from '../core/transitionConfig.js';
+import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
 import { SCROLLBAR_PARAMS } from './curvedScrollbar.js';
 import { AUDIO_CONFIG } from './uiAudio.js';
 
@@ -603,3 +603,76 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
     const visible = devGridEl.classList.toggle('visible');
     btnGrid80.classList.toggle('is-active', visible);
     btnGrid80.textContent = visible ? 'Grid Guia (80u): Visível [G]' : 'Grid Guia (80u): Oculta [G]';
+  }
+  btnGrid80.addEventListener('click', toggleDebugGrid);
+
+  overlay.querySelector('#btnToggleLegacyHud').addEventListener('click', (e) => {
+    const active = document.body.classList.toggle('show-legacy-hud');
+    e.currentTarget.classList.toggle('is-active', active);
+    e.currentTarget.textContent = active ? 'HUD Interno Cenas: Visível' : 'HUD Interno Cenas: Oculto';
+  });
+
+  overlay.querySelector('#btnToggleFallback').addEventListener('click', (e) => {
+    OPTICAL_CONFIG.fallbackFadeOnly = !OPTICAL_CONFIG.fallbackFadeOnly;
+    e.currentTarget.classList.toggle('is-active', OPTICAL_CONFIG.fallbackFadeOnly);
+    e.currentTarget.textContent = `Fallback Fade: ${OPTICAL_CONFIG.fallbackFadeOnly ? 'Ativo' : 'Off'}`;
+  });
+
+  overlay.querySelector('#btnTestWarpNow').addEventListener('click', () => {
+    setOpen(false);
+    setTimeout(() => eventBus.emit('ui:testTransition'), 60);
+  });
+
+  overlay.querySelector('#btnCopyDebugPreset').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const snapshot = {
+      OPTICAL_CONFIG: { ...OPTICAL_CONFIG },
+      UI_DYNAMICS: { ...UI_DYNAMICS },
+      AUDIO_CONFIG: { ...AUDIO_CONFIG },
+      SCROLLBAR_PARAMS: {
+        mainOmega: SCROLLBAR_PARAMS.mainOmega,
+        echoOmega: SCROLLBAR_PARAMS.echoOmega,
+      },
+    };
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(snapshot, null, 2));
+      btn.textContent = 'Copiado ✓';
+      setTimeout(() => { btn.textContent = 'Copiar Preset JSON'; }, 1400);
+    } catch {
+      console.log('OJO Preset Snapshot:', snapshot);
+    }
+  });
+
+  overlay.querySelector('#btnCloseDebugModal').addEventListener('click', () => setOpen(false));
+  overlay.addEventListener('pointerdown', (e) => {
+    if (e.target === overlay) setOpen(false);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const el = e.target;
+    const isTypingText =
+      el?.tagName === 'TEXTAREA' ||
+      el?.isContentEditable ||
+      (el?.tagName === 'INPUT' && !['range', 'button', 'checkbox', 'radio'].includes(el.type));
+
+    if (isTypingText) {
+      if (e.key === 'Escape' && isOpen) setOpen(false);
+      return;
+    }
+
+    if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') {
+      e.preventDefault();
+      if (document.activeElement && document.activeElement !== document.body) {
+        document.activeElement.blur?.();
+      }
+      toggleOpen();
+    } else if (e.code === 'KeyG' || e.key === 'g' || e.key === 'G') {
+      toggleDebugGrid();
+    } else if (e.key === 'Escape' && isOpen) {
+      e.preventDefault();
+      setOpen(false);
+    }
+  });
+
+  return { toggleOpen, setOpen };
+}

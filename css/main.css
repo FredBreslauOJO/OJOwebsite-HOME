@@ -9,9 +9,6 @@ html, body {
   overflow-x: hidden;
 }
 
-/* ==========================================================================
-   ALTERNÂNCIA DE MODO: INSTITUCIONAL vs HYPERBODY (/experience)
-   ========================================================================== */
 body.is-institutional-route {
   overflow-y: auto;
 }
@@ -52,9 +49,7 @@ body.is-experience-route #experience-layer {
   }
 }
 
-/* ==========================================================================
-   WELCOME INDEX (Rota Principal /)
-   ========================================================================== */
+/* Welcome Index (/) */
 .ojo-welcome {
   position: relative;
   width: 100vw;
@@ -90,9 +85,7 @@ body.is-experience-route #experience-layer {
   transition: opacity 0.8s ease;
 }
 
-.ojo-welcome__video.is-ready {
-  opacity: 1;
-}
+.ojo-welcome__video.is-ready { opacity: 1; }
 
 .ojo-welcome__overlay {
   position: absolute;
@@ -110,13 +103,8 @@ body.is-experience-route #experience-layer {
   gap: clamp(20px, var(--ds-space-md), 34px);
 }
 
-.ojo-welcome__headline {
-  white-space: pre-line;
-}
-
-.ojo-welcome__intro {
-  max-width: 580px;
-}
+.ojo-welcome__headline { white-space: pre-line; }
+.ojo-welcome__intro { max-width: 580px; }
 
 .ojo-welcome__actions {
   display: flex;
@@ -158,9 +146,7 @@ body.is-experience-route #experience-layer {
   opacity: 1;
 }
 
-/* ==========================================================================
-   PÁGINAS INSTITUCIONAIS (/about, /work, /work/[slug], /contact)
-   ========================================================================== */
+/* Páginas Institucionais */
 .inst-page {
   width: 100%;
   max-width: calc(var(--ds-content-max-w) + (2 * var(--ds-page-margin-x)));
@@ -171,9 +157,7 @@ body.is-experience-route #experience-layer {
   gap: clamp(44px, var(--ds-space-xl), 80px);
 }
 
-.inst-back-row {
-  margin-bottom: -16px;
-}
+.inst-back-row { margin-bottom: -16px; }
 
 .inst-hero {
   max-width: 780px;
@@ -183,9 +167,7 @@ body.is-experience-route #experience-layer {
   gap: 20px;
 }
 
-.inst-lead {
-  max-width: 660px;
-}
+.inst-lead { max-width: 660px; }
 
 .inst-mobile-banner {
   margin-top: 8px;
@@ -289,17 +271,11 @@ body.is-experience-route #experience-layer {
 
 @media (max-width: 860px) {
   .inst-grid-2col,
-  .inst-cases-grid {
-    grid-template-columns: 1fr;
-  }
-  .inst-clients-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  .inst-cases-grid { grid-template-columns: 1fr; }
+  .inst-clients-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* ==========================================================================
-   PALCO DE CENAS HYPERBODY (/experience)
-   ========================================================================== */
+/* Palco HYPERBODY */
 #ojo-webgl-canvas {
   position: fixed;
   inset: 0;
@@ -375,10 +351,7 @@ body:not(.show-legacy-hud) .exp-hud {
   transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
-.shared-cam-pip.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
+.shared-cam-pip.visible { opacity: 1; transform: translateY(0); }
 
 .shared-cam-backdrop {
   position: absolute;

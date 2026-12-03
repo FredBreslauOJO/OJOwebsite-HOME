@@ -1,17 +1,17 @@
-import { telemetry } from './core/telemetry.js';
-import { cameraManager } from './core/cameraManager.js';
-import { eventBus } from './core/eventBus.js';
-import { opticalEngine, OPTICAL_CONFIG } from './core/opticalPostFX.js';
-import { initUI } from './ui/uiController.js';
+import { telemetry } from '../core/telemetry.js';
+import { cameraManager } from '../core/cameraManager.js';
+import { eventBus } from '../core/eventBus.js';
+import { opticalEngine, OPTICAL_CONFIG } from '../core/opticalPostFX.js';
+import { initUI } from '../ui/uiController.js';
 
-import { createHeroExperience } from './experiences/hero.js';
-import { createConceptExperience } from './experiences/conceptSection.js';
-import { createHandExperience } from './experiences/handGame.js';
-import { createFaceExperience } from './experiences/faceAvatar.js';
-import { createMarionetteExperience } from './experiences/marionette.js';
-import { createArchiveExperience } from './experiences/archiveSection.js';
-import { createCrystalTokenExperience } from './experiences/crystalToken.js';
-import { createFooterExperience } from './experiences/footerSection.js';
+import { createHeroExperience } from '../experiences/hero.js';
+import { createConceptExperience } from '../experiences/conceptSection.js';
+import { createHandExperience } from '../experiences/handGame.js';
+import { createFaceExperience } from '../experiences/faceAvatar.js';
+import { createMarionetteExperience } from '../experiences/marionette.js';
+import { createArchiveExperience } from '../experiences/archiveSection.js';
+import { createCrystalTokenExperience } from '../experiences/crystalToken.js';
+import { createFooterExperience } from '../experiences/footerSection.js';
 
 const STAGE_REGISTRY = [
   { index: 0, id: 'hero',       domId: 'sec-hero',       factory: createHeroExperience },
