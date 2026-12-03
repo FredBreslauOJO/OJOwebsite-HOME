@@ -1,6 +1,6 @@
 export const AUDIO_CONFIG = {
-  transitionVolume: 0.85,
-  sliderHoverVolume: 0.65,
+  transitionVolume: 0.20,
+  sliderHoverVolume: 0.45,
 };
 
 const AUDIO_PATHS = {
