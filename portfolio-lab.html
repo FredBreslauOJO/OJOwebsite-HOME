@@ -39,16 +39,46 @@
     <!-- Camada 0: Heroshot Dinâmico compartilhado entre a Roleta e a Capa do Case -->
     <div class="plab-hero-bg" id="plabHeroBg"></div>
 
-    <!-- Cabeçalho Institucional (Visível na Roleta) -->
-    <header class="plab-topbar" id="plabTopbar">
-      <a href="./portfolio-lab.html" class="plab-brand" aria-label="OJO Studio">
+    <!-- HUD GLOBAL UNIFICADO: Botão Único Voltar ao Início + Controle de Volume -->
+    <header class="plab-hud-bar" id="plabHudBar">
+      <div class="plab-hud-cluster">
+        <button type="button" class="plab-hud-btn" id="btnBackStart" title="Voltar ao Início">
+          <span class="plab-hud-circle">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+              <path d="M18.5 13H5.5L9.8 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="plab-hud-label" id="lblBackStart">VOLTAR AO INÍCIO</span>
+        </button>
+
+        <button type="button" class="plab-hud-btn plab-audio-btn" id="btnAudioToggle" aria-pressed="true" title="Mutar / Ativar Áudio">
+          <span class="plab-hud-circle">
+            <!-- Ícone Som Ativo -->
+            <svg class="plab-icon-unmuted" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              <path class="plab-wave-1" d="M14.5 9.2C15.5 10 16 11 16 12C16 13 15.5 14 14.5 14.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              <path class="plab-wave-2" d="M17.2 6.8C19 8.2 20 10 20 12C20 14 19 15.8 17.2 17.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <!-- Ícone Mudo -->
+            <svg class="plab-icon-muted" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="plab-hud-label" id="lblAudioState">SOM ON</span>
+        </button>
+      </div>
+
+      <!-- Assinatura Central OJO (Visível na Roleta) -->
+      <a href="./index.html" class="plab-brand-center" id="plabBrandCenter" aria-label="OJO Studio">
         <img src="./assets/logoOJO.svg" alt="OJO" />
       </a>
-      <nav class="plab-topnav">
-        <button type="button" class="is-active">PORTFOLIO</button>
-        <button type="button">SOBRE</button>
-        <button type="button">CONTATO</button>
-      </nav>
+
+      <!-- Contador da Galeria (Visível dentro do Case) -->
+      <div class="plab-gallery-hud" id="plabGalleryHud">
+        <span class="plab-gallery-caption" id="plabGalleryCaption"></span>
+        <span class="plab-gallery-counter" id="plabGalleryCounter">01 / 08</span>
+      </div>
     </header>
 
     <!-- ESTADO 1: SELETOR EM ROLETA -->
@@ -69,20 +99,8 @@
       </div>
     </section>
 
-    <!-- ESTADO 2: INTERIOR DO CASE (Capa -> Tela Branca Editorial -> Caixa 0..100% -> Túnel -> Loop) -->
+    <!-- ESTADO 2: INTERIOR DO CASE (Capa -> Tela Branca Editorial -> Caixa 0..100% -> Túnel -> Novo Projeto) -->
     <section class="plab-case" id="plabCase" aria-hidden="true">
-      <div class="plab-case-controls">
-        <button type="button" class="plab-back-btn" id="btnBackWarp">
-          <span class="plab-back-circle">←</span>
-          <span>VOLTAR AOS PROJETOS</span>
-        </button>
-
-        <div class="plab-gallery-hud" id="plabGalleryHud">
-          <span class="plab-gallery-caption" id="plabGalleryCaption"></span>
-          <span class="plab-gallery-counter" id="plabGalleryCounter">01 / 08</span>
-        </div>
-      </div>
-
       <!-- Stop 0: Capa Fullscreen do Case (Usa o mesmo Heroshot já visível ao fundo) -->
       <div class="plab-case-cover" id="plabCaseCover">
         <div class="plab-cover-content">

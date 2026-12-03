@@ -5,16 +5,22 @@ import { opticalEngine, checkWebGLSupport } from '../core/opticalPostFX.js';
 import { initUIAudio, playTransitionSound, playSliderHoverSound } from '../ui/uiAudio.js';
 
 // ============================================================================
-// CALIBRAÇÃO TÁTIL DO DETENT (HESITAÇÃO -> PONTO DE RETORNO -> SNAP)
+// CALIBRAÇÃO TÁTIL DO DETENT & ÁUDIO DOS VÍDEOS
 // ============================================================================
 export const SCROLL_DETENT_CONFIG = {
-  breakThresholdPx: 115,   // Energia de rolagem necessária para romper o ponto de retorno
-  maxResistancePull: 0.22, // Quanto a cena se move durante a hesitação antes de romper (22%)
-  resistanceExponent: 1.45,// Curva de peso da resistência magnética
-  reboundDelayMs: 185,     // Tempo sem rolar antes de puxar de volta caso não rompa o limite
-  reboundDurationSec: 0.38,// Duração do retorno elástico ao ponto atual
-  snapDurationSec: 0.68,   // Duração da transição animada após romper o ponto de retorno
-  lockCooldownMs: 430,     // Janela mínima que absorve impulsos extras da mesma girada de mouse
+  breakThresholdPx: 115,
+  maxResistancePull: 0.22,
+  resistanceExponent: 1.45,
+  reboundDelayMs: 185,
+  reboundDurationSec: 0.38,
+  snapDurationSec: 0.68,
+  lockCooldownMs: 430,
+};
+
+export const VIDEO_AUDIO_CONFIG = {
+  targetVolume: 0.85,
+  fadeInSec: 0.65,
+  fadeOutSec: 0.52,
 };
 
 function syncGridUnit() {
@@ -28,7 +34,7 @@ const labBus = { on() {}, emit() {} };
 try {
   initUIAudio({ eventBus: labBus });
 } catch (err) {
-  console.warn('[Portfolio Lab] Inicialização de áudio ignorada:', err);
+  console.warn('[Portfolio Lab] Inicialização de áudio UI ignorada:', err);
 }
 
 const warpCanvas = document.getElementById('plab-warp-canvas');
@@ -45,11 +51,6 @@ function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
-/**
- * Curva C1-contínua de Snap:
- * Fase 1 (0..24%): acelera suavemente ganhando velocidade ao sair da hesitação.
- * Fase 2 (24..100%): desliza rápido e pousa com precisão absoluta sem quicar.
- */
 function slingshotSnapEase(t) {
   const t0 = 0.24;
   const p = 3.6;
@@ -64,9 +65,9 @@ function slingshotSnapEase(t) {
   return 1 - (1 - y0) * Math.pow(1 - u, p);
 }
 
-/**
- * Controlador Magnético de Snap (reutilizado na Roleta e nos Stops do Case)
- */
+// ============================================================================
+// MOTOR DE RETENÇÃO MAGNÉTICA (HESITAÇÃO -> PONTO DE RETORNO -> SNAP)
+// ============================================================================
 function createDetentController({
   initialIndex = 0,
   maxIndex = 0,
@@ -107,6 +108,26 @@ function createDetentController({
     state.isSnapping = false;
     state.isRebounding = false;
     state.gestureLocked = false;
+  }
+
+  function settleFromOffset(targetIndex, startOffset = -0.35, duration = 0.46) {
+    clearTimersAndTweens();
+    state.anchor = clamp(targetIndex, 0, state.maxIndex);
+    state.pos = state.anchor + startOffset;
+    state.rawAccum = 0;
+    state.smoothTension = 0;
+    state.isSnapping = true;
+
+    state.tween = gsap.to(state, {
+      pos: state.anchor,
+      duration,
+      ease: 'power3.out',
+      onComplete: () => {
+        state.pos = state.anchor;
+        state.isSnapping = false;
+        onSnapSettled?.(state.anchor);
+      },
+    });
   }
 
   function triggerRebound() {
@@ -176,7 +197,6 @@ function createDetentController({
     const absD = Math.abs(rawDeltaPx);
     const dtWheel = now - state.lastWheelTime;
 
-    // Absorve cauda de inércia de mouse/trackpad após um snap para impedir saltos múltiplos
     if (state.gestureLocked) {
       if (now < state.lockReleaseTime) {
         state.lastWheelTime = now;
@@ -200,7 +220,6 @@ function createDetentController({
       state.isRebounding = false;
     }
 
-    // Se inverter o sentido no meio da puxada, zera a tensão acumulada para resposta imediata
     if (state.rawAccum !== 0 && Math.sign(rawDeltaPx) !== Math.sign(state.rawAccum)) {
       state.rawAccum = 0;
     }
@@ -210,21 +229,22 @@ function createDetentController({
     const targetCandidate = state.anchor + dir;
     const atBoundary = targetCandidate < 0 || targetCandidate > state.maxIndex;
 
-    // Nas extremidades (primeiro/último item), aplica apenas leve resistência elástica e volta
     if (atBoundary) {
-      state.rawAccum = clamp(state.rawAccum, -SCROLL_DETENT_CONFIG.breakThresholdPx * 0.6, SCROLL_DETENT_CONFIG.breakThresholdPx * 0.6);
+      state.rawAccum = clamp(
+        state.rawAccum,
+        -SCROLL_DETENT_CONFIG.breakThresholdPx * 0.6,
+        SCROLL_DETENT_CONFIG.breakThresholdPx * 0.6
+      );
       clearTimeout(state.reboundTimer);
       state.reboundTimer = setTimeout(triggerRebound, SCROLL_DETENT_CONFIG.reboundDelayMs);
       return;
     }
 
-    // Verifica se rompeu o ponto de retorno!
     if (Math.abs(state.rawAccum) >= SCROLL_DETENT_CONFIG.breakThresholdPx || isDiscreteStep) {
       commitTo(targetCandidate, { fromWheel: !isDiscreteStep });
       return;
     }
 
-    // Caso ainda não tenha rompido, agenda o retorno elástico se o usuário parar de rolar
     clearTimeout(state.reboundTimer);
     state.reboundTimer = setTimeout(triggerRebound, SCROLL_DETENT_CONFIG.reboundDelayMs);
   }
@@ -252,6 +272,7 @@ function createDetentController({
   return {
     state,
     resetTo,
+    settleFromOffset,
     commitTo,
     feedDelta,
     triggerRebound,
@@ -269,7 +290,11 @@ const selectorDescEl = document.getElementById('plabSelectorDesc');
 const wheelListEl = document.getElementById('plabWheelList');
 const btnOpenCase = document.getElementById('btnOpenCase');
 const btnOpenCaseLabel = document.getElementById('btnOpenCaseLabel');
-const btnBackWarp = document.getElementById('btnBackWarp');
+
+const btnBackStart = document.getElementById('btnBackStart');
+const lblBackStart = document.getElementById('lblBackStart');
+const btnAudioToggle = document.getElementById('btnAudioToggle');
+const lblAudioState = document.getElementById('lblAudioState');
 
 const coverEl = document.getElementById('plabCaseCover');
 const coverEyebrow = document.getElementById('plabCoverEyebrow');
@@ -291,12 +316,249 @@ const cursorEl = document.getElementById('plabCursor');
 
 let mode = 'selector'; // 'selector' | 'case' | 'warping'
 let activeIndex = INITIAL_PROJECT_INDEX;
+let nextExitProjectIndex = 0; // Projeto aleatório sorteado para quando o case chegar ao fim
+let userMuted = false;        // Controlado pelo botão de volume (ou fallback de autoplay do browser)
+
 let heroSlides = [];
 let wheelItemEls = [];
 let tunnelItemsDOM = [];
+const allVideoControllers = new Set();
 let lastRenderedCasePos = -999;
 
-// Controlador da Roleta de Projetos
+// Sorteia um índice de projeto diferente do atual
+function pickRandomOtherProjectIndex(excludeIndex) {
+  if (LAB_PROJECTS.length <= 1) return 0;
+  const candidates = [];
+  for (let i = 0; i < LAB_PROJECTS.length; i++) {
+    if (i !== excludeIndex) candidates.push(i);
+  }
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+// ============================================================================
+// MOTOR DE ÁUDIO & PAUSA COM FADE IN / FADE OUT PARA <VIDEO>
+// ============================================================================
+function updateAudioButtonVisuals() {
+  const isUnmuted = !userMuted;
+  btnAudioToggle.setAttribute('aria-pressed', String(isUnmuted));
+  lblAudioState.textContent = isUnmuted ? 'SOM ON' : 'SOM OFF';
+
+  let anyVideoInEvidence = false;
+  allVideoControllers.forEach((vc) => {
+    if (vc.inEvidence) anyVideoInEvidence = true;
+  });
+  btnAudioToggle.classList.toggle('is-playing-sound', isUnmuted && anyVideoInEvidence);
+}
+
+/**
+ * Define se um vídeo específico está em evidência ou não:
+ * - Em evidência: dá play() e faz fade-in suave do áudio até targetVolume.
+ * - Fora de evidência: faz fade-out elegante do áudio até 0 e pausa o vídeo ao concluir!
+ */
+function setVideoEvidence(mediaObj, shouldBeInEvidence, { silentVideoOnly = false } = {}) {
+  if (!mediaObj || !mediaObj.isVideo) return;
+  const vid = mediaObj.el;
+
+  if (shouldBeInEvidence) {
+    const wasInEvidence = mediaObj.inEvidence;
+    mediaObj.inEvidence = !silentVideoOnly;
+    mediaObj.fadeTween?.kill();
+    clearTimeout(mediaObj.pauseTimer);
+
+    if (silentVideoOnly || userMuted) {
+      vid.muted = true;
+      vid.volume = 0;
+      mediaObj.gainProxy.vol = 0;
+      vid.play().catch(() => {});
+      updateAudioButtonVisuals();
+      return;
+    }
+
+    if (wasInEvidence && !vid.paused && !vid.muted && mediaObj.gainProxy.vol >= VIDEO_AUDIO_CONFIG.targetVolume - 0.02) {
+      updateAudioButtonVisuals();
+      return;
+    }
+
+    vid.muted = false;
+    vid.volume = clamp(mediaObj.gainProxy.vol, 0, 1);
+    const playPromise = vid.play();
+
+    if (playPromise !== undefined) {
+      playPromise
+        .then(() => {
+          mediaObj.fadeTween?.kill();
+          mediaObj.fadeTween = gsap.to(mediaObj.gainProxy, {
+            vol: VIDEO_AUDIO_CONFIG.targetVolume,
+            duration: VIDEO_AUDIO_CONFIG.fadeInSec,
+            ease: 'sine.out',
+            onUpdate: () => {
+              if (!userMuted && mediaObj.inEvidence) {
+                vid.volume = clamp(mediaObj.gainProxy.vol, 0, 1);
+              }
+            },
+          });
+          updateAudioButtonVisuals();
+        })
+        .catch(() => {
+          // Navegador bloqueou autoplay com som antes do 1º clique: roda mudo e atualiza o ícone
+          userMuted = true;
+          vid.muted = true;
+          vid.volume = 0;
+          mediaObj.gainProxy.vol = 0;
+          vid.play().catch(() => {});
+          updateAudioButtonVisuals();
+        });
+    }
+    return;
+  }
+
+  // SAINDO DE EVIDÊNCIA -> Fade Out elegante seguido de Pause!
+  if (!mediaObj.inEvidence && vid.paused) return;
+  mediaObj.inEvidence = false;
+  mediaObj.fadeTween?.kill();
+  clearTimeout(mediaObj.pauseTimer);
+  updateAudioButtonVisuals();
+
+  if (vid.paused) {
+    mediaObj.gainProxy.vol = 0;
+    vid.volume = 0;
+    return;
+  }
+
+  if (!vid.muted && mediaObj.gainProxy.vol > 0.01) {
+    mediaObj.fadeTween = gsap.to(mediaObj.gainProxy, {
+      vol: 0,
+      duration: VIDEO_AUDIO_CONFIG.fadeOutSec,
+      ease: 'sine.inOut',
+      onUpdate: () => {
+        vid.volume = clamp(mediaObj.gainProxy.vol, 0, 1);
+      },
+      onComplete: () => {
+        vid.volume = 0;
+        if (!mediaObj.inEvidence) {
+          vid.pause();
+        }
+      },
+    });
+  } else {
+    // Se já estava mudo, aguarda a transição visual sair de foco e pausa para economizar GPU
+    mediaObj.gainProxy.vol = 0;
+    vid.volume = 0;
+    mediaObj.pauseTimer = setTimeout(() => {
+      if (!mediaObj.inEvidence) vid.pause();
+    }, 480);
+  }
+}
+
+/**
+ * Avalia exatamente qual vídeo está em evidência no estado atual da página
+ */
+function syncAllVideoEvidence() {
+  if (document.hidden) {
+    allVideoControllers.forEach((vc) => setVideoEvidence(vc, false));
+    return;
+  }
+
+  if (mode === 'selector') {
+    const targetHeroIdx = wheelStepper.state.anchor;
+    heroSlides.forEach(({ mediaObj }, idx) => {
+      if (mediaObj?.isVideo) {
+        setVideoEvidence(mediaObj, idx === targetHeroIdx);
+      }
+    });
+    tunnelItemsDOM.forEach(({ mediaObj }) => {
+      if (mediaObj?.isVideo) setVideoEvidence(mediaObj, false);
+    });
+    updateAudioButtonVisuals();
+    return;
+  }
+
+  if (mode === 'case') {
+    const stopAnchor = caseStepper.state.anchor;
+    const isAtFinalPortal = stopAnchor === caseStepper.state.maxIndex;
+
+    // 1. Vídeo Hero: em evidência no Stop 0 (Capa do Case) ou no Portal Final se o novo projeto tiver vídeo
+    heroSlides.forEach(({ mediaObj }, idx) => {
+      if (!mediaObj?.isVideo) return;
+      const inCoverFocus = stopAnchor === 0 && idx === activeIndex;
+      const inPortalFocus = isAtFinalPortal && idx === nextExitProjectIndex;
+      setVideoEvidence(mediaObj, inCoverFocus || inPortalFocus);
+    });
+
+    // 2. Vídeos do Túnel: em evidência APENAS no Stop exato em que o item protagoniza o centro (stopAnchor === i + 2)
+    tunnelItemsDOM.forEach((item, i) => {
+      if (!item.mediaObj?.isVideo) return;
+      if (item.isReturnPortal) {
+        // O vídeo visual do portal roda silencioso enquanto o áudio já faz fade-in no heroSlide correspondente
+        setVideoEvidence(item.mediaObj, isAtFinalPortal, { silentVideoOnly: true });
+      } else {
+        const isFeaturedStop = stopAnchor === i + 2;
+        setVideoEvidence(item.mediaObj, isFeaturedStop);
+      }
+    });
+    updateAudioButtonVisuals();
+    return;
+  }
+
+  if (mode === 'warping') {
+    tunnelItemsDOM.forEach(({ mediaObj }) => {
+      if (mediaObj?.isVideo) setVideoEvidence(mediaObj, false);
+    });
+    heroSlides.forEach(({ mediaObj }, idx) => {
+      if (mediaObj?.isVideo) setVideoEvidence(mediaObj, idx === activeIndex);
+    });
+    updateAudioButtonVisuals();
+  }
+}
+
+// Clique no Botão de Volume (Mute / Unmute com Fade)
+btnAudioToggle.addEventListener('click', () => {
+  userMuted = !userMuted;
+
+  allVideoControllers.forEach((vc) => {
+    vc.fadeTween?.kill();
+    if (userMuted) {
+      if (!vc.el.paused && !vc.el.muted && vc.gainProxy.vol > 0.01) {
+        vc.fadeTween = gsap.to(vc.gainProxy, {
+          vol: 0,
+          duration: 0.38,
+          ease: 'sine.inOut',
+          onUpdate: () => {
+            vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+          },
+          onComplete: () => {
+            vc.el.muted = true;
+            vc.el.volume = 0;
+          },
+        });
+      } else {
+        vc.gainProxy.vol = 0;
+        vc.el.muted = true;
+        vc.el.volume = 0;
+      }
+    } else if (vc.inEvidence) {
+      vc.el.muted = false;
+      vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+      vc.el.play().catch(() => {});
+      vc.fadeTween = gsap.to(vc.gainProxy, {
+        vol: VIDEO_AUDIO_CONFIG.targetVolume,
+        duration: 0.55,
+        ease: 'sine.out',
+        onUpdate: () => {
+          if (!userMuted) vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+        },
+      });
+    }
+  });
+
+  updateAudioButtonVisuals();
+});
+
+document.addEventListener('visibilitychange', syncAllVideoEvidence);
+
+// ============================================================================
+// CONTROLADORES DE NAVEGAÇÃO (ROLETA E CASE)
+// ============================================================================
 const wheelStepper = createDetentController({
   initialIndex: INITIAL_PROJECT_INDEX,
   maxIndex: LAB_PROJECTS.length - 1,
@@ -304,40 +566,36 @@ const wheelStepper = createDetentController({
   onCommitTarget: (nextIdx) => {
     selectorDetailsEl.classList.add('is-snapping');
     applyActiveProjectHero(nextIdx);
+    syncAllVideoEvidence();
   },
   onSnapSettled: () => {
     selectorDetailsEl.classList.remove('is-snapping');
+    syncAllVideoEvidence();
   },
 });
 
-// Controlador dos Stops Internos do Case
 const caseStepper = createDetentController({
   initialIndex: 0,
   maxIndex: 5,
   snapDurationSec: SCROLL_DETENT_CONFIG.snapDurationSec,
+  onCommitTarget: (nextStop) => {
+    // Se engatou o Portal Final, prepara silenciosamente o Heroshot do novo projeto sorteado por baixo
+    if (nextStop === caseStepper.state.maxIndex) {
+      prepareBackgroundHeroForExit(nextExitProjectIndex);
+    }
+    syncAllVideoEvidence();
+  },
   onSnapSettled: (settledStop) => {
+    syncAllVideoEvidence();
     if (mode === 'case' && settledStop === caseStepper.state.maxIndex) {
-      finishSeamlessLoopToSelector();
+      finishCaseToNextRandomProject();
     }
   },
 });
 
 // ============================================================================
-// 1. HEROSHOTS & ROLETA DE 12 PROJETOS (COM PRÉ-DECODIFICAÇÃO GPU)
+// 1. HEROSHOTS & ROLETA DE 12 PROJETOS
 // ============================================================================
-function setVideoPlayback(mediaObj, shouldPlay) {
-  if (!mediaObj || !mediaObj.el || mediaObj.el.tagName !== 'VIDEO') return;
-  if (shouldPlay && !mediaObj.isPlaying) {
-    mediaObj.isPlaying = true;
-    mediaObj.el.play().catch(() => {
-      mediaObj.isPlaying = false;
-    });
-  } else if (!shouldPlay && mediaObj.isPlaying) {
-    mediaObj.isPlaying = false;
-    mediaObj.el.pause();
-  }
-}
-
 function createMediaWrapper(mediaSpec) {
   if (!mediaSpec || mediaSpec.type === 'none' || !mediaSpec.src) return null;
 
@@ -348,12 +606,35 @@ function createMediaWrapper(mediaSpec) {
     vid.loop = true;
     vid.playsInline = true;
     vid.preload = 'auto';
+    vid.volume = 0;
     if (mediaSpec.poster) vid.poster = mediaSpec.poster;
     vid.src = mediaSpec.src;
+
+    // Garante o 1º frame decodificado em espera para nunca piscar preto ao iniciar no túnel
+    vid.addEventListener(
+      'loadedmetadata',
+      () => {
+        if (vid.paused && vid.currentTime === 0) {
+          vid.currentTime = 0.01;
+        }
+      },
+      { once: true }
+    );
+
     vid.addEventListener('error', () => {
       vid.style.visibility = 'hidden';
     });
-    return { el: vid, isPlaying: false };
+
+    const controller = {
+      el: vid,
+      isVideo: true,
+      inEvidence: false,
+      gainProxy: { vol: 0 },
+      fadeTween: null,
+      pauseTimer: null,
+    };
+    allVideoControllers.add(controller);
+    return controller;
   }
 
   const img = document.createElement('img');
@@ -364,11 +645,10 @@ function createMediaWrapper(mediaSpec) {
   img.addEventListener('error', () => {
     img.style.visibility = 'hidden';
   });
-  // Pré-decodifica o PNG em VRAM antes do scroll chegar nele (elimina flashes pretos/brancos!)
   if (typeof img.decode === 'function') {
     img.decode().catch(() => {});
   }
-  return { el: img, isPlaying: false };
+  return { el: img, isVideo: false };
 }
 
 function buildSelectorAndHeroes() {
@@ -412,26 +692,15 @@ function buildSelectorAndHeroes() {
   });
 
   applyActiveProjectHero(activeIndex, true);
+  syncAllVideoEvidence();
 }
 
-function applyActiveProjectHero(nextIdx, force = false) {
-  if (!force && nextIdx === activeIndex) return;
-  activeIndex = nextIdx;
-  if (!force) {
-    try { playSliderHoverSound(); } catch {}
-  }
-
+function updateSelectorCopyAndButtons(idx) {
   const totalStr = String(LAB_PROJECTS.length).padStart(2, '0');
-  const curStr = String(activeIndex + 1).padStart(2, '0');
+  const curStr = String(idx + 1).padStart(2, '0');
   selectorCounterEl.textContent = `PROJETOS ${curStr}/${totalStr}`;
 
-  heroSlides.forEach(({ slide, mediaObj }, i) => {
-    const isCurrent = i === activeIndex;
-    slide.classList.toggle('is-active', isCurrent);
-    setVideoPlayback(mediaObj, isCurrent);
-  });
-
-  const proj = LAB_PROJECTS[activeIndex];
+  const proj = LAB_PROJECTS[idx];
   selectorDescEl.textContent = proj.selectorBrief || '';
 
   if (proj.hasCase) {
@@ -443,10 +712,44 @@ function applyActiveProjectHero(nextIdx, force = false) {
   }
 }
 
+function applyActiveProjectHero(nextIdx, force = false) {
+  if (!force && nextIdx === activeIndex) return;
+  activeIndex = nextIdx;
+  if (!force) {
+    try { playSliderHoverSound(); } catch {}
+  }
+
+  heroSlides.forEach(({ slide }, i) => {
+    slide.classList.toggle('is-active', i === activeIndex);
+  });
+
+  updateSelectorCopyAndButtons(activeIndex);
+}
+
+function prepareBackgroundHeroForExit(exitIdx) {
+  heroSlides.forEach(({ slide }, i) => {
+    slide.classList.toggle('is-active', i === exitIdx);
+  });
+  updateSelectorCopyAndButtons(exitIdx);
+}
+
 // ============================================================================
-// 2. MONTAGEM DO CONTEÚDO INTERNO DO CASE (IM MOTORS)
+// 2. MONTAGEM DO CONTEÚDO INTERNO DO CASE + PORTAL PARA PROJETO ALEATÓRIO
 // ============================================================================
-function populateCaseDOM(proj) {
+function cleanupTunnelVideos() {
+  tunnelItemsDOM.forEach(({ mediaObj }) => {
+    if (mediaObj?.isVideo) {
+      mediaObj.fadeTween?.kill();
+      clearTimeout(mediaObj.pauseTimer);
+      mediaObj.el.pause();
+      allVideoControllers.delete(mediaObj);
+    }
+  });
+}
+
+function populateCaseDOM(proj, exitProj) {
+  cleanupTunnelVideos();
+
   coverEyebrow.textContent = `${proj.client} · ${proj.year} · ${proj.scope}`;
   coverTitle.textContent = proj.title;
   coverShort.textContent = proj.coverShort;
@@ -481,12 +784,12 @@ function populateCaseDOM(proj) {
     return { wrap, mediaObj, dimEl, borderEl, caption: item.caption || '' };
   });
 
-  // Portal final idêntico ao Heroshot para retorno sem corte à Roleta
+  // Portal Final: carrega o Heroshot do PRÓXIMO PROJETO ALEATÓRIO (evitando repetir o case atual!)
   const returnWrap = document.createElement('div');
   returnWrap.className = 'plab-tunnel-item';
   returnWrap.style.zIndex = String(15 + galleryItems.length);
-  returnWrap.style.background = proj.hero?.fallbackGradient || '#090c12';
-  const returnMediaObj = createMediaWrapper(proj.hero);
+  returnWrap.style.background = exitProj.hero?.fallbackGradient || '#090c12';
+  const returnMediaObj = createMediaWrapper(exitProj.hero);
   const returnVignette = document.createElement('div');
   returnVignette.style.cssText =
     'position:absolute;inset:0;background:radial-gradient(circle at 68% 48%,rgba(8,10,15,0.14) 0%,rgba(8,10,15,0.54) 65%,rgba(8,10,15,0.78) 100%);pointer-events:none;';
@@ -509,32 +812,64 @@ function populateCaseDOM(proj) {
 }
 
 // ============================================================================
-// 3. ENTRADA SEM QUEBRA, LOOP FINAL E BOTÃO VOLTAR COM WARP
+// 3. ENTRADA SEM QUEBRA, TÉRMINO EM NOVO CASE ALEATÓRIO & VOLTAR AO INÍCIO
 // ============================================================================
+function syncBackButtonLabel() {
+  lblBackStart.textContent = 'VOLTAR AO INÍCIO';
+}
+
 function enterCaseSeamless() {
   if (mode !== 'selector') return;
   const proj = LAB_PROJECTS[activeIndex];
   if (!proj?.hasCase) return;
 
-  populateCaseDOM(proj);
+  // Sorteia desde já qual será o próximo projeto na roleta quando o case chegar ao fim
+  nextExitProjectIndex = pickRandomOtherProjectIndex(activeIndex);
+  const exitProj = LAB_PROJECTS[nextExitProjectIndex];
+
+  populateCaseDOM(proj, exitProj);
   renderCaseFrame(0);
 
   mode = 'case';
   document.body.classList.add('in-case-mode');
   document.body.dataset.labInk = 'light';
+  syncBackButtonLabel();
+  syncAllVideoEvidence();
 }
 
-function finishSeamlessLoopToSelector() {
+function finishCaseToNextRandomProject() {
   if (mode !== 'case') return;
-  tunnelItemsDOM.forEach(({ mediaObj }) => setVideoPlayback(mediaObj, false));
 
+  // Sincroniza timestamp caso o portal final tenha usado vídeo igual ao novo hero
+  const portalItem = tunnelItemsDOM[tunnelItemsDOM.length - 1];
+  const nextHeroObj = heroSlides[nextExitProjectIndex]?.mediaObj;
+  if (portalItem?.mediaObj?.isVideo && nextHeroObj?.isVideo) {
+    try {
+      nextHeroObj.el.currentTime = portalItem.mediaObj.el.currentTime;
+    } catch {}
+  }
+
+  cleanupTunnelVideos();
+  tunnelStageEl.innerHTML = '';
+  tunnelItemsDOM = [];
+
+  // Transfere a roleta para o novo projeto sorteado com leve assentamento visual
+  const prevIdx = activeIndex;
+  activeIndex = nextExitProjectIndex;
+  applyActiveProjectHero(activeIndex, true);
+
+  const settleOffset = nextExitProjectIndex > prevIdx ? -0.38 : 0.38;
   mode = 'selector';
-  caseStepper.resetTo(0, caseStepper.state.maxIndex);
+  caseStepper.resetTo(0, 5);
   lastRenderedCasePos = -999;
   document.body.dataset.labInk = 'light';
   document.body.classList.remove('in-case-mode');
   selectorDetailsEl.classList.remove('is-snapping');
-  applyActiveProjectHero(activeIndex, true);
+
+  wheelStepper.settleFromOffset(activeIndex, settleOffset, 0.48);
+  try { playSliderHoverSound(); } catch {}
+  syncBackButtonLabel();
+  syncAllVideoEvidence();
 }
 
 function captureLabSnapshot({ forSelector = false } = {}) {
@@ -568,7 +903,7 @@ function captureLabSnapshot({ forSelector = false } = {}) {
     ) {
       return;
     }
-    if (!forSelector && el.closest('#plabTopbar')) return;
+    if (!forSelector && el.closest('#plabHudBar')) return;
 
     const r = el.getBoundingClientRect();
     if (r.width <= 2 || r.height <= 2) return;
@@ -614,11 +949,23 @@ function backToSelectorWithWarp() {
     !opticalEngine?.masterRenderer ||
     typeof opticalEngine.transitionTextureToTexture !== 'function'
   ) {
-    finishSeamlessLoopToSelector();
+    cleanupTunnelVideos();
+    tunnelStageEl.innerHTML = '';
+    tunnelItemsDOM = [];
+    mode = 'selector';
+    caseStepper.resetTo(0, 5);
+    lastRenderedCasePos = -999;
+    document.body.dataset.labInk = 'light';
+    document.body.classList.remove('in-case-mode');
+    applyActiveProjectHero(activeIndex, true);
+    syncAllVideoEvidence();
     return;
   }
 
   mode = 'warping';
+  applyActiveProjectHero(activeIndex, true);
+  syncAllVideoEvidence();
+
   const fromTex = captureLabSnapshot({ forSelector: false });
   const toTex = captureLabSnapshot({ forSelector: true });
 
@@ -632,13 +979,14 @@ function backToSelectorWithWarp() {
     toTex,
     -1,
     () => {
-      tunnelItemsDOM.forEach(({ mediaObj }) => setVideoPlayback(mediaObj, false));
-      caseStepper.resetTo(0, caseStepper.state.maxIndex);
+      cleanupTunnelVideos();
+      tunnelStageEl.innerHTML = '';
+      tunnelItemsDOM = [];
+      caseStepper.resetTo(0, 5);
       lastRenderedCasePos = -999;
       document.body.dataset.labInk = 'light';
       document.body.classList.remove('in-case-mode');
       selectorDetailsEl.classList.remove('is-snapping');
-      applyActiveProjectHero(activeIndex, true);
     },
     () => {
       fromTex.dispose();
@@ -646,20 +994,30 @@ function backToSelectorWithWarp() {
       opticalEngine.setActive(false);
       document.body.classList.remove('is-warping');
       mode = 'selector';
+      syncBackButtonLabel();
+      syncAllVideoEvidence();
     }
   );
 }
 
+// Botão Único "Voltar ao Início": dentro do Case faz Warp p/ a Roleta; na Roleta volta ao Início da OJO
+btnBackStart.addEventListener('click', () => {
+  if (mode === 'warping') return;
+  if (mode === 'case') {
+    backToSelectorWithWarp();
+  } else if (mode === 'selector') {
+    window.location.href = './index.html';
+  }
+});
+
 btnOpenCase.addEventListener('click', enterCaseSeamless);
-btnBackWarp.addEventListener('click', backToSelectorWithWarp);
 
 // ============================================================================
-// 4. RENDERIZAÇÃO CONTÍNUA DO CASE (SEM DEADZONES NEM DESCARTE DE GPU)
+// 4. RENDERIZAÇÃO CONTÍNUA DO CASE (VISUAL PURO EM GPU)
 // ============================================================================
 function renderCaseFrame(p) {
   const M = Math.max(1, tunnelItemsDOM.length - 1);
 
-  // Stop 0 -> 1: Capa recua enquanto a Tela Editorial Branca sobe imediatamente desde 0%
   const tWhite = clamp(p, 0, 1);
   const coverAlpha = clamp(1 - tWhite * 1.45, 0, 1);
   coverEl.style.visibility = coverAlpha <= 0.002 ? 'hidden' : 'visible';
@@ -677,15 +1035,12 @@ function renderCaseFrame(p) {
     whiteScreenEl.style.transform = `translate3d(0, ${whiteY.toFixed(2)}%, 0) scale(${whiteRecede.toFixed(4)})`;
   }
 
-  // Inverte cor do cursor e do botão Voltar apenas com base na faixa consolidada da tela branca
   const isWhiteDominant = p > 0.58 && p < 1.62;
   document.body.dataset.labInk = isWhiteDominant ? 'dark' : 'light';
 
-  // Stops 1..(M+2): g = 0 na Tela Branca | g = 1..M nos itens da galeria | g = M+1 no Portal Final
   const g = p - 1.0;
-  const FRAME_SCALE = 0.625; // 50u de 80u
+  const FRAME_SCALE = 0.625;
 
-  // Contador simples ancorado ao stop confirmado para nunca oscilar
   const committedGalleryIdx = caseStepper.state.anchor - 1;
   if (g > 0.45 && g < M + 0.65 && committedGalleryIdx >= 1 && committedGalleryIdx <= M) {
     galleryHudEl.classList.add('is-visible');
@@ -696,14 +1051,12 @@ function renderCaseFrame(p) {
   }
 
   tunnelItemsDOM.forEach((item, i) => {
-    const { wrap, mediaObj, dimEl, borderEl, isReturnPortal } = item;
+    const { wrap, dimEl, borderEl, isReturnPortal } = item;
 
-    // Portal Final (g: M -> M + 1): Heroshot cresce do centro até 100% e devolve à Roleta
     if (isReturnPortal) {
       if (g <= M + 0.002) {
         wrap.style.visibility = 'hidden';
         wrap.style.opacity = '0';
-        setVideoPlayback(mediaObj, false);
         return;
       }
       const u = clamp(g - M, 0, 1);
@@ -715,16 +1068,13 @@ function renderCaseFrame(p) {
       wrap.style.opacity = alpha.toFixed(3);
       wrap.style.transform = `scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, 1)`;
       wrap.style.borderRadius = `${radius.toFixed(1)}px`;
-      setVideoPlayback(mediaObj, true);
       return;
     }
 
-    // Item 0 (Primeiro item da galeria): nasce do ZERO no centro (g: 0 -> 1) até cobrir 100% da tela branca
     if (i === 0) {
       if (g <= 0.002 || g >= 3.02) {
         wrap.style.visibility = 'hidden';
         wrap.style.opacity = '0';
-        setVideoPlayback(mediaObj, false);
         return;
       }
 
@@ -754,15 +1104,12 @@ function renderCaseFrame(p) {
       wrap.style.borderRadius = `${radius.toFixed(1)}px`;
       if (dimEl) dimEl.style.opacity = dim.toFixed(3);
       if (borderEl) borderEl.style.opacity = '0';
-      setVideoPlayback(mediaObj, true);
       return;
     }
 
-    // Itens i >= 1: emergem no centro (g: i -> i+1) e expandem virando fundo do próximo (g: i+1 -> i+2)
     if (g <= i + 0.002 || g >= i + 3.02) {
       wrap.style.visibility = 'hidden';
       wrap.style.opacity = '0';
-      setVideoPlayback(mediaObj, false);
       return;
     }
 
@@ -797,12 +1144,11 @@ function renderCaseFrame(p) {
     wrap.style.borderRadius = `${radius.toFixed(1)}px`;
     if (dimEl) dimEl.style.opacity = dim.toFixed(3);
     if (borderEl) borderEl.style.opacity = borderAlpha.toFixed(3);
-    setVideoPlayback(mediaObj, true);
   });
 }
 
 // ============================================================================
-// 5. INPUTS DE WHEEL, DRAG E TECLADO + LOOP PRINCIPAL ESTÁVEL
+// 5. INPUTS DE WHEEL, DRAG, TECLADO & LOOP DE ANIMAÇÃO
 // ============================================================================
 window.addEventListener(
   'wheel',
@@ -810,7 +1156,6 @@ window.addEventListener(
     e.preventDefault();
     if (mode === 'warping') return;
 
-    // Normaliza delta de linha (Firefox) ou pixel (Chrome/Edge/Trackpad)
     const rawPx = e.deltaMode === 1 ? e.deltaY * 38 : clamp(e.deltaY, -135, 135);
     if (Math.abs(rawPx) < 0.5) return;
 
@@ -897,7 +1242,6 @@ function tick() {
     const wheelPos = wheelStepper.updateFrame();
     const isSnapping = wheelStepper.state.isSnapping;
 
-    // Atenua sutilmente o descritivo durante a tensão pré-ruptura sem piscar
     if (!isSnapping) {
       const pullRatio = Math.abs(wheelStepper.state.smoothTension);
       selectorDetailsEl.style.opacity = (1 - pullRatio * 0.45).toFixed(3);
@@ -927,7 +1271,6 @@ function tick() {
     });
   } else if (mode === 'case') {
     const casePos = caseStepper.updateFrame();
-    // Só re-escreve estilos no DOM quando a posição realmente se moveu
     if (Math.abs(casePos - lastRenderedCasePos) > 0.0001) {
       lastRenderedCasePos = casePos;
       renderCaseFrame(casePos);
@@ -936,4 +1279,5 @@ function tick() {
 }
 
 buildSelectorAndHeroes();
+syncBackButtonLabel();
 tick();
