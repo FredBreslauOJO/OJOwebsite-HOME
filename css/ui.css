@@ -34,7 +34,6 @@
   transition: color 0.35s ease;
 }
 
-/* Adapta cores da barra institucional superior esquerda ao tema de cada cena */
 .ojo-ui .ds-exp-escape-link,
 .ojo-ui .ds-lang-switch__btn[aria-pressed="true"] {
   color: var(--ojo-ink);
@@ -49,41 +48,6 @@
 .ojo-ui .ds-lang-switch__sep {
   color: var(--ojo-muted);
   opacity: 0.65;
-}
-
-/* ==========================================================================
-   CURSOR DISCRETO
-   ========================================================================== */
-.ojo-cursor-dot {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ojo-ink);
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0;
-  will-change: transform;
-  transition:
-    width 0.22s var(--ds-ease-out-quint),
-    height 0.22s var(--ds-ease-out-quint),
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    opacity 0.25s ease;
-}
-.ojo-cursor-dot.is-ready { opacity: 0.88; }
-.ojo-cursor-dot.is-hovering {
-  width: 18px;
-  height: 18px;
-  background: transparent;
-  border: 1.25px solid var(--ojo-ink);
-}
-.ojo-ui.is-drawer-open .ojo-cursor-dot { --ojo-ink: #f3f0ea; }
-.ojo-ui.is-debug-open .ojo-cursor-dot { opacity: 0 !important; }
-@media (pointer: coarse) {
-  .ojo-cursor-dot { display: none; }
 }
 
 /* ==========================================================================

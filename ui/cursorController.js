@@ -13,6 +13,7 @@ export function initCursorController() {
   let curY = window.innerHeight * 0.5;
   let dotX = curX;
   let dotY = curY;
+  let hasMoved = false;
 
   function isCustomCursorRoute() {
     return (
@@ -26,6 +27,12 @@ export function initCursorController() {
     (e) => {
       curX = e.clientX;
       curY = e.clientY;
+
+      if (!hasMoved) {
+        hasMoved = true;
+        dotX = curX;
+        dotY = curY;
+      }
 
       if (!isCustomCursorRoute()) {
         cursorDot.classList.remove('is-ready');
@@ -51,7 +58,7 @@ export function initCursorController() {
 
   function animateLoop() {
     requestAnimationFrame(animateLoop);
-    if (!isCustomCursorRoute()) return;
+    if (!isCustomCursorRoute() || !hasMoved) return;
 
     const speed = UI_DYNAMICS.cursorFollowSpeed;
     dotX += (curX - dotX) * speed;

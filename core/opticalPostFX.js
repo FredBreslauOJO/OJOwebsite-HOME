@@ -19,9 +19,9 @@ export const OPTICAL_CONFIG = {
   chromaAmount: 0.85,
   textDepthZ: 220,
 
-  rippleRadiusPx: 90,
-  rippleStrength: 0.36,
-  rippleReverb: 0.82,
+  rippleRadiusPx: 95,
+  rippleStrength: 0.45,
+  rippleReverb: 0.84,
 
   fallbackFadeOnly: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false,
 };
@@ -69,19 +69,19 @@ const FRAG_RIPPLE_SIM = /* glsl */ `
     float distPx = length(fragPx - closestPx);
 
     float moveSpeed = sqrt(segLenSq);
-    float speedFactor = clamp(moveSpeed / 24.0, 0.0, 1.35) * uPointerMoved;
+    float speedFactor = clamp(moveSpeed / 20.0, 0.0, 1.45) * uPointerMoved;
 
     float rNorm = distPx / max(8.0, uRadiusPx);
-    float brush = (rNorm < 1.0) ? pow(1.0 - rNorm * rNorm, 2.2) : 0.0;
+    float brush = (rNorm < 1.0) ? pow(1.0 - rNorm * rNorm, 2.0) : 0.0;
 
     vec2 moveDir = moveSpeed > 0.01 ? (seg / moveSpeed) : vec2(0.0);
     float crestPhase = dot(fragPx - closestPx, moveDir) / max(10.0, uRadiusPx * 0.36);
 
-    nextH += brush * speedFactor * (0.36 + 0.26 * sin(crestPhase * 3.14159265));
+    nextH += brush * speedFactor * (0.42 + 0.28 * sin(crestPhase * 3.14159265));
     nextH = clamp(nextH, -2.0, 2.0);
     if (abs(nextH) < 0.0004) nextH = 0.0;
 
-    vec2 nextWake = state.ba * mix(0.62, 0.91, uReverb) + moveDir * (brush * speedFactor * 0.55);
+    vec2 nextWake = state.ba * mix(0.62, 0.91, uReverb) + moveDir * (brush * speedFactor * 0.62);
     if (length(nextWake) < 0.0004) nextWake = vec2(0.0);
 
     gl_FragColor = vec4(nextH, state.r, clamp(nextWake, vec2(-2.0), vec2(2.0)));
@@ -199,6 +199,8 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
 
   void main() {
     vec2 uv = vUv;
+    float rippleChroma = 0.0;
+    float rippleSheen = 0.0;
 
     if (uRippleStrength > 0.001) {
       float hL = texture2D(tRipple, uv - vec2(uRippleTexel.x, 0.0)).r;
@@ -208,14 +210,17 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
       vec2 wake = texture2D(tRipple, uv).ba;
 
       vec2 grad = vec2(hR - hL, hU - hD);
-      vec2 rippleOffset = (grad * 1.35 - wake * 0.018) * (uRippleStrength * 0.042);
+      vec2 rippleOffset = (grad * 1.45 - wake * 0.022) * (uRippleStrength * 0.048);
       uv = clamp(uv + rippleOffset, vec2(0.001), vec2(0.999));
-    }
 
-    float rippleChroma = 0.0;
-    if (uRippleStrength > 0.001) {
       float hCenter = abs(texture2D(tRipple, vUv).r);
-      rippleChroma = hCenter * uRippleStrength * 0.14;
+      rippleChroma = hCenter * uRippleStrength * 0.18;
+
+      // Brilho especular óptico sutil na crista da onda para leitura imediata mesmo sobre fundos escuros
+      vec3 normal = normalize(vec3(-grad.x * 3.2, -grad.y * 3.2, 1.0));
+      vec3 lightDir = normalize(vec3(-0.35, 0.65, 0.68));
+      float spec = pow(max(dot(normal, lightDir), 0.0), 18.0);
+      rippleSheen = (spec - 0.12) * clamp(length(grad) * 2.4, 0.0, 1.0) * uRippleStrength * 0.22;
     }
 
     float totalChroma = uChroma + rippleChroma;
@@ -232,6 +237,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
       finalLinear = mix(colFrom, colTo, uMix);
     }
 
+    finalLinear = max(vec3(0.0), finalLinear + vec3(rippleSheen));
     gl_FragColor = vec4(linearToSRGB(finalLinear), 1.0);
   }
 `;
@@ -270,15 +276,10 @@ class OpticalPostFXEngine {
     this.activeStageId = 'hero';
     this.targetStageId = null;
 
-    // Fonte contínua de fundo para a Tela Inicial / (vídeo ou poster com ripple líquido)
     this.ambientSource = null;
     this.ambientCanvas = document.createElement('canvas');
     this.ambientCtx = this.ambientCanvas.getContext('2d');
-    this.ambientTexture = new THREE.CanvasTexture(this.ambientCanvas);
-    this.ambientTexture.colorSpace = THREE.SRGBColorSpace;
-    this.ambientTexture.minFilter = THREE.LinearFilter;
-    this.ambientTexture.magFilter = THREE.LinearFilter;
-    this.ambientTexture.generateMipmaps = false;
+    this.ambientTexture = null;
 
     this.customFromTex = null;
     this.customToTex = null;
@@ -424,9 +425,6 @@ class OpticalPostFXEngine {
     }
   }
 
-  /**
-   * Conecta o vídeo/poster da Tela Inicial (/) ao shader de líquido em tempo real
-   */
   setAmbientSource({ videoEl = null, fallbackSrc = null, drawOverlay = true } = {}) {
     let fallbackImg = null;
     if (fallbackSrc) {
@@ -449,9 +447,16 @@ class OpticalPostFXEngine {
     const scale = Math.min(1, 1680 / Math.max(1, w));
     const cw = Math.max(2, Math.floor(w * scale));
     const ch = Math.max(2, Math.floor(h * scale));
-    if (this.ambientCanvas.width !== cw || this.ambientCanvas.height !== ch) {
+
+    if (!this.ambientTexture || this.ambientCanvas.width !== cw || this.ambientCanvas.height !== ch) {
       this.ambientCanvas.width = cw;
       this.ambientCanvas.height = ch;
+      this.ambientTexture?.dispose();
+      this.ambientTexture = new THREE.CanvasTexture(this.ambientCanvas);
+      this.ambientTexture.colorSpace = THREE.SRGBColorSpace;
+      this.ambientTexture.minFilter = THREE.LinearFilter;
+      this.ambientTexture.magFilter = THREE.LinearFilter;
+      this.ambientTexture.generateMipmaps = false;
     }
   }
 
@@ -465,28 +470,30 @@ class OpticalPostFXEngine {
     const ctx = this.ambientCtx;
 
     ctx.save();
-    ctx.fillStyle = '#090a0d';
+    ctx.fillStyle = '#12151c';
     ctx.fillRect(0, 0, cw, ch);
 
     if (videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
       drawCoverSource(ctx, videoEl, videoEl.videoWidth, videoEl.videoHeight, cw, ch);
     } else if (fallbackImg && fallbackImg.complete && fallbackImg.naturalWidth > 0) {
-      ctx.filter = 'saturate(0.85) brightness(0.65)';
+      ctx.filter = 'saturate(0.9) brightness(0.75)';
       drawCoverSource(ctx, fallbackImg, fallbackImg.naturalWidth, fallbackImg.naturalHeight, cw, ch);
       ctx.filter = 'none';
     }
 
     if (drawOverlay) {
       const grad = ctx.createLinearGradient(0, 0, 0, ch);
-      grad.addColorStop(0, 'rgba(8, 9, 12, 0.68)');
-      grad.addColorStop(0.48, 'rgba(8, 9, 12, 0.48)');
-      grad.addColorStop(1, 'rgba(8, 9, 12, 0.82)');
+      grad.addColorStop(0, 'rgba(8, 9, 12, 0.56)');
+      grad.addColorStop(0.48, 'rgba(8, 9, 12, 0.36)');
+      grad.addColorStop(1, 'rgba(8, 9, 12, 0.72)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, cw, ch);
     }
     ctx.restore();
 
-    this.ambientTexture.needsUpdate = true;
+    if (this.ambientTexture) {
+      this.ambientTexture.needsUpdate = true;
+    }
     return true;
   }
 
@@ -708,7 +715,7 @@ class OpticalPostFXEngine {
       fromTexObj = this.customFromTex;
     } else if (this.ambientSource) {
       this._updateAmbientTexture();
-      fromTexObj = this.ambientTexture;
+      fromTexObj = this.ambientTexture || this.rtFrom.texture;
     } else {
       fromMeta = this.renderStageToTarget(this.activeStageId, this.rtFrom);
     }

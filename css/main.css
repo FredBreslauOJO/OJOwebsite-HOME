@@ -24,7 +24,7 @@ body.is-drawer-open {
   --ojo-cursor-color: #f3f0ea;
 }
 
-.ojo-cursor-dot {
+#ojoCursorDot.ojo-cursor-dot {
   position: fixed;
   top: 0;
   left: 0;
@@ -44,23 +44,23 @@ body.is-drawer-open {
     opacity 0.25s ease;
 }
 
-.ojo-cursor-dot.is-ready {
-  opacity: 0.88;
+#ojoCursorDot.ojo-cursor-dot.is-ready {
+  opacity: 0.92;
 }
 
-.ojo-cursor-dot.is-hovering {
+#ojoCursorDot.ojo-cursor-dot.is-hovering {
   width: 18px;
   height: 18px;
   background: transparent;
   border: 1.25px solid var(--ojo-cursor-color, #f3f0ea);
 }
 
-body.ojo-debug-open .ojo-cursor-dot {
+body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   opacity: 0 !important;
 }
 
 @media (pointer: coarse) {
-  .ojo-cursor-dot { display: none; }
+  #ojoCursorDot.ojo-cursor-dot { display: none !important; }
 }
 
 @media (pointer: fine) {
@@ -88,6 +88,13 @@ body.ojo-debug-open .ojo-cursor-dot {
   z-index: 10;
   perspective: 1050px;
   perspective-origin: 50% 50%;
+}
+
+#experience-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
 }
 
 body.is-institutional-route {
@@ -139,6 +146,7 @@ body.is-experience-route #app-shell {
 }
 
 body.is-experience-route #experience-layer {
+  z-index: 20;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -146,6 +154,7 @@ body.is-experience-route #experience-layer {
 
 /* Durante qualquer transição entre páginas/Intro, o canvas óptico cobre a área de conteúdo */
 body.is-route-transitioning #experience-layer {
+  z-index: 210 !important;
   opacity: 1 !important;
   visibility: visible !important;
 }
@@ -154,6 +163,10 @@ body.is-route-transitioning #ojo-webgl-canvas {
   z-index: 210 !important;
   opacity: 1 !important;
   visibility: visible !important;
+}
+
+body.is-route-transitioning.is-experience-route #experience-layer {
+  z-index: 20 !important;
 }
 
 body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
