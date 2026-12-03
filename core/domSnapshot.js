@@ -38,6 +38,26 @@ function traceRoundedRect(ctx, x, y, w, h, r) {
   }
 }
 
+/**
+ * Calcula visibilidade e opacidade acumulada até o container raiz
+ * (evita fotografar slides ocultos da roleta ou itens inativos do túnel)
+ */
+function getEffectiveVisibility(el, rootEl) {
+  let cur = el;
+  let alpha = 1;
+  while (cur && cur !== rootEl && cur !== document.body) {
+    const st = getComputedStyle(cur);
+    if (st.display === 'none' || st.visibility === 'hidden') {
+      return { visible: false, alpha: 0 };
+    }
+    const op = parseFloat(st.opacity);
+    if (!Number.isNaN(op)) alpha *= op;
+    if (alpha <= 0.02) return { visible: false, alpha: 0 };
+    cur = cur.parentElement;
+  }
+  return { visible: true, alpha: Math.max(0, Math.min(1, alpha)) };
+}
+
 const imageCache = new Map();
 export function preloadSnapshotImage(src) {
   if (!src || imageCache.has(src)) return;
@@ -47,13 +67,8 @@ export function preloadSnapshotImage(src) {
   imageCache.set(src, img);
 }
 
-// Pré-aquece o poster padrão da Intro para captura instantânea
 preloadSnapshotImage('./assets/PlaceholderHero.png');
 
-/**
- * Converte a tela institucional atual em uma THREE.CanvasTexture em espaço sRGB
- * para ser deformada pelo shader Warp & Release + Chromatic Aberration.
- */
 export function captureElementToTexture(rootEl) {
   const w = Math.max(2, window.innerWidth);
   const h = Math.max(2, window.innerHeight);
@@ -66,9 +81,14 @@ export function captureElementToTexture(rootEl) {
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
 
-  // 1. Fundo base da página
-  const bgColor = getComputedStyle(document.body).backgroundColor || '#090a0d';
-  ctx.fillStyle = bgColor;
+  // 1. Fundo base (detecta tela editorial clara do Portfólio se ativa)
+  const whiteEditorial = rootEl?.querySelector?.('.pview-editorial-white');
+  const whiteVis = whiteEditorial ? getEffectiveVisibility(whiteEditorial, rootEl) : { visible: false, alpha: 0 };
+  if (whiteVis.visible && whiteVis.alpha > 0.5) {
+    ctx.fillStyle = '#f4f2ed';
+  } else {
+    ctx.fillStyle = getComputedStyle(document.body).backgroundColor || '#090a0d';
+  }
   ctx.fillRect(0, 0, w, h);
 
   if (!rootEl) {
@@ -77,22 +97,23 @@ export function captureElementToTexture(rootEl) {
     return emptyTex;
   }
 
-  // 2. Mídias de fundo (vídeo da Intro, posters ou imagens de cases)
+  // 2. Mídias visíveis (vídeo da Intro, slide ativo da Roleta, itens visíveis do Túnel)
   rootEl.querySelectorAll('video, img, .ojo-welcome__fallback').forEach((el) => {
-    const style = getComputedStyle(el);
-    if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) <= 0.02) return;
+    const vis = getEffectiveVisibility(el, rootEl);
+    if (!vis.visible) return;
 
     const rect = el.getBoundingClientRect();
     if (rect.width <= 1 || rect.height <= 1 || rect.bottom < 0 || rect.top > h) return;
 
     ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, parseFloat(style.opacity) || 1));
+    ctx.globalAlpha = vis.alpha;
 
     if (el.tagName === 'VIDEO' && el.readyState >= 2 && el.videoWidth > 0) {
       drawCoverMedia(ctx, el, el.videoWidth, el.videoHeight, rect.left, rect.top, rect.width, rect.height);
     } else if (el.tagName === 'IMG' && el.complete && el.naturalWidth > 0) {
       drawCoverMedia(ctx, el, el.naturalWidth, el.naturalHeight, rect.left, rect.top, rect.width, rect.height);
     } else if (el.classList.contains('ojo-welcome__fallback')) {
+      const style = getComputedStyle(el);
       const match = style.backgroundImage?.match(/url\(["']?([^"')]+)["']?\)/);
       const url = match?.[1];
       if (url) {
@@ -107,9 +128,9 @@ export function captureElementToTexture(rootEl) {
     ctx.restore();
   });
 
-  // 3. Overlay escuro da Intro para contraste editorial
+  // 3. Vinheta escura da Intro ou da Roleta do Portfólio
   const overlayEl = rootEl.querySelector('.ojo-welcome__overlay');
-  if (overlayEl) {
+  if (overlayEl && getEffectiveVisibility(overlayEl, rootEl).visible) {
     const r = overlayEl.getBoundingClientRect();
     const grad = ctx.createLinearGradient(0, r.top, 0, r.bottom);
     grad.addColorStop(0, 'rgba(8, 9, 12, 0.68)');
@@ -117,9 +138,12 @@ export function captureElementToTexture(rootEl) {
     grad.addColorStop(1, 'rgba(8, 9, 12, 0.82)');
     ctx.fillStyle = grad;
     ctx.fillRect(r.left, r.top, r.width, r.height);
+  } else if (rootEl.querySelector('.ojo-portfolio') && !(whiteVis.visible && whiteVis.alpha > 0.5)) {
+    ctx.fillStyle = 'rgba(8, 10, 15, 0.46)';
+    ctx.fillRect(0, 0, w, h);
   }
 
-  // 4. Superfícies, cards, divisores e botões
+  // 4. Superfícies, cards e botões
   const boxSelectors = [
     '.ds-card',
     '.inst-client-cell',
@@ -127,16 +151,21 @@ export function captureElementToTexture(rootEl) {
     '.inst-case-stage',
     '.ds-btn-pill',
     '.ds-btn-circle__icon',
+    '.pview-rect-cta',
+    '.pview-hud-circle',
+    '.pview-gallery-counter',
   ].join(',');
 
   rootEl.querySelectorAll(boxSelectors).forEach((el) => {
+    const vis = getEffectiveVisibility(el, rootEl);
+    if (!vis.visible) return;
     const style = getComputedStyle(el);
-    if (style.display === 'none' || style.visibility === 'hidden') return;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 1 || rect.height <= 1 || rect.bottom < 0 || rect.top > h) return;
 
     const r = parseRadiusPx(style.borderRadius, rect.width, rect.height);
     ctx.save();
+    ctx.globalAlpha = vis.alpha;
     traceRoundedRect(ctx, rect.left, rect.top, rect.width, rect.height, r);
 
     if (style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent') {
@@ -151,7 +180,6 @@ export function captureElementToTexture(rootEl) {
       ctx.stroke();
     }
 
-    // Ícone de seta arpão dentro dos botões circulares
     if (el.classList.contains('ds-btn-circle__icon')) {
       const cx = rect.left + rect.width * 0.5;
       const cy = rect.top + rect.height * 0.5;
@@ -172,10 +200,13 @@ export function captureElementToTexture(rootEl) {
 
   // 5. Linha decorativa dos eyebrows (.ds-eyebrow)
   rootEl.querySelectorAll('.ds-eyebrow').forEach((el) => {
+    const vis = getEffectiveVisibility(el, rootEl);
+    if (!vis.visible) return;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 1 || rect.bottom < 0 || rect.top > h) return;
     const style = getComputedStyle(el);
     ctx.save();
+    ctx.globalAlpha = vis.alpha;
     ctx.strokeStyle = style.color || 'rgba(243, 240, 234, 0.72)';
     ctx.lineWidth = 1;
     const lineW = Math.min(36, Math.max(22, w * 0.025));
@@ -187,7 +218,7 @@ export function captureElementToTexture(rootEl) {
     ctx.restore();
   });
 
-  // 6. Tipografia visível nas coordenadas exatas de cada linha renderizada
+  // 6. Tipografia visível respeitando opacidade hierárquica
   const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
   let node;
   while ((node = walker.nextNode())) {
@@ -196,12 +227,13 @@ export function captureElementToTexture(rootEl) {
 
     const parent = node.parentElement;
     if (!parent) continue;
-    const style = getComputedStyle(parent);
-    if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) <= 0.02) continue;
+    const vis = getEffectiveVisibility(parent, rootEl);
+    if (!vis.visible) continue;
 
     const parentRect = parent.getBoundingClientRect();
     if (parentRect.bottom < 0 || parentRect.top > h || parentRect.width <= 0) continue;
 
+    const style = getComputedStyle(parent);
     const transform = style.textTransform;
     const renderStr =
       transform === 'uppercase'
@@ -211,6 +243,7 @@ export function captureElementToTexture(rootEl) {
           : rawStr;
 
     ctx.save();
+    ctx.globalAlpha = vis.alpha;
     ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     ctx.fillStyle = style.color || '#f3f0ea';
     if ('letterSpacing' in ctx && style.letterSpacing && style.letterSpacing !== 'normal') {
@@ -228,7 +261,6 @@ export function captureElementToTexture(rootEl) {
         ctx.fillText(cleanLine, r.left, r.top + r.height * 0.78);
       }
     } else {
-      // Mapeia cada linha quebrada pelo browser individualmente
       let startIdx = 0;
       const len = renderStr.length;
       for (let i = 0; i < lineRects.length && startIdx < len; i++) {

@@ -10,7 +10,7 @@ html, body {
 }
 
 /* ==========================================================================
-   CURSOR DISCRETO GLOBAL (Ativo na Tela Inicial / e em /experience)
+   CURSOR DISCRETO GLOBAL (Ativo na Tela Inicial /, /work e /experience)
    ========================================================================== */
 body[data-cursor-theme="dark"] {
   --ojo-cursor-color: #f3f0ea;
@@ -82,6 +82,9 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   body.is-welcome-route,
   body.is-welcome-route button,
   body.is-welcome-route a,
+  body.is-portfolio-route,
+  body.is-portfolio-route button,
+  body.is-portfolio-route a,
   body.is-experience-route,
   body.is-experience-route button,
   body.is-experience-route a,
@@ -114,6 +117,17 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 
 body.is-institutional-route {
   overflow-y: auto;
+}
+
+/* No modo Portfólio (/work e /work/[slug]), trava scroll da página e usa o HUD próprio */
+body.is-portfolio-route {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden !important;
+}
+
+body.is-portfolio-route #global-header-slot {
+  display: none !important;
 }
 
 body.is-institutional-route #experience-layer {
@@ -295,7 +309,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 /* ==========================================================================
-   PÁGINAS INSTITUCIONAIS (/about, /work, /work/[slug], /contact)
+   PÁGINAS INSTITUCIONAIS (/about e /contact)
    ========================================================================== */
 .inst-page {
   width: 100%;
@@ -407,29 +421,8 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   padding-top: 36px;
 }
 
-.inst-cases-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: clamp(24px, var(--ds-space-md), 40px);
-}
-
-.inst-case-stage {
-  width: 100%;
-  border: 1px solid var(--ds-border-subtle);
-  overflow: hidden;
-  background: #07090d;
-}
-
-.inst-case-hero-media {
-  width: 100%;
-  max-height: 68vh;
-  object-fit: cover;
-  display: block;
-}
-
 @media (max-width: 860px) {
-  .inst-grid-2col,
-  .inst-cases-grid { grid-template-columns: 1fr; }
+  .inst-grid-2col { grid-template-columns: 1fr; }
   .inst-clients-grid { grid-template-columns: repeat(2, 1fr); }
 }
 

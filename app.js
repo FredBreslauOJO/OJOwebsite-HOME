@@ -8,17 +8,12 @@ import { initCursorController } from './ui/cursorController.js';
 import { mountDebugPanel } from './ui/debugPanel.js';
 import { captureElementToTexture } from './core/domSnapshot.js';
 import { renderWelcomeIndex } from './pages/indexWelcome.js';
-import {
-  renderAboutPage,
-  renderWorkPage,
-  renderCaseDetailPage,
-  renderContactPage,
-} from './pages/institutionalPages.js';
+import { renderPortfolioView } from './pages/portfolioView.js';
+import { renderAboutPage, renderContactPage } from './pages/institutionalPages.js';
 
 syncMasterGridVars();
 window.addEventListener('resize', syncMasterGridVars);
 
-// Inicializa áudio, cursor customizado e painel técnico [M] no App Shell
 initUIAudio({ eventBus });
 initCursorController();
 
@@ -91,8 +86,12 @@ function mountInstitutionalRouteDOM(route) {
   window.scrollTo({ top: 0, behavior: 'auto' });
 
   const isWelcome = route.name === 'index';
+  const isPortfolio = route.name === 'work' || route.name === 'case-detail';
+
   document.body.classList.toggle('is-welcome-route', isWelcome);
-  if (isWelcome) {
+  document.body.classList.toggle('is-portfolio-route', isPortfolio);
+
+  if (isWelcome || isPortfolio) {
     document.body.dataset.cursorTheme = 'dark';
   }
 
@@ -124,20 +123,22 @@ function mountInstitutionalRouteDOM(route) {
         };
       },
     });
+  } else if (isPortfolio) {
+    const initialSlug = route.name === 'case-detail' ? route.params.slug : null;
+    document.title = initialSlug
+      ? `OJO STUDIO · ${initialSlug.toUpperCase()}`
+      : `OJO STUDIO · ${i18n.t('nav.work').toUpperCase()}`;
+
+    currentViewCleanup = renderPortfolioView({
+      container: viewSlot,
+      router,
+      i18n,
+      initialSlug,
+      getOpticalModules,
+    });
   } else if (route.name === 'about') {
     document.title = `OJO STUDIO · ${i18n.t('nav.about').toUpperCase()}`;
     currentViewCleanup = renderAboutPage({ container: viewSlot, router, i18n });
-  } else if (route.name === 'work') {
-    document.title = `OJO STUDIO · ${i18n.t('nav.work').toUpperCase()}`;
-    currentViewCleanup = renderWorkPage({ container: viewSlot, router, i18n });
-  } else if (route.name === 'case-detail') {
-    document.title = `OJO STUDIO · ${route.params.slug.toUpperCase()}`;
-    currentViewCleanup = renderCaseDetailPage({
-      container: viewSlot,
-      slug: route.params.slug,
-      router,
-      i18n,
-    });
   } else if (route.name === 'contact') {
     document.title = `OJO STUDIO · ${i18n.t('nav.contact').toUpperCase()}`;
     currentViewCleanup = renderContactPage({ container: viewSlot, router, i18n });
@@ -149,7 +150,7 @@ function mountInstitutionalRouteDOM(route) {
 function getInstitutionalZTargets() {
   return Array.from(
     viewSlot.querySelectorAll(
-      '.ojo-welcome__content > *, .inst-back-row, .inst-hero > *, .inst-grid-2col, .inst-clients-section, .inst-bottom-ctas, .inst-cases-grid, .inst-case-stage'
+      '.ojo-welcome__content > *, .inst-back-row, .inst-hero > *, .inst-grid-2col, .inst-clients-section, .inst-bottom-ctas, .pview-proj-counter, .pview-wheel-viewport, .pview-selector-details, .pview-cover-content'
     )
   );
 }
@@ -192,12 +193,30 @@ function schedulePriority1Scene01Warmup() {
 async function handleRoute(route, { isInitial = false, forceRetry = false } = {}) {
   const goingToExp = route.name === 'experience';
   const wasInExp = document.body.classList.contains('is-experience-route');
+  const isPortfolioTarget = route.name === 'work' || route.name === 'case-detail';
+
+  // Navegação interna entre /work e /work/[slug] pelo botão Voltar/Avançar do navegador
+  if (
+    !isInitial &&
+    isPortfolioTarget &&
+    currentViewCleanup?.isPortfolioController &&
+    document.body.classList.contains('is-portfolio-route')
+  ) {
+    const slug = route.name === 'case-detail' ? route.params.slug : null;
+    currentViewCleanup.syncSlugFromBrowser(slug);
+    return;
+  }
 
   // 1. PRIMEIRA ABERTURA DO SITE
   if (isInitial) {
     if (goingToExp) {
       document.title = 'OJO STUDIO · HYPERBODY';
-      document.body.classList.remove('is-institutional-route', 'is-welcome-route', 'has-ambient-webgl');
+      document.body.classList.remove(
+        'is-institutional-route',
+        'is-welcome-route',
+        'is-portfolio-route',
+        'has-ambient-webgl'
+      );
       document.body.classList.add('is-experience-route');
       experienceLayer.setAttribute('aria-hidden', 'false');
       try {
@@ -246,7 +265,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     const tSwap = durSec * 0.39;
     const entryDur = durSec * 0.78;
 
-    // CASO A: INTRO / INSTITUCIONAL ---> HYPERBODY (/experience)
+    // CASO A: INTRO / PORTFÓLIO / INSTITUCIONAL ---> HYPERBODY (/experience)
     if (!wasInExp && goingToExp) {
       document.title = 'OJO STUDIO · HYPERBODY';
       const manager = await getExperienceManager();
@@ -299,7 +318,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         manager.activeStage.id,
         1,
         () => {
-          document.body.classList.remove('is-institutional-route', 'is-welcome-route');
+          document.body.classList.remove('is-institutional-route', 'is-welcome-route', 'is-portfolio-route');
           document.body.classList.add('is-experience-route');
           experienceLayer.setAttribute('aria-hidden', 'false');
           unmountInstitutionalView();
@@ -342,7 +361,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       return;
     }
 
-    // CASO B: HYPERBODY (/experience) ---> INTRO / INSTITUCIONAL
+    // CASO B: HYPERBODY (/experience) ---> INTRO / PORTFÓLIO / INSTITUCIONAL
     if (wasInExp && !goingToExp) {
       const manager = await getExperienceManager();
       const fromStageId = manager.activeStage.id;
@@ -411,7 +430,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       return;
     }
 
-    // CASO C: INTRO / INSTITUCIONAL ---> OUTRA PÁGINA INSTITUCIONAL / INTRO
+    // CASO C: ENTRE INTRO, PORTFÓLIO (/work) E DEMAIS PÁGINAS INSTITUCIONAIS
     const fromTex = captureElementToTexture(viewSlot);
     const outTargets = getInstitutionalZTargets();
     const direction = route.name === 'index' ? -1 : 1;

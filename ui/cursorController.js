@@ -18,6 +18,7 @@ export function initCursorController() {
   function isCustomCursorRoute() {
     return (
       document.body.classList.contains('is-welcome-route') ||
+      document.body.classList.contains('is-portfolio-route') ||
       document.body.classList.contains('is-experience-route')
     );
   }
@@ -43,7 +44,9 @@ export function initCursorController() {
 
       const target = e.target;
       const isInteractive = Boolean(
-        target?.closest?.('button, a, select, input, label, .ojo-case-thumb, .ojo-scrollbar-svg') ||
+        target?.closest?.(
+          'button:not(.is-disabled), a, select, input, label, .ojo-case-thumb, .ojo-scrollbar-svg'
+        ) ||
           document.body.style.cursor === 'grab' ||
           document.body.style.cursor === 'grabbing'
       );
