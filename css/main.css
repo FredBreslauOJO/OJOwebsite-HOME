@@ -9,6 +9,16 @@ html, body {
   overflow-x: hidden;
 }
 
+/* ==========================================================================
+   ALTERNÂNCIA DE MODO & CAMADA ÓPTICA DE TRANSIÇÃO ENTRE ROTAS
+   ========================================================================== */
+#institutional-view {
+  position: relative;
+  z-index: 10;
+  perspective: 1050px;
+  perspective-origin: 50% 50%;
+}
+
 body.is-institutional-route {
   overflow-y: auto;
 }
@@ -40,6 +50,23 @@ body.is-experience-route #experience-layer {
   pointer-events: auto;
 }
 
+/* Durante qualquer transição entre páginas/Intro, o canvas óptico cobre a área de conteúdo */
+body.is-route-transitioning #experience-layer {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+body.is-route-transitioning #ojo-webgl-canvas {
+  z-index: 210 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Quando está saindo de HYPERBODY, mantém o HUD do 3D visível durante o warp de saída */
+body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
+  z-index: 5 !important;
+}
+
 @media (pointer: fine) {
   body.is-experience-route,
   body.is-experience-route button,
@@ -49,7 +76,9 @@ body.is-experience-route #experience-layer {
   }
 }
 
-/* Welcome Index (/) */
+/* ==========================================================================
+   WELCOME INDEX (Rota Principal /)
+   ========================================================================== */
 .ojo-welcome {
   position: relative;
   width: 100vw;
@@ -101,6 +130,12 @@ body.is-experience-route #experience-layer {
   flex-direction: column;
   align-items: flex-start;
   gap: clamp(20px, var(--ds-space-md), 34px);
+  transform-style: preserve-3d;
+}
+
+.ojo-welcome__content > * {
+  will-change: transform, opacity;
+  transform-style: preserve-3d;
 }
 
 .ojo-welcome__headline { white-space: pre-line; }
@@ -146,7 +181,9 @@ body.is-experience-route #experience-layer {
   opacity: 1;
 }
 
-/* Páginas Institucionais */
+/* ==========================================================================
+   PÁGINAS INSTITUCIONAIS (/about, /work, /work/[slug], /contact)
+   ========================================================================== */
 .inst-page {
   width: 100%;
   max-width: calc(var(--ds-content-max-w) + (2 * var(--ds-page-margin-x)));
@@ -155,6 +192,13 @@ body.is-experience-route #experience-layer {
   display: flex;
   flex-direction: column;
   gap: clamp(44px, var(--ds-space-xl), 80px);
+  transform-style: preserve-3d;
+}
+
+.inst-page > *,
+.inst-hero > * {
+  will-change: transform, opacity;
+  transform-style: preserve-3d;
 }
 
 .inst-back-row { margin-bottom: -16px; }
@@ -165,6 +209,7 @@ body.is-experience-route #experience-layer {
   flex-direction: column;
   align-items: flex-start;
   gap: 20px;
+  transform-style: preserve-3d;
 }
 
 .inst-lead { max-width: 660px; }
@@ -275,7 +320,9 @@ body.is-experience-route #experience-layer {
   .inst-clients-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* Palco HYPERBODY */
+/* ==========================================================================
+   PALCO DE CENAS HYPERBODY (/experience)
+   ========================================================================== */
 #ojo-webgl-canvas {
   position: fixed;
   inset: 0;

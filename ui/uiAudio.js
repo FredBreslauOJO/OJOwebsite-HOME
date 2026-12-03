@@ -21,6 +21,7 @@ const rawArrayBuffers = {
 let lastHoverPlayMs = 0;
 let lastTransitionPlayMs = 0;
 let initialized = false;
+let busBound = false;
 
 function ensureAudioContext() {
   if (!audioCtx) {
@@ -119,26 +120,28 @@ export function playSliderClickSound() {
   triggerSound('sliderHover', AUDIO_CONFIG.sliderHoverVolume, true);
 }
 
-export function initUIAudio({ eventBus }) {
-  if (initialized) return;
-  initialized = true;
+export function initUIAudio({ eventBus } = {}) {
+  if (!initialized) {
+    initialized = true;
+    preloadSound('transition', AUDIO_PATHS.transition);
+    preloadSound('sliderHover', AUDIO_PATHS.sliderHover);
 
-  preloadSound('transition', AUDIO_PATHS.transition);
-  preloadSound('sliderHover', AUDIO_PATHS.sliderHover);
+    const unlock = () => {
+      const ctx = ensureAudioContext();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    };
 
-  const unlock = () => {
-    const ctx = ensureAudioContext();
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-  };
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true, passive: true });
+    window.addEventListener('touchstart', unlock, { capture: true, passive: true });
+  }
 
-  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
-  window.addEventListener('keydown', unlock, { capture: true, passive: true });
-  window.addEventListener('touchstart', unlock, { capture: true, passive: true });
-
-  // Toca nas transições internas entre capítulos de HYPERBODY
-  eventBus.on('transition:start', () => {
-    playTransitionSound();
-  });
+  if (eventBus && !busBound) {
+    busBound = true;
+    eventBus.on('transition:start', () => {
+      playTransitionSound();
+    });
+  }
 }

@@ -12,12 +12,12 @@ export function checkWebGLSupport() {
 }
 
 export const OPTICAL_CONFIG = {
-  durationMs: 950,
-  warpIntensity: 1.4,
-  curvature: 2.0,
-  zoomAmount: 0.24,
-  chromaAmount: 1.5,
-  textDepthZ: 300,
+  durationMs: 620,
+  warpIntensity: 0.95,
+  curvature: 1.45,
+  zoomAmount: 0.14,
+  chromaAmount: 0.85,
+  textDepthZ: 220,
 
   rippleRadiusPx: 90,
   rippleStrength: 0.36,
@@ -250,6 +250,11 @@ class OpticalPostFXEngine {
     this.stageSubmissions = new Map();
     this.activeStageId = 'hero';
     this.targetStageId = null;
+
+    // Suporte a texturas DOM (Welcome Index / Páginas Institucionais) como origem ou destino
+    this.customFromTex = null;
+    this.customToTex = null;
+
     this.isTransitioning = false;
     this.isRunning = false;
     this.tl = null;
@@ -391,9 +396,6 @@ class OpticalPostFXEngine {
     }
   }
 
-  /**
-   * Compila shaders e sobe texturas da Scene 01 em um único quadro sem deixar loop rodando
-   */
   warmupStage(stageId) {
     if (!this.masterRenderer) return;
     this.quadMesh.material = this.rippleSimMat;
@@ -458,11 +460,17 @@ class OpticalPostFXEngine {
     return { toneMode, exposure };
   }
 
-  transitionTo(nextStageId, direction = 1, onApexSwap, onComplete) {
-    if (this.isTransitioning || nextStageId === this.activeStageId) return false;
+  /**
+   * Executa a timeline cinematográfica Warp & Release entre quaisquer duas fontes visuais
+   */
+  _runOpticalTimeline({ fromTex, toTex, nextStageId, direction, onApexSwap, onComplete }) {
+    if (this.isTransitioning) return false;
 
     this.isTransitioning = true;
-    this.targetStageId = nextStageId;
+    this.customFromTex = fromTex || null;
+    this.customToTex = toTex || null;
+    this.targetStageId = nextStageId || null;
+
     this.anim.dir = direction >= 0 ? 1 : -1;
     this.anim.warpNorm = 0;
     this.anim.chromaNorm = 0;
@@ -470,6 +478,19 @@ class OpticalPostFXEngine {
     this.anim.mix = 0;
 
     this.tl?.kill();
+
+    const finish = () => {
+      if (nextStageId) this.activeStageId = nextStageId;
+      this.targetStageId = null;
+      this.customFromTex = null;
+      this.customToTex = null;
+      this.anim.warpNorm = 0;
+      this.anim.chromaNorm = 0;
+      this.anim.zoomFrom = 0;
+      this.anim.mix = 0;
+      this.isTransitioning = false;
+      onComplete?.();
+    };
 
     if (OPTICAL_CONFIG.fallbackFadeOnly) {
       let swapped = false;
@@ -480,13 +501,7 @@ class OpticalPostFXEngine {
             onApexSwap?.();
           }
         },
-        onComplete: () => {
-          this.activeStageId = nextStageId;
-          this.targetStageId = null;
-          this.anim.mix = 0;
-          this.isTransitioning = false;
-          onComplete?.();
-        },
+        onComplete: finish,
       });
       this.tl.to(this.anim, { mix: 1, duration: 0.36, ease: 'power1.inOut' }, 0);
       return true;
@@ -496,18 +511,7 @@ class OpticalPostFXEngine {
     const tApex = dur * 0.40;
     let apexTriggered = false;
 
-    this.tl = gsap.timeline({
-      onComplete: () => {
-        this.activeStageId = nextStageId;
-        this.targetStageId = null;
-        this.anim.warpNorm = 0;
-        this.anim.chromaNorm = 0;
-        this.anim.zoomFrom = 0;
-        this.anim.mix = 0;
-        this.isTransitioning = false;
-        onComplete?.();
-      },
-    });
+    this.tl = gsap.timeline({ onComplete: finish });
 
     this.tl.to(this.anim, { warpNorm: 1.0, duration: tApex, ease: 'power3.in' }, 0);
     this.tl.to(this.anim, { zoomFrom: OPTICAL_CONFIG.zoomAmount, duration: dur * 0.54, ease: 'power2.in' }, 0);
@@ -532,6 +536,32 @@ class OpticalPostFXEngine {
 
     this.tl.to(this.anim, { warpNorm: 0.0, duration: dur - tApex, ease: 'expo.out' }, tApex);
     return true;
+  }
+
+  // Transição interna entre capítulos de HYPERBODY (Stage 3D -> Stage 3D)
+  transitionTo(nextStageId, direction = 1, onApexSwap, onComplete) {
+    if (nextStageId === this.activeStageId) return false;
+    return this._runOpticalTimeline({ nextStageId, direction, onApexSwap, onComplete });
+  }
+
+  // Transição da Intro / Página Institucional para HYPERBODY (Texture -> Stage 3D)
+  transitionTextureToStage(fromTex, nextStageId, direction = 1, onApexSwap, onComplete) {
+    return this._runOpticalTimeline({ fromTex, nextStageId, direction, onApexSwap, onComplete });
+  }
+
+  // Transição de HYPERBODY para Página Institucional / Intro (Stage 3D -> Texture)
+  transitionStageToTexture(fromStageId, toTex, direction = -1, onApexSwap, onComplete) {
+    this.activeStageId = fromStageId;
+    return this._runOpticalTimeline({ toTex, direction, onApexSwap, onComplete });
+  }
+
+  // Transição entre duas Páginas Institucionais / Intro (Texture -> Texture)
+  transitionTextureToTexture(fromTex, toTex, direction = 1, onApexSwap, onComplete) {
+    return this._runOpticalTimeline({ fromTex, toTex, direction, onApexSwap, onComplete });
+  }
+
+  setTargetTexture(toTex) {
+    this.customToTex = toTex;
   }
 
   stepRipplePass() {
@@ -581,15 +611,32 @@ class OpticalPostFXEngine {
 
     this.stepRipplePass();
 
-    const fromMeta = this.renderStageToTarget(this.activeStageId, this.rtFrom);
+    // Origem: Textura DOM (se em transição de página) ou RenderTarget da cena 3D atual
+    let fromTexObj = this.rtFrom.texture;
+    let fromMeta = { toneMode: 0, exposure: 1.0 };
+
+    if (this.isTransitioning && this.customFromTex) {
+      fromTexObj = this.customFromTex;
+    } else {
+      fromMeta = this.renderStageToTarget(this.activeStageId, this.rtFrom);
+    }
+
+    // Destino: Textura DOM ou RenderTarget da cena 3D de destino
+    let toTexObj = this.rtTo.texture;
     let toMeta = fromMeta;
-    if (this.isTransitioning && this.targetStageId) {
-      toMeta = this.renderStageToTarget(this.targetStageId, this.rtTo);
+
+    if (this.isTransitioning) {
+      if (this.customToTex) {
+        toTexObj = this.customToTex;
+        toMeta = { toneMode: 0, exposure: 1.0 };
+      } else if (this.targetStageId) {
+        toMeta = this.renderStageToTarget(this.targetStageId, this.rtTo);
+      }
     }
 
     const cu = this.compositeMat.uniforms;
-    cu.tFrom.value = this.rtFrom.texture;
-    cu.tTo.value = this.rtTo.texture;
+    cu.tFrom.value = fromTexObj;
+    cu.tTo.value = toTexObj;
     cu.uMix.value = this.isTransitioning ? this.anim.mix : 0.0;
     cu.uWarp.value = this.isTransitioning ? this.anim.warpNorm * OPTICAL_CONFIG.warpIntensity : 0.0;
     cu.uCurvature.value = OPTICAL_CONFIG.curvature;
