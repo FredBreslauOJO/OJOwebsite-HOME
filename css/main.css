@@ -10,8 +10,79 @@ html, body {
 }
 
 /* ==========================================================================
+   CURSOR DISCRETO GLOBAL (Ativo na Tela Inicial / e em /experience)
+   ========================================================================== */
+body[data-cursor-theme="dark"] {
+  --ojo-cursor-color: #f3f0ea;
+}
+
+body[data-cursor-theme="light"] {
+  --ojo-cursor-color: #161514;
+}
+
+body.is-drawer-open {
+  --ojo-cursor-color: #f3f0ea;
+}
+
+.ojo-cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ojo-cursor-color, #f3f0ea);
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  will-change: transform;
+  transition:
+    width 0.22s var(--ds-ease-out-quint),
+    height 0.22s var(--ds-ease-out-quint),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.ojo-cursor-dot.is-ready {
+  opacity: 0.88;
+}
+
+.ojo-cursor-dot.is-hovering {
+  width: 18px;
+  height: 18px;
+  background: transparent;
+  border: 1.25px solid var(--ojo-cursor-color, #f3f0ea);
+}
+
+body.ojo-debug-open .ojo-cursor-dot {
+  opacity: 0 !important;
+}
+
+@media (pointer: coarse) {
+  .ojo-cursor-dot { display: none; }
+}
+
+@media (pointer: fine) {
+  body.is-welcome-route,
+  body.is-welcome-route button,
+  body.is-welcome-route a,
+  body.is-experience-route,
+  body.is-experience-route button,
+  body.is-experience-route a,
+  body.is-experience-route canvas {
+    cursor: none !important;
+  }
+}
+
+/* ==========================================================================
    ALTERNÂNCIA DE MODO & CAMADA ÓPTICA DE TRANSIÇÃO ENTRE ROTAS
    ========================================================================== */
+#app-shell {
+  position: relative;
+  z-index: 10;
+}
+
 #institutional-view {
   position: relative;
   z-index: 10;
@@ -27,6 +98,29 @@ body.is-institutional-route #experience-layer {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+/* Na Tela Inicial (/), o canvas WebGL roda em segundo plano para o efeito de líquido no arrasto */
+body.is-welcome-route.has-ambient-webgl #experience-layer {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+}
+
+body.is-welcome-route.has-ambient-webgl #ui-root,
+body.is-welcome-route.has-ambient-webgl #journeyContainer,
+body.is-welcome-route.has-ambient-webgl #sharedCamBox {
+  display: none !important;
+}
+
+body.is-welcome-route.has-ambient-webgl #ojo-webgl-canvas {
+  z-index: 1 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+body.is-welcome-route.has-ambient-webgl .ojo-welcome__media {
+  opacity: 0;
 }
 
 body.is-experience-route {
@@ -62,18 +156,8 @@ body.is-route-transitioning #ojo-webgl-canvas {
   visibility: visible !important;
 }
 
-/* Quando está saindo de HYPERBODY, mantém o HUD do 3D visível durante o warp de saída */
 body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   z-index: 5 !important;
-}
-
-@media (pointer: fine) {
-  body.is-experience-route,
-  body.is-experience-route button,
-  body.is-experience-route a,
-  body.is-experience-route canvas {
-    cursor: none !important;
-  }
 }
 
 /* ==========================================================================
@@ -94,6 +178,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   inset: 0;
   z-index: 0;
   background: var(--ds-palette-obsidian);
+  transition: opacity 0.35s ease;
 }
 
 .ojo-welcome__fallback {

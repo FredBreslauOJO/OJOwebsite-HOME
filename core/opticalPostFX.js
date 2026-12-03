@@ -236,6 +236,25 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   }
 `;
 
+function drawCoverSource(ctx, media, mw, mh, cw, ch) {
+  if (!mw || !mh || !cw || !ch) return;
+  const mediaRatio = mw / mh;
+  const boxRatio = cw / ch;
+  let sx = 0;
+  let sy = 0;
+  let sw = mw;
+  let sh = mh;
+
+  if (mediaRatio > boxRatio) {
+    sw = mh * boxRatio;
+    sx = (mw - sw) * 0.5;
+  } else {
+    sh = mw / boxRatio;
+    sy = (mh - sh) * 0.5;
+  }
+  ctx.drawImage(media, sx, sy, sw, sh, 0, 0, cw, ch);
+}
+
 class OpticalPostFXEngine {
   constructor() {
     this.masterRenderer = null;
@@ -251,7 +270,16 @@ class OpticalPostFXEngine {
     this.activeStageId = 'hero';
     this.targetStageId = null;
 
-    // Suporte a texturas DOM (Welcome Index / Páginas Institucionais) como origem ou destino
+    // Fonte contínua de fundo para a Tela Inicial / (vídeo ou poster com ripple líquido)
+    this.ambientSource = null;
+    this.ambientCanvas = document.createElement('canvas');
+    this.ambientCtx = this.ambientCanvas.getContext('2d');
+    this.ambientTexture = new THREE.CanvasTexture(this.ambientCanvas);
+    this.ambientTexture.colorSpace = THREE.SRGBColorSpace;
+    this.ambientTexture.minFilter = THREE.LinearFilter;
+    this.ambientTexture.magFilter = THREE.LinearFilter;
+    this.ambientTexture.generateMipmaps = false;
+
     this.customFromTex = null;
     this.customToTex = null;
 
@@ -396,6 +424,72 @@ class OpticalPostFXEngine {
     }
   }
 
+  /**
+   * Conecta o vídeo/poster da Tela Inicial (/) ao shader de líquido em tempo real
+   */
+  setAmbientSource({ videoEl = null, fallbackSrc = null, drawOverlay = true } = {}) {
+    let fallbackImg = null;
+    if (fallbackSrc) {
+      fallbackImg = new Image();
+      fallbackImg.crossOrigin = 'anonymous';
+      fallbackImg.src = fallbackSrc;
+    }
+    this.ambientSource = { videoEl, fallbackImg, drawOverlay };
+    this._syncAmbientCanvasSize();
+    this._updateAmbientTexture();
+  }
+
+  clearAmbientSource() {
+    this.ambientSource = null;
+  }
+
+  _syncAmbientCanvasSize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const scale = Math.min(1, 1680 / Math.max(1, w));
+    const cw = Math.max(2, Math.floor(w * scale));
+    const ch = Math.max(2, Math.floor(h * scale));
+    if (this.ambientCanvas.width !== cw || this.ambientCanvas.height !== ch) {
+      this.ambientCanvas.width = cw;
+      this.ambientCanvas.height = ch;
+    }
+  }
+
+  _updateAmbientTexture() {
+    if (!this.ambientSource || !this.ambientCtx) return false;
+    this._syncAmbientCanvasSize();
+
+    const { videoEl, fallbackImg, drawOverlay } = this.ambientSource;
+    const cw = this.ambientCanvas.width;
+    const ch = this.ambientCanvas.height;
+    const ctx = this.ambientCtx;
+
+    ctx.save();
+    ctx.fillStyle = '#090a0d';
+    ctx.fillRect(0, 0, cw, ch);
+
+    if (videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0) {
+      drawCoverSource(ctx, videoEl, videoEl.videoWidth, videoEl.videoHeight, cw, ch);
+    } else if (fallbackImg && fallbackImg.complete && fallbackImg.naturalWidth > 0) {
+      ctx.filter = 'saturate(0.85) brightness(0.65)';
+      drawCoverSource(ctx, fallbackImg, fallbackImg.naturalWidth, fallbackImg.naturalHeight, cw, ch);
+      ctx.filter = 'none';
+    }
+
+    if (drawOverlay) {
+      const grad = ctx.createLinearGradient(0, 0, 0, ch);
+      grad.addColorStop(0, 'rgba(8, 9, 12, 0.68)');
+      grad.addColorStop(0.48, 'rgba(8, 9, 12, 0.48)');
+      grad.addColorStop(1, 'rgba(8, 9, 12, 0.82)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+    ctx.restore();
+
+    this.ambientTexture.needsUpdate = true;
+    return true;
+  }
+
   warmupStage(stageId) {
     if (!this.masterRenderer) return;
     this.quadMesh.material = this.rippleSimMat;
@@ -410,7 +504,10 @@ class OpticalPostFXEngine {
     const next = Boolean(active);
     if (next === this.isRunning) return;
     this.isRunning = next;
-    if (this.isRunning) {
+    if (!this.isRunning) {
+      this.hasPointer = false;
+      this.pointerMovedFlag = 0;
+    } else {
       this.lastFrameTime = performance.now();
       this.renderLoop();
     }
@@ -460,9 +557,6 @@ class OpticalPostFXEngine {
     return { toneMode, exposure };
   }
 
-  /**
-   * Executa a timeline cinematográfica Warp & Release entre quaisquer duas fontes visuais
-   */
   _runOpticalTimeline({ fromTex, toTex, nextStageId, direction, onApexSwap, onComplete }) {
     if (this.isTransitioning) return false;
 
@@ -538,24 +632,20 @@ class OpticalPostFXEngine {
     return true;
   }
 
-  // Transição interna entre capítulos de HYPERBODY (Stage 3D -> Stage 3D)
   transitionTo(nextStageId, direction = 1, onApexSwap, onComplete) {
     if (nextStageId === this.activeStageId) return false;
     return this._runOpticalTimeline({ nextStageId, direction, onApexSwap, onComplete });
   }
 
-  // Transição da Intro / Página Institucional para HYPERBODY (Texture -> Stage 3D)
   transitionTextureToStage(fromTex, nextStageId, direction = 1, onApexSwap, onComplete) {
     return this._runOpticalTimeline({ fromTex, nextStageId, direction, onApexSwap, onComplete });
   }
 
-  // Transição de HYPERBODY para Página Institucional / Intro (Stage 3D -> Texture)
   transitionStageToTexture(fromStageId, toTex, direction = -1, onApexSwap, onComplete) {
     this.activeStageId = fromStageId;
     return this._runOpticalTimeline({ toTex, direction, onApexSwap, onComplete });
   }
 
-  // Transição entre duas Páginas Institucionais / Intro (Texture -> Texture)
   transitionTextureToTexture(fromTex, toTex, direction = 1, onApexSwap, onComplete) {
     return this._runOpticalTimeline({ fromTex, toTex, direction, onApexSwap, onComplete });
   }
@@ -611,17 +701,18 @@ class OpticalPostFXEngine {
 
     this.stepRipplePass();
 
-    // Origem: Textura DOM (se em transição de página) ou RenderTarget da cena 3D atual
     let fromTexObj = this.rtFrom.texture;
     let fromMeta = { toneMode: 0, exposure: 1.0 };
 
     if (this.isTransitioning && this.customFromTex) {
       fromTexObj = this.customFromTex;
+    } else if (this.ambientSource) {
+      this._updateAmbientTexture();
+      fromTexObj = this.ambientTexture;
     } else {
       fromMeta = this.renderStageToTarget(this.activeStageId, this.rtFrom);
     }
 
-    // Destino: Textura DOM ou RenderTarget da cena 3D de destino
     let toTexObj = this.rtTo.texture;
     let toMeta = fromMeta;
 

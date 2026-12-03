@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <base href="/" />
   <link rel="icon" href="data:," />
   <title>OJO STUDIO</title>
 
@@ -34,14 +35,17 @@
     }
   </script>
 </head>
-<body class="is-institutional-route">
+<body class="is-institutional-route" data-cursor-theme="dark">
+  <!-- Cursor Discreto Customizado Global (Ativo na Tela Inicial / e em /experience) -->
+  <div class="ojo-cursor-dot" id="ojoCursorDot" aria-hidden="true"></div>
+
   <!-- NÍVEL A: CAMADA INSTITUCIONAL & WELCOME INDEX (Prioridade 0 · Zero dependência de WebGL) -->
   <div id="app-shell">
     <div id="global-header-slot"></div>
     <main id="institutional-view" aria-live="polite"></main>
   </div>
 
-  <!-- NÍVEL B: CAMADA EXPERIENCIAL HYPERBODY (Isolada · Carregada sob demanda em /experience) -->
+  <!-- NÍVEL B: COMPOSITOR ÓPTICO & PALCO HYPERBODY -->
   <div id="experience-layer" aria-hidden="true">
     <canvas id="ojo-webgl-canvas"></canvas>
     <div id="ui-root"></div>

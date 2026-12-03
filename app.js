@@ -4,6 +4,8 @@ import { i18n } from './i18n/index.js';
 import { router } from './core/router.js';
 import { eventBus } from './core/eventBus.js';
 import { initUIAudio, playTransitionSound } from './ui/uiAudio.js';
+import { initCursorController } from './ui/cursorController.js';
+import { mountDebugPanel } from './ui/debugPanel.js';
 import { captureElementToTexture } from './core/domSnapshot.js';
 import { renderWelcomeIndex } from './pages/indexWelcome.js';
 import {
@@ -16,8 +18,9 @@ import {
 syncMasterGridVars();
 window.addEventListener('resize', syncMasterGridVars);
 
-// Inicializa áudio desde o boot para sonorizar tanto trocas de página quanto capítulos 3D
+// Inicializa áudio, cursor customizado e painel técnico [M] no App Shell
 initUIAudio({ eventBus });
+initCursorController();
 
 const headerSlot = document.getElementById('global-header-slot');
 const viewSlot = document.getElementById('institutional-view');
@@ -35,6 +38,14 @@ function getExperienceManager() {
   }
   return expManagerPromise;
 }
+
+mountDebugPanel({
+  eventBus,
+  getCameraManager: async () => {
+    const m = await getExperienceManager();
+    return m.cameraManager;
+  },
+});
 
 let opticalModsPromise = null;
 function getOpticalModules() {
@@ -79,7 +90,13 @@ function mountInstitutionalRouteDOM(route) {
   unmountInstitutionalView();
   window.scrollTo({ top: 0, behavior: 'auto' });
 
-  if (route.name === 'index') {
+  const isWelcome = route.name === 'index';
+  document.body.classList.toggle('is-welcome-route', isWelcome);
+  if (isWelcome) {
+    document.body.dataset.cursorTheme = 'dark';
+  }
+
+  if (isWelcome) {
     document.title = 'OJO STUDIO';
     currentViewCleanup = renderWelcomeIndex({
       container: viewSlot,
@@ -88,6 +105,24 @@ function mountInstitutionalRouteDOM(route) {
       eventBus,
       getPreloadState: () => scene01PreloadState,
       onVideoSettled: () => schedulePriority1Scene01Warmup(),
+      onAttachAmbientRipple: (sourceConfig) => {
+        let detached = false;
+        getOpticalModules().then(({ opticalEngine, checkWebGLSupport }) => {
+          if (detached || !checkWebGLSupport() || !opticalEngine.masterRenderer) return;
+          if (router.current.name !== 'index') return;
+          opticalEngine.setAmbientSource(sourceConfig);
+          opticalEngine.onResize();
+          opticalEngine.setActive(true);
+          document.body.classList.add('has-ambient-webgl');
+        });
+        return () => {
+          detached = true;
+          document.body.classList.remove('has-ambient-webgl');
+          getOpticalModules().then(({ opticalEngine }) => {
+            opticalEngine.clearAmbientSource();
+          });
+        };
+      },
     });
   } else if (route.name === 'about') {
     document.title = `OJO STUDIO · ${i18n.t('nav.about').toUpperCase()}`;
@@ -119,9 +154,6 @@ function getInstitutionalZTargets() {
   );
 }
 
-/**
- * Prioridade 1: Aquece o compositor óptico e a Scene 01 em segundo plano após o Index abrir
- */
 function schedulePriority1Scene01Warmup() {
   if (isMobileExperienceBypass()) return;
   if (scene01PreloadState !== 'idle') return;
@@ -157,18 +189,15 @@ function schedulePriority1Scene01Warmup() {
   }
 }
 
-/**
- * Executa a transição cinematográfica Warp & Release entre qualquer par de rotas
- */
 async function handleRoute(route, { isInitial = false, forceRetry = false } = {}) {
   const goingToExp = route.name === 'experience';
   const wasInExp = document.body.classList.contains('is-experience-route');
 
-  // 1. PRIMEIRA ABERTURA DO SITE (Sem transição anterior)
+  // 1. PRIMEIRA ABERTURA DO SITE
   if (isInitial) {
     if (goingToExp) {
       document.title = 'OJO STUDIO · HYPERBODY';
-      document.body.classList.remove('is-institutional-route');
+      document.body.classList.remove('is-institutional-route', 'is-welcome-route', 'has-ambient-webgl');
       document.body.classList.add('is-experience-route');
       experienceLayer.setAttribute('aria-hidden', 'false');
       try {
@@ -200,7 +229,6 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     const { opticalEngine, OPTICAL_CONFIG, checkWebGLSupport, gsap } = opt;
 
     if (!checkWebGLSupport() || !opticalEngine.masterRenderer) {
-      // Fallback caso o dispositivo não suporte WebGL
       if (goingToExp) {
         loadingScreen.showError();
       } else {
@@ -218,14 +246,11 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     const tSwap = durSec * 0.39;
     const entryDur = durSec * 0.78;
 
-    // =========================================================================
-    // CASO A: INTRO / PÁGINA INSTITUCIONAL  --->  HYPERBODY (/experience)
-    // =========================================================================
+    // CASO A: INTRO / INSTITUCIONAL ---> HYPERBODY (/experience)
     if (!wasInExp && goingToExp) {
       document.title = 'OJO STUDIO · HYPERBODY';
       const manager = await getExperienceManager();
 
-      // Se Scene 01 ainda estiver carregando, exibe o loader elegante antes de disparar o Warp
       if (!manager.isScene01Ready() || forceRetry) {
         loadingScreen.showLoading();
         try {
@@ -244,19 +269,18 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         loadingScreen.hide();
       }
 
-      // Captura textura da Intro atual e inicia saída dos textos no eixo +Z
       const fromTex = captureElementToTexture(viewSlot);
       const outTargets = getInstitutionalZTargets();
 
       playTransitionSound();
+      opticalEngine.clearAmbientSource();
+      document.body.classList.remove('has-ambient-webgl');
       document.body.classList.add('is-route-transitioning');
       opticalEngine.onResize();
       opticalEngine.setActive(true);
 
-      // Acorda a cena ativa de HYPERBODY em background para renderizar ao vivo durante o crossfade
       await manager.activate();
 
-      // Prepara os textos de HYPERBODY para entrarem de -Z após o ápice
       const expTextItems = Array.from(document.querySelectorAll('#ui-root .ojo-z-item'));
       const expCaseCard = document.getElementById('ojoCaseCard');
       const expFooterWrap = document.querySelector('#sec-footer .ojo-footer-wrap');
@@ -275,8 +299,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         manager.activeStage.id,
         1,
         () => {
-          // Ápice do Snap: alterna de vez para o modo experiência e dispara entrada -Z -> 0
-          document.body.classList.remove('is-institutional-route');
+          document.body.classList.remove('is-institutional-route', 'is-welcome-route');
           document.body.classList.add('is-experience-route');
           experienceLayer.setAttribute('aria-hidden', 'false');
           unmountInstitutionalView();
@@ -319,14 +342,11 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       return;
     }
 
-    // =========================================================================
-    // CASO B: HYPERBODY (/experience)  --->  INTRO / PÁGINA INSTITUCIONAL
-    // =========================================================================
+    // CASO B: HYPERBODY (/experience) ---> INTRO / INSTITUCIONAL
     if (wasInExp && !goingToExp) {
       const manager = await getExperienceManager();
       const fromStageId = manager.activeStage.id;
 
-      // Monta a nova página institucional invisível para fotografar sua textura e animar Z
       mountInstitutionalRouteDOM(route);
       const inTargets = getInstitutionalZTargets();
       gsap.set(inTargets, { opacity: 1, z: 0, clearProps: 'filter' });
@@ -360,12 +380,10 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         toTex,
         -1,
         () => {
-          // Ápice do Snap: revela a página institucional e traz seus textos de -Z para 0
           document.body.classList.remove('is-experience-route');
           document.body.classList.add('is-institutional-route');
           experienceLayer.setAttribute('aria-hidden', 'true');
 
-          // Reseta estilos inline dos textos de HYPERBODY para a próxima visita
           gsap.set([expTextItems, expCaseCard, expFooterWrap].filter(Boolean), {
             clearProps: 'transform,opacity,filter',
           });
@@ -383,6 +401,9 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         () => {
           toTex.dispose();
           manager.suspend();
+          if (route.name === 'index') {
+            opticalEngine.setActive(true);
+          }
           document.body.classList.remove('is-route-transitioning');
           routeTransitionLock = false;
         }
@@ -390,14 +411,14 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       return;
     }
 
-    // =========================================================================
-    // CASO C: INTRO / INSTITUCIONAL  --->  OUTRA PÁGINA INSTITUCIONAL / INTRO
-    // =========================================================================
+    // CASO C: INTRO / INSTITUCIONAL ---> OUTRA PÁGINA INSTITUCIONAL / INTRO
     const fromTex = captureElementToTexture(viewSlot);
     const outTargets = getInstitutionalZTargets();
     const direction = route.name === 'index' ? -1 : 1;
 
     playTransitionSound();
+    opticalEngine.clearAmbientSource();
+    document.body.classList.remove('has-ambient-webgl');
     document.body.classList.add('is-route-transitioning');
     opticalEngine.onResize();
     opticalEngine.setActive(true);
@@ -418,7 +439,6 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       fromTex,
       direction,
       () => {
-        // Ápice do Snap: troca o conteúdo DOM, fotografa o destino para o shader e traz de -Z -> 0
         mountInstitutionalRouteDOM(route);
         const inTargets = getInstitutionalZTargets();
         gsap.set(inTargets, { opacity: 1, z: 0, clearProps: 'filter' });
@@ -444,7 +464,11 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       () => {
         fromTex.dispose();
         activeToTex?.dispose();
-        opticalEngine.setActive(false);
+        if (route.name !== 'index') {
+          opticalEngine.setActive(false);
+        } else {
+          opticalEngine.setActive(true);
+        }
         document.body.classList.remove('is-route-transitioning');
         routeTransitionLock = false;
       }

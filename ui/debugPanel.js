@@ -10,6 +10,7 @@ export const UI_DYNAMICS = {
 
 const customGroupsRegistry = [];
 let dynamicMountContainer = null;
+let debugMounted = false;
 
 export function registerDebugGroup(groupDef) {
   customGroupsRegistry.push(groupDef);
@@ -307,7 +308,10 @@ function renderCustomGroup(groupDef, parentEl) {
   parentEl.appendChild(block);
 }
 
-export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
+export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManager = null }) {
+  if (debugMounted) return;
+  debugMounted = true;
+
   injectDebugStyles();
   document.getElementById('ojoDebugModal')?.remove();
 
@@ -335,7 +339,6 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
       </header>
 
       <div class="ojo-debug-grid">
-        <!-- COLUNA 1: CÂMERA, ÁUDIO & VELOCIDADE -->
         <div class="ojo-debug-col">
           <div class="ojo-m-section">
             <span class="ojo-m-kicker">CAMERA & INPUT STREAM</span>
@@ -430,7 +433,6 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
           <div id="ojoCustomDebugSlot"></div>
         </div>
 
-        <!-- COLUNA 2: WARP & RELEASE (GLOBAL) + CURSOR RIPPLE -->
         <div class="ojo-debug-col">
           <div class="ojo-m-section">
             <span class="ojo-m-kicker">WARP & RELEASE · PÁGINAS & CENAS</span>
@@ -533,7 +535,6 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
     overlay.classList.toggle('is-open', isOpen);
     overlay.setAttribute('aria-hidden', String(!isOpen));
     document.body.classList.toggle('ojo-debug-open', isOpen);
-    host?.classList.toggle('is-debug-open', isOpen);
   }
 
   function toggleOpen() {
@@ -575,11 +576,12 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
 
   const btnInitCam = overlay.querySelector('#btnInitCamDebug');
   btnInitCam.addEventListener('click', async () => {
-    if (!cameraManager) return;
+    const cam = (await getCameraManager?.()) || cameraManager;
+    if (!cam) return;
     btnInitCam.textContent = 'Abrindo...';
     try {
-      await cameraManager.startStream();
-      cameraManager.showPreview('CALIBRAÇÃO · CAM');
+      await cam.startStream();
+      cam.showPreview('CALIBRAÇÃO · CAM');
       btnInitCam.textContent = 'Ativa ✓';
       btnInitCam.classList.add('is-active');
     } catch (err) {
@@ -599,6 +601,7 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
 
   const btnGrid80 = overlay.querySelector('#btnToggleGrid80');
   function toggleDebugGrid() {
+    const devGridEl = document.getElementById('ojoDevGrid');
     if (!devGridEl) return;
     const visible = devGridEl.classList.toggle('visible');
     btnGrid80.classList.toggle('is-active', visible);
