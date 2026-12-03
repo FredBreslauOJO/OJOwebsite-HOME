@@ -1,7 +1,7 @@
 import { createCircleCTA } from '../design-system/components.js';
 
 // Quando tiver o vídeo definitivo de abertura do Index, basta apontar o caminho aqui:
-const WELCOME_VIDEO_SRC = './assets/videos/thumbsHome/thumbDevenir.webm';
+const WELCOME_VIDEO_SRC = './assets/videos/video_homepage.webm';
 const WELCOME_POSTER_SRC = './assets/PlaceholderHero.png';
 
 export function renderWelcomeIndex({
