@@ -1,5 +1,3 @@
-import { registerDebugGroup } from './debugPanel.js';
-
 export const AUDIO_CONFIG = {
   transitionVolume: 0.85,
   sliderHoverVolume: 0.65,
@@ -21,6 +19,7 @@ const rawArrayBuffers = {
 };
 
 let lastHoverPlayMs = 0;
+let lastTransitionPlayMs = 0;
 let initialized = false;
 
 function ensureAudioContext() {
@@ -37,7 +36,6 @@ async function decodeIfNeeded(key) {
   if (!ctx || !rawArrayBuffers[key]) return null;
 
   try {
-    // Clona o ArrayBuffer caso precise decodificar com segurança
     const copy = rawArrayBuffers[key].slice(0);
     decodedBuffers[key] = await ctx.decodeAudioData(copy);
     return decodedBuffers[key];
@@ -80,7 +78,6 @@ async function triggerSound(key, volume, isDirectGesture = false) {
     } catch {
       return;
     }
-    // Evita enfileirar hovers antes do primeiro gesto permitido pelo navegador
     if (ctx.state !== 'running' && !isDirectGesture) return;
   }
 
@@ -104,6 +101,9 @@ async function triggerSound(key, volume, isDirectGesture = false) {
 }
 
 export function playTransitionSound() {
+  const now = performance.now();
+  if (now - lastTransitionPlayMs < 65) return;
+  lastTransitionPlayMs = now;
   triggerSound('transition', AUDIO_CONFIG.transitionVolume, true);
 }
 
@@ -126,7 +126,6 @@ export function initUIAudio({ eventBus }) {
   preloadSound('transition', AUDIO_PATHS.transition);
   preloadSound('sliderHover', AUDIO_PATHS.sliderHover);
 
-  // Desbloqueia o motor de áudio na fase de captura logo na primeira interação do usuário
   const unlock = () => {
     const ctx = ensureAudioContext();
     if (ctx && ctx.state === 'suspended') {
@@ -138,33 +137,8 @@ export function initUIAudio({ eventBus }) {
   window.addEventListener('keydown', unlock, { capture: true, passive: true });
   window.addEventListener('touchstart', unlock, { capture: true, passive: true });
 
-  // Toca Transitions_Pages.mp3 a cada transição entre capítulos
+  // Toca nas transições internas entre capítulos de HYPERBODY
   eventBus.on('transition:start', () => {
     playTransitionSound();
-  });
-
-  // Registra controles de volume no painel oculto [M]
-  registerDebugGroup({
-    title: 'AUDIO · UI & TRANSITIONS',
-    controls: [
-      {
-        label: 'Volume Transição',
-        target: AUDIO_CONFIG,
-        key: 'transitionVolume',
-        min: 0,
-        max: 1.5,
-        step: 0.05,
-        format: (v) => `${Math.round(v * 100)}%`,
-      },
-      {
-        label: 'Volume Slider (Hover/Click)',
-        target: AUDIO_CONFIG,
-        key: 'sliderHoverVolume',
-        min: 0,
-        max: 1.5,
-        step: 0.05,
-        format: (v) => `${Math.round(v * 100)}%`,
-      },
-    ],
   });
 }

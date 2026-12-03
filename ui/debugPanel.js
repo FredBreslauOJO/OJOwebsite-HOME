@@ -1,5 +1,6 @@
-import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
+import { OPTICAL_CONFIG } from '../core/transitionConfig.js';
 import { SCROLLBAR_PARAMS } from './curvedScrollbar.js';
+import { AUDIO_CONFIG } from './uiAudio.js';
 
 export const UI_DYNAMICS = {
   globalSceneSpeed: 1.0,
@@ -308,8 +309,6 @@ function renderCustomGroup(groupDef, parentEl) {
 
 export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
   injectDebugStyles();
-
-  // Remove eventual instância anterior caso recarregado via HMR
   document.getElementById('ojoDebugModal')?.remove();
 
   const overlay = document.createElement('aside');
@@ -336,7 +335,7 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
       </header>
 
       <div class="ojo-debug-grid">
-        <!-- COLUNA 1: CÂMERA, SISTEMA & VELOCIDADE DOS ELEMENTOS -->
+        <!-- COLUNA 1: CÂMERA, ÁUDIO & VELOCIDADE -->
         <div class="ojo-debug-col">
           <div class="ojo-m-section">
             <span class="ojo-m-kicker">CAMERA & INPUT STREAM</span>
@@ -362,6 +361,26 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
                 Fallback Fade: ${OPTICAL_CONFIG.fallbackFadeOnly ? 'Ativo' : 'Off'}
               </button>
             </div>
+          </div>
+
+          <div class="ojo-m-section">
+            <span class="ojo-m-kicker">AUDIO · UI & TRANSITIONS</span>
+
+            <label class="ojo-dbg-ctrl">
+              <div class="ojo-dbg-row">
+                <span>Volume Transição (Rotas & Cenas)</span>
+                <strong id="valAudioTrans">${Math.round(AUDIO_CONFIG.transitionVolume * 100)}%</strong>
+              </div>
+              <input type="range" id="rngAudioTrans" min="0" max="1.5" step="0.05" value="${AUDIO_CONFIG.transitionVolume}" />
+            </label>
+
+            <label class="ojo-dbg-ctrl">
+              <div class="ojo-dbg-row">
+                <span>Volume Slider (Hover/Click)</span>
+                <strong id="valAudioHover">${Math.round(AUDIO_CONFIG.sliderHoverVolume * 100)}%</strong>
+              </div>
+              <input type="range" id="rngAudioHover" min="0" max="1.5" step="0.05" value="${AUDIO_CONFIG.sliderHoverVolume}" />
+            </label>
           </div>
 
           <div class="ojo-m-section">
@@ -411,10 +430,10 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
           <div id="ojoCustomDebugSlot"></div>
         </div>
 
-        <!-- COLUNA 2: WARP & RELEASE + CURSOR RIPPLE -->
+        <!-- COLUNA 2: WARP & RELEASE (GLOBAL) + CURSOR RIPPLE -->
         <div class="ojo-debug-col">
           <div class="ojo-m-section">
-            <span class="ojo-m-kicker">WARP & RELEASE · TRANSITION</span>
+            <span class="ojo-m-kicker">WARP & RELEASE · PÁGINAS & CENAS</span>
 
             <label class="ojo-dbg-ctrl">
               <div class="ojo-dbg-row">
@@ -501,9 +520,7 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
     </div>
   `;
 
-  // Monta diretamente no body para nunca herdar pointer-events:none da camada editorial
   document.body.appendChild(overlay);
-
   dynamicMountContainer = overlay.querySelector('#ojoCustomDebugSlot');
   customGroupsRegistry.forEach((g) => renderCustomGroup(g, dynamicMountContainer));
 
@@ -534,6 +551,9 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
       onChange?.(v);
     });
   }
+
+  bindSlider('rngAudioTrans', 'valAudioTrans', AUDIO_CONFIG, 'transitionVolume', (v) => `${Math.round(v * 100)}%`);
+  bindSlider('rngAudioHover', 'valAudioHover', AUDIO_CONFIG, 'sliderHoverVolume', (v) => `${Math.round(v * 100)}%`);
 
   bindSlider('rngSceneSpeed', 'valSceneSpeed', UI_DYNAMICS, 'globalSceneSpeed', (v) => `${v.toFixed(2)}x`, (v) => {
     eventBus.emit('debug:speedChange', { speed: v });
@@ -583,76 +603,3 @@ export function mountDebugPanel({ host, eventBus, cameraManager, devGridEl }) {
     const visible = devGridEl.classList.toggle('visible');
     btnGrid80.classList.toggle('is-active', visible);
     btnGrid80.textContent = visible ? 'Grid Guia (80u): Visível [G]' : 'Grid Guia (80u): Oculta [G]';
-  }
-  btnGrid80.addEventListener('click', toggleDebugGrid);
-
-  overlay.querySelector('#btnToggleLegacyHud').addEventListener('click', (e) => {
-    const active = document.body.classList.toggle('show-legacy-hud');
-    e.currentTarget.classList.toggle('is-active', active);
-    e.currentTarget.textContent = active ? 'HUD Interno Cenas: Visível' : 'HUD Interno Cenas: Oculto';
-  });
-
-  overlay.querySelector('#btnToggleFallback').addEventListener('click', (e) => {
-    OPTICAL_CONFIG.fallbackFadeOnly = !OPTICAL_CONFIG.fallbackFadeOnly;
-    e.currentTarget.classList.toggle('is-active', OPTICAL_CONFIG.fallbackFadeOnly);
-    e.currentTarget.textContent = `Fallback Fade: ${OPTICAL_CONFIG.fallbackFadeOnly ? 'Ativo' : 'Off'}`;
-  });
-
-  overlay.querySelector('#btnTestWarpNow').addEventListener('click', () => {
-    setOpen(false);
-    setTimeout(() => eventBus.emit('ui:testTransition'), 60);
-  });
-
-  overlay.querySelector('#btnCopyDebugPreset').addEventListener('click', async (e) => {
-    const btn = e.currentTarget;
-    const snapshot = {
-      OPTICAL_CONFIG: { ...OPTICAL_CONFIG },
-      UI_DYNAMICS: { ...UI_DYNAMICS },
-      SCROLLBAR_PARAMS: {
-        mainOmega: SCROLLBAR_PARAMS.mainOmega,
-        echoOmega: SCROLLBAR_PARAMS.echoOmega,
-      },
-    };
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(snapshot, null, 2));
-      btn.textContent = 'Copiado ✓';
-      setTimeout(() => { btn.textContent = 'Copiar Preset JSON'; }, 1400);
-    } catch {
-      console.log('OJO Preset Snapshot:', snapshot);
-    }
-  });
-
-  overlay.querySelector('#btnCloseDebugModal').addEventListener('click', () => setOpen(false));
-  overlay.addEventListener('pointerdown', (e) => {
-    if (e.target === overlay) setOpen(false);
-  });
-
-  // Ignora atalho apenas se o usuário estiver digitando texto real (nunca trava após mexer em sliders/selects)
-  window.addEventListener('keydown', (e) => {
-    const el = e.target;
-    const isTypingText =
-      el?.tagName === 'TEXTAREA' ||
-      el?.isContentEditable ||
-      (el?.tagName === 'INPUT' && !['range', 'button', 'checkbox', 'radio'].includes(el.type));
-
-    if (isTypingText) {
-      if (e.key === 'Escape' && isOpen) setOpen(false);
-      return;
-    }
-
-    if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') {
-      e.preventDefault();
-      if (document.activeElement && document.activeElement !== document.body) {
-        document.activeElement.blur?.();
-      }
-      toggleOpen();
-    } else if (e.code === 'KeyG' || e.key === 'g' || e.key === 'G') {
-      toggleDebugGrid();
-    } else if (e.key === 'Escape' && isOpen) {
-      e.preventDefault();
-      setOpen(false);
-    }
-  });
-
-  return { toggleOpen, setOpen };
-}
