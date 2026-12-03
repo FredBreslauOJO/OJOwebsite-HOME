@@ -1,0 +1,704 @@
+/* ==========================================================================
+   OJO STUDIO · PORTFOLIO & CASE ENGINE (Escopo 100% Isolado: .ojo-portfolio)
+   ========================================================================== */
+
+.ojo-portfolio {
+  --pview-serif: var(--ds-font-display, 'Gloock', Georgia, serif);
+  --pview-mono: var(--ds-font-mono, 'azo-mono-web', monospace);
+  --pview-sans: var(--ds-font-sans, system-ui, sans-serif);
+
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #080a0f;
+  color: #f3f0ea;
+  user-select: none;
+  touch-action: none;
+}
+
+.ojo-portfolio[data-ink="light"] {
+  --pview-ink: #f3f0ea;
+  --pview-ink-muted: rgba(243, 240, 234, 0.72);
+  --pview-border: rgba(243, 240, 234, 0.36);
+  --pview-pill-bg: rgba(10, 12, 17, 0.34);
+  --pview-hover-fg: #0b0d12;
+}
+
+.ojo-portfolio[data-ink="dark"] {
+  --pview-ink: #121211;
+  --pview-ink-muted: rgba(18, 18, 17, 0.68);
+  --pview-border: rgba(18, 18, 17, 0.30);
+  --pview-pill-bg: rgba(244, 242, 237, 0.68);
+  --pview-hover-fg: #f4f2ed;
+}
+
+/* ==========================================================================
+   CAMADA 0: HEROSHOT DINÂMICO FULLSCREEN
+   ========================================================================== */
+.ojo-portfolio .pview-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #090c12;
+  overflow: hidden;
+}
+
+.ojo-portfolio .pview-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.04) translateZ(0);
+  backface-visibility: hidden;
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.ojo-portfolio .pview-hero-slide.is-active {
+  opacity: 1;
+  transform: scale(1) translateZ(0);
+}
+
+.ojo-portfolio .pview-hero-slide video,
+.ojo-portfolio .pview-hero-slide img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ojo-portfolio .pview-hero-slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 68% 48%,
+    rgba(8, 10, 15, 0.14) 0%,
+    rgba(8, 10, 15, 0.54) 65%,
+    rgba(8, 10, 15, 0.78) 100%
+  );
+}
+
+/* ==========================================================================
+   HUD SUPERIOR DISCRETO: VOLTAR + VOLUME | LOGO OJO | CONTADOR + PT/EN
+   ========================================================================== */
+.ojo-portfolio .pview-hud-bar {
+  position: fixed;
+  top: calc(1.5 * var(--u));
+  left: var(--ds-page-margin-x, calc(4 * var(--u)));
+  right: var(--ds-page-margin-x, calc(4 * var(--u)));
+  height: calc(2.5 * var(--u));
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 200;
+  pointer-events: none;
+}
+
+.ojo-portfolio .pview-hud-cluster,
+.ojo-portfolio .pview-hud-right {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(14px, calc(1.4 * var(--u)), 26px);
+  pointer-events: auto;
+}
+
+.ojo-portfolio .pview-hud-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--pview-ink);
+  transition: color 0.3s ease;
+}
+
+.ojo-portfolio .pview-hud-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.3px solid var(--pview-border);
+  background: var(--pview-pill-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition:
+    background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ojo-portfolio .pview-hud-label {
+  font-family: var(--pview-mono);
+  font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--pview-ink-muted);
+  transition: color 0.25s ease;
+}
+
+.ojo-portfolio .pview-hud-btn:hover .pview-hud-circle {
+  background: var(--pview-ink);
+  border-color: var(--pview-ink);
+  color: var(--pview-hover-fg);
+  transform: scale(1.05);
+}
+
+.ojo-portfolio .pview-hud-btn:hover .pview-hud-label {
+  color: var(--pview-ink);
+}
+
+/* Ícone de Volume */
+.ojo-portfolio .pview-audio-btn .pview-icon-muted {
+  display: none;
+}
+
+.ojo-portfolio .pview-audio-btn[aria-pressed="false"] .pview-icon-unmuted {
+  display: none;
+}
+
+.ojo-portfolio .pview-audio-btn[aria-pressed="false"] .pview-icon-muted {
+  display: block;
+}
+
+.ojo-portfolio .pview-audio-btn.is-playing-sound .pview-wave-1 {
+  animation: pviewSoundWave 1.5s ease-in-out infinite;
+}
+
+.ojo-portfolio .pview-audio-btn.is-playing-sound .pview-wave-2 {
+  animation: pviewSoundWave 1.5s ease-in-out 0.28s infinite;
+}
+
+@keyframes pviewSoundWave {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* Seletor PT / EN adaptativo no canto direito */
+.ojo-portfolio .ds-lang-switch__btn[aria-pressed="true"] {
+  color: var(--pview-ink);
+}
+.ojo-portfolio .ds-lang-switch__btn[aria-pressed="false"],
+.ojo-portfolio .ds-lang-switch__sep {
+  color: var(--pview-ink-muted);
+  opacity: 0.68;
+}
+
+/* Logo Central OJO */
+.ojo-portfolio .pview-brand-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ojo-portfolio .pview-brand-center img {
+  width: clamp(50px, calc(3.6 * var(--u)), 74px);
+  height: auto;
+  display: block;
+  filter: grayscale(100%) contrast(1.08);
+  transition: filter 0.35s ease, transform 0.35s ease;
+}
+
+.ojo-portfolio .pview-brand-center:hover img {
+  filter: grayscale(0%) saturate(1.1);
+  transform: scale(1.05);
+}
+
+.ojo-portfolio.in-case-mode .pview-brand-center {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -10px);
+}
+
+/* Contador Simples da Galeria */
+.ojo-portfolio .pview-gallery-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--pview-mono);
+  font-size: clamp(9px, calc(0.52 * var(--u)), 11px);
+  letter-spacing: 0.2em;
+  color: var(--pview-ink);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease, color 0.3s ease;
+}
+
+.ojo-portfolio.in-case-mode .pview-gallery-hud.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.ojo-portfolio .pview-gallery-caption {
+  opacity: 0.72;
+  font-size: clamp(8px, calc(0.46 * var(--u)), 9.5px);
+}
+
+.ojo-portfolio .pview-gallery-counter {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--pview-border);
+  background: var(--pview-pill-bg);
+  backdrop-filter: blur(8px);
+}
+
+/* ==========================================================================
+   ESTADO 1: SELETOR DE PROJETOS EM ROLETA
+   ========================================================================== */
+.ojo-portfolio .pview-selector {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: auto;
+  transform-style: preserve-3d;
+  transition:
+    opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ojo-portfolio.in-case-mode .pview-selector {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-22px) scale(0.985);
+}
+
+.ojo-portfolio .pview-proj-counter {
+  position: absolute;
+  top: calc(7.5 * var(--u));
+  left: var(--ds-page-margin-x, calc(4 * var(--u)));
+  font-family: var(--pview-mono);
+  font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
+  letter-spacing: 0.16em;
+  color: rgba(243, 240, 234, 0.78);
+}
+
+.ojo-portfolio .pview-wheel-mask {
+  position: absolute;
+  top: 47%;
+  left: var(--ds-page-margin-x, calc(4 * var(--u)));
+  right: var(--ds-page-margin-x, calc(4 * var(--u)));
+  height: 48vh;
+  transform: translateY(-50%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 14%,
+    #000 30%,
+    #000 70%,
+    rgba(0, 0, 0, 0.45) 86%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 14%,
+    #000 30%,
+    #000 70%,
+    rgba(0, 0, 0, 0.45) 86%,
+    transparent 100%
+  );
+}
+
+.ojo-portfolio .pview-wheel-viewport,
+.ojo-portfolio .pview-wheel-list {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.ojo-portfolio .pview-wheel-item {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform-origin: 0% 50%;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  color: #ffffff;
+  white-space: nowrap;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.ojo-portfolio .pview-wheel-title {
+  font-family: var(--pview-serif);
+  font-weight: 400;
+  font-size: clamp(28px, calc(3.35 * var(--u)), 66px);
+  line-height: 1.06;
+  letter-spacing: 0.01em;
+  text-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+.ojo-portfolio .pview-wheel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(18, 22, 30, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  font-family: var(--pview-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: rgba(243, 240, 234, 0.85);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.ojo-portfolio .pview-wheel-item.is-center .pview-wheel-badge {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.ojo-portfolio .pview-selector-details {
+  position: absolute;
+  left: var(--ds-page-margin-x, calc(4 * var(--u)));
+  bottom: clamp(28px, calc(4.2 * var(--u)), 64px);
+  width: clamp(280px, calc(20 * var(--u)), 420px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(14px, calc(1.5 * var(--u)), 24px);
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: opacity, transform;
+  transition:
+    opacity 0.28s ease,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ojo-portfolio .pview-selector-details.is-snapping {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, 8px, 0);
+}
+
+.ojo-portfolio .pview-rect-cta {
+  min-width: clamp(134px, calc(8 * var(--u)), 172px);
+  height: clamp(34px, calc(2.1 * var(--u)), 42px);
+  padding: 0 20px;
+  background: transparent;
+  border: 1.5px solid #ffffff;
+  color: #ffffff;
+  font-family: var(--pview-mono);
+  font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease, opacity 0.28s ease, transform 0.28s ease;
+}
+
+.ojo-portfolio .pview-rect-cta:not(.is-disabled):hover {
+  background: #ffffff;
+  color: #090b10;
+  transform: translateX(3px);
+}
+
+.ojo-portfolio .pview-rect-cta.is-disabled {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: rgba(243, 240, 234, 0.48);
+  pointer-events: none;
+}
+
+.ojo-portfolio .pview-selector-desc {
+  margin: 0;
+  font-family: var(--pview-mono);
+  font-size: clamp(8px, calc(0.46 * var(--u)), 9.5px);
+  line-height: 2.0;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.78);
+}
+
+/* ==========================================================================
+   ESTADO 2: INTERIOR DO CASE (CAPA -> TELA BRANCA -> TÚNEL)
+   ========================================================================== */
+.ojo-portfolio .pview-case {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+.ojo-portfolio.in-case-mode .pview-case {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.ojo-portfolio .pview-case-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  padding: calc(6 * var(--u)) var(--ds-page-margin-x, calc(4 * var(--u))) clamp(32px, calc(4 * var(--u)), 64px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.ojo-portfolio .pview-cover-content {
+  max-width: min(840px, 86vw);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, calc(1 * var(--u)), 18px);
+}
+
+.ojo-portfolio .pview-eyebrow {
+  font-family: var(--pview-mono);
+  font-size: clamp(8.5px, calc(0.5 * var(--u)), 10.5px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #e5a970;
+}
+
+.ojo-portfolio .pview-cover-title {
+  margin: 0;
+  font-family: var(--pview-serif);
+  font-weight: 400;
+  font-size: clamp(34px, calc(3.8 * var(--u)), 78px);
+  line-height: 1.04;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+
+.ojo-portfolio .pview-cover-short {
+  margin: 4px 0 0;
+  font-family: var(--pview-mono);
+  font-size: clamp(9px, calc(0.54 * var(--u)), 11px);
+  line-height: 1.85;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.82);
+}
+
+.ojo-portfolio .pview-scroll-hint {
+  position: absolute;
+  right: var(--ds-page-margin-x, calc(4 * var(--u)));
+  bottom: clamp(32px, calc(4 * var(--u)), 64px);
+  font-family: var(--pview-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: rgba(243, 240, 234, 0.65);
+}
+
+/* STOP 1: Tela Editorial Branca / Neutra */
+.ojo-portfolio .pview-editorial-white {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background-color: #f4f2ed;
+  background-image:
+    linear-gradient(to right, rgba(18, 18, 17, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 18, 17, 0.045) 1px, transparent 1px);
+  background-size: var(--u) var(--u);
+  color: #121211;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--ds-page-margin-x, calc(4 * var(--u)));
+  backface-visibility: hidden;
+  transform: translate3d(0, 100%, 0);
+  will-change: transform, opacity;
+}
+
+.ojo-portfolio .pview-editorial-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: calc(32 * var(--u)) calc(34 * var(--u));
+  column-gap: calc(6 * var(--u));
+  align-items: center;
+}
+
+.ojo-portfolio .pview-ed-left {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, calc(1.2 * var(--u)), 22px);
+}
+
+.ojo-portfolio .pview-ed-kicker {
+  font-family: var(--pview-mono);
+  font-size: clamp(8.5px, calc(0.5 * var(--u)), 10px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(18, 18, 17, 0.52);
+}
+
+.ojo-portfolio .pview-ed-headline {
+  margin: 0;
+  font-family: var(--pview-serif);
+  font-weight: 400;
+  font-size: clamp(24px, calc(2.25 * var(--u)), 46px);
+  line-height: 1.16;
+  letter-spacing: 0.01em;
+  color: #111110;
+}
+
+.ojo-portfolio .pview-ed-right {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, calc(1.8 * var(--u)), 32px);
+}
+
+.ojo-portfolio .pview-ed-meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding-bottom: clamp(12px, calc(1.2 * var(--u)), 20px);
+  border-bottom: 1px solid rgba(18, 18, 17, 0.16);
+}
+
+.ojo-portfolio .pview-ed-meta div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ojo-portfolio .pview-ed-meta small {
+  font-family: var(--pview-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  color: rgba(18, 18, 17, 0.48);
+}
+
+.ojo-portfolio .pview-ed-meta strong {
+  font-family: var(--pview-mono);
+  font-weight: 500;
+  font-size: clamp(9px, calc(0.52 * var(--u)), 10.5px);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #111110;
+}
+
+.ojo-portfolio .pview-ed-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, calc(1.35 * var(--u)), 24px);
+}
+
+.ojo-portfolio .pview-ed-block {
+  padding-bottom: clamp(12px, calc(1.2 * var(--u)), 20px);
+  border-bottom: 1px solid rgba(18, 18, 17, 0.10);
+}
+
+.ojo-portfolio .pview-ed-block:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.ojo-portfolio .pview-ed-block h3 {
+  margin: 0 0 6px;
+  font-family: var(--pview-mono);
+  font-weight: 600;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: #9a5220;
+}
+
+.ojo-portfolio .pview-ed-block p {
+  margin: 0;
+  font-family: var(--pview-sans);
+  font-size: clamp(13px, calc(0.76 * var(--u)), 15px);
+  line-height: 1.65;
+  color: rgba(18, 18, 17, 0.84);
+}
+
+/* STOPS 2..N: TÚNEL ÓPTICO DE MÍDIA */
+.ojo-portfolio .pview-tunnel-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ojo-portfolio .pview-tunnel-item {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  transform-origin: 50% 50%;
+  overflow: hidden;
+  background: #0a0c11;
+  visibility: hidden;
+  opacity: 0;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity, border-radius;
+}
+
+.ojo-portfolio .pview-tunnel-item video,
+.ojo-portfolio .pview-tunnel-item img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  backface-visibility: hidden;
+}
+
+.ojo-portfolio .pview-tunnel-dim {
+  position: absolute;
+  inset: 0;
+  background: #06070a;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.ojo-portfolio .pview-tunnel-border {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+}
+
+@media (max-width: 920px) {
+  .ojo-portfolio .pview-editorial-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .ojo-portfolio .pview-gallery-caption,
+  .ojo-portfolio .pview-scroll-hint,
+  .ojo-portfolio .pview-wheel-badge {
+    display: none;
+  }
+  .ojo-portfolio .pview-hud-label {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+  }
+  .ojo-portfolio .pview-proj-counter {
+    top: 78px;
+  }
+}
