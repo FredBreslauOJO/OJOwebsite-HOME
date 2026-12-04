@@ -16,6 +16,14 @@ import { renderAboutPage, renderContactPage } from './pages/institutionalPages.j
 syncMasterGridVars();
 window.addEventListener('resize', syncMasterGridVars);
 
+// Mantém <html lang="..."> sempre sincronizado para leitores de tela e SEO técnico
+function syncDocumentLang() {
+  const activeLang = i18n.locale || i18n.current || 'en';
+  document.documentElement.lang = activeLang;
+}
+syncDocumentLang();
+i18n.onChange(syncDocumentLang);
+
 initUIAudio({ eventBus });
 initCursorController();
 
@@ -130,7 +138,7 @@ function mountInstitutionalRouteDOM(route) {
   }
 
   if (isWelcome) {
-    document.title = 'OJO STUDIO';
+    document.title = 'OJO STUDIO · Spatial & Interactive Design';
     currentViewCleanup = renderWelcomeIndex({
       container: viewSlot,
       router,
@@ -235,6 +243,14 @@ function schedulePriority1Scene01Warmup() {
 }
 
 async function handleRoute(route, { isInitial = false, forceRetry = false } = {}) {
+  // Proteção Desktop-Only: se alguém abrir /experience direto no celular, redireciona limpo para /about
+  if (route.name === 'experience' && isMobileExperienceBypass()) {
+    router.writeUrl('/about', true);
+    const redirectedRoute = { name: 'about', path: '/about', params: {} };
+    router.current = redirectedRoute;
+    return handleRoute(redirectedRoute, { isInitial, forceRetry: false });
+  }
+
   const goingToExp = route.name === 'experience';
   const wasInExp = document.body.classList.contains('is-experience-route');
   const isPortfolioTarget = route.name === 'work' || route.name === 'case-detail';

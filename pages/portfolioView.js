@@ -284,17 +284,19 @@ export function renderPortfolioView({
   document.body.dataset.cursorTheme = 'dark';
   topbar?.setTheme('dark');
 
+  const backArrowSvg = `
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+      <path d="M18.5 13H5.5L9.8 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  `;
+
   root.innerHTML = `
     <div class="pview-hero-bg"></div>
 
-    <!-- Sub-barra Contextual Compartilhada (Retorno à Experiência ou aos Projetos + Contador da Galeria) -->
+    <!-- Sub-barra Superior (Contador da Galeria + Botão de Retorno durante a rolagem interna ou na Roleta) -->
     <div class="pview-case-subbar" id="pviewSubbar">
       <button type="button" class="pview-back-btn" id="pviewBtnBackProjects">
-        <span class="pview-back-circle">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
-            <path d="M18.5 13H5.5L9.8 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
+        <span class="pview-back-circle">${backArrowSvg}</span>
         <span class="pview-back-label" id="pviewLblBackProjects"></span>
       </button>
 
@@ -327,9 +329,18 @@ export function renderPortfolioView({
       <div class="pview-case-cover" id="pviewCaseCover">
         <div class="pview-cover-anchor">
           <div class="pview-cover-content">
-            <span class="pview-eyebrow" id="pviewCoverEyebrow"></span>
+            <!-- Bloco Superior Alinhado ao Título: Botão de Retorno + Eyebrow -->
+            <div class="pview-cover-above">
+              <button type="button" class="pview-back-btn pview-cover-back-btn" id="pviewBtnCoverBack">
+                <span class="pview-back-circle">${backArrowSvg}</span>
+                <span class="pview-back-label" id="pviewLblCoverBack"></span>
+              </button>
+              <span class="pview-eyebrow" id="pviewCoverEyebrow"></span>
+            </div>
+
             <h1 class="pview-cover-title" id="pviewCoverTitle"></h1>
 
+            <!-- Bloco Inferior Alinhado ao Título: Descritivo + Scroll to Explore -->
             <div class="pview-cover-below">
               <p class="pview-cover-short" id="pviewCoverShort"></p>
               <button type="button" class="pview-scroll-cta" id="pviewScrollHint">
@@ -389,6 +400,8 @@ export function renderPortfolioView({
   const caseWrapEl = root.querySelector('#pviewCase');
   const btnBackProjects = root.querySelector('#pviewBtnBackProjects');
   const lblBackProjects = root.querySelector('#pviewLblBackProjects');
+  const btnCoverBack = root.querySelector('#pviewBtnCoverBack');
+  const lblCoverBack = root.querySelector('#pviewLblCoverBack');
 
   const coverEl = root.querySelector('#pviewCaseCover');
   const coverEyebrow = root.querySelector('#pviewCoverEyebrow');
@@ -436,23 +449,27 @@ export function renderPortfolioView({
     wheelItemEls.forEach((el) => el.classList.remove('is-selected-anchor'));
   }
 
-  function syncSubbarBackButton() {
-    const showBackToExp =
+  function syncBackButtons(currentCasePos = caseStepper?.state?.pos ?? 0) {
+    const isExpReturnTarget =
       Boolean(experienceReturn && onReturnToExperience) &&
       (mode === 'selector' || directCaseFromExperience);
-    const showBackToWork = mode === 'case' && !directCaseFromExperience;
-    const isVisible = showBackToExp || showBackToWork;
 
-    btnBackProjects.classList.toggle('is-visible', isVisible);
-    btnBackProjects.tabIndex = isVisible ? 0 : -1;
+    const labelText = isExpReturnTarget
+      ? i18n.t('portfolio.backExperience', { num: experienceReturn.chapterNum })
+      : i18n.t('portfolio.backProjects');
 
-    if (showBackToExp) {
-      lblBackProjects.textContent = i18n.t('portfolio.backExperience', {
-        num: experienceReturn.chapterNum,
-      });
-    } else {
-      lblBackProjects.textContent = i18n.t('portfolio.backProjects');
-    }
+    lblCoverBack.textContent = labelText;
+    lblBackProjects.textContent = labelText;
+
+    // Na Capa (Stop 0, p < 0.75) usa o botão alinhado logo acima do título;
+    // na Tela Branca / Túnel (p >= 0.75) ou na Roleta vinda de /experience, exibe na sub-barra superior.
+    const showTopSubbarBack =
+      (mode === 'selector' && Boolean(experienceReturn && onReturnToExperience)) ||
+      (mode === 'case' && currentCasePos >= 0.75);
+
+    btnBackProjects.classList.toggle('is-visible', showTopSubbarBack);
+    btnBackProjects.tabIndex = showTopSubbarBack ? 0 : -1;
+    btnCoverBack.tabIndex = mode === 'case' && currentCasePos < 0.75 ? 0 : -1;
   }
 
   function pickRandomOtherProjectIndex(excludeIndex) {
@@ -870,8 +887,6 @@ export function renderPortfolioView({
     coverEyebrow.textContent = `${proj.client} · ${proj.year} · ${scopeStr}`;
     coverTitle.textContent = i18n.resolve(proj.title);
     coverShort.textContent = i18n.resolve(proj.coverShort);
-
-    // Remove eventual seta textual final ("↓") já que agora usamos o ícone animado dedicado
     scrollHintLabel.textContent = i18n.t('portfolio.scrollExplore').replace(/\s*↓\s*$/, '');
 
     edKicker.textContent = i18n.t('portfolio.challengeKicker');
@@ -977,7 +992,6 @@ export function renderPortfolioView({
       directCaseFromExperience = false;
     }
 
-    // Crava o título ativo exatamente em d = 0 antes de transferir o protagonismo para a capa
     wheelStepper.resetTo(activeIndex, Math.max(0, projects.length - 1));
     renderWheelGeometry(activeIndex, false);
     wheelItemEls.forEach((el, idx) => {
@@ -988,11 +1002,10 @@ export function renderPortfolioView({
     const exitProj = projects[nextExitProjectIndex];
 
     populateCaseDOM(proj, exitProj);
-    renderCaseFrame(0);
-
     mode = 'case';
     caseWrapEl.setAttribute('aria-hidden', 'false');
     setInkTheme(false);
+    renderCaseFrame(0);
 
     if (immediate) {
       root.classList.add('in-case-mode', 'is-cover-revealed', 'is-cover-instant');
@@ -1009,7 +1022,7 @@ export function renderPortfolioView({
       });
     }
 
-    syncSubbarBackButton();
+    syncBackButtons(0);
     if (pushUrl) syncPortfolioUrl(proj.slug, false);
     syncAllVideoEvidence();
   }
@@ -1045,7 +1058,7 @@ export function renderPortfolioView({
 
     wheelStepper.settleFromOffset(activeIndex, settleOffset, 0.48);
     syncPortfolioUrl(null, false);
-    syncSubbarBackButton();
+    syncBackButtons(0);
     try { playSliderHoverSound(); } catch {}
     syncAllVideoEvidence();
   }
@@ -1122,6 +1135,7 @@ export function renderPortfolioView({
   async function backToSelectorWithWarp({ updateBrowserUrl = true } = {}) {
     if (mode !== 'case') return;
     mode = 'warping';
+    syncBackButtons(0);
 
     applyActiveProjectHero(activeIndex, true);
     syncAllVideoEvidence();
@@ -1148,7 +1162,7 @@ export function renderPortfolioView({
       clearCaseSelectionClasses();
       caseWrapEl.setAttribute('aria-hidden', 'true');
       if (updateBrowserUrl) syncPortfolioUrl(null, false);
-      syncSubbarBackButton();
+      syncBackButtons(0);
       syncAllVideoEvidence();
       return;
     }
@@ -1184,7 +1198,7 @@ export function renderPortfolioView({
         opticalEngine.setActive(false);
         document.body.classList.remove('is-route-transitioning');
         mode = 'selector';
-        syncSubbarBackButton();
+        syncBackButtons(0);
         syncAllVideoEvidence();
       }
     );
@@ -1205,6 +1219,9 @@ export function renderPortfolioView({
 
   btnBackProjects.addEventListener('pointerenter', () => playSliderHoverSound());
   btnBackProjects.addEventListener('click', handleBackAction);
+
+  btnCoverBack.addEventListener('pointerenter', () => playSliderHoverSound());
+  btnCoverBack.addEventListener('click', handleBackAction);
 
   btnOpenCase.addEventListener('pointerenter', () => {
     if (!btnOpenCase.classList.contains('is-disabled')) playSliderHoverSound();
@@ -1240,6 +1257,7 @@ export function renderPortfolioView({
 
     const isWhiteDominant = p > 0.58 && p < 1.62;
     setInkTheme(isWhiteDominant);
+    syncBackButtons(p);
 
     const g = p - 1.0;
     const FRAME_SCALE = 0.625;
@@ -1428,7 +1446,7 @@ export function renderPortfolioView({
   const offLang = i18n.onChange(() => {
     updateWheelLabels();
     updateSelectorCopyAndButtons(activeIndex);
-    syncSubbarBackButton();
+    syncBackButtons();
     syncTopbarAudioState();
     if (mode === 'case') {
       updateCaseCopyOnly(projects[activeIndex]);
@@ -1461,7 +1479,7 @@ export function renderPortfolioView({
   }
 
   buildSelectorAndHeroes();
-  syncSubbarBackButton();
+  syncBackButtons(0);
   syncTopbarAudioState();
 
   if (openDirectlyInCase) {

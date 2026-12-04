@@ -7,6 +7,15 @@ html, body {
   color: var(--ds-text-primary);
   font-family: var(--ds-font-sans);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Foco de teclado elegante para acessibilidade (Awwwards Developer Score) */
+:focus-visible {
+  outline: 1.5px solid var(--ds-accent-primary, #e5a970);
+  outline-offset: 4px;
 }
 
 /* ==========================================================================
@@ -378,10 +387,18 @@ body.is-institutional-route {
   overflow-y: auto;
 }
 
+/* Bloqueia rubber-band bounce em MacBooks e ajusta barra dinâmica mobile (100dvh) */
+html:has(body.is-portfolio-route),
+html:has(body.is-experience-route) {
+  overscroll-behavior: none;
+}
+
 body.is-portfolio-route {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden !important;
+  overscroll-behavior: none;
 }
 
 body.is-institutional-route #experience-layer {
@@ -415,7 +432,9 @@ body.is-welcome-route.has-ambient-webgl .ojo-welcome__media {
 body.is-experience-route {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   scrollbar-width: none;
 }
 
@@ -461,6 +480,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   position: relative;
   width: 100vw;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: clamp(110px, calc(9 * var(--u)), 160px) var(--ds-page-margin-x) clamp(48px, calc(4 * var(--u)), 80px);
   display: flex;
   align-items: center;
@@ -992,6 +1012,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: block;
   z-index: 5;
   pointer-events: none;
@@ -1002,6 +1023,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   z-index: 10;
 }
@@ -1011,6 +1033,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
@@ -1136,4 +1159,11 @@ body:not(.show-legacy-hud) .exp-hud {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ojo-gnav__audio.is-playing-sound .ojo-gnav__wave-1,
+  .ojo-gnav__audio.is-playing-sound .ojo-gnav__wave-2 {
+    animation: none;
+  }
 }
