@@ -28,9 +28,9 @@ export const SLIDE_SWOOSH_CONFIG = {
     './assets/audio/slidesSwoosh.wav',
     './assets/audio/slidesSwoosh.ogg',
   ],
-  volume: 0.22,            // Volume agradável e discreto (0.0 a 1.0)
-  forwardRate: 1.0,        // Tom natural ao avançar cards
-  backwardRate: 0.93,      // Tom sutilmente mais grave ao retroceder cards
+  volume: 0.12,            // Volume agradável e discreto (0.0 a 1.0)
+  forwardRate: 0.85,        // Tom natural ao avançar cards
+  backwardRate: 0.63,      // Tom sutilmente mais grave ao retroceder cards
   onlyGalleryCards: false, // false = toca em todas as quebras de limiar do case; true = apenas nos cards 01..N
 };
 
