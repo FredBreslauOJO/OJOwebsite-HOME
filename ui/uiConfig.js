@@ -10,7 +10,7 @@ export const UI_CHAPTERS = [
     ctaAction: 'next',
     ringScale: 1.0,
     featuredCase: {
-      slug: 'devenir',
+      slug: 'im-motors',
       thumbVideo: './assets/videos/thumbsHome/thumbDevenir.webm',
       thumbImage: null,
     },
@@ -23,11 +23,7 @@ export const UI_CHAPTERS = [
     theme: 'dark',
     ctaAction: 'next',
     ringScale: 0.88,
-    featuredCase: {
-      slug: 'devenir',
-      thumbVideo: null,
-      thumbImage: null,
-    },
+    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
   },
   {
     index: 2,
@@ -43,11 +39,7 @@ export const UI_CHAPTERS = [
     liveMetricSelector: '#handAlignedCount',
     liveMetricKey: 'chapters.c03.metric',
     ringScale: 1.08,
-    featuredCase: {
-      slug: 'kinetic-calibration',
-      thumbVideo: null,
-      thumbImage: null,
-    },
+    featuredCase: { slug: 'configurators', thumbVideo: null, thumbImage: null },
   },
   {
     index: 3,
@@ -63,11 +55,7 @@ export const UI_CHAPTERS = [
     liveMetricSelector: '#faceSyncPct',
     liveMetricKey: 'chapters.c04.metric',
     ringScale: 0.94,
-    featuredCase: {
-      slug: 'cervical-resonance',
-      thumbVideo: null,
-      thumbImage: null,
-    },
+    featuredCase: { slug: 'dentsu', thumbVideo: null, thumbImage: null },
   },
   {
     index: 4,
@@ -83,11 +71,7 @@ export const UI_CHAPTERS = [
     liveMetricSelector: '#marRuptureNum',
     liveMetricKey: 'chapters.c05.metric',
     ringScale: 1.04,
-    featuredCase: {
-      slug: 'the-body-fights-back',
-      thumbVideo: null,
-      thumbImage: null,
-    },
+    featuredCase: { slug: 'im-motors', thumbVideo: null, thumbImage: null },
   },
   {
     index: 5,
@@ -96,12 +80,8 @@ export const UI_CHAPTERS = [
     i18nPrefix: 'chapters.c06',
     theme: 'dark',
     ctaAction: 'next',
-    ringScale: 0.80,
-    featuredCase: {
-      slug: 'devenir',
-      thumbVideo: null,
-      thumbImage: null,
-    },
+    ringScale: 0.8,
+    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
   },
   {
     index: 6,
@@ -117,11 +97,7 @@ export const UI_CHAPTERS = [
     liveMetricSelector: '#uiTokenCode',
     liveMetricKey: 'chapters.c07.metric',
     ringScale: 0.96,
-    featuredCase: {
-      slug: 'devenir',
-      thumbVideo: null,
-      thumbImage: null,
-    },
+    featuredCase: { slug: 'im-motors', thumbVideo: null, thumbImage: null },
   },
   {
     index: 7,
@@ -163,7 +139,7 @@ export function resolveLocalizedChapter(rawCh) {
 
 export const UI_FOOTER_CONFIG = {
   headline: 'DESIGNING INTERFACES FOR AUGMENTED SENSES.',
-  email: 'hello@ojo.studio',
+  email: 'hello@ojo-studio.com',
   columns: [
     {
       title: 'HYPERBODY CHAPTERS',
@@ -179,8 +155,8 @@ export const UI_FOOTER_CONFIG = {
       title: 'OJO STUDIO',
       links: [
         { route: '/', i18nKey: 'nav.home' },
-        { route: '/about', i18nKey: 'nav.about' },
         { route: '/work', i18nKey: 'nav.work' },
+        { route: '/about', i18nKey: 'nav.about' },
         { route: '/contact', i18nKey: 'nav.contact' },
       ],
     },
@@ -189,8 +165,7 @@ export const UI_FOOTER_CONFIG = {
       links: [
         { label: 'Instagram ↗', href: 'https://instagram.com' },
         { label: 'LinkedIn ↗', href: 'https://linkedin.com' },
-        { label: 'Vimeo ↗', href: 'https://vimeo.com' },
-        { label: 'GitHub ↗', href: 'https://github.com/FredBreslauOJO/OJOwebsite-HOME' },
+        { label: 'YouTube ↗', href: 'https://youtube.com' },
       ],
     },
   ],

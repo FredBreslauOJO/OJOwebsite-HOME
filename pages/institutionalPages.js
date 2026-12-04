@@ -1,57 +1,188 @@
 import { createCircleCTA } from '../design-system/components.js';
 import { isMobileExperienceBypass } from '../design-system/tokens.js';
 
-const PLACEHOLDER_CLIENTS = [
-  'CLIENT 01', 'CLIENT 02', 'CLIENT 03', 'CLIENT 04',
-  'CLIENT 05', 'CLIENT 06', 'CLIENT 07', 'CLIENT 08',
-];
+/**
+ * Configuração centralizada de canais e presença institucional OJO Studio
+ */
+export const OJO_STUDIO_INFO = {
+  email: 'hello@ojo-studio.com',
+  formEndpoint: '', // Opcional: URL de webhook/Formspree/API. Vazio = abre cliente de e-mail pré-preenchido
+  socials: [
+    { label: 'Instagram', href: 'https://instagram.com' },
+    { label: 'LinkedIn', href: 'https://linkedin.com' },
+    { label: 'YouTube', href: 'https://youtube.com' },
+  ],
+  selectedClients: [
+    'IM MOTORS', 'BMW', 'HUBLOT', 'MONTBLANC',
+    'NESPRESSO', 'FERRERO', 'DENTSU', 'MERKLE',
+  ],
+};
+
+function renderInstitutionalFooterHTML(i18n) {
+  const socialLinksHtml = OJO_STUDIO_INFO.socials
+    .map(
+      (s) =>
+        `<a href="${s.href}" target="_blank" rel="noopener noreferrer" class="inst-footer-link">${s.label} ↗</a>`
+    )
+    .join('');
+
+  return `
+    <footer class="inst-colophon">
+      <div class="inst-colophon__top">
+        <div class="inst-colophon__brand">
+          <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
+          <a href="mailto:${OJO_STUDIO_INFO.email}" class="inst-colophon__mail">${OJO_STUDIO_INFO.email} ↗</a>
+        </div>
+        <div class="inst-colophon__socials">
+          ${socialLinksHtml}
+        </div>
+      </div>
+      <div class="inst-colophon__bottom">
+        <span>© 2026 OJO STUDIO</span>
+        <span>${i18n.t('contact.locationValue')}</span>
+      </div>
+    </footer>
+  `;
+}
 
 /**
- * ROTA: /about (Também ponto de entrada direto da versão Mobile)
+ * ROTA: /about (Home Institucional — destino ao pular /experience e entrada padrão no Mobile)
  */
 export function renderAboutPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
-  wrap.className = 'inst-page';
+  wrap.className = 'inst-page inst-page--about';
 
   function buildContent() {
-    const pillars = i18n.t('about.pillars');
-    const pillarsList = Array.isArray(pillars)
-      ? pillars.map((p) => `<li class="inst-pillar-item">${p}</li>`).join('')
+    const isMobile = isMobileExperienceBypass();
+    const capabilities = i18n.t('about.capabilities');
+    const methodSteps = i18n.t('about.methodSteps');
+    const awards = i18n.t('about.awardsList');
+
+    const capabilitiesHtml = Array.isArray(capabilities)
+      ? capabilities
+          .map(
+            (item) => `
+            <article class="inst-cap-card">
+              <span class="inst-cap-num">${item.num}</span>
+              <h3 class="inst-cap-title">${item.title}</h3>
+              <p class="inst-cap-desc">${item.desc}</p>
+            </article>
+          `
+          )
+          .join('')
       : '';
 
-    const mobileBanner = isMobileExperienceBypass()
-      ? `<div class="inst-mobile-banner">${i18n.t('about.mobileNote')}</div>`
+    const methodHtml = Array.isArray(methodSteps)
+      ? methodSteps
+          .map(
+            (step) => `
+            <article class="inst-method-card">
+              <span class="inst-method-phase">${step.phase}</span>
+              <h3 class="inst-method-title">${step.title}</h3>
+              <p class="inst-method-desc">${step.desc}</p>
+            </article>
+          `
+          )
+          .join('')
       : '';
+
+    const awardsHtml = Array.isArray(awards)
+      ? awards
+          .map(
+            (aw) => `
+            <li class="inst-award-row">
+              <span class="inst-award-year">${aw.year}</span>
+              <strong class="inst-award-org">${aw.org}</strong>
+              <span class="inst-award-cat">${aw.detail}</span>
+            </li>
+          `
+          )
+          .join('')
+      : '';
+
+    const heroSubActionHtml = isMobile
+      ? `<div class="inst-mobile-banner">${i18n.t('about.mobileNote')}</div>`
+      : `
+        <div class="inst-hero-actions" id="aboutHeroActions">
+          <button type="button" class="ds-btn-pill" id="btnAboutLaunchExp">
+            ${i18n.t('about.launchExpCta')} ↗
+          </button>
+        </div>
+      `;
 
     wrap.innerHTML = `
-      <div class="inst-hero">
+      <!-- ABERTURA / MANIFESTO -->
+      <div class="inst-hero inst-hero--wide">
         <span class="ds-eyebrow">${i18n.t('about.eyebrow')}</span>
         <h1 class="ds-display-xl inst-title">${i18n.t('about.title')}</h1>
         <p class="ds-body-editorial inst-lead">${i18n.t('about.lead')}</p>
-        ${mobileBanner}
+        ${heroSubActionHtml}
       </div>
 
-      <div class="inst-grid-2col">
+      <!-- 01 · NOSSO CONCEITO -->
+      <section class="inst-grid-2col">
         <div class="inst-block">
-          <span class="ds-body-mono inst-kicker">${i18n.t('about.pillarsTitle')}</span>
-          <ul class="inst-pillar-list">${pillarsList}</ul>
+          <span class="ds-body-mono inst-kicker">${i18n.t('about.conceptKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('about.conceptHeadline')}</h2>
         </div>
+        <div class="inst-block inst-editorial-stack">
+          <p class="ds-body-editorial">${i18n.t('about.conceptBody1')}</p>
+          <p class="ds-body-editorial">${i18n.t('about.conceptBody2')}</p>
+        </div>
+      </section>
 
+      <!-- 02 · O QUE FAZEMOS -->
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${i18n.t('about.whatWeDoKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('about.whatWeDoHeadline')}</h2>
+        </div>
+        <div class="inst-capabilities-grid">
+          ${capabilitiesHtml}
+        </div>
+      </section>
+
+      <!-- 03 · MÉTODO DE TRABALHO -->
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${i18n.t('about.methodKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('about.methodHeadline')}</h2>
+        </div>
+        <div class="inst-method-grid">
+          ${methodHtml}
+        </div>
+      </section>
+
+      <!-- 04 · PRÊMIOS & RECONHECIMENTO -->
+      <section class="inst-grid-2col">
         <div class="inst-block">
-          <span class="ds-body-mono inst-kicker">${i18n.t('about.recognitionTitle')}</span>
-          <p class="ds-body-editorial">${i18n.t('about.recognitionBody')}</p>
+          <span class="ds-body-mono inst-kicker">${i18n.t('about.awardsKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('about.awardsHeadline')}</h2>
+          <p class="ds-body-editorial" style="margin-top:12px;">${i18n.t('about.recognitionBody')}</p>
         </div>
-      </div>
+        <div class="inst-block">
+          <ul class="inst-awards-list">${awardsHtml}</ul>
+        </div>
+      </section>
 
-      <div class="inst-block inst-clients-section">
+      <!-- CLIENTES SELECIONADOS -->
+      <section class="inst-block inst-clients-section">
         <span class="ds-body-mono inst-kicker">${i18n.t('about.clientsTitle')}</span>
         <div class="inst-clients-grid">
-          ${PLACEHOLDER_CLIENTS.map((c) => `<div class="inst-client-cell">${c}</div>`).join('')}
+          ${OJO_STUDIO_INFO.selectedClients.map((c) => `<div class="inst-client-cell">${c}</div>`).join('')}
         </div>
-      </div>
+      </section>
 
+      <!-- TRANSIÇÃO PARA PORTFÓLIO OU CONTATO -->
       <div class="inst-bottom-ctas" id="aboutBottomCtas"></div>
+
+      ${renderInstitutionalFooterHTML(i18n)}
     `;
+
+    const expBtn = wrap.querySelector('#btnAboutLaunchExp');
+    if (expBtn) {
+      expBtn.addEventListener('click', () => router.navigate('/experience'));
+    }
 
     const ctas = wrap.querySelector('#aboutBottomCtas');
     ctas.append(
@@ -73,13 +204,40 @@ export function renderAboutPage({ container, router, i18n }) {
 }
 
 /**
- * ROTA: /contact (Contato Direto + Formulário Minimalista)
+ * ROTA: /contact (Formulário Simples + hello@ojo-studio.com + 3 Localidades + Redes)
  */
-export function renderContactPage({ container, i18n }) {
+export function renderContactPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
-  wrap.className = 'inst-page';
+  wrap.className = 'inst-page inst-page--contact';
+
+  // Preserva o que o visitante digitou caso ele troque o idioma PT/EN no meio do preenchimento
+  const draft = { name: '', email: '', message: '' };
 
   function buildContent() {
+    const locations = i18n.t('contact.locations');
+    const locationsHtml = Array.isArray(locations)
+      ? locations
+          .map(
+            (loc) => `
+            <li class="inst-location-item">
+              <div class="inst-location-city-row">
+                <strong class="inst-location-city">${loc.city}</strong>
+                <span class="inst-location-country">${loc.country}</span>
+              </div>
+              <span class="inst-location-role">${loc.role}</span>
+            </li>
+          `
+          )
+          .join('')
+      : '';
+
+    const socialPillsHtml = OJO_STUDIO_INFO.socials
+      .map(
+        (s) =>
+          `<a href="${s.href}" target="_blank" rel="noopener noreferrer" class="ds-btn-pill">${s.label} ↗</a>`
+      )
+      .join('');
+
     wrap.innerHTML = `
       <div class="inst-hero">
         <span class="ds-eyebrow">${i18n.t('contact.eyebrow')}</span>
@@ -87,57 +245,136 @@ export function renderContactPage({ container, i18n }) {
         <p class="ds-body-editorial inst-lead">${i18n.t('contact.lead')}</p>
       </div>
 
-      <div class="inst-grid-2col">
-        <form class="ds-form" id="ojoContactForm">
+      <div class="inst-grid-2col inst-contact-layout">
+        <!-- COLUNA ESQUERDA: FORMULÁRIO SIMPLES -->
+        <form class="ds-form inst-contact-form" id="ojoContactForm">
           <label class="ds-field">
             <span class="ds-field__label">${i18n.t('contact.nameLabel')}</span>
-            <input type="text" name="name" class="ds-input" required />
+            <input type="text" name="name" class="ds-input" required autocomplete="name" />
           </label>
 
           <label class="ds-field">
             <span class="ds-field__label">${i18n.t('contact.emailLabel')}</span>
-            <input type="email" name="email" class="ds-input" required />
+            <input type="email" name="email" class="ds-input" required autocomplete="email" />
           </label>
 
           <label class="ds-field">
             <span class="ds-field__label">${i18n.t('contact.messageLabel')}</span>
-            <textarea name="message" class="ds-textarea" required></textarea>
+            <textarea name="message" class="ds-textarea" rows="5" required></textarea>
           </label>
 
-          <div id="contactSubmitSlot"></div>
-          <p class="ds-body-mono" id="contactFeedback" style="display:none;color:var(--ds-accent-primary);"></p>
+          <div class="inst-form-actions" id="contactSubmitSlot"></div>
+          <p class="ds-body-mono inst-form-feedback" id="contactFeedback" hidden></p>
         </form>
 
-        <div class="inst-block">
-          <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
-          <a href="mailto:hello@ojo.studio" class="ds-heading-md" style="text-decoration:none;display:inline-block;margin-bottom:28px;">
-            hello@ojo.studio ↗
-          </a>
+        <!-- COLUNA DIREITA: E-MAIL DIRETO, 3 LOCALIDADES E REDES -->
+        <div class="inst-block inst-contact-info">
+          <div class="inst-info-group">
+            <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
+            <div class="inst-direct-mail-row">
+              <a href="mailto:${OJO_STUDIO_INFO.email}" class="inst-direct-mail">
+                ${OJO_STUDIO_INFO.email} ↗
+              </a>
+              <button type="button" class="ds-btn-pill inst-copy-btn" id="btnCopyStudioEmail">
+                ${i18n.t('contact.copyEmail')}
+              </button>
+            </div>
+          </div>
 
-          <span class="ds-body-mono inst-kicker">${i18n.t('contact.locationLabel')}</span>
-          <p class="ds-body-mono" style="margin-bottom:28px;">${i18n.t('contact.locationValue')}</p>
+          <div class="inst-info-group">
+            <span class="ds-body-mono inst-kicker">${i18n.t('contact.locationLabel')}</span>
+            <ul class="inst-locations-list">
+              ${locationsHtml}
+            </ul>
+          </div>
 
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <a href="https://instagram.com" target="_blank" rel="noopener" class="ds-btn-pill">Instagram ↗</a>
-            <a href="https://linkedin.com" target="_blank" rel="noopener" class="ds-btn-pill">LinkedIn ↗</a>
-            <a href="https://vimeo.com" target="_blank" rel="noopener" class="ds-btn-pill">Vimeo ↗</a>
+          <div class="inst-info-group">
+            <span class="ds-body-mono inst-kicker">${i18n.t('contact.socialsLabel')}</span>
+            <div class="inst-socials-row">
+              ${socialPillsHtml}
+            </div>
           </div>
         </div>
       </div>
+
+      <div class="inst-bottom-ctas" id="contactBottomCtas"></div>
+
+      ${renderInstitutionalFooterHTML(i18n)}
     `;
 
     const form = wrap.querySelector('#ojoContactForm');
+    const inpName = form.elements.namedItem('name');
+    const inpEmail = form.elements.namedItem('email');
+    const inpMsg = form.elements.namedItem('message');
     const feedback = wrap.querySelector('#contactFeedback');
+
+    inpName.value = draft.name;
+    inpEmail.value = draft.email;
+    inpMsg.value = draft.message;
+
+    form.addEventListener('input', () => {
+      draft.name = inpName.value;
+      draft.email = inpEmail.value;
+      draft.message = inpMsg.value;
+    });
+
     const submitBtn = createCircleCTA({ label: i18n.t('contact.sendCta') });
     submitBtn.type = 'submit';
     wrap.querySelector('#contactSubmitSlot').appendChild(submitBtn);
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      feedback.style.display = 'block';
+      const senderName = inpName.value.trim();
+      const senderEmail = inpEmail.value.trim();
+      const senderMsg = inpMsg.value.trim();
+      if (!senderName || !senderEmail || !senderMsg) return;
+
+      if (OJO_STUDIO_INFO.formEndpoint) {
+        try {
+          await fetch(OJO_STUDIO_INFO.formEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ name: senderName, email: senderEmail, message: senderMsg }),
+          });
+        } catch (err) {
+          console.warn('[OJO Contact] Erro no endpoint, acionando fallback mailto:', err);
+        }
+      } else {
+        const subject = encodeURIComponent(`OJO Studio · ${senderName}`);
+        const body = encodeURIComponent(`${senderMsg}\n\n—\n${senderName}\n${senderEmail}`);
+        window.location.href = `mailto:${OJO_STUDIO_INFO.email}?subject=${subject}&body=${body}`;
+      }
+
+      feedback.hidden = false;
       feedback.textContent = i18n.t('contact.sentFeedback');
+      draft.name = '';
+      draft.email = '';
+      draft.message = '';
       form.reset();
     });
+
+    const copyBtn = wrap.querySelector('#btnCopyStudioEmail');
+    copyBtn?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(OJO_STUDIO_INFO.email);
+        copyBtn.textContent = i18n.t('contact.copiedEmail');
+        setTimeout(() => {
+          copyBtn.textContent = i18n.t('contact.copyEmail');
+        }, 1800);
+      } catch {}
+    });
+
+    const bottomCtas = wrap.querySelector('#contactBottomCtas');
+    bottomCtas?.append(
+      createCircleCTA({
+        label: i18n.t('about.workCta'),
+        onClick: () => router.navigate('/work'),
+      }),
+      createCircleCTA({
+        label: i18n.t('welcome.aboutCta'),
+        onClick: () => router.navigate('/about'),
+      })
+    );
   }
 
   buildContent();

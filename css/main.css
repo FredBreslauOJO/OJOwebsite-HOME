@@ -91,6 +91,12 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   body.is-experience-route canvas {
     cursor: none !important;
   }
+
+  /* Nas páginas institucionais de leitura/formulário (/about e /contact), mantém cursor nativo ergonômico */
+  body.is-institutional-route:not(.is-welcome-route):not(.is-portfolio-route) a,
+  body.is-institutional-route:not(.is-welcome-route):not(.is-portfolio-route) button {
+    cursor: pointer;
+  }
 }
 
 /* ==========================================================================
@@ -119,7 +125,6 @@ body.is-institutional-route {
   overflow-y: auto;
 }
 
-/* No modo Portfólio (/work e /work/[slug]), trava scroll da página e usa o HUD próprio */
 body.is-portfolio-route {
   width: 100vw;
   height: 100vh;
@@ -136,7 +141,6 @@ body.is-institutional-route #experience-layer {
   pointer-events: none;
 }
 
-/* Na Tela Inicial (/), o canvas WebGL roda em segundo plano para o efeito de líquido no arrasto */
 body.is-welcome-route.has-ambient-webgl #experience-layer {
   opacity: 1;
   visibility: visible;
@@ -181,7 +185,6 @@ body.is-experience-route #experience-layer {
   pointer-events: auto;
 }
 
-/* Durante qualquer transição entre páginas/Intro, o canvas óptico cobre a área de conteúdo */
 body.is-route-transitioning #experience-layer {
   z-index: 210 !important;
   opacity: 1 !important;
@@ -309,16 +312,16 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 /* ==========================================================================
-   PÁGINAS INSTITUCIONAIS (/about e /contact)
+   PÁGINAS INSTITUCIONAIS MESTRAS (/about e /contact)
    ========================================================================== */
 .inst-page {
   width: 100%;
   max-width: calc(var(--ds-content-max-w) + (2 * var(--ds-page-margin-x)));
   margin: 0 auto;
-  padding: clamp(112px, calc(8 * var(--u)), 156px) var(--ds-page-margin-x) clamp(72px, calc(6 * var(--u)), 120px);
+  padding: clamp(118px, calc(8.5 * var(--u)), 164px) var(--ds-page-margin-x) clamp(56px, calc(5 * var(--u)), 96px);
   display: flex;
   flex-direction: column;
-  gap: clamp(44px, var(--ds-space-xl), 80px);
+  gap: clamp(56px, calc(5.5 * var(--u)), 104px);
   transform-style: preserve-3d;
 }
 
@@ -328,18 +331,29 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   transform-style: preserve-3d;
 }
 
-.inst-back-row { margin-bottom: -16px; }
-
 .inst-hero {
-  max-width: 780px;
+  max-width: 820px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
+  gap: 22px;
   transform-style: preserve-3d;
 }
 
-.inst-lead { max-width: 660px; }
+.inst-hero--wide {
+  max-width: 920px;
+}
+
+.inst-lead {
+  max-width: 680px;
+}
+
+.inst-hero-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 
 .inst-mobile-banner {
   margin-top: 8px;
@@ -355,10 +369,10 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 
 .inst-grid-2col {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(32px, var(--ds-space-xl), 72px);
+  grid-template-columns: 1fr 1.15fr;
+  gap: clamp(32px, calc(4.5 * var(--u)), 84px);
   border-top: 1px solid var(--ds-border-subtle);
-  padding-top: clamp(32px, var(--ds-space-lg), 54px);
+  padding-top: clamp(36px, calc(3 * var(--u)), 56px);
 }
 
 .inst-block {
@@ -368,11 +382,125 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 .inst-kicker {
-  color: var(--ds-text-muted);
-  margin-bottom: 18px;
+  color: var(--ds-accent-primary);
+  margin-bottom: 16px;
+  letter-spacing: 0.2em;
 }
 
-.inst-pillar-list {
+.inst-section-header {
+  max-width: 680px;
+  margin-bottom: clamp(28px, calc(2.5 * var(--u)), 44px);
+}
+
+.inst-section-heading {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-weight: 400;
+  font-size: clamp(24px, calc(2.05 * var(--u)), 38px);
+  line-height: 1.18;
+  letter-spacing: 0.015em;
+  color: var(--ds-text-primary);
+}
+
+.inst-editorial-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* 02 · O Que Fazemos (Grade 2x2 de Disciplinas) */
+.inst-clients-section {
+  width: 100%;
+  border-top: 1px solid var(--ds-border-subtle);
+  padding-top: clamp(36px, calc(3 * var(--u)), 56px);
+}
+
+.inst-capabilities-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--ds-border-subtle);
+  border: 1px solid var(--ds-border-subtle);
+}
+
+.inst-cap-card {
+  background: var(--ds-bg-page);
+  padding: clamp(24px, calc(2.2 * var(--u)), 38px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: background-color 0.3s ease;
+}
+
+.inst-cap-card:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.inst-cap-num {
+  font-family: var(--ds-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--ds-accent-primary);
+}
+
+.inst-cap-title {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-weight: 400;
+  font-size: clamp(19px, calc(1.35 * var(--u)), 24px);
+  letter-spacing: 0.02em;
+  color: var(--ds-text-primary);
+}
+
+.inst-cap-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--ds-text-muted);
+}
+
+/* 03 · Método de Trabalho (4 Fases) */
+.inst-method-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(20px, calc(2 * var(--u)), 32px);
+}
+
+.inst-method-card {
+  padding-top: 18px;
+  border-top: 1px solid rgba(243, 240, 234, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inst-method-phase {
+  font-family: var(--ds-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: var(--ds-accent-primary);
+}
+
+.inst-method-title {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-weight: 400;
+  font-size: clamp(18px, calc(1.2 * var(--u)), 22px);
+  letter-spacing: 0.02em;
+  color: var(--ds-text-primary);
+}
+
+.inst-method-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.62;
+  color: var(--ds-text-muted);
+}
+
+/* 04 · Lista de Prêmios & Reconhecimentos */
+.inst-awards-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -381,18 +509,41 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   flex-direction: column;
 }
 
-.inst-pillar-item {
-  padding: 14px 0;
+.inst-award-row {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  align-items: baseline;
+  gap: 16px;
+  padding: 16px 0;
   border-bottom: 1px solid var(--ds-border-subtle);
-  font-size: var(--ds-size-body-md);
+}
+
+.inst-award-row:first-child {
+  border-top: 1px solid var(--ds-border-subtle);
+}
+
+.inst-award-year {
+  font-family: var(--ds-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--ds-accent-primary);
+}
+
+.inst-award-org {
+  font-family: var(--ds-font-mono);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.14em;
   color: var(--ds-text-primary);
 }
 
-.inst-clients-section {
-  border-top: 1px solid var(--ds-border-subtle);
-  padding-top: clamp(32px, var(--ds-space-lg), 54px);
+.inst-award-cat {
+  font-size: 13.5px;
+  color: var(--ds-text-muted);
+  text-align: right;
 }
 
+/* Matriz de Clientes */
 .inst-clients-grid {
   width: 100%;
   display: grid;
@@ -404,15 +555,128 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 
 .inst-client-cell {
   background: var(--ds-bg-page);
-  height: 88px;
+  height: 92px;
   display: grid;
   place-items: center;
   font-family: var(--ds-font-mono);
   font-size: var(--ds-size-mono-sm);
-  letter-spacing: 0.2em;
+  letter-spacing: 0.22em;
+  color: var(--ds-text-muted);
+  transition: color 0.25s ease, background-color 0.25s ease;
+}
+
+.inst-client-cell:hover {
+  color: var(--ds-text-primary);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* ==========================================================================
+   PÁGINA DE CONTATO (/contact): E-MAIL, 3 LOCALIDADES E REDES
+   ========================================================================== */
+.inst-contact-layout {
+  grid-template-columns: 1.05fr 0.95fr;
+}
+
+.inst-form-actions {
+  margin-top: 8px;
+}
+
+.inst-form-feedback {
+  margin: 14px 0 0;
+  color: var(--ds-accent-primary);
+  letter-spacing: 0.14em;
+}
+
+.inst-contact-info {
+  gap: 40px;
+}
+
+.inst-info-group {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.inst-direct-mail-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.inst-direct-mail {
+  font-family: var(--ds-font-display);
+  font-size: clamp(22px, calc(1.75 * var(--u)), 32px);
+  letter-spacing: 0.02em;
+  color: var(--ds-text-primary);
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+.inst-direct-mail:hover {
+  color: var(--ds-accent-primary);
+}
+
+.inst-locations-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.inst-location-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--ds-border-subtle);
+}
+
+.inst-location-item:first-child {
+  border-top: 1px solid var(--ds-border-subtle);
+}
+
+.inst-location-city-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.inst-location-city {
+  font-family: var(--ds-font-display);
+  font-weight: 400;
+  font-size: clamp(18px, calc(1.25 * var(--u)), 23px);
+  letter-spacing: 0.02em;
+  color: var(--ds-text-primary);
+}
+
+.inst-location-country {
+  font-family: var(--ds-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--ds-text-muted);
 }
 
+.inst-location-role {
+  font-family: var(--ds-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ds-accent-primary);
+}
+
+.inst-socials-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* CTAs Inferiores & Colofão Institucional Compartilhado */
 .inst-bottom-ctas {
   display: flex;
   flex-wrap: wrap;
@@ -421,9 +685,98 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   padding-top: 36px;
 }
 
-@media (max-width: 860px) {
-  .inst-grid-2col { grid-template-columns: 1fr; }
-  .inst-clients-grid { grid-template-columns: repeat(2, 1fr); }
+.inst-colophon {
+  width: 100%;
+  border-top: 1px solid var(--ds-border-subtle);
+  padding-top: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.inst-colophon__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.inst-colophon__mail {
+  font-family: var(--ds-font-display);
+  font-size: clamp(18px, calc(1.3 * var(--u)), 24px);
+  color: var(--ds-text-primary);
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+.inst-colophon__mail:hover {
+  color: var(--ds-accent-primary);
+}
+
+.inst-colophon__socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+
+.inst-footer-link {
+  font-family: var(--ds-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ds-text-muted);
+  text-decoration: none;
+  transition: color 0.22s ease;
+}
+
+.inst-footer-link:hover {
+  color: var(--ds-text-primary);
+}
+
+.inst-colophon__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(243, 240, 234, 0.08);
+  font-family: var(--ds-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ds-text-muted);
+}
+
+@media (max-width: 960px) {
+  .inst-grid-2col,
+  .inst-contact-layout,
+  .inst-capabilities-grid {
+    grid-template-columns: 1fr;
+  }
+  .inst-method-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .inst-method-grid {
+    grid-template-columns: 1fr;
+  }
+  .inst-clients-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .inst-award-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .inst-award-cat {
+    text-align: left;
+  }
+  .inst-location-item {
+    flex-direction: column;
+    gap: 6px;
+  }
 }
 
 /* ==========================================================================
