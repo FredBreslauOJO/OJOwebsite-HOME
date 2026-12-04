@@ -329,10 +329,20 @@ export function renderPortfolioView({
           <div class="pview-cover-content">
             <span class="pview-eyebrow" id="pviewCoverEyebrow"></span>
             <h1 class="pview-cover-title" id="pviewCoverTitle"></h1>
-            <p class="pview-cover-short" id="pviewCoverShort"></p>
+
+            <div class="pview-cover-below">
+              <p class="pview-cover-short" id="pviewCoverShort"></p>
+              <button type="button" class="pview-scroll-cta" id="pviewScrollHint">
+                <span class="pview-scroll-circle" aria-hidden="true">
+                  <svg class="pview-scroll-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 5V18.5M7.8 14.3L12 18.5L16.2 14.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span class="pview-scroll-label" id="pviewScrollHintLabel"></span>
+              </button>
+            </div>
           </div>
         </div>
-        <div class="pview-scroll-hint" id="pviewScrollHint"></div>
       </div>
 
       <div class="pview-editorial-white" id="pviewEditorialWhite">
@@ -384,7 +394,8 @@ export function renderPortfolioView({
   const coverEyebrow = root.querySelector('#pviewCoverEyebrow');
   const coverTitle = root.querySelector('#pviewCoverTitle');
   const coverShort = root.querySelector('#pviewCoverShort');
-  const scrollHintEl = root.querySelector('#pviewScrollHint');
+  const scrollHintBtn = root.querySelector('#pviewScrollHint');
+  const scrollHintLabel = root.querySelector('#pviewScrollHintLabel');
 
   const whiteScreenEl = root.querySelector('#pviewEditorialWhite');
   const edKicker = root.querySelector('#pviewEdKicker');
@@ -859,7 +870,9 @@ export function renderPortfolioView({
     coverEyebrow.textContent = `${proj.client} · ${proj.year} · ${scopeStr}`;
     coverTitle.textContent = i18n.resolve(proj.title);
     coverShort.textContent = i18n.resolve(proj.coverShort);
-    scrollHintEl.textContent = i18n.t('portfolio.scrollExplore');
+
+    // Remove eventual seta textual final ("↓") já que agora usamos o ícone animado dedicado
+    scrollHintLabel.textContent = i18n.t('portfolio.scrollExplore').replace(/\s*↓\s*$/, '');
 
     edKicker.textContent = i18n.t('portfolio.challengeKicker');
     edHeadline.textContent = i18n.resolve(proj.headline);
@@ -1197,6 +1210,13 @@ export function renderPortfolioView({
     if (!btnOpenCase.classList.contains('is-disabled')) playSliderHoverSound();
   });
   btnOpenCase.addEventListener('click', () => enterCaseSeamless({ pushUrl: true, fromRoulette: true }));
+
+  scrollHintBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+  scrollHintBtn.addEventListener('click', () => {
+    if (mode === 'case' && caseStepper.state.anchor === 0) {
+      caseStepper.commitTo(1);
+    }
+  });
 
   function renderCaseFrame(p) {
     const M = Math.max(1, tunnelItemsDOM.length - 1);

@@ -469,12 +469,19 @@
   text-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 
-/* Descritivo entra em fade suave logo abaixo do título selecionado */
-.ojo-portfolio .pview-cover-short {
+/* Empilha o descritivo e o botão Scroll to Explore logo abaixo do título sem deslocar o eixo 48% */
+.ojo-portfolio .pview-cover-below {
   position: absolute;
   left: 0;
   top: calc(100% + clamp(16px, calc(1.35 * var(--u)), 26px));
   width: clamp(280px, calc(28 * var(--u)), 520px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(18px, calc(1.6 * var(--u)), 28px);
+}
+
+.ojo-portfolio .pview-cover-short {
   margin: 0;
   font-family: var(--pview-mono);
   font-size: clamp(9px, calc(0.52 * var(--u)), 10.5px);
@@ -490,24 +497,112 @@
     transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
 }
 
-.ojo-portfolio .pview-scroll-hint {
-  position: absolute;
-  right: var(--ds-page-margin-x, calc(4 * var(--u)));
-  bottom: clamp(32px, calc(4 * var(--u)), 64px);
-  font-family: var(--pview-mono);
-  font-size: 9px;
-  letter-spacing: 0.2em;
-  color: rgba(243, 240, 234, 0.65);
+/* Indicador + CTA "Scroll to Explore" com círculo e seta animada pulsando para baixo */
+.ojo-portfolio .pview-scroll-cta {
+  pointer-events: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #f3f0ea;
   opacity: 0;
-  transform: translate3d(0, 8px, 0);
+  transform: translate3d(0, 10px, 0);
   transition:
-    opacity 0.5s ease 0.22s,
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+    opacity 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.24s,
+    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.24s;
+}
+
+.ojo-portfolio .pview-scroll-circle {
+  position: relative;
+  width: clamp(30px, calc(1.9 * var(--u)), 34px);
+  height: clamp(30px, calc(1.9 * var(--u)), 34px);
+  border-radius: 50%;
+  border: 1.25px solid rgba(243, 240, 234, 0.42);
+  background: rgba(10, 12, 17, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition:
+    background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Halo sutil sincronizado com o pulso da seta */
+.ojo-portfolio .pview-scroll-circle::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 240, 234, 0.34);
+  opacity: 0;
+  pointer-events: none;
+  animation: pviewScrollRingPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ojo-portfolio .pview-scroll-arrow {
+  width: 14px;
+  height: 14px;
+  display: block;
+  will-change: transform, opacity;
+  animation: pviewScrollArrowPulse 2.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes pviewScrollArrowPulse {
+  0%, 100% {
+    transform: translate3d(0, -2.5px, 0);
+    opacity: 0.68;
+  }
+  52% {
+    transform: translate3d(0, 3px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes pviewScrollRingPulse {
+  0% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+}
+
+.ojo-portfolio .pview-scroll-label {
+  font-family: var(--pview-mono);
+  font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.72);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+  transition: color 0.28s ease, transform 0.28s ease;
+}
+
+.ojo-portfolio .pview-scroll-cta:hover .pview-scroll-circle {
+  background: #f3f0ea;
+  border-color: #f3f0ea;
+  color: #0b0d12;
+  transform: scale(1.05);
+}
+
+.ojo-portfolio .pview-scroll-cta:hover .pview-scroll-label {
+  color: #ffffff;
+  transform: translateX(3px);
 }
 
 .ojo-portfolio.is-cover-revealed .pview-eyebrow,
 .ojo-portfolio.is-cover-revealed .pview-cover-short,
-.ojo-portfolio.is-cover-revealed .pview-scroll-hint {
+.ojo-portfolio.is-cover-revealed .pview-scroll-cta {
   opacity: 1;
   transform: translate3d(0, 0, 0);
 }
@@ -515,7 +610,7 @@
 /* Entrada direta por URL/Warp sem atraso de transição inicial */
 .ojo-portfolio.is-cover-instant .pview-eyebrow,
 .ojo-portfolio.is-cover-instant .pview-cover-short,
-.ojo-portfolio.is-cover-instant .pview-scroll-hint {
+.ojo-portfolio.is-cover-instant .pview-scroll-cta {
   transition: none !important;
 }
 
@@ -698,7 +793,6 @@
     gap: 24px;
   }
   .ojo-portfolio .pview-gallery-caption,
-  .ojo-portfolio .pview-scroll-hint,
   .ojo-portfolio .pview-wheel-badge {
     display: none;
   }
