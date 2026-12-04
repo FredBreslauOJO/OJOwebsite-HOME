@@ -1,10 +1,12 @@
 import { syncMasterGridVars, isMobileExperienceBypass } from './design-system/tokens.js';
-import { createGlobalHeader, createExperienceLoadingScreen } from './design-system/components.js';
+import { createExperienceLoadingScreen } from './design-system/components.js';
 import { i18n } from './i18n/index.js';
 import { router } from './core/router.js';
 import { eventBus } from './core/eventBus.js';
 import { initUIAudio, playTransitionSound } from './ui/uiAudio.js';
 import { initCursorController } from './ui/cursorController.js';
+import { createGlobalTopbar } from './ui/globalTopbar.js';
+import { UI_CHAPTERS } from './ui/uiConfig.js';
 import { mountDebugPanel } from './ui/debugPanel.js';
 import { captureElementToTexture } from './core/domSnapshot.js';
 import { renderWelcomeIndex } from './pages/indexWelcome.js';
@@ -21,8 +23,21 @@ const headerSlot = document.getElementById('global-header-slot');
 const viewSlot = document.getElementById('institutional-view');
 const experienceLayer = document.getElementById('experience-layer');
 
-const globalHeader = createGlobalHeader({ router, i18n });
-headerSlot.appendChild(globalHeader);
+const globalTopbar = createGlobalTopbar({ router, i18n, eventBus });
+headerSlot.appendChild(globalTopbar.el);
+
+// Ativa fundo translúcido sutil na barra apenas quando páginas longas (/about, /contact) rolam
+window.addEventListener(
+  'scroll',
+  () => {
+    const isScrollablePage =
+      document.body.classList.contains('is-institutional-route') &&
+      !document.body.classList.contains('is-welcome-route') &&
+      !document.body.classList.contains('is-portfolio-route');
+    globalTopbar.setScrolled(isScrollablePage && window.scrollY > 24);
+  },
+  { passive: true }
+);
 
 let expManagerPromise = null;
 function getExperienceManager() {
@@ -84,12 +99,18 @@ function unmountInstitutionalView() {
 function mountInstitutionalRouteDOM(route) {
   unmountInstitutionalView();
   window.scrollTo({ top: 0, behavior: 'auto' });
+  globalTopbar.setScrolled(false);
 
   const isWelcome = route.name === 'index';
   const isPortfolio = route.name === 'work' || route.name === 'case-detail';
 
   document.body.classList.toggle('is-welcome-route', isWelcome);
   document.body.classList.toggle('is-portfolio-route', isPortfolio);
+
+  if (!isPortfolio) {
+    globalTopbar.setAudioControl({ visible: false, onToggle: null });
+    globalTopbar.setTheme('dark');
+  }
 
   if (isWelcome || isPortfolio) {
     document.body.dataset.cursorTheme = 'dark';
@@ -135,6 +156,7 @@ function mountInstitutionalRouteDOM(route) {
       i18n,
       initialSlug,
       getOpticalModules,
+      topbar: globalTopbar,
     });
   } else if (route.name === 'about') {
     document.title = `OJO STUDIO · ${i18n.t('nav.about').toUpperCase()}`;
@@ -150,9 +172,16 @@ function mountInstitutionalRouteDOM(route) {
 function getInstitutionalZTargets() {
   return Array.from(
     viewSlot.querySelectorAll(
-      '.ojo-welcome__content > *, .inst-back-row, .inst-hero > *, .inst-grid-2col, .inst-clients-section, .inst-bottom-ctas, .pview-proj-counter, .pview-wheel-viewport, .pview-selector-details, .pview-cover-content'
+      '.ojo-welcome__content > *, .inst-hero > *, .inst-grid-2col, .inst-clients-section, .inst-bottom-ctas, .inst-colophon, .pview-proj-counter, .pview-wheel-viewport, .pview-selector-details, .pview-cover-content, .pview-case-subbar'
     )
   );
+}
+
+function syncExperienceTheme(manager) {
+  const stageIdx = manager?.activeStage?.index ?? 0;
+  const chTheme = UI_CHAPTERS[stageIdx]?.theme || 'dark';
+  globalTopbar.setTheme(chTheme);
+  document.body.dataset.cursorTheme = chTheme;
 }
 
 function schedulePriority1Scene01Warmup() {
@@ -195,7 +224,8 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
   const wasInExp = document.body.classList.contains('is-experience-route');
   const isPortfolioTarget = route.name === 'work' || route.name === 'case-detail';
 
-  // Navegação interna entre /work e /work/[slug] pelo botão Voltar/Avançar do navegador
+  globalTopbar.setActiveRoute(route.name);
+
   if (
     !isInitial &&
     isPortfolioTarget &&
@@ -211,6 +241,8 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
   if (isInitial) {
     if (goingToExp) {
       document.title = 'OJO STUDIO · HYPERBODY';
+      globalTopbar.setAudioControl({ visible: false, onToggle: null });
+      globalTopbar.setScrolled(false);
       document.body.classList.remove(
         'is-institutional-route',
         'is-welcome-route',
@@ -222,13 +254,16 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       try {
         const manager = await getExperienceManager();
         if (!manager.isScene01Ready() || forceRetry) {
+          globalTopbar.setTheme('dark');
           loadingScreen.showLoading();
           await manager.prepareScene01({ forceRetry });
         }
         await manager.activate();
+        syncExperienceTheme(manager);
         loadingScreen.hide();
       } catch (err) {
         console.error('[OJO App] Falha ao iniciar HYPERBODY:', err);
+        globalTopbar.setTheme('dark');
         loadingScreen.showError();
       }
     } else {
@@ -268,9 +303,13 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     // CASO A: INTRO / PORTFÓLIO / INSTITUCIONAL ---> HYPERBODY (/experience)
     if (!wasInExp && goingToExp) {
       document.title = 'OJO STUDIO · HYPERBODY';
+      globalTopbar.setAudioControl({ visible: false, onToggle: null });
+      globalTopbar.setScrolled(false);
+
       const manager = await getExperienceManager();
 
       if (!manager.isScene01Ready() || forceRetry) {
+        globalTopbar.setTheme('dark');
         loadingScreen.showLoading();
         try {
           await manager.prepareScene01({ forceRetry });
@@ -322,6 +361,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
           document.body.classList.add('is-experience-route');
           experienceLayer.setAttribute('aria-hidden', 'false');
           unmountInstitutionalView();
+          syncExperienceTheme(manager);
 
           const isFooter = document.getElementById('ojoUiShell')?.classList.contains('is-footer-view');
           if (!isFooter) {
@@ -402,6 +442,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
           document.body.classList.remove('is-experience-route');
           document.body.classList.add('is-institutional-route');
           experienceLayer.setAttribute('aria-hidden', 'true');
+          globalTopbar.setTheme('dark');
 
           gsap.set([expTextItems, expCaseCard, expFooterWrap].filter(Boolean), {
             clearProps: 'transform,opacity,filter',
@@ -434,6 +475,10 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     const fromTex = captureElementToTexture(viewSlot);
     const outTargets = getInstitutionalZTargets();
     const direction = route.name === 'index' ? -1 : 1;
+
+    if (!isPortfolioTarget) {
+      globalTopbar.setAudioControl({ visible: false, onToggle: null });
+    }
 
     playTransitionSound();
     opticalEngine.clearAmbientSource();

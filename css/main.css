@@ -20,10 +20,6 @@ body[data-cursor-theme="light"] {
   --ojo-cursor-color: #161514;
 }
 
-body.is-drawer-open {
-  --ojo-cursor-color: #f3f0ea;
-}
-
 /* Força o cursor SEMPRE branco na página inicial de boas-vindas (/) */
 body.is-welcome-route,
 body.is-welcome-route[data-cursor-theme] {
@@ -92,10 +88,267 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
     cursor: none !important;
   }
 
-  /* Nas páginas institucionais de leitura/formulário (/about e /contact), mantém cursor nativo ergonômico */
   body.is-institutional-route:not(.is-welcome-route):not(.is-portfolio-route) a,
   body.is-institutional-route:not(.is-welcome-route):not(.is-portfolio-route) button {
     cursor: pointer;
+  }
+}
+
+/* ==========================================================================
+   NAVEGAÇÃO GLOBAL HÍBRIDA & PERSISTENTE (z-index: 600 — Zero Pop nas Transições)
+   ========================================================================== */
+#global-header-slot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 600;
+  pointer-events: none;
+}
+
+.ojo-global-topbar[data-topbar-theme="dark"] {
+  --topbar-ink: #f3f0ea;
+  --topbar-muted: rgba(243, 240, 234, 0.64);
+  --topbar-border: rgba(243, 240, 234, 0.34);
+  --topbar-pill-bg: rgba(10, 12, 17, 0.30);
+  --topbar-hover-fg: #0b0d12;
+}
+
+.ojo-global-topbar[data-topbar-theme="light"] {
+  --topbar-ink: #161514;
+  --topbar-muted: rgba(22, 21, 20, 0.64);
+  --topbar-border: rgba(22, 21, 20, 0.30);
+  --topbar-pill-bg: rgba(244, 242, 237, 0.58);
+  --topbar-hover-fg: #f4f2ed;
+}
+
+.ojo-global-topbar {
+  width: 100%;
+  height: clamp(56px, calc(3.8 * var(--u)), 82px);
+  color: var(--topbar-ink);
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  animation: ojoTopbarBootFade 0.55s ease both;
+  transition:
+    color 0.48s ease,
+    background-color 0.38s ease,
+    border-color 0.38s ease,
+    backdrop-filter 0.38s ease;
+}
+
+@keyframes ojoTopbarBootFade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.ojo-global-topbar.is-scrolled {
+  background: rgba(9, 10, 13, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom-color: rgba(243, 240, 234, 0.08);
+}
+
+.ojo-gnav__inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--ds-page-margin-x, calc(4 * var(--u)));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Links à Esquerda */
+.ojo-gnav__links {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(14px, calc(1.8 * var(--u)), 32px);
+}
+
+.ojo-gnav__link {
+  position: relative;
+  padding: 6px 0;
+  font-family: var(--ds-font-mono);
+  font-size: clamp(8.5px, calc(0.52 * var(--u)), 10.5px);
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--topbar-muted);
+  transition: color 0.38s ease;
+}
+
+.ojo-gnav__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--topbar-ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.48s ease;
+}
+
+.ojo-gnav__link:hover,
+.ojo-gnav__link.is-active {
+  color: var(--topbar-ink);
+}
+
+.ojo-gnav__link.is-active::after {
+  transform: scaleX(1);
+}
+
+/* Logo Híbrido Centralizado Fixo */
+.ojo-gnav__brand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.ojo-gnav__logo {
+  width: clamp(58px, calc(3.75 * var(--u)), 90px);
+  height: auto;
+  display: block;
+  filter: grayscale(100%) contrast(1.08);
+  transition:
+    filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ojo-gnav__brand:hover .ojo-gnav__logo,
+.ojo-gnav__brand.is-clicked .ojo-gnav__logo {
+  filter: grayscale(0%) saturate(1.1) contrast(1.02);
+  transform: scale(1.04);
+}
+
+/* Cluster Direito: Controle de Som Contextual (Fade Suave) + PT / EN */
+.ojo-gnav__right {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(14px, calc(1.5 * var(--u)), 26px);
+}
+
+.ojo-gnav__audio {
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--topbar-ink);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.42s ease,
+    visibility 0.42s ease,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.48s ease;
+}
+
+.ojo-gnav__audio.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.ojo-gnav__audio-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.25px solid var(--topbar-border);
+  background: var(--topbar-pill-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.38s ease,
+    color 0.3s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ojo-gnav__audio-label {
+  font-family: var(--ds-font-mono);
+  font-size: clamp(8px, calc(0.46 * var(--u)), 9.5px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--topbar-muted);
+  transition: color 0.38s ease;
+}
+
+.ojo-gnav__audio:hover .ojo-gnav__audio-circle {
+  background: var(--topbar-ink);
+  border-color: var(--topbar-ink);
+  color: var(--topbar-hover-fg);
+  transform: scale(1.05);
+}
+
+.ojo-gnav__audio:hover .ojo-gnav__audio-label {
+  color: var(--topbar-ink);
+}
+
+.ojo-gnav__audio .ojo-gnav__icon-muted { display: none; }
+.ojo-gnav__audio[aria-pressed="false"] .ojo-gnav__icon-unmuted { display: none; }
+.ojo-gnav__audio[aria-pressed="false"] .ojo-gnav__icon-muted { display: block; }
+
+.ojo-gnav__audio.is-playing-sound .ojo-gnav__wave-1 {
+  animation: ojoTopbarWave 1.5s ease-in-out infinite;
+}
+.ojo-gnav__audio.is-playing-sound .ojo-gnav__wave-2 {
+  animation: ojoTopbarWave 1.5s ease-in-out 0.28s infinite;
+}
+
+@keyframes ojoTopbarWave {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.ojo-global-topbar .ds-lang-switch__btn {
+  transition: color 0.48s ease, opacity 0.25s ease;
+}
+.ojo-global-topbar .ds-lang-switch__btn[aria-pressed="true"] {
+  color: var(--topbar-ink);
+}
+.ojo-global-topbar .ds-lang-switch__btn[aria-pressed="false"],
+.ojo-global-topbar .ds-lang-switch__sep {
+  color: var(--topbar-muted);
+  opacity: 0.72;
+}
+
+@media (max-width: 859px) {
+  .ojo-gnav__link--desktop {
+    display: none;
+  }
+  .ojo-gnav__audio-label {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .ojo-gnav__brand {
+    position: static;
+    transform: none;
+    order: -1;
+  }
+  .ojo-gnav__logo {
+    width: 48px;
+  }
+  .ojo-gnav__links {
+    gap: 12px;
   }
 }
 
@@ -129,10 +382,6 @@ body.is-portfolio-route {
   width: 100vw;
   height: 100vh;
   overflow: hidden !important;
-}
-
-body.is-portfolio-route #global-header-slot {
-  display: none !important;
 }
 
 body.is-institutional-route #experience-layer {
@@ -340,13 +589,8 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   transform-style: preserve-3d;
 }
 
-.inst-hero--wide {
-  max-width: 920px;
-}
-
-.inst-lead {
-  max-width: 680px;
-}
+.inst-hero--wide { max-width: 920px; }
+.inst-lead { max-width: 680px; }
 
 .inst-hero-actions {
   margin-top: 8px;
@@ -408,7 +652,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   gap: 20px;
 }
 
-/* 02 · O Que Fazemos (Grade 2x2 de Disciplinas) */
 .inst-clients-section {
   width: 100%;
   border-top: 1px solid var(--ds-border-subtle);
@@ -433,9 +676,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   transition: background-color 0.3s ease;
 }
 
-.inst-cap-card:hover {
-  background: rgba(255, 255, 255, 0.02);
-}
+.inst-cap-card:hover { background: rgba(255, 255, 255, 0.02); }
 
 .inst-cap-num {
   font-family: var(--ds-font-mono);
@@ -460,7 +701,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   color: var(--ds-text-muted);
 }
 
-/* 03 · Método de Trabalho (4 Fases) */
 .inst-method-grid {
   width: 100%;
   display: grid;
@@ -499,7 +739,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   color: var(--ds-text-muted);
 }
 
-/* 04 · Lista de Prêmios & Reconhecimentos */
 .inst-awards-list {
   list-style: none;
   margin: 0;
@@ -518,9 +757,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   border-bottom: 1px solid var(--ds-border-subtle);
 }
 
-.inst-award-row:first-child {
-  border-top: 1px solid var(--ds-border-subtle);
-}
+.inst-award-row:first-child { border-top: 1px solid var(--ds-border-subtle); }
 
 .inst-award-year {
   font-family: var(--ds-font-mono);
@@ -543,7 +780,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   text-align: right;
 }
 
-/* Matriz de Clientes */
 .inst-clients-grid {
   width: 100%;
   display: grid;
@@ -570,16 +806,8 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   background: rgba(255, 255, 255, 0.02);
 }
 
-/* ==========================================================================
-   PÁGINA DE CONTATO (/contact): E-MAIL, 3 LOCALIDADES E REDES
-   ========================================================================== */
-.inst-contact-layout {
-  grid-template-columns: 1.05fr 0.95fr;
-}
-
-.inst-form-actions {
-  margin-top: 8px;
-}
+.inst-contact-layout { grid-template-columns: 1.05fr 0.95fr; }
+.inst-form-actions { margin-top: 8px; }
 
 .inst-form-feedback {
   margin: 14px 0 0;
@@ -587,9 +815,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   letter-spacing: 0.14em;
 }
 
-.inst-contact-info {
-  gap: 40px;
-}
+.inst-contact-info { gap: 40px; }
 
 .inst-info-group {
   width: 100%;
@@ -614,9 +840,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   transition: color 0.25s ease;
 }
 
-.inst-direct-mail:hover {
-  color: var(--ds-accent-primary);
-}
+.inst-direct-mail:hover { color: var(--ds-accent-primary); }
 
 .inst-locations-list {
   list-style: none;
@@ -636,9 +860,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   border-bottom: 1px solid var(--ds-border-subtle);
 }
 
-.inst-location-item:first-child {
-  border-top: 1px solid var(--ds-border-subtle);
-}
+.inst-location-item:first-child { border-top: 1px solid var(--ds-border-subtle); }
 
 .inst-location-city-row {
   display: inline-flex;
@@ -676,7 +898,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   gap: 10px;
 }
 
-/* CTAs Inferiores & Colofão Institucional Compartilhado */
 .inst-bottom-ctas {
   display: flex;
   flex-wrap: wrap;
@@ -710,9 +931,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   transition: color 0.25s ease;
 }
 
-.inst-colophon__mail:hover {
-  color: var(--ds-accent-primary);
-}
+.inst-colophon__mail:hover { color: var(--ds-accent-primary); }
 
 .inst-colophon__socials {
   display: flex;
@@ -730,9 +949,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   transition: color 0.22s ease;
 }
 
-.inst-footer-link:hover {
-  color: var(--ds-text-primary);
-}
+.inst-footer-link:hover { color: var(--ds-text-primary); }
 
 .inst-colophon__bottom {
   display: flex;
@@ -760,23 +977,11 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 @media (max-width: 640px) {
-  .inst-method-grid {
-    grid-template-columns: 1fr;
-  }
-  .inst-clients-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .inst-award-row {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-  .inst-award-cat {
-    text-align: left;
-  }
-  .inst-location-item {
-    flex-direction: column;
-    gap: 6px;
-  }
+  .inst-method-grid { grid-template-columns: 1fr; }
+  .inst-clients-grid { grid-template-columns: repeat(2, 1fr); }
+  .inst-award-row { grid-template-columns: 1fr; gap: 4px; }
+  .inst-award-cat { text-align: left; }
+  .inst-location-item { flex-direction: column; gap: 6px; }
 }
 
 /* ==========================================================================
@@ -843,7 +1048,6 @@ body:not(.show-legacy-hud) .exp-hud {
   visibility: hidden !important;
 }
 
-/* Janela PiP da Webcam */
 .shared-cam-pip {
   position: fixed;
   left: calc(65 * var(--u, 1.25vw));

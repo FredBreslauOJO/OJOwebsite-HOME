@@ -85,180 +85,6 @@
 }
 
 /* ==========================================================================
-   HUD SUPERIOR DISCRETO: VOLTAR + VOLUME | LOGO OJO | CONTADOR + PT/EN
-   ========================================================================== */
-.ojo-portfolio .pview-hud-bar {
-  position: fixed;
-  top: calc(1.5 * var(--u));
-  left: var(--ds-page-margin-x, calc(4 * var(--u)));
-  right: var(--ds-page-margin-x, calc(4 * var(--u)));
-  height: calc(2.5 * var(--u));
-  min-height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  z-index: 200;
-  pointer-events: none;
-}
-
-.ojo-portfolio .pview-hud-cluster,
-.ojo-portfolio .pview-hud-right {
-  display: inline-flex;
-  align-items: center;
-  gap: clamp(14px, calc(1.4 * var(--u)), 26px);
-  pointer-events: auto;
-}
-
-.ojo-portfolio .pview-hud-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--pview-ink);
-  transition: color 0.3s ease;
-}
-
-.ojo-portfolio .pview-hud-circle {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1.3px solid var(--pview-border);
-  background: var(--pview-pill-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  transition:
-    background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ojo-portfolio .pview-hud-label {
-  font-family: var(--pview-mono);
-  font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
-  letter-spacing: 0.17em;
-  text-transform: uppercase;
-  color: var(--pview-ink-muted);
-  transition: color 0.25s ease;
-}
-
-.ojo-portfolio .pview-hud-btn:hover .pview-hud-circle {
-  background: var(--pview-ink);
-  border-color: var(--pview-ink);
-  color: var(--pview-hover-fg);
-  transform: scale(1.05);
-}
-
-.ojo-portfolio .pview-hud-btn:hover .pview-hud-label {
-  color: var(--pview-ink);
-}
-
-/* Ícone de Volume */
-.ojo-portfolio .pview-audio-btn .pview-icon-muted {
-  display: none;
-}
-
-.ojo-portfolio .pview-audio-btn[aria-pressed="false"] .pview-icon-unmuted {
-  display: none;
-}
-
-.ojo-portfolio .pview-audio-btn[aria-pressed="false"] .pview-icon-muted {
-  display: block;
-}
-
-.ojo-portfolio .pview-audio-btn.is-playing-sound .pview-wave-1 {
-  animation: pviewSoundWave 1.5s ease-in-out infinite;
-}
-
-.ojo-portfolio .pview-audio-btn.is-playing-sound .pview-wave-2 {
-  animation: pviewSoundWave 1.5s ease-in-out 0.28s infinite;
-}
-
-@keyframes pviewSoundWave {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
-}
-
-/* Seletor PT / EN adaptativo no canto direito */
-.ojo-portfolio .ds-lang-switch__btn[aria-pressed="true"] {
-  color: var(--pview-ink);
-}
-.ojo-portfolio .ds-lang-switch__btn[aria-pressed="false"],
-.ojo-portfolio .ds-lang-switch__sep {
-  color: var(--pview-ink-muted);
-  opacity: 0.68;
-}
-
-/* Logo Central OJO */
-.ojo-portfolio .pview-brand-center {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.ojo-portfolio .pview-brand-center img {
-  width: clamp(50px, calc(3.6 * var(--u)), 74px);
-  height: auto;
-  display: block;
-  filter: grayscale(100%) contrast(1.08);
-  transition: filter 0.35s ease, transform 0.35s ease;
-}
-
-.ojo-portfolio .pview-brand-center:hover img {
-  filter: grayscale(0%) saturate(1.1);
-  transform: scale(1.05);
-}
-
-.ojo-portfolio.in-case-mode .pview-brand-center {
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, -10px);
-}
-
-/* Contador Simples da Galeria */
-.ojo-portfolio .pview-gallery-hud {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
-  font-family: var(--pview-mono);
-  font-size: clamp(9px, calc(0.52 * var(--u)), 11px);
-  letter-spacing: 0.2em;
-  color: var(--pview-ink);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-6px);
-  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease, color 0.3s ease;
-}
-
-.ojo-portfolio.in-case-mode .pview-gallery-hud.is-visible {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-
-.ojo-portfolio .pview-gallery-caption {
-  opacity: 0.72;
-  font-size: clamp(8px, calc(0.46 * var(--u)), 9.5px);
-}
-
-.ojo-portfolio .pview-gallery-counter {
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--pview-border);
-  background: var(--pview-pill-bg);
-  backdrop-filter: blur(8px);
-}
-
-/* ==========================================================================
    ESTADO 1: SELETOR DE PROJETOS EM ROLETA
    ========================================================================== */
 .ojo-portfolio .pview-selector {
@@ -280,7 +106,7 @@
 
 .ojo-portfolio .pview-proj-counter {
   position: absolute;
-  top: calc(7.5 * var(--u));
+  top: clamp(72px, calc(6.8 * var(--u)), 112px);
   left: var(--ds-page-margin-x, calc(4 * var(--u)));
   font-family: var(--pview-mono);
   font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
@@ -290,7 +116,7 @@
 
 .ojo-portfolio .pview-wheel-mask {
   position: absolute;
-  top: 47%;
+  top: 48%;
   left: var(--ds-page-margin-x, calc(4 * var(--u)));
   right: var(--ds-page-margin-x, calc(4 * var(--u)));
   height: 48vh;
@@ -436,7 +262,7 @@
 }
 
 /* ==========================================================================
-   ESTADO 2: INTERIOR DO CASE (CAPA -> TELA BRANCA -> TÚNEL)
+   ESTADO 2: INTERIOR DO CASE (SUB-BARRA + CAPA + TELA BRANCA + TÚNEL)
    ========================================================================== */
 .ojo-portfolio .pview-case {
   position: absolute;
@@ -454,11 +280,102 @@
   pointer-events: auto;
 }
 
+/* Sub-barra logo abaixo da navegação global persistente */
+.ojo-portfolio .pview-case-subbar {
+  position: fixed;
+  top: clamp(64px, calc(5.2 * var(--u)), 96px);
+  left: var(--ds-page-margin-x, calc(4 * var(--u)));
+  right: var(--ds-page-margin-x, calc(4 * var(--u)));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 120;
+  pointer-events: none;
+}
+
+.ojo-portfolio .pview-back-btn {
+  pointer-events: auto;
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--pview-ink);
+  transition: color 0.35s ease;
+}
+
+.ojo-portfolio .pview-back-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.25px solid var(--pview-border);
+  background: var(--pview-pill-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ojo-portfolio .pview-back-label {
+  font-family: var(--pview-mono);
+  font-size: clamp(8px, calc(0.46 * var(--u)), 9.5px);
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--pview-ink-muted);
+  transition: color 0.28s ease;
+}
+
+.ojo-portfolio .pview-back-btn:hover .pview-back-circle {
+  background: var(--pview-ink);
+  border-color: var(--pview-ink);
+  color: var(--pview-hover-fg);
+  transform: scale(1.05);
+}
+
+.ojo-portfolio .pview-back-btn:hover .pview-back-label {
+  color: var(--pview-ink);
+}
+
+.ojo-portfolio .pview-gallery-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--pview-mono);
+  font-size: clamp(9px, calc(0.5 * var(--u)), 10.5px);
+  letter-spacing: 0.2em;
+  color: var(--pview-ink);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease, color 0.35s ease;
+}
+
+.ojo-portfolio.in-case-mode .pview-gallery-hud.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.ojo-portfolio .pview-gallery-caption {
+  opacity: 0.72;
+  font-size: clamp(8px, calc(0.45 * var(--u)), 9.5px);
+}
+
+.ojo-portfolio .pview-gallery-counter {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--pview-border);
+  background: var(--pview-pill-bg);
+  backdrop-filter: blur(8px);
+}
+
 .ojo-portfolio .pview-case-cover {
   position: absolute;
   inset: 0;
   z-index: 10;
-  padding: calc(6 * var(--u)) var(--ds-page-margin-x, calc(4 * var(--u))) clamp(32px, calc(4 * var(--u)), 64px);
+  padding: calc(7 * var(--u)) var(--ds-page-margin-x, calc(4 * var(--u))) clamp(32px, calc(4 * var(--u)), 64px);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -693,12 +610,5 @@
   .ojo-portfolio .pview-scroll-hint,
   .ojo-portfolio .pview-wheel-badge {
     display: none;
-  }
-  .ojo-portfolio .pview-hud-label {
-    font-size: 8px;
-    letter-spacing: 0.12em;
-  }
-  .ojo-portfolio .pview-proj-counter {
-    top: 78px;
   }
 }

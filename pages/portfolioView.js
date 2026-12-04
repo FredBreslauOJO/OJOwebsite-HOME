@@ -5,7 +5,6 @@ import {
   getEnabledCases,
   findCaseIndexBySlug,
 } from './casesCatalog.js';
-import { createLanguageSelector } from '../design-system/components.js';
 import { playTransitionSound, playSliderHoverSound } from '../ui/uiAudio.js';
 
 export const SCROLL_DETENT_CONFIG = {
@@ -260,15 +259,13 @@ function createDetentController({
   };
 }
 
-/**
- * Monta o ambiente completo de Portfólio (Roleta + Cases em Túnel) dentro do App Shell
- */
 export function renderPortfolioView({
   container,
   router,
   i18n,
   initialSlug = null,
   getOpticalModules,
+  topbar = null,
 }) {
   const projects = getEnabledCases();
   const defaultIdx = Math.max(0, findCaseIndexBySlug(DEFAULT_PORTFOLIO_SLUG, projects));
@@ -279,62 +276,23 @@ export function renderPortfolioView({
   const root = document.createElement('section');
   root.className = 'ojo-portfolio';
   root.dataset.ink = 'light';
-  document.body.dataset.cursorTheme = 'dark'; // Cursor branco sobre fundo escuro
+  document.body.dataset.cursorTheme = 'dark';
+  topbar?.setTheme('dark');
 
   root.innerHTML = `
     <div class="pview-hero-bg"></div>
 
-    <header class="pview-hud-bar">
-      <div class="pview-hud-cluster pview-z-target">
-        <button type="button" class="pview-hud-btn" id="pviewBtnBack">
-          <span class="pview-hud-circle">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
-              <path d="M18.5 13H5.5L9.8 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <span class="pview-hud-label" id="pviewLblBack"></span>
-        </button>
-
-        <button type="button" class="pview-hud-btn pview-audio-btn" id="pviewBtnAudio" aria-pressed="true">
-          <span class="pview-hud-circle">
-            <svg class="pview-icon-unmuted" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
-              <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-              <path class="pview-wave-1" d="M14.5 9.2C15.5 10 16 11 16 12C16 13 15.5 14 14.5 14.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-              <path class="pview-wave-2" d="M17.2 6.8C19 8.2 20 10 20 12C20 14 19 15.8 17.2 17.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-            </svg>
-            <svg class="pview-icon-muted" viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
-              <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-              <path d="M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-            </svg>
-          </span>
-          <span class="pview-hud-label" id="pviewLblAudio"></span>
-        </button>
-      </div>
-
-      <a href="${router.resolveHref('/')}" class="pview-brand-center pview-z-target" id="pviewBrandLogo" aria-label="OJO Studio">
-        <img src="./assets/logoOJO.svg" alt="OJO" />
-      </a>
-
-      <div class="pview-hud-right pview-z-target">
-        <div class="pview-gallery-hud" id="pviewGalleryHud">
-          <span class="pview-gallery-caption" id="pviewGalleryCaption"></span>
-          <span class="pview-gallery-counter" id="pviewGalleryCounter">01 / 01</span>
-        </div>
-        <div id="pviewLangSlot"></div>
-      </div>
-    </header>
-
     <!-- ESTADO 1: SELETOR EM ROLETA -->
     <div class="pview-selector" id="pviewSelector">
-      <div class="pview-proj-counter pview-z-target" id="pviewSelectorCounter"></div>
+      <div class="pview-proj-counter" id="pviewSelectorCounter"></div>
 
-      <div class="pview-wheel-mask pview-z-target">
+      <div class="pview-wheel-mask">
         <div class="pview-wheel-viewport">
           <div class="pview-wheel-list" id="pviewWheelList"></div>
         </div>
       </div>
 
-      <div class="pview-selector-details pview-z-target" id="pviewSelectorDetails">
+      <div class="pview-selector-details" id="pviewSelectorDetails">
         <button type="button" class="pview-rect-cta" id="pviewBtnOpenCase">
           <span id="pviewLblOpenCase"></span>
         </button>
@@ -344,8 +302,25 @@ export function renderPortfolioView({
 
     <!-- ESTADO 2: INTERIOR DO CASE -->
     <div class="pview-case" id="pviewCase" aria-hidden="true">
+      <!-- Sub-barra contextual exclusiva do Case aberto (Voltar à Roleta + Contador da Galeria) -->
+      <div class="pview-case-subbar">
+        <button type="button" class="pview-back-btn" id="pviewBtnBackProjects">
+          <span class="pview-back-circle">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M18.5 13H5.5L9.8 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="pview-back-label" id="pviewLblBackProjects"></span>
+        </button>
+
+        <div class="pview-gallery-hud" id="pviewGalleryHud">
+          <span class="pview-gallery-caption" id="pviewGalleryCaption"></span>
+          <span class="pview-gallery-counter" id="pviewGalleryCounter">01 / 01</span>
+        </div>
+      </div>
+
       <div class="pview-case-cover" id="pviewCaseCover">
-        <div class="pview-cover-content pview-z-target">
+        <div class="pview-cover-content">
           <span class="pview-eyebrow" id="pviewCoverEyebrow"></span>
           <h1 class="pview-cover-title" id="pviewCoverTitle"></h1>
           <p class="pview-cover-short" id="pviewCoverShort"></p>
@@ -387,12 +362,6 @@ export function renderPortfolioView({
   container.appendChild(root);
 
   const heroBgEl = root.querySelector('.pview-hero-bg');
-  const btnBack = root.querySelector('#pviewBtnBack');
-  const lblBack = root.querySelector('#pviewLblBack');
-  const btnAudio = root.querySelector('#pviewBtnAudio');
-  const lblAudio = root.querySelector('#pviewLblAudio');
-  const brandLogo = root.querySelector('#pviewBrandLogo');
-
   const selectorDetailsEl = root.querySelector('#pviewSelectorDetails');
   const selectorCounterEl = root.querySelector('#pviewSelectorCounter');
   const selectorDescEl = root.querySelector('#pviewSelectorDesc');
@@ -401,6 +370,9 @@ export function renderPortfolioView({
   const lblOpenCase = root.querySelector('#pviewLblOpenCase');
 
   const caseWrapEl = root.querySelector('#pviewCase');
+  const btnBackProjects = root.querySelector('#pviewBtnBackProjects');
+  const lblBackProjects = root.querySelector('#pviewLblBackProjects');
+
   const coverEl = root.querySelector('#pviewCaseCover');
   const coverEyebrow = root.querySelector('#pviewCoverEyebrow');
   const coverTitle = root.querySelector('#pviewCoverTitle');
@@ -423,8 +395,6 @@ export function renderPortfolioView({
   const galleryCaptionEl = root.querySelector('#pviewGalleryCaption');
   const galleryCounterEl = root.querySelector('#pviewGalleryCounter');
 
-  root.querySelector('#pviewLangSlot').appendChild(createLanguageSelector({ i18n }));
-
   let destroyed = false;
   let mode = 'selector'; // 'selector' | 'case' | 'warping'
   let activeIndex = startIndex;
@@ -440,6 +410,7 @@ export function renderPortfolioView({
   function setInkTheme(isWhiteScreenDominant) {
     root.dataset.ink = isWhiteScreenDominant ? 'dark' : 'light';
     document.body.dataset.cursorTheme = isWhiteScreenDominant ? 'light' : 'dark';
+    topbar?.setTheme(isWhiteScreenDominant ? 'light' : 'dark');
   }
 
   function pickRandomOtherProjectIndex(excludeIndex) {
@@ -451,19 +422,58 @@ export function renderPortfolioView({
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
-  // ==========================================================================
-  // CONTROLE DE ÁUDIO & PAUSA INTELIGENTE COM FADE IN / FADE OUT
-  // ==========================================================================
-  function updateAudioButtonVisuals() {
-    const isUnmuted = !userMuted;
-    btnAudio.setAttribute('aria-pressed', String(isUnmuted));
-    lblAudio.textContent = isUnmuted ? i18n.t('portfolio.soundOn') : i18n.t('portfolio.soundOff');
-
+  function syncTopbarAudioState() {
+    if (destroyed) return;
     let anyInEvidence = false;
     allVideoControllers.forEach((vc) => {
       if (vc.inEvidence) anyInEvidence = true;
     });
-    btnAudio.classList.toggle('is-playing-sound', isUnmuted && anyInEvidence);
+    topbar?.setAudioControl({
+      visible: true,
+      unmuted: !userMuted,
+      playing: anyInEvidence,
+      onToggle: togglePortfolioMute,
+    });
+  }
+
+  function togglePortfolioMute() {
+    userMuted = !userMuted;
+    allVideoControllers.forEach((vc) => {
+      vc.fadeTween?.kill();
+      if (userMuted) {
+        if (!vc.el.paused && !vc.el.muted && vc.gainProxy.vol > 0.01) {
+          vc.fadeTween = gsap.to(vc.gainProxy, {
+            vol: 0,
+            duration: 0.38,
+            ease: 'sine.inOut',
+            onUpdate: () => {
+              vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+            },
+            onComplete: () => {
+              vc.el.muted = true;
+              vc.el.volume = 0;
+            },
+          });
+        } else {
+          vc.gainProxy.vol = 0;
+          vc.el.muted = true;
+          vc.el.volume = 0;
+        }
+      } else if (vc.inEvidence) {
+        vc.el.muted = false;
+        vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+        vc.el.play().catch(() => {});
+        vc.fadeTween = gsap.to(vc.gainProxy, {
+          vol: VIDEO_AUDIO_CONFIG.targetVolume,
+          duration: 0.55,
+          ease: 'sine.out',
+          onUpdate: () => {
+            if (!userMuted) vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+          },
+        });
+      }
+    });
+    syncTopbarAudioState();
   }
 
   function setVideoEvidence(mediaObj, shouldBeInEvidence, { silentVideoOnly = false } = {}) {
@@ -481,12 +491,12 @@ export function renderPortfolioView({
         vid.volume = 0;
         mediaObj.gainProxy.vol = 0;
         vid.play().catch(() => {});
-        updateAudioButtonVisuals();
+        syncTopbarAudioState();
         return;
       }
 
       if (wasInEvidence && !vid.paused && !vid.muted && mediaObj.gainProxy.vol >= VIDEO_AUDIO_CONFIG.targetVolume - 0.02) {
-        updateAudioButtonVisuals();
+        syncTopbarAudioState();
         return;
       }
 
@@ -509,7 +519,7 @@ export function renderPortfolioView({
                 }
               },
             });
-            updateAudioButtonVisuals();
+            syncTopbarAudioState();
           })
           .catch(() => {
             userMuted = true;
@@ -517,7 +527,7 @@ export function renderPortfolioView({
             vid.volume = 0;
             mediaObj.gainProxy.vol = 0;
             vid.play().catch(() => {});
-            updateAudioButtonVisuals();
+            syncTopbarAudioState();
           });
       }
       return;
@@ -527,7 +537,7 @@ export function renderPortfolioView({
     mediaObj.inEvidence = false;
     mediaObj.fadeTween?.kill();
     clearTimeout(mediaObj.pauseTimer);
-    updateAudioButtonVisuals();
+    syncTopbarAudioState();
 
     if (vid.paused) {
       mediaObj.gainProxy.vol = 0;
@@ -572,7 +582,7 @@ export function renderPortfolioView({
       tunnelItemsDOM.forEach(({ mediaObj }) => {
         if (mediaObj?.isVideo) setVideoEvidence(mediaObj, false);
       });
-      updateAudioButtonVisuals();
+      syncTopbarAudioState();
       return;
     }
 
@@ -595,7 +605,7 @@ export function renderPortfolioView({
           setVideoEvidence(item.mediaObj, stopAnchor === i + 2);
         }
       });
-      updateAudioButtonVisuals();
+      syncTopbarAudioState();
       return;
     }
 
@@ -606,53 +616,10 @@ export function renderPortfolioView({
       heroSlides.forEach(({ mediaObj }, idx) => {
         if (mediaObj?.isVideo) setVideoEvidence(mediaObj, idx === activeIndex);
       });
-      updateAudioButtonVisuals();
+      syncTopbarAudioState();
     }
   }
 
-  btnAudio.addEventListener('click', () => {
-    userMuted = !userMuted;
-    allVideoControllers.forEach((vc) => {
-      vc.fadeTween?.kill();
-      if (userMuted) {
-        if (!vc.el.paused && !vc.el.muted && vc.gainProxy.vol > 0.01) {
-          vc.fadeTween = gsap.to(vc.gainProxy, {
-            vol: 0,
-            duration: 0.38,
-            ease: 'sine.inOut',
-            onUpdate: () => {
-              vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
-            },
-            onComplete: () => {
-              vc.el.muted = true;
-              vc.el.volume = 0;
-            },
-          });
-        } else {
-          vc.gainProxy.vol = 0;
-          vc.el.muted = true;
-          vc.el.volume = 0;
-        }
-      } else if (vc.inEvidence) {
-        vc.el.muted = false;
-        vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
-        vc.el.play().catch(() => {});
-        vc.fadeTween = gsap.to(vc.gainProxy, {
-          vol: VIDEO_AUDIO_CONFIG.targetVolume,
-          duration: 0.55,
-          ease: 'sine.out',
-          onUpdate: () => {
-            if (!userMuted) vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
-          },
-        });
-      }
-    });
-    updateAudioButtonVisuals();
-  });
-
-  // ==========================================================================
-  // CONTROLADORES DE NAVEGAÇÃO TÁTIL
-  // ==========================================================================
   const wheelStepper = createDetentController({
     initialIndex: startIndex,
     maxIndex: Math.max(0, projects.length - 1),
@@ -686,9 +653,6 @@ export function renderPortfolioView({
     },
   });
 
-  // ==========================================================================
-  // MONTAGEM DE MÍDIAS, ROLETA E TEXTOS REATIVOS AO IDIOMA (PT / EN)
-  // ==========================================================================
   function createMediaWrapper(mediaSpec) {
     if (!mediaSpec || mediaSpec.type === 'none' || !mediaSpec.src) return null;
 
@@ -740,9 +704,8 @@ export function renderPortfolioView({
     return { el: img, isVideo: false };
   }
 
-  function syncBackButtonLabel() {
-    lblBack.textContent =
-      mode === 'case' ? i18n.t('portfolio.backProjects') : i18n.t('portfolio.backHome');
+  function updateBackProjectsLabel() {
+    lblBackProjects.textContent = i18n.t('portfolio.backProjects');
   }
 
   function updateWheelLabels() {
@@ -862,7 +825,6 @@ export function renderPortfolioView({
     edProcess.textContent = i18n.resolve(proj.process);
     edResult.textContent = i18n.resolve(proj.result);
 
-    // Atualiza legenda ativa da galeria caso visível
     const committedGalleryIdx = caseStepper.state.anchor - 1;
     const item = tunnelItemsDOM[committedGalleryIdx - 1];
     if (item && !item.isReturnPortal) {
@@ -931,9 +893,6 @@ export function renderPortfolioView({
     lastRenderedCasePos = -999;
   }
 
-  // ==========================================================================
-  // TRANSIÇÕES INTERNAS: ENTRAR NO CASE, PORTAL FINAL & VOLTAR COM WARP
-  // ==========================================================================
   function syncPortfolioUrl(slug = null, replace = false) {
     const targetPath = slug ? `/work/${slug}` : '/work';
     router.writeUrl(targetPath, replace);
@@ -960,7 +919,6 @@ export function renderPortfolioView({
     root.classList.add('in-case-mode');
     caseWrapEl.setAttribute('aria-hidden', 'false');
     setInkTheme(false);
-    syncBackButtonLabel();
     if (pushUrl) syncPortfolioUrl(proj.slug, false);
     syncAllVideoEvidence();
   }
@@ -996,7 +954,6 @@ export function renderPortfolioView({
     wheelStepper.settleFromOffset(activeIndex, settleOffset, 0.48);
     syncPortfolioUrl(null, false);
     try { playSliderHoverSound(); } catch {}
-    syncBackButtonLabel();
     syncAllVideoEvidence();
   }
 
@@ -1031,7 +988,7 @@ export function renderPortfolioView({
       ) {
         return;
       }
-      if (!forSelector && el.closest('.pview-hud-bar')) return;
+      if (!forSelector && el.closest('.pview-case-subbar')) return;
 
       const r = el.getBoundingClientRect();
       if (r.width <= 2 || r.height <= 2) return;
@@ -1098,7 +1055,6 @@ export function renderPortfolioView({
       root.classList.remove('in-case-mode');
       caseWrapEl.setAttribute('aria-hidden', 'true');
       if (updateBrowserUrl) syncPortfolioUrl(null, false);
-      syncBackButtonLabel();
       syncAllVideoEvidence();
       return;
     }
@@ -1126,7 +1082,6 @@ export function renderPortfolioView({
         caseWrapEl.setAttribute('aria-hidden', 'true');
         selectorDetailsEl.classList.remove('is-snapping');
         if (updateBrowserUrl) syncPortfolioUrl(null, false);
-        syncBackButtonLabel();
       },
       () => {
         fromTex.dispose();
@@ -1139,26 +1094,12 @@ export function renderPortfolioView({
     );
   }
 
-  btnBack.addEventListener('click', () => {
-    if (mode === 'warping') return;
-    if (mode === 'case') {
-      backToSelectorWithWarp({ updateBrowserUrl: true });
-    } else if (mode === 'selector') {
-      router.navigate('/');
-    }
-  });
-
-  brandLogo.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (mode === 'warping') return;
-    router.navigate('/');
+  btnBackProjects.addEventListener('click', () => {
+    if (mode === 'case') backToSelectorWithWarp({ updateBrowserUrl: true });
   });
 
   btnOpenCase.addEventListener('click', () => enterCaseSeamless({ pushUrl: true }));
 
-  // ==========================================================================
-  // RENDERIZAÇÃO CONTÍNUA DO CASE (CAPA -> TELA BRANCA -> CAIXA -> TÚNEL)
-  // ==========================================================================
   function renderCaseFrame(p) {
     const M = Math.max(1, tunnelItemsDOM.length - 1);
 
@@ -1291,9 +1232,6 @@ export function renderPortfolioView({
     });
   }
 
-  // ==========================================================================
-  // LISTENERS DE ENTRADA (WHEEL, TOUCH/DRAG, TECLADO, IDIOMA) & LOOP RAF
-  // ==========================================================================
   const onWheel = (e) => {
     if (document.body.classList.contains('ojo-debug-open')) return;
     e.preventDefault();
@@ -1370,8 +1308,8 @@ export function renderPortfolioView({
   const offLang = i18n.onChange(() => {
     updateWheelLabels();
     updateSelectorCopyAndButtons(activeIndex);
-    syncBackButtonLabel();
-    updateAudioButtonVisuals();
+    updateBackProjectsLabel();
+    syncTopbarAudioState();
     if (mode === 'case') {
       updateCaseCopyOnly(projects[activeIndex]);
     }
@@ -1421,12 +1359,10 @@ export function renderPortfolioView({
     }
   }
 
-  // Inicialização
   buildSelectorAndHeroes();
-  syncBackButtonLabel();
-  updateAudioButtonVisuals();
+  updateBackProjectsLabel();
+  syncTopbarAudioState();
 
-  // Se entrou direto por link específico (/work/im-motors), abre direto na Capa do Case
   if (openDirectlyInCase) {
     enterCaseSeamless({ pushUrl: false });
   } else {
@@ -1435,7 +1371,6 @@ export function renderPortfolioView({
 
   tick();
 
-  // Suporte ao botão Voltar/Avançar nativo do navegador entre /work e /work/[slug]
   function syncSlugFromBrowser(nextSlug) {
     if (destroyed) return;
     if (!nextSlug && mode === 'case') {
@@ -1456,6 +1391,7 @@ export function renderPortfolioView({
 
   const cleanup = () => {
     destroyed = true;
+    topbar?.setAudioControl({ visible: false, onToggle: null });
     offLang();
     wheelStepper.destroy();
     caseStepper.destroy();

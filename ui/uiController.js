@@ -4,10 +4,10 @@ import { mountCurvedScrollbar } from './curvedScrollbar.js';
 import { UI_DYNAMICS } from './debugPanel.js';
 import { initUIAudio } from './uiAudio.js';
 import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
-import { HARPOON_ARROW_SVG, createLanguageSelector } from '../design-system/components.js';
+import { HARPOON_ARROW_SVG } from '../design-system/components.js';
 import { syncMasterGridVars } from '../design-system/tokens.js';
 
-export function initUI({ eventBus, router, i18n }) {
+export function initUI({ eventBus, i18n }) {
   syncMasterGridVars();
 
   const root = document.getElementById('ui-root');
@@ -81,66 +81,11 @@ export function initUI({ eventBus, router, i18n }) {
           </div>
         </aside>
       </div>
-
-      <header class="ojo-topbar">
-        <a href="${router.resolveHref('/')}" class="ojo-logo" id="ojoLogoBtn" aria-label="OJO Studio Index">
-          <img src="./assets/logoOJO.svg" alt="OJO" class="ojo-logo-img" />
-        </a>
-
-        <button type="button" class="ojo-menu-trigger" id="ojoMenuBtn" aria-label="Abrir Menu">
-          <svg viewBox="0 0 24 24" class="ojo-menu-svg" fill="none" aria-hidden="true">
-            <line x1="5" y1="8"  x2="19" y2="8"  stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
-            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
-            <line x1="5" y1="16" x2="19" y2="16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
-          </svg>
-        </button>
-      </header>
-
-      <!-- Gaveta Lateral Unificada: 1. HYPER BODY (Capítulos) + 2. WORK + 3. ABOUT + 4. CONTACT -->
-      <div class="ojo-drawer" id="ojoDrawer">
-        <div class="ojo-drawer-inner">
-          <div class="ojo-drawer-meta">
-            <button type="button" class="ojo-drawer-home-link" data-exp-route="/">
-              <span>←</span>
-              <span data-i18n="nav.home">${i18n.t('nav.home')}</span>
-            </button>
-            <div id="ojoExpLangSlot"></div>
-          </div>
-
-          <nav class="ojo-drawer-hierarchy" aria-label="OJO Navigation">
-            <div class="ojo-drawer-group">
-              <button type="button" class="ojo-drawer-primary is-active-section" id="ojoDrawerHyperBtn">
-                <span class="ojo-drawer-index">1.</span>
-                <span class="ojo-drawer-primary-text">HYPER BODY</span>
-              </button>
-
-              <div class="ojo-drawer-sublist" id="ojoDrawerNav"></div>
-            </div>
-
-            <button type="button" class="ojo-drawer-primary" data-exp-route="/work">
-              <span class="ojo-drawer-index">2.</span>
-              <span class="ojo-drawer-primary-text" data-i18n="nav.work">${i18n.t('nav.work')}</span>
-            </button>
-
-            <button type="button" class="ojo-drawer-primary" data-exp-route="/about">
-              <span class="ojo-drawer-index">3.</span>
-              <span class="ojo-drawer-primary-text" data-i18n="nav.about">${i18n.t('nav.about')}</span>
-            </button>
-
-            <button type="button" class="ojo-drawer-primary" data-exp-route="/contact">
-              <span class="ojo-drawer-index">4.</span>
-              <span class="ojo-drawer-primary-text" data-i18n="nav.contact">${i18n.t('nav.contact')}</span>
-            </button>
-          </nav>
-        </div>
-      </div>
     </div>
   `;
 
   const shell = document.getElementById('ojoUiShell');
   const ringsEl = document.getElementById('ojoRings');
-  const logoBtn = document.getElementById('ojoLogoBtn');
-  const menuBtn = document.getElementById('ojoMenuBtn');
   const eyebrowEl = document.getElementById('ojoEyebrowText');
   const titleEl = document.getElementById('ojoTitle');
   const bodyEl = document.getElementById('ojoBody');
@@ -160,37 +105,10 @@ export function initUI({ eventBus, router, i18n }) {
   const caseCtaLabel = document.getElementById('ojoCaseCtaLabel');
   const caseBtn = document.getElementById('ojoCaseBtn');
 
-  const drawer = document.getElementById('ojoDrawer');
-  const drawerNav = document.getElementById('ojoDrawerNav');
-  const hyperHeadlineBtn = document.getElementById('ojoDrawerHyperBtn');
-
-  document.getElementById('ojoExpLangSlot').appendChild(createLanguageSelector({ i18n }));
-
-  function setDrawerOpen(nextOpen) {
-    const isOpen = Boolean(nextOpen);
-    drawer.classList.toggle('open', isOpen);
-    shell.classList.toggle('is-drawer-open', isOpen);
-    document.body.classList.toggle('is-drawer-open', isOpen);
-  }
-
-  root.querySelectorAll('[data-exp-route]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setDrawerOpen(false);
-      router.navigate(btn.dataset.expRoute);
-    });
-  });
-
-  hyperHeadlineBtn.addEventListener('click', () => {
-    setDrawerOpen(false);
-    eventBus.emit('ui:navigate', { index: 0 });
-  });
-
   let activeChapterIndex = 0;
   let currentChapter = resolveLocalizedChapter(UI_CHAPTERS[0]);
-  let logoColorTimer = null;
   let textTimeline = null;
   let loadedVideoSrc = '';
-  let chapterButtons = [];
 
   initUIAudio({ eventBus });
 
@@ -216,31 +134,6 @@ export function initUI({ eventBus, router, i18n }) {
       thumbVideoEl.play().catch(() => {});
     }
   });
-
-  function syncDrawerActiveChapter(idx) {
-    chapterButtons.forEach((btn, i) => {
-      btn.classList.toggle('is-active', i === idx);
-    });
-  }
-
-  function renderDrawerChapters() {
-    drawerNav.innerHTML = '';
-    chapterButtons = UI_CHAPTERS.map((rawCh) => {
-      const loc = resolveLocalizedChapter(rawCh);
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'ojo-drawer-link';
-      item.classList.toggle('is-active', loc.index === activeChapterIndex);
-      item.innerHTML = `<small>${loc.num}</small> <span>${loc.title}</span>`;
-      item.addEventListener('click', () => {
-        setDrawerOpen(false);
-        eventBus.emit('ui:navigate', { index: loc.index });
-      });
-      drawerNav.appendChild(item);
-      return item;
-    });
-  }
-  renderDrawerChapters();
 
   mountCurvedScrollbar({
     host: shell,
@@ -280,31 +173,6 @@ export function initUI({ eventBus, router, i18n }) {
     }
   });
 
-  logoBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    setDrawerOpen(false);
-    logoBtn.classList.add('is-clicked');
-    clearTimeout(logoColorTimer);
-    logoColorTimer = setTimeout(() => logoBtn.classList.remove('is-clicked'), 900);
-    router.navigate('/');
-  });
-
-  menuBtn.addEventListener('click', () => {
-    setDrawerOpen(!drawer.classList.contains('open'));
-  });
-
-  window.addEventListener('pointerdown', (e) => {
-    if (!drawer.classList.contains('open')) return;
-    if (drawer.contains(e.target) || menuBtn.contains(e.target)) return;
-    setDrawerOpen(false);
-  });
-
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && drawer.classList.contains('open')) {
-      setDrawerOpen(false);
-    }
-  });
-
   function updateCaseMedia(fc, chapterNum) {
     thumbNumEl.textContent = chapterNum;
 
@@ -341,16 +209,19 @@ export function initUI({ eventBus, router, i18n }) {
 
   function populateChapterDOM(index) {
     activeChapterIndex = index;
-    syncDrawerActiveChapter(index);
-
     const rawCh = UI_CHAPTERS[index] || UI_CHAPTERS[0];
     const ch = resolveLocalizedChapter(rawCh);
     currentChapter = ch;
 
     const theme = ch.theme || 'dark';
     shell.dataset.theme = theme;
-    document.body.dataset.cursorTheme = theme;
     shell.classList.toggle('is-footer-view', Boolean(ch.hideEditorialHud));
+
+    // Só altera cursor e barra superior quando realmente estiver na rota /experience (evita contaminar o warmup na Home)
+    if (document.body.classList.contains('is-experience-route')) {
+      document.body.dataset.cursorTheme = theme;
+      eventBus.emit('topbar:theme', { theme });
+    }
 
     eyebrowEl.textContent = ch.eyebrow;
     titleEl.textContent = ch.title;
@@ -381,14 +252,15 @@ export function initUI({ eventBus, router, i18n }) {
   }
 
   i18n.onChange(() => {
-    renderDrawerChapters();
     populateChapterDOM(activeChapterIndex);
     i18n.translateDOM(root);
   });
 
   eventBus.on('stage:active', ({ index }) => {
-    if (typeof index === 'number') {
-      syncDrawerActiveChapter(index);
+    if (typeof index === 'number' && document.body.classList.contains('is-experience-route')) {
+      const theme = UI_CHAPTERS[index]?.theme || 'dark';
+      document.body.dataset.cursorTheme = theme;
+      eventBus.emit('topbar:theme', { theme });
     }
   });
 
@@ -397,7 +269,6 @@ export function initUI({ eventBus, router, i18n }) {
     const toCh = UI_CHAPTERS[to.index] || UI_CHAPTERS[0];
     const footerWrap = document.querySelector('#sec-footer .ojo-footer-wrap');
 
-    syncDrawerActiveChapter(toCh.index);
     textTimeline?.kill();
     const durSec = Math.max(0.28, durationMs / 1000);
     const zDist = fallback ? 0 : OPTICAL_CONFIG.textDepthZ;
