@@ -8,6 +8,10 @@ const NAV_ITEMS = [
   { name: 'contact', path: '/contact', i18nKey: 'nav.contact', desktopOnly: false },
 ];
 
+function clamp01(v) {
+  return Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.85));
+}
+
 export function createGlobalTopbar({ router, i18n, eventBus }) {
   const header = document.createElement('header');
   header.className = 'ojo-global-topbar';
@@ -36,27 +40,47 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       </a>
 
       <div class="ojo-gnav__right">
-        <button
-          type="button"
-          class="ojo-gnav__audio"
-          id="ojoGlobalAudioBtn"
-          aria-pressed="true"
-          aria-hidden="true"
-          tabindex="-1"
-        >
-          <span class="ojo-gnav__audio-circle">
-            <svg class="ojo-gnav__icon-unmuted" viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
-              <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-              <path class="ojo-gnav__wave-1" d="M14.5 9.2C15.5 10 16 11 16 12C16 13 15.5 14 14.5 14.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-              <path class="ojo-gnav__wave-2" d="M17.2 6.8C19 8.2 20 10 20 12C20 14 19 15.8 17.2 17.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-            </svg>
-            <svg class="ojo-gnav__icon-muted" viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
-              <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
-              <path d="M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-            </svg>
-          </span>
-          <span class="ojo-gnav__audio-label" id="ojoGlobalAudioLabel"></span>
-        </button>
+        <div class="ojo-gnav__audio-group" id="ojoGlobalAudioGroup" aria-hidden="true">
+          <div class="ojo-gnav__volume-drawer" id="ojoGlobalVolumeDrawer">
+            <div class="ojo-gnav__volume-track" aria-hidden="true">
+              <span class="ojo-gnav__volume-fill" id="ojoGlobalVolumeFill"></span>
+              <span class="ojo-gnav__volume-thumb" id="ojoGlobalVolumeThumb"></span>
+            </div>
+            <input
+              type="range"
+              class="ojo-gnav__volume-input"
+              id="ojoGlobalVolumeInput"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0.85"
+              aria-label="Volume"
+              tabindex="-1"
+              disabled
+            />
+          </div>
+
+          <button
+            type="button"
+            class="ojo-gnav__audio"
+            id="ojoGlobalAudioBtn"
+            aria-pressed="true"
+            tabindex="-1"
+          >
+            <span class="ojo-gnav__audio-circle">
+              <svg class="ojo-gnav__icon-unmuted" viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
+                <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <path class="ojo-gnav__wave-1" d="M14.5 9.2C15.5 10 16 11 16 12C16 13 15.5 14 14.5 14.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <path class="ojo-gnav__wave-2" d="M17.2 6.8C19 8.2 20 10 20 12C20 14 19 15.8 17.2 17.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+              <svg class="ojo-gnav__icon-muted" viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
+                <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="ojo-gnav__audio-label" id="ojoGlobalAudioLabel"></span>
+          </button>
+        </div>
 
         <div class="ojo-gnav__lang" id="ojoGlobalLangSlot"></div>
       </div>
@@ -68,12 +92,25 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   const brandEl = header.querySelector('#ojoGlobalBrand');
   const linkEls = Array.from(header.querySelectorAll('.ojo-gnav__link'));
+  const audioGroup = header.querySelector('#ojoGlobalAudioGroup');
+  const volumeDrawer = header.querySelector('#ojoGlobalVolumeDrawer');
+  const volumeInput = header.querySelector('#ojoGlobalVolumeInput');
   const audioBtn = header.querySelector('#ojoGlobalAudioBtn');
   const audioLbl = header.querySelector('#ojoGlobalAudioLabel');
 
   let brandClickTimer = null;
+  let hoverCloseTimer = null;
+  let isDraggingVolume = false;
+  let isPointerInsideGroup = false;
+
   let audioToggleHandler = null;
-  let audioState = { visible: false, unmuted: true, playing: false };
+  let volumeChangeHandler = null;
+  let audioState = {
+    visible: false,
+    unmuted: true,
+    playing: false,
+    volume: 0.85,
+  };
 
   brandEl.addEventListener('pointerenter', () => playSliderHoverSound());
   brandEl.addEventListener('click', (e) => {
@@ -102,20 +139,116 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     btn.addEventListener('click', () => playSliderClickSound());
   });
 
-  function renderAudioState() {
-    audioBtn.classList.toggle('is-visible', Boolean(audioState.visible));
-    audioBtn.setAttribute('aria-hidden', String(!audioState.visible));
-    audioBtn.tabIndex = audioState.visible ? 0 : -1;
-    audioBtn.setAttribute('aria-pressed', String(Boolean(audioState.unmuted)));
-    audioBtn.classList.toggle('is-playing-sound', Boolean(audioState.unmuted && audioState.playing));
-    audioLbl.textContent = audioState.unmuted
-      ? i18n.t('portfolio.soundOn')
-      : i18n.t('portfolio.soundOff');
+  function openVolumeDrawer() {
+    if (!audioState.visible) return;
+    clearTimeout(hoverCloseTimer);
+    audioGroup.classList.add('is-open');
   }
 
-  audioBtn.addEventListener('pointerenter', () => {
-    if (audioState.visible) playSliderHoverSound();
+  function scheduleCloseVolumeDrawer(delayMs = 220) {
+    clearTimeout(hoverCloseTimer);
+    if (isDraggingVolume || isPointerInsideGroup) return;
+    hoverCloseTimer = setTimeout(() => {
+      if (!isDraggingVolume && !isPointerInsideGroup) {
+        audioGroup.classList.remove('is-open');
+      }
+    }, delayMs);
+  }
+
+  audioGroup.addEventListener('pointerenter', (e) => {
+    if (!audioState.visible || e.pointerType === 'touch') return;
+    const wasOpen = audioGroup.classList.contains('is-open');
+    isPointerInsideGroup = true;
+    openVolumeDrawer();
+    if (!wasOpen) playSliderHoverSound();
   });
+
+  audioGroup.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
+    isPointerInsideGroup = false;
+    scheduleCloseVolumeDrawer(220);
+  });
+
+  audioGroup.addEventListener('focusin', () => openVolumeDrawer());
+  audioGroup.addEventListener('focusout', (e) => {
+    if (!audioGroup.contains(e.relatedTarget)) {
+      scheduleCloseVolumeDrawer(120);
+    }
+  });
+
+  function renderAudioState() {
+    const isVis = Boolean(audioState.visible);
+    const effectiveVol = audioState.unmuted ? clamp01(audioState.volume) : 0;
+    const isActuallyUnmuted = Boolean(audioState.unmuted && effectiveVol > 0.005);
+
+    audioGroup.classList.toggle('is-visible', isVis);
+    audioGroup.setAttribute('aria-hidden', String(!isVis));
+    if (!isVis) {
+      audioGroup.classList.remove('is-open', 'is-dragging');
+      isDraggingVolume = false;
+      isPointerInsideGroup = false;
+    }
+
+    audioBtn.tabIndex = isVis ? 0 : -1;
+    volumeInput.tabIndex = isVis ? 0 : -1;
+    volumeInput.disabled = !isVis;
+
+    audioBtn.setAttribute('aria-pressed', String(isActuallyUnmuted));
+    audioBtn.classList.toggle('is-playing-sound', Boolean(isActuallyUnmuted && audioState.playing));
+    audioBtn.classList.toggle('is-low-volume', Boolean(isActuallyUnmuted && effectiveVol < 0.45));
+
+    audioLbl.textContent = isActuallyUnmuted
+      ? i18n.t('portfolio.soundOn')
+      : i18n.t('portfolio.soundOff');
+
+    const pct = `${(effectiveVol * 100).toFixed(1)}%`;
+    volumeDrawer.style.setProperty('--vol-pct', pct);
+    if (!isDraggingVolume) {
+      volumeInput.value = String(effectiveVol.toFixed(2));
+    }
+  }
+
+  volumeInput.addEventListener('pointerdown', () => {
+    isDraggingVolume = true;
+    audioGroup.classList.add('is-dragging');
+    openVolumeDrawer();
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (!isDraggingVolume) return;
+    isDraggingVolume = false;
+    audioGroup.classList.remove('is-dragging');
+    if (!isPointerInsideGroup) {
+      scheduleCloseVolumeDrawer(240);
+    }
+  });
+
+  volumeInput.addEventListener('input', () => {
+    const nextVol = clamp01(parseFloat(volumeInput.value));
+    audioState.volume = nextVol;
+    audioState.unmuted = nextVol > 0.005;
+    renderAudioState();
+    volumeChangeHandler?.(nextVol);
+  });
+
+  // Permite ajuste fino com a roda do mouse sobre o slider sem rolar a página/roleta atrás
+  volumeDrawer.addEventListener(
+    'wheel',
+    (e) => {
+      if (!audioState.visible) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const step = e.deltaY < 0 ? 0.05 : -0.05;
+      const baseVol = audioState.unmuted ? audioState.volume : 0;
+      const nextVol = clamp01(baseVol + step);
+      audioState.volume = nextVol;
+      audioState.unmuted = nextVol > 0.005;
+      volumeInput.value = String(nextVol.toFixed(2));
+      renderAudioState();
+      volumeChangeHandler?.(nextVol);
+    },
+    { passive: false }
+  );
 
   audioBtn.addEventListener('click', () => {
     playSliderClickSound();
@@ -152,11 +285,18 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     setScrolled(scrolled) {
       header.classList.toggle('is-scrolled', Boolean(scrolled));
     },
-    setAudioControl({ visible, unmuted, playing, onToggle } = {}) {
+    setAudioControl({ visible, unmuted, playing, volume, onToggle, onVolumeChange } = {}) {
       if (typeof visible === 'boolean') audioState.visible = visible;
       if (typeof unmuted === 'boolean') audioState.unmuted = unmuted;
       if (typeof playing === 'boolean') audioState.playing = playing;
-      if (onToggle !== undefined) audioToggleHandler = onToggle;
+      if (typeof volume === 'number') audioState.volume = clamp01(volume);
+      if (onToggle !== undefined) {
+        audioToggleHandler = onToggle;
+        if (onToggle === null && onVolumeChange === undefined) {
+          volumeChangeHandler = null;
+        }
+      }
+      if (onVolumeChange !== undefined) volumeChangeHandler = onVolumeChange;
       renderAudioState();
     },
   };

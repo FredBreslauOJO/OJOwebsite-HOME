@@ -116,12 +116,15 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   body:not(.ojo-debug-open).is-welcome-route,
   body:not(.ojo-debug-open).is-welcome-route button,
   body:not(.ojo-debug-open).is-welcome-route a,
+  body:not(.ojo-debug-open).is-welcome-route input,
   body:not(.ojo-debug-open).is-portfolio-route,
   body:not(.ojo-debug-open).is-portfolio-route button,
   body:not(.ojo-debug-open).is-portfolio-route a,
+  body:not(.ojo-debug-open).is-portfolio-route input,
   body:not(.ojo-debug-open).is-experience-route,
   body:not(.ojo-debug-open).is-experience-route button,
   body:not(.ojo-debug-open).is-experience-route a,
+  body:not(.ojo-debug-open).is-experience-route input,
   body:not(.ojo-debug-open).is-experience-route canvas {
     cursor: none !important;
   }
@@ -272,6 +275,115 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   gap: clamp(14px, calc(1.5 * var(--u)), 26px);
 }
 
+/* ==========================================================================
+   CONTROLE DE SOM + SLIDER DELICADO EXPANSÍVEL NO HOVER
+   ========================================================================== */
+.ojo-gnav__audio-group {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.42s ease,
+    visibility 0.42s ease,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ojo-gnav__audio-group.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.ojo-gnav__volume-drawer {
+  --vol-pct: 85%;
+  position: relative;
+  width: 0;
+  height: 30px;
+  margin-right: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition:
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-right 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease;
+}
+
+.ojo-gnav__audio-group.is-open .ojo-gnav__volume-drawer,
+.ojo-gnav__audio-group.is-dragging .ojo-gnav__volume-drawer {
+  width: 78px;
+  margin-right: 12px;
+  padding: 0 5px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ojo-gnav__volume-track {
+  position: relative;
+  width: 68px;
+  height: 1px;
+  background: var(--topbar-border);
+  flex-shrink: 0;
+  transition: background-color 0.38s ease;
+}
+
+.ojo-gnav__volume-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--vol-pct, 85%);
+  background: var(--topbar-ink);
+  transition: background-color 0.38s ease;
+}
+
+.ojo-gnav__volume-thumb {
+  position: absolute;
+  left: var(--vol-pct, 85%);
+  top: 50%;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--topbar-ink);
+  transform: translate(-50%, -50%) scale(1);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.38s ease,
+    box-shadow 0.22s ease;
+}
+
+.ojo-gnav__volume-drawer:hover .ojo-gnav__volume-thumb,
+.ojo-gnav__audio-group.is-dragging .ojo-gnav__volume-thumb {
+  transform: translate(-50%, -50%) scale(1.32);
+}
+
+.ojo-gnav__volume-drawer:has(.ojo-gnav__volume-input:focus-visible) .ojo-gnav__volume-thumb {
+  box-shadow: 0 0 0 4px rgba(229, 169, 112, 0.38);
+}
+
+.ojo-gnav__volume-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  outline: none !important;
+}
+
 .ojo-gnav__audio {
   background: none;
   border: none;
@@ -280,22 +392,7 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   align-items: center;
   gap: 9px;
   color: var(--topbar-ink);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(-4px);
-  transition:
-    opacity 0.42s ease,
-    visibility 0.42s ease,
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.48s ease;
-}
-
-.ojo-gnav__audio.is-visible {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0);
+  transition: color 0.48s ease;
 }
 
 .ojo-gnav__audio-circle {
@@ -322,6 +419,7 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--topbar-muted);
+  white-space: nowrap;
   transition: color 0.38s ease;
 }
 
@@ -332,7 +430,8 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   transform: scale(1.05);
 }
 
-.ojo-gnav__audio:hover .ojo-gnav__audio-label {
+.ojo-gnav__audio:hover .ojo-gnav__audio-label,
+.ojo-gnav__audio-group.is-open .ojo-gnav__audio-label {
   color: var(--topbar-ink);
 }
 
@@ -340,10 +439,15 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 .ojo-gnav__audio[aria-pressed="false"] .ojo-gnav__icon-unmuted { display: none; }
 .ojo-gnav__audio[aria-pressed="false"] .ojo-gnav__icon-muted { display: block; }
 
+.ojo-gnav__audio.is-low-volume .ojo-gnav__wave-2 {
+  opacity: 0.16 !important;
+  animation: none !important;
+}
+
 .ojo-gnav__audio.is-playing-sound .ojo-gnav__wave-1 {
   animation: ojoTopbarWave 1.5s ease-in-out infinite;
 }
-.ojo-gnav__audio.is-playing-sound .ojo-gnav__wave-2 {
+.ojo-gnav__audio.is-playing-sound:not(.is-low-volume) .ojo-gnav__wave-2 {
   animation: ojoTopbarWave 1.5s ease-in-out 0.28s infinite;
 }
 
@@ -364,11 +468,18 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   opacity: 0.72;
 }
 
+@media (pointer: coarse) {
+  .ojo-gnav__volume-drawer {
+    display: none;
+  }
+}
+
 @media (max-width: 859px) {
   .ojo-gnav__link--desktop {
     display: none;
   }
-  .ojo-gnav__audio-label {
+  .ojo-gnav__audio-label,
+  .ojo-gnav__volume-drawer {
     display: none;
   }
 }
@@ -606,7 +717,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 /* ==========================================================================
-   PÁGINAS INSTITUCIONAIS MESTRAS (/about e /contact)
+   PÁGINAS INSTITUCIONAIS MESTRAS (/about, /contact e /impressum)
    ========================================================================== */
 .inst-page {
   width: 100%;
