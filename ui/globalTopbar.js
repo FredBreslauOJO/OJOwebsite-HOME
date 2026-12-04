@@ -32,7 +32,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       </nav>
 
       <a href="${router.resolveHref('/')}" class="ojo-gnav__brand" id="ojoGlobalBrand" aria-label="OJO Studio Home">
-        <img src="./assets/logoOJO.svg" alt="OJO" class="ojo-gnav__logo" />
+        <img src="./assets/logoOJO.svg" alt="OJO" width="90" height="38" class="ojo-gnav__logo" />
       </a>
 
       <div class="ojo-gnav__right">
@@ -75,7 +75,6 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   let audioToggleHandler = null;
   let audioState = { visible: false, unmuted: true, playing: false };
 
-  // Som Digital_Hover em todos os itens interativos do menu superior
   brandEl.addEventListener('pointerenter', () => playSliderHoverSound());
   brandEl.addEventListener('click', (e) => {
     e.preventDefault();

@@ -38,10 +38,6 @@ function traceRoundedRect(ctx, x, y, w, h, r) {
   }
 }
 
-/**
- * Calcula visibilidade e opacidade acumulada até o container raiz
- * (evita fotografar slides ocultos da roleta ou itens inativos do túnel)
- */
 function getEffectiveVisibility(el, rootEl) {
   let cur = el;
   let alpha = 1;
@@ -59,15 +55,14 @@ function getEffectiveVisibility(el, rootEl) {
 }
 
 const imageCache = new Map();
-export function preloadSnapshotImage(src) {
+export function preloadSnapshotImage(src = './assets/PlaceholderHero.webp') {
   if (!src || imageCache.has(src)) return;
   const img = new Image();
   img.crossOrigin = 'anonymous';
+  img.decoding = 'async';
   img.src = src;
   imageCache.set(src, img);
 }
-
-preloadSnapshotImage('./assets/PlaceholderHero.png');
 
 export function captureElementToTexture(rootEl) {
   const w = Math.max(2, window.innerWidth);
@@ -81,7 +76,6 @@ export function captureElementToTexture(rootEl) {
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
 
-  // 1. Fundo base (detecta tela editorial clara do Portfólio se ativa)
   const whiteEditorial = rootEl?.querySelector?.('.pview-editorial-white');
   const whiteVis = whiteEditorial ? getEffectiveVisibility(whiteEditorial, rootEl) : { visible: false, alpha: 0 };
   if (whiteVis.visible && whiteVis.alpha > 0.5) {
@@ -97,7 +91,6 @@ export function captureElementToTexture(rootEl) {
     return emptyTex;
   }
 
-  // 2. Mídias visíveis (vídeo da Intro, slide ativo da Roleta, itens visíveis do Túnel)
   rootEl.querySelectorAll('video, img, .ojo-welcome__fallback').forEach((el) => {
     const vis = getEffectiveVisibility(el, rootEl);
     if (!vis.visible) return;
@@ -115,20 +108,17 @@ export function captureElementToTexture(rootEl) {
     } else if (el.classList.contains('ojo-welcome__fallback')) {
       const style = getComputedStyle(el);
       const match = style.backgroundImage?.match(/url\(["']?([^"')]+)["']?\)/);
-      const url = match?.[1];
-      if (url) {
-        preloadSnapshotImage(url);
-        const cached = imageCache.get(url);
-        if (cached && cached.complete && cached.naturalWidth > 0) {
-          ctx.filter = 'saturate(0.85) brightness(0.65)';
-          drawCoverMedia(ctx, cached, cached.naturalWidth, cached.naturalHeight, rect.left, rect.top, rect.width, rect.height);
-        }
+      const url = match?.[1]?.replace('PlaceholderHero.png', 'PlaceholderHero.webp') || './assets/PlaceholderHero.webp';
+      preloadSnapshotImage(url);
+      const cached = imageCache.get(url);
+      if (cached && cached.complete && cached.naturalWidth > 0) {
+        ctx.filter = 'saturate(0.85) brightness(0.65)';
+        drawCoverMedia(ctx, cached, cached.naturalWidth, cached.naturalHeight, rect.left, rect.top, rect.width, rect.height);
       }
     }
     ctx.restore();
   });
 
-  // 3. Vinheta escura da Intro ou da Roleta do Portfólio
   const overlayEl = rootEl.querySelector('.ojo-welcome__overlay');
   if (overlayEl && getEffectiveVisibility(overlayEl, rootEl).visible) {
     const r = overlayEl.getBoundingClientRect();
@@ -143,7 +133,6 @@ export function captureElementToTexture(rootEl) {
     ctx.fillRect(0, 0, w, h);
   }
 
-  // 4. Superfícies, cards e botões
   const boxSelectors = [
     '.ds-card',
     '.inst-client-cell',
@@ -198,7 +187,6 @@ export function captureElementToTexture(rootEl) {
     ctx.restore();
   });
 
-  // 5. Linha decorativa dos eyebrows (.ds-eyebrow)
   rootEl.querySelectorAll('.ds-eyebrow').forEach((el) => {
     const vis = getEffectiveVisibility(el, rootEl);
     if (!vis.visible) return;
@@ -218,7 +206,6 @@ export function captureElementToTexture(rootEl) {
     ctx.restore();
   });
 
-  // 6. Tipografia visível respeitando opacidade hierárquica
   const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
   let node;
   while ((node = walker.nextNode())) {

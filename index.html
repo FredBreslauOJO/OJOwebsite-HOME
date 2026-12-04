@@ -40,16 +40,19 @@
   />
   <meta name="twitter:image" content="https://website27home.vercel.app/assets/publicThumbNail.png" />
 
+  <!-- Preconnects calibrados para Fontes e CDN de Módulos -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://use.typekit.net" />
+
   <!-- Preload de Ativos Críticos da Primeira Dobra -->
   <link rel="preload" as="image" href="./assets/logoOJO.svg" />
 
   <!-- Google Fonts: Gloock -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Gloock&display=swap" rel="stylesheet" />
 
   <!-- Adobe Typekit: Azo Mono -->
-  <link rel="preconnect" href="https://use.typekit.net" crossorigin />
   <link rel="stylesheet" href="https://use.typekit.net/twr4ruc.css" />
 
   <!-- Design System Centralizado -->
@@ -61,13 +64,14 @@
   <link rel="stylesheet" href="./css/ui.css" />
   <link rel="stylesheet" href="./css/portfolio.css" />
 
+  <!-- Builds ESM Minificados para Produção -->
   <script type="importmap">
     {
       "imports": {
         "three": "./core/threeBridge.js",
-        "three-raw": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three-raw": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.min.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/",
-        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
+        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm"
       }
     }
   </script>

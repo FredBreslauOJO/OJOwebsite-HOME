@@ -22,6 +22,132 @@ export const VIDEO_AUDIO_CONFIG = {
   fadeOutSec: 0.52,
 };
 
+export const SLIDE_SWOOSH_CONFIG = {
+  sources: [
+    './assets/audio/slidesSwoosh.mp3',
+    './assets/audio/slidesSwoosh.wav',
+    './assets/audio/slidesSwoosh.ogg',
+  ],
+  volume: 0.22,            // Volume agradável e discreto (0.0 a 1.0)
+  forwardRate: 1.0,        // Tom natural ao avançar cards
+  backwardRate: 0.93,      // Tom sutilmente mais grave ao retroceder cards
+  onlyGalleryCards: false, // false = toca em todas as quebras de limiar do case; true = apenas nos cards 01..N
+};
+
+// ============================================================================
+// MOTOR WEB AUDIO DE BAIXA LATÊNCIA PARA O SWOOSH DOS CARDS
+// ============================================================================
+let swooshAudioCtx = null;
+let swooshBuffer = null;
+let swooshLoadPromise = null;
+let swooshResolvedUrl = null;
+const swooshHtmlPool = [];
+
+function getSwooshContext() {
+  if (!swooshAudioCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      swooshAudioCtx = new AudioCtx();
+    }
+  }
+  return swooshAudioCtx;
+}
+
+function unlockSwooshContext() {
+  if (swooshAudioCtx && swooshAudioCtx.state === 'suspended') {
+    swooshAudioCtx.resume().catch(() => {});
+  }
+}
+
+function initHtmlAudioPool(src) {
+  if (swooshHtmlPool.length > 0 || !src) return;
+  for (let i = 0; i < 3; i++) {
+    const a = new Audio(src);
+    a.preload = 'auto';
+    a.volume = SLIDE_SWOOSH_CONFIG.volume;
+    swooshHtmlPool.push(a);
+  }
+}
+
+function ensureSwooshLoaded() {
+  if (swooshLoadPromise) return swooshLoadPromise;
+
+  swooshLoadPromise = (async () => {
+    const ctx = getSwooshContext();
+
+    for (const src of SLIDE_SWOOSH_CONFIG.sources) {
+      try {
+        const res = await fetch(src);
+        if (!res.ok) continue;
+
+        // Ignora fallback HTML de rotas SPA (ex: Vercel rewrite quando a extensão não existe)
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (contentType.includes('text/html')) continue;
+
+        const arrayBuf = await res.arrayBuffer();
+        if (!arrayBuf || arrayBuf.byteLength < 128) continue;
+
+        swooshResolvedUrl = src;
+        if (ctx) {
+          swooshBuffer = await ctx.decodeAudioData(arrayBuf.slice(0));
+        } else {
+          initHtmlAudioPool(src);
+        }
+        return;
+      } catch {
+        // Tenta a próxima extensão da lista (.mp3 -> .wav -> .ogg)
+      }
+    }
+  })();
+
+  return swooshLoadPromise;
+}
+
+let htmlPoolIdx = 0;
+function playSlideSwoosh(direction = 1, isMuted = false) {
+  if (isMuted) return;
+
+  const ctx = getSwooshContext();
+  if (ctx && ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+
+  const baseRate =
+    direction >= 0 ? SLIDE_SWOOSH_CONFIG.forwardRate : SLIDE_SWOOSH_CONFIG.backwardRate;
+  const organicRate = baseRate + (Math.random() * 0.03 - 0.015);
+
+  if (ctx && swooshBuffer) {
+    try {
+      const source = ctx.createBufferSource();
+      source.buffer = swooshBuffer;
+      source.playbackRate.value = organicRate;
+
+      const gain = ctx.createGain();
+      gain.gain.value = clamp(SLIDE_SWOOSH_CONFIG.volume, 0, 1);
+
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(0);
+      return;
+    } catch {
+      // Fallback caso o contexto ainda esteja bloqueado
+    }
+  }
+
+  if (swooshResolvedUrl) {
+    initHtmlAudioPool(swooshResolvedUrl);
+    const voice = swooshHtmlPool[htmlPoolIdx % swooshHtmlPool.length];
+    htmlPoolIdx++;
+    if (voice) {
+      voice.pause();
+      voice.currentTime = 0;
+      voice.volume = clamp(SLIDE_SWOOSH_CONFIG.volume, 0, 1);
+      voice.playbackRate = organicRate;
+      voice.play().catch(() => {});
+    }
+  }
+}
+
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
@@ -267,6 +393,9 @@ export function renderPortfolioView({
   experienceReturn = null,
   onReturnToExperience = null,
 }) {
+  // Pré-carrega o buffer de slidesSwoosh em RAM assim que o Portfólio monta
+  ensureSwooshLoaded();
+
   const projects = getEnabledCases();
   const defaultIdx = Math.max(0, findCaseIndexBySlug(DEFAULT_PORTFOLIO_SLUG, projects));
   const requestedIdx = findCaseIndexBySlug(initialSlug, projects);
@@ -429,6 +558,7 @@ export function renderPortfolioView({
   let activeIndex = startIndex;
   let nextExitProjectIndex = 0;
   let userMuted = false;
+  let explicitUserMuted = false;
 
   let heroSlides = [];
   let wheelItemEls = [];
@@ -509,6 +639,9 @@ export function renderPortfolioView({
 
   function togglePortfolioMute() {
     userMuted = !userMuted;
+    explicitUserMuted = userMuted;
+    unlockSwooshContext();
+
     allVideoControllers.forEach((vc) => {
       vc.fadeTween?.kill();
       if (userMuted) {
@@ -593,6 +726,7 @@ export function renderPortfolioView({
             syncTopbarAudioState();
           })
           .catch(() => {
+            // Bloqueio de autoplay frio pelo navegador (sem clique prévio)
             userMuted = true;
             vid.muted = true;
             vid.volume = 0;
@@ -699,7 +833,18 @@ export function renderPortfolioView({
     initialIndex: 0,
     maxIndex: 5,
     snapDurationSec: SCROLL_DETENT_CONFIG.snapDurationSec,
-    onCommitTarget: (nextStop) => {
+    onCommitTarget: (nextStop, prevStop) => {
+      // Assim que o card rompe o limiar magnético, dispara o slidesSwoosh discreto
+      if (mode === 'case') {
+        const shouldPlaySwoosh = SLIDE_SWOOSH_CONFIG.onlyGalleryCards
+          ? nextStop >= 2 || prevStop >= 2
+          : true;
+        if (shouldPlaySwoosh) {
+          const dir = nextStop >= prevStop ? 1 : -1;
+          playSlideSwoosh(dir, explicitUserMuted);
+        }
+      }
+
       if (nextStop === caseStepper.state.maxIndex) {
         prepareBackgroundHeroForExit(nextExitProjectIndex);
       }
@@ -844,6 +989,7 @@ export function renderPortfolioView({
       btn.innerHTML = `<span class="pview-wheel-title"></span><span class="pview-wheel-badge"></span>`;
 
       btn.addEventListener('click', () => {
+        unlockSwooshContext();
         if (mode !== 'selector') return;
         if (idx === wheelStepper.state.anchor && !wheelStepper.state.isSnapping) {
           if (proj.hasCase) enterCaseSeamless({ pushUrl: true, fromRoulette: true });
@@ -993,6 +1139,11 @@ export function renderPortfolioView({
 
     if (fromRoulette) {
       directCaseFromExperience = false;
+      unlockSwooshContext();
+      // Se o áudio estava bloqueado apenas por carregamento frio (sem mute manual), destrava no clique
+      if (userMuted && !explicitUserMuted) {
+        userMuted = false;
+      }
       try { playSliderClickSound(); } catch {}
     }
 
@@ -1034,12 +1185,6 @@ export function renderPortfolioView({
     syncAllVideoEvidence();
   }
 
-  /**
-   * Movimento reverso de abertura do texto (Zero Warp):
-   * - Na Capa (pos < 0.25): recolhe os textos do case em fade enquanto o título ancorado
-   *   permanece imóvel e devolve os vizinhos da roleta, badge, contador e OPEN CASE.
-   * - Nos stops internos (Tela Branca / Túnel): dissolve suavemente a camada do case revelando a roleta.
-   */
   function exitCaseReverseSeamless({ updateBrowserUrl = true } = {}) {
     if (mode !== 'case') return;
     clearTransitionTimers();
@@ -1058,18 +1203,15 @@ export function renderPortfolioView({
     syncAllVideoEvidence();
 
     if (startPos < 0.25) {
-      // Garante alinhamento perfeito no Stop 0 antes de reverter os textos
       caseStepper.resetTo(0, caseStepper.state.maxIndex);
       renderCaseFrame(0);
       wheelItemEls.forEach((el, idx) => {
         el.classList.toggle('is-selected-anchor', idx === activeIndex);
       });
 
-      // Fase 1: Fade-out do botão Back, Eyebrow, Descritivo e Scroll to Explore
       root.classList.add('is-cover-closing', 'is-wheel-fading');
       root.classList.remove('is-cover-revealed');
 
-      // Fase 2: Troca invisível do título no mesmo eixo + Fade-in dos vizinhos da roleta e OPEN CASE
       reversePhaseTimer1 = setTimeout(() => {
         if (destroyed) return;
         root.classList.remove('in-case-mode');
@@ -1078,7 +1220,6 @@ export function renderPortfolioView({
         if (updateBrowserUrl) syncPortfolioUrl(null, false);
       }, 190);
 
-      // Fase 3: Limpeza final e liberação dos controles da roleta
       reversePhaseTimer2 = setTimeout(() => {
         if (destroyed) return;
         cleanupTunnelVideos();
@@ -1094,7 +1235,6 @@ export function renderPortfolioView({
       return;
     }
 
-    // Se estiver na Tela Branca ou no Túnel (pos >= 0.25), dissolve direto para a roleta sem Warp
     btnBackProjects.classList.remove('is-visible');
     galleryHudEl.classList.remove('is-visible');
     wheelItemEls.forEach((el) => el.classList.remove('is-selected-anchor'));
@@ -1156,6 +1296,7 @@ export function renderPortfolioView({
   }
 
   function handleBackAction() {
+    unlockSwooshContext();
     if (mode === 'reversing') return;
     if (mode === 'case') {
       if (directCaseFromExperience && onReturnToExperience) {
@@ -1181,6 +1322,7 @@ export function renderPortfolioView({
 
   scrollHintBtn.addEventListener('pointerenter', () => playSliderHoverSound());
   scrollHintBtn.addEventListener('click', () => {
+    unlockSwooshContext();
     if (mode === 'case' && caseStepper.state.anchor === 0) {
       caseStepper.commitTo(1);
     }
@@ -1335,6 +1477,7 @@ export function renderPortfolioView({
   let dragMult = 1.15;
 
   const onPointerDown = (e) => {
+    unlockSwooshContext();
     if (document.body.classList.contains('ojo-debug-open')) return;
     if (e.target.closest('button, a')) return;
     lastDragY = e.clientY;
@@ -1359,6 +1502,7 @@ export function renderPortfolioView({
   };
 
   const onKeyDown = (e) => {
+    unlockSwooshContext();
     if (document.body.classList.contains('ojo-debug-open') || mode === 'reversing') return;
 
     if (mode === 'selector') {

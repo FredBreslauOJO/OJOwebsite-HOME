@@ -65,7 +65,7 @@ export function initUI({ eventBus, i18n }) {
 
           <div class="ojo-case-content">
             <div class="ojo-case-copy">
-              <h3 class="ojo-case-title" id="ojoCaseTitle"></h3>
+              <h2 class="ojo-case-title" id="ojoCaseTitle"></h2>
               <p class="ojo-case-body" id="ojoCaseBody"></p>
             </div>
 
@@ -349,6 +349,10 @@ export function initUI({ eventBus, i18n }) {
       subActionsEl.appendChild(b);
     });
 
+    if (!ch.liveMetricSelector) {
+      metricEl.style.display = 'none';
+    }
+
     const fc = ch.featuredCase;
     if (fc && !ch.hideEditorialHud) {
       caseTitleEl.textContent = fc.title;
@@ -464,16 +468,14 @@ export function initUI({ eventBus, i18n }) {
   });
 
   setInterval(() => {
-    if (!currentChapter.liveMetricSelector) {
-      metricEl.style.display = 'none';
-      return;
-    }
+    if (!document.body.classList.contains('is-experience-route')) return;
+    if (!currentChapter.liveMetricSelector) return;
     const srcEl = document.querySelector(currentChapter.liveMetricSelector);
     if (srcEl) {
       metricEl.style.display = 'inline-block';
       metricEl.textContent = currentChapter.liveMetricTemplate.replace('{val}', srcEl.textContent.trim());
     }
-  }, 150);
+  }, 180);
 
   window.addEventListener(
     'pointermove',

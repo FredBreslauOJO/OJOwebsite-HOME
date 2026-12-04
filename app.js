@@ -8,10 +8,6 @@ import { initCursorController } from './ui/cursorController.js';
 import { createGlobalTopbar } from './ui/globalTopbar.js';
 import { UI_CHAPTERS } from './ui/uiConfig.js';
 import { mountDebugPanel } from './ui/debugPanel.js';
-import { captureElementToTexture } from './core/domSnapshot.js';
-import { renderWelcomeIndex } from './pages/indexWelcome.js';
-import { renderPortfolioView } from './pages/portfolioView.js';
-import { renderAboutPage, renderContactPage } from './pages/institutionalPages.js';
 
 syncMasterGridVars();
 window.addEventListener('resize', syncMasterGridVars);
@@ -31,13 +27,11 @@ let allowSyntheticDebugToggle = false;
 window.addEventListener(
   'keydown',
   (e) => {
-    // Bloqueia o atalho antigo da tecla M sem impedir digitar "m" nos campos de texto
     if ((e.key === 'm' || e.key === 'M' || e.code === 'KeyM') && !allowSyntheticDebugToggle) {
       e.stopImmediatePropagation();
       return;
     }
 
-    // Novo atalho global livre do navegador: F9
     if (e.key === 'F9' || e.code === 'F9') {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -55,7 +49,6 @@ window.addEventListener(
       );
       allowSyntheticDebugToggle = false;
 
-      // Atualiza eventual rótulo visual "[M]" dentro do painel para "[F9]"
       document.querySelectorAll('body > [id*="debug" i] *, body > [class*="debug" i] *').forEach((node) => {
         if (node.children.length === 0 && node.textContent && node.textContent.includes('[M]')) {
           node.textContent = node.textContent.replace('[M]', '[F9]');
@@ -63,7 +56,7 @@ window.addEventListener(
       });
     }
   },
-  true // Capture phase: roda antes de qualquer listener antigo em debugPanel.js
+  true
 );
 
 initUIAudio({ eventBus });
@@ -101,6 +94,31 @@ window.addEventListener(
   { passive: true }
 );
 
+// ============================================================================
+// CODE-SPLITTING DINÂMICO POR ROTA (Evita baixar JS de outras páginas no boot)
+// ============================================================================
+const lazyModules = {
+  welcome: null,
+  portfolio: null,
+  institutional: null,
+  snapshot: null,
+};
+
+async function ensureRouteModule(routeName) {
+  if (routeName === 'index') {
+    lazyModules.welcome ||= await import('./pages/indexWelcome.js');
+  } else if (routeName === 'work' || routeName === 'case-detail') {
+    lazyModules.portfolio ||= await import('./pages/portfolioView.js');
+  } else if (routeName === 'about' || routeName === 'contact') {
+    lazyModules.institutional ||= await import('./pages/institutionalPages.js');
+  }
+}
+
+async function ensureSnapshotModule() {
+  lazyModules.snapshot ||= await import('./core/domSnapshot.js');
+  return lazyModules.snapshot;
+}
+
 let expManagerPromise = null;
 function getExperienceManager() {
   if (!expManagerPromise) {
@@ -131,7 +149,7 @@ function getOpticalModules() {
           opticalEngine: postFx.opticalEngine,
           OPTICAL_CONFIG: postFx.OPTICAL_CONFIG,
           checkWebGLSupport: postFx.checkWebGLSupport,
-          gsap: gsapMod.gsap,
+          gsap: gsapMod.gsap || gsapMod.default,
         };
       }
     );
@@ -178,9 +196,9 @@ function mountInstitutionalRouteDOM(route) {
     document.body.dataset.cursorTheme = 'dark';
   }
 
-  if (isWelcome) {
+  if (isWelcome && lazyModules.welcome) {
     document.title = 'OJO STUDIO · Spatial & Interactive Design';
-    currentViewCleanup = renderWelcomeIndex({
+    currentViewCleanup = lazyModules.welcome.renderWelcomeIndex({
       container: viewSlot,
       router,
       i18n,
@@ -206,13 +224,13 @@ function mountInstitutionalRouteDOM(route) {
         };
       },
     });
-  } else if (isPortfolio) {
+  } else if (isPortfolio && lazyModules.portfolio) {
     const initialSlug = route.name === 'case-detail' ? route.params.slug : null;
     document.title = initialSlug
       ? `OJO STUDIO · ${initialSlug.toUpperCase()}`
       : `OJO STUDIO · ${i18n.t('nav.work').toUpperCase()}`;
 
-    currentViewCleanup = renderPortfolioView({
+    currentViewCleanup = lazyModules.portfolio.renderPortfolioView({
       container: viewSlot,
       router,
       i18n,
@@ -222,12 +240,12 @@ function mountInstitutionalRouteDOM(route) {
       experienceReturn: experienceReturnContext,
       onReturnToExperience: () => router.navigate('/experience'),
     });
-  } else if (route.name === 'about') {
+  } else if (route.name === 'about' && lazyModules.institutional) {
     document.title = `OJO STUDIO · ${i18n.t('nav.about').toUpperCase()}`;
-    currentViewCleanup = renderAboutPage({ container: viewSlot, router, i18n });
-  } else if (route.name === 'contact') {
+    currentViewCleanup = lazyModules.institutional.renderAboutPage({ container: viewSlot, router, i18n });
+  } else if (route.name === 'contact' && lazyModules.institutional) {
     document.title = `OJO STUDIO · ${i18n.t('nav.contact').toUpperCase()}`;
-    currentViewCleanup = renderContactPage({ container: viewSlot, router, i18n });
+    currentViewCleanup = lazyModules.institutional.renderContactPage({ container: viewSlot, router, i18n });
   }
 
   i18n.translateDOM(viewSlot);
@@ -351,6 +369,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       document.body.classList.remove('is-experience-route');
       document.body.classList.add('is-institutional-route');
       experienceLayer.setAttribute('aria-hidden', 'true');
+      await ensureRouteModule(route.name);
       mountInstitutionalRouteDOM(route);
     }
     return;
@@ -360,8 +379,14 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
   routeTransitionLock = true;
 
   try {
-    const opt = await getOpticalModules();
+    const [opt, snapMod] = await Promise.all([
+      getOpticalModules(),
+      ensureSnapshotModule(),
+      goingToExp ? Promise.resolve() : ensureRouteModule(route.name),
+    ]);
+
     const { opticalEngine, OPTICAL_CONFIG, checkWebGLSupport, gsap } = opt;
+    const { captureElementToTexture } = snapMod;
 
     if (!checkWebGLSupport() || !opticalEngine.masterRenderer) {
       if (goingToExp) {
@@ -626,6 +651,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     } else {
       document.body.classList.remove('is-experience-route');
       document.body.classList.add('is-institutional-route');
+      await ensureRouteModule(route.name);
       mountInstitutionalRouteDOM(route);
     }
     routeTransitionLock = false;
