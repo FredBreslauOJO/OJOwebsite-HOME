@@ -6,6 +6,7 @@ export const LOCALES = {
       work: 'Portfólio',
       about: 'Sobre',
       contact: 'Contato',
+      impressum: 'Impressum & Privacidade',
       backToStudio: '← Sair para OJO Studio',
       chaptersHeader: 'HYPERBODY · CAPÍTULOS',
     },
@@ -244,6 +245,52 @@ export const LOCALES = {
       ],
       socialsLabel: 'REDES & CANAIS',
     },
+    legal: {
+      footerLink: 'IMPRESSUM & PRIVACIDADE',
+      eyebrow: 'IMPRESSUM · INFORMAÇÃO LEGAL & PRIVACIDADE',
+      title: 'Transparência editorial e arquitetura zero-dados.',
+      lead: 'Acreditamos que experiências digitais imersivas devem respeitar integralmente a autonomia de quem as vivencia. Este site foi construído sem rastreadores, sem cookies publicitários e sem qualquer coleta ou armazenamento de dados pessoais.',
+
+      impressumKicker: '01 · IMPRESSUM & IDENTIFICAÇÃO LEGAL',
+      impressumHeadline: 'Declaração institucional conforme § 5 DDG, GDPR, nDSG e LGPD.',
+      impressumIntro: 'Este domínio é editado e operado pela OJO Studio como portfólio institucional e laboratório de experimentação audiovisual e espacial.',
+      entityRows: [
+        { label: 'Estúdio', sub: 'ENTIDADE', value: 'OJO STUDIO' },
+        { label: 'Sede Global', sub: 'BRASIL', value: 'SÃO PAULO · HQ' },
+        { label: 'Escritórios', sub: 'EUROPA', value: 'GENEBRA · MUNIQUE' },
+        { label: 'Contato Oficial', sub: 'EDITORIAL & PRIVACIDADE', value: 'HELLO@OJO-STUDIO.COM' },
+      ],
+
+      privacyKicker: '02 · ARQUITETURA ZERO-DADOS & PRIVACIDADE',
+      privacyHeadline: 'Nenhum rastreamento. Nenhum banco de dados. Processamento 100% local.',
+      privacyPillars: [
+        {
+          num: '01',
+          title: 'Zero Cookies de Rastreamento',
+          desc: 'Não utilizamos Google Analytics, pixels de redes sociais, cookies de terceiros ou criação de perfis de navegação — razão pela qual não exibimos banners invasivos de consentimento. Apenas o idioma escolhido (PT/EN) é mantido localmente no seu próprio navegador.',
+        },
+        {
+          num: '02',
+          title: 'Câmera & Biometria 100% Locais',
+          desc: 'Nos atos interativos do HYPERBODY, a leitura óptica de mãos e expressões faciais ocorre exclusivamente em tempo real na memória volátil (RAM/GPU) do seu dispositivo. Nenhuma imagem, vídeo ou coordenada biométrica é gravada, salva ou transmitida pela rede.',
+        },
+        {
+          num: '03',
+          title: 'Sem Banco de Dados de Visitantes',
+          desc: 'Este site não possui cadastro de usuários nem banco de dados de formulários em servidor. Mensagens iniciadas na página de Contato são encaminhadas diretamente por e-mail para hello@ojo-studio.com exclusivamente para atendimento da sua solicitação.',
+        },
+        {
+          num: '04',
+          title: 'Entrega Técnica de Rede (CDN)',
+          desc: 'Como padrão técnico da internet, provedores de hospedagem e fontes (Vercel, Google Fonts, Adobe Fonts e jsDelivr) processam requisições HTTP transitórias apenas para entregar os arquivos com segurança, sem qualquer armazenamento comercial pela OJO Studio.',
+        },
+      ],
+
+      ipKicker: '03 · PROPRIEDADE INTELECTUAL & DIREITOS AUTORAIS',
+      ipHeadline: 'Obras audiovisuais, direção de arte e código autoral.',
+      ipBody1: 'Todo o conteúdo editorial, direção criativa, filmes, imagens em CGI, shaders ópticos, design sonoro e código-fonte proprietário apresentados neste site são protegidos por direitos autorais e pertencem à OJO Studio ou aos seus respectivos clientes e parceiros.',
+      ipBody2: 'É proibida a reprodução, redistribuição, mineração automatizada ou utilização comercial de qualquer ativo sem autorização prévia por escrito. Os artefatos tridimensionais (.STL e .GLB) gerados localmente durante a experiência HYPERBODY são disponibilizados para uso pessoal e não comercial.',
+    },
   },
 
   en: {
@@ -253,6 +300,7 @@ export const LOCALES = {
       work: 'Work',
       about: 'About',
       contact: 'Contact',
+      impressum: 'Impressum & Privacy',
       backToStudio: '← Exit to OJO Studio',
       chaptersHeader: 'HYPERBODY · CHAPTERS',
     },
@@ -490,6 +538,52 @@ export const LOCALES = {
         { city: 'Munich', country: 'Germany', role: 'OFFICE · EUROPE' },
       ],
       socialsLabel: 'SOCIAL & CHANNELS',
+    },
+    legal: {
+      footerLink: 'IMPRESSUM & PRIVACY',
+      eyebrow: 'IMPRESSUM · LEGAL NOTICE & PRIVACY',
+      title: 'Editorial transparency and zero-data architecture.',
+      lead: 'We believe immersive digital experiences should fully respect the autonomy of those who experience them. This website was engineered with zero trackers, zero advertising cookies, and zero personal data collection or storage.',
+
+      impressumKicker: '01 · IMPRESSUM & LEGAL DISCLOSURE',
+      impressumHeadline: 'Studio disclosure pursuant to § 5 DDG, GDPR, Swiss nFADP, and Brazilian LGPD.',
+      impressumIntro: 'This domain is published and operated by OJO Studio as an institutional portfolio and spatial computing laboratory.',
+      entityRows: [
+        { label: 'Studio', sub: 'ENTITY', value: 'OJO STUDIO' },
+        { label: 'Global HQ', sub: 'BRAZIL', value: 'SÃO PAULO · HEADQUARTERS' },
+        { label: 'Offices', sub: 'EUROPE', value: 'GENEVA · MUNICH' },
+        { label: 'Official Contact', sub: 'EDITORIAL & PRIVACY', value: 'HELLO@OJO-STUDIO.COM' },
+      ],
+
+      privacyKicker: '02 · ZERO-DATA ARCHITECTURE & PRIVACY',
+      privacyHeadline: 'No tracking. No visitor database. 100% local processing.',
+      privacyPillars: [
+        {
+          num: '01',
+          title: 'Cookieless by Design',
+          desc: 'We deploy no Google Analytics, social media pixels, third-party cookies, or behavioral profiling — which is why no intrusive cookie banner is required. Only your functional language choice (PT/EN) is kept locally inside your own browser.',
+        },
+        {
+          num: '02',
+          title: '100% Local Camera & Biometrics',
+          desc: 'During HYPERBODY’s interactive chapters, optical hand and facial tracking runs exclusively in real time within your device’s volatile memory (RAM/GPU). No video stream, image frame, or biometric vector is ever recorded, saved, or transmitted.',
+        },
+        {
+          num: '03',
+          title: 'No Visitor Database',
+          desc: 'This website maintains no user accounts or server-side form databases. Inquiries initiated on the Contact page are routed directly via email to hello@ojo-studio.com and used solely to reply to your message.',
+        },
+        {
+          num: '04',
+          title: 'Technical Network Delivery (CDN)',
+          desc: 'As standard internet protocol, hosting and font infrastructure providers (Vercel, Google Fonts, Adobe Fonts, and jsDelivr) transiently process standard HTTP requests solely to deliver site assets securely, with zero commercial storage by OJO Studio.',
+        },
+      ],
+
+      ipKicker: '03 · INTELLECTUAL PROPERTY & COPYRIGHT',
+      ipHeadline: 'Audiovisual works, art direction, and bespoke code.',
+      ipBody1: 'All editorial copy, creative direction, films, CGI imagery, optical shaders, sound design, and proprietary source code featured on this domain are protected by international copyright laws and remain the property of OJO Studio or its respective clients and partners.',
+      ipBody2: 'Unauthorized reproduction, redistribution, automated scraping, or commercial use of any asset is strictly prohibited without prior written permission. The 3D artifacts (.STL and .GLB) generated locally during the HYPERBODY experience are provided for personal, non-commercial use.',
     },
   },
 };

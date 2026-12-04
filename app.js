@@ -109,7 +109,7 @@ async function ensureRouteModule(routeName) {
     lazyModules.welcome ||= await import('./pages/indexWelcome.js');
   } else if (routeName === 'work' || routeName === 'case-detail') {
     lazyModules.portfolio ||= await import('./pages/portfolioView.js');
-  } else if (routeName === 'about' || routeName === 'contact') {
+  } else if (routeName === 'about' || routeName === 'contact' || routeName === 'impressum') {
     lazyModules.institutional ||= await import('./pages/institutionalPages.js');
   }
 }
@@ -246,6 +246,9 @@ function mountInstitutionalRouteDOM(route) {
   } else if (route.name === 'contact' && lazyModules.institutional) {
     document.title = `OJO STUDIO · ${i18n.t('nav.contact').toUpperCase()}`;
     currentViewCleanup = lazyModules.institutional.renderContactPage({ container: viewSlot, router, i18n });
+  } else if (route.name === 'impressum' && lazyModules.institutional) {
+    document.title = `OJO STUDIO · ${i18n.t('nav.impressum').toUpperCase()}`;
+    currentViewCleanup = lazyModules.institutional.renderImpressumPage({ container: viewSlot, router, i18n });
   }
 
   i18n.translateDOM(viewSlot);

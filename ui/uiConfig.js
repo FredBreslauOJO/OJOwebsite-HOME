@@ -158,6 +158,7 @@ export const UI_FOOTER_CONFIG = {
         { route: '/work', i18nKey: 'nav.work' },
         { route: '/about', i18nKey: 'nav.about' },
         { route: '/contact', i18nKey: 'nav.contact' },
+        { route: '/impressum', i18nKey: 'nav.impressum' },
       ],
     },
     {

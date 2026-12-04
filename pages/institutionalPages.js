@@ -1,12 +1,17 @@
 import { createCircleCTA } from '../design-system/components.js';
 import { isMobileExperienceBypass } from '../design-system/tokens.js';
+import { playSliderHoverSound } from '../ui/uiAudio.js';
 
 /**
- * Configuração centralizada de canais e presença institucional OJO Studio
+ * Configuração centralizada de canais, presença institucional e dados legais OJO Studio
  */
 export const OJO_STUDIO_INFO = {
   email: 'hello@ojo-studio.com',
-  formEndpoint: '', // Opcional: URL de webhook/Formspree/API. Vazio = abre cliente de e-mail pré-preenchido
+  formEndpoint: '', // Opcional: URL de webhook/API. Vazio = abre cliente de e-mail pré-preenchido (zero banco de dados)
+  legal: {
+    legalEntityName: '', // Opcional para o lançamento oficial: ex. 'OJO Studio Design Ltda.'
+    representativeName: '', // Opcional para § 5 DDG (Alemanha): nome da direção responsável
+  },
   socials: [
     { label: 'Instagram', href: 'https://instagram.com' },
     { label: 'LinkedIn', href: 'https://linkedin.com' },
@@ -18,13 +23,16 @@ export const OJO_STUDIO_INFO = {
   ],
 };
 
-function renderInstitutionalFooterHTML(i18n) {
+function renderInstitutionalFooterHTML(i18n, router, { isImpressumPage = false } = {}) {
   const socialLinksHtml = OJO_STUDIO_INFO.socials
     .map(
       (s) =>
         `<a href="${s.href}" target="_blank" rel="noopener noreferrer" class="inst-footer-link">${s.label} ↗</a>`
     )
     .join('');
+
+  const impressumHref = router ? router.resolveHref('/impressum') : '/impressum';
+  const activeStyle = isImpressumPage ? 'style="color:var(--ds-accent-primary);"' : '';
 
   return `
     <footer class="inst-colophon">
@@ -40,9 +48,30 @@ function renderInstitutionalFooterHTML(i18n) {
       <div class="inst-colophon__bottom">
         <span>© 2026 OJO STUDIO</span>
         <span>${i18n.t('contact.locationValue')}</span>
+        <a
+          href="${impressumHref}"
+          class="inst-footer-link"
+          data-impressum-link
+          ${isImpressumPage ? 'aria-current="page"' : ''}
+          ${activeStyle}
+        >${i18n.t('legal.footerLink')}</a>
       </div>
     </footer>
   `;
+}
+
+function bindInstitutionalFooter(wrap, router) {
+  wrap.querySelectorAll('.inst-footer-link, .inst-colophon__mail').forEach((el) => {
+    el.addEventListener('pointerenter', () => playSliderHoverSound());
+  });
+
+  const legalLink = wrap.querySelector('[data-impressum-link]');
+  if (legalLink && router) {
+    legalLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      router.navigate('/impressum');
+    });
+  }
 }
 
 /**
@@ -176,11 +205,12 @@ export function renderAboutPage({ container, router, i18n }) {
       <!-- TRANSIÇÃO PARA PORTFÓLIO OU CONTATO -->
       <div class="inst-bottom-ctas" id="aboutBottomCtas"></div>
 
-      ${renderInstitutionalFooterHTML(i18n)}
+      ${renderInstitutionalFooterHTML(i18n, router)}
     `;
 
     const expBtn = wrap.querySelector('#btnAboutLaunchExp');
     if (expBtn) {
+      expBtn.addEventListener('pointerenter', () => playSliderHoverSound());
       expBtn.addEventListener('click', () => router.navigate('/experience'));
     }
 
@@ -195,6 +225,8 @@ export function renderAboutPage({ container, router, i18n }) {
         onClick: () => router.navigate('/contact'),
       })
     );
+
+    bindInstitutionalFooter(wrap, router);
   }
 
   buildContent();
@@ -210,7 +242,6 @@ export function renderContactPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
   wrap.className = 'inst-page inst-page--contact';
 
-  // Preserva o que o visitante digitou caso ele troque o idioma PT/EN no meio do preenchimento
   const draft = { name: '', email: '', message: '' };
 
   function buildContent() {
@@ -299,7 +330,7 @@ export function renderContactPage({ container, router, i18n }) {
 
       <div class="inst-bottom-ctas" id="contactBottomCtas"></div>
 
-      ${renderInstitutionalFooterHTML(i18n)}
+      ${renderInstitutionalFooterHTML(i18n, router)}
     `;
 
     const form = wrap.querySelector('#ojoContactForm');
@@ -375,6 +406,131 @@ export function renderContactPage({ container, router, i18n }) {
         onClick: () => router.navigate('/about'),
       })
     );
+
+    bindInstitutionalFooter(wrap, router);
+  }
+
+  buildContent();
+  container.appendChild(wrap);
+  const offLang = i18n.onChange(buildContent);
+  return () => offLang();
+}
+
+/**
+ * ROTA: /impressum (Acessível discretamente apenas pelos rodapés do site)
+ */
+export function renderImpressumPage({ container, router, i18n }) {
+  const wrap = document.createElement('div');
+  wrap.className = 'inst-page inst-page--impressum';
+
+  function buildContent() {
+    const baseRows = Array.isArray(i18n.t('legal.entityRows')) ? [...i18n.t('legal.entityRows')] : [];
+    if (OJO_STUDIO_INFO.legal.legalEntityName) {
+      baseRows[0] = {
+        ...baseRows[0],
+        value: OJO_STUDIO_INFO.legal.legalEntityName.toUpperCase(),
+      };
+    }
+    if (OJO_STUDIO_INFO.legal.representativeName) {
+      baseRows.push({
+        label: i18n.locale === 'pt-BR' ? 'Direção' : 'Direction',
+        sub: '§ 5 DDG',
+        value: OJO_STUDIO_INFO.legal.representativeName.toUpperCase(),
+      });
+    }
+
+    const entityRowsHtml = baseRows
+      .map(
+        (row) => `
+          <li class="inst-location-item">
+            <div class="inst-location-city-row">
+              <strong class="inst-location-city">${row.label}</strong>
+              <span class="inst-location-country">${row.sub}</span>
+            </div>
+            <span class="inst-location-role">${row.value}</span>
+          </li>
+        `
+      )
+      .join('');
+
+    const privacyPillars = i18n.t('legal.privacyPillars');
+    const pillarsHtml = Array.isArray(privacyPillars)
+      ? privacyPillars
+          .map(
+            (item) => `
+            <article class="inst-cap-card">
+              <span class="inst-cap-num">${item.num}</span>
+              <h3 class="inst-cap-title">${item.title}</h3>
+              <p class="inst-cap-desc">${item.desc}</p>
+            </article>
+          `
+          )
+          .join('')
+      : '';
+
+    wrap.innerHTML = `
+      <!-- ABERTURA / MANIFESTO ZERO-DADOS -->
+      <div class="inst-hero inst-hero--wide">
+        <span class="ds-eyebrow">${i18n.t('legal.eyebrow')}</span>
+        <h1 class="ds-display-xl inst-title">${i18n.t('legal.title')}</h1>
+        <p class="ds-body-editorial inst-lead">${i18n.t('legal.lead')}</p>
+      </div>
+
+      <!-- 01 · IMPRESSUM & IDENTIFICAÇÃO LEGAL -->
+      <section class="inst-grid-2col">
+        <div class="inst-block">
+          <span class="ds-body-mono inst-kicker">${i18n.t('legal.impressumKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('legal.impressumHeadline')}</h2>
+          <p class="ds-body-editorial" style="margin-top:16px;">${i18n.t('legal.impressumIntro')}</p>
+        </div>
+        <div class="inst-block">
+          <ul class="inst-locations-list">
+            ${entityRowsHtml}
+          </ul>
+        </div>
+      </section>
+
+      <!-- 02 · ARQUITETURA ZERO-DADOS & PRIVACIDADE -->
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${i18n.t('legal.privacyKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('legal.privacyHeadline')}</h2>
+        </div>
+        <div class="inst-capabilities-grid">
+          ${pillarsHtml}
+        </div>
+      </section>
+
+      <!-- 03 · PROPRIEDADE INTELECTUAL & DIREITOS AUTORAIS -->
+      <section class="inst-grid-2col">
+        <div class="inst-block">
+          <span class="ds-body-mono inst-kicker">${i18n.t('legal.ipKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('legal.ipHeadline')}</h2>
+        </div>
+        <div class="inst-block inst-editorial-stack">
+          <p class="ds-body-editorial">${i18n.t('legal.ipBody1')}</p>
+          <p class="ds-body-editorial">${i18n.t('legal.ipBody2')}</p>
+        </div>
+      </section>
+
+      <div class="inst-bottom-ctas" id="impressumBottomCtas"></div>
+
+      ${renderInstitutionalFooterHTML(i18n, router, { isImpressumPage: true })}
+    `;
+
+    const bottomCtas = wrap.querySelector('#impressumBottomCtas');
+    bottomCtas?.append(
+      createCircleCTA({
+        label: i18n.t('welcome.aboutCta'),
+        onClick: () => router.navigate('/about'),
+      }),
+      createCircleCTA({
+        label: i18n.t('about.contactCta'),
+        onClick: () => router.navigate('/contact'),
+      })
+    );
+
+    bindInstitutionalFooter(wrap, router);
   }
 
   buildContent();
