@@ -15,8 +15,6 @@ export function initUI({ eventBus, i18n }) {
 
   root.innerHTML = `
     <div class="ojo-ui" id="ojoUiShell" data-theme="light">
-      <div class="ojo-dev-grid" id="ojoDevGrid"></div>
-
       <div class="ojo-z-stage" id="ojoZStage">
         <div class="ojo-rings-wrap" id="ojoRings">
           <div class="ojo-ring ojo-ring-outer"></div>
@@ -190,7 +188,6 @@ export function initUI({ eventBus, i18n }) {
     executeAction(currentChapter.ctaAction);
   });
 
-  // Detecta tentativa de rolagem (wheel ou swipe touch) no Capítulo 01
   eventBus.on('stage:wheel', ({ index, deltaY }) => {
     if (index === 0 && Math.abs(deltaY) > 3) {
       showChapter01ScrollGuide();

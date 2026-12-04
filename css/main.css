@@ -12,10 +12,40 @@ html, body {
   text-rendering: optimizeLegibility;
 }
 
-/* Foco de teclado elegante para acessibilidade (Awwwards Developer Score) */
 :focus-visible {
   outline: 1.5px solid var(--ds-accent-primary, #e5a970);
   outline-offset: 4px;
+}
+
+/* ==========================================================================
+   DEBUG PANEL & MASTER GRID 80u GLOBAL (Sempre acima de tudo — Atalho F9)
+   ========================================================================== */
+#ojoDevGrid.ojo-dev-grid {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9990 !important;
+  pointer-events: none !important;
+}
+
+body[data-cursor-theme="light"] #ojoDevGrid.ojo-dev-grid {
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.14) 1px, transparent 1px);
+}
+
+body > [id*="debug" i]:not(#ojoDevGrid),
+body > [class*="debug" i]:not(#ojoDevGrid) {
+  z-index: 9995 !important;
+}
+
+/* Restaura o cursor nativo do sistema quando o painel de Debug está aberto */
+body.ojo-debug-open,
+body.ojo-debug-open button,
+body.ojo-debug-open a,
+body.ojo-debug-open input,
+body.ojo-debug-open select,
+body.ojo-debug-open label {
+  cursor: auto !important;
 }
 
 /* ==========================================================================
@@ -29,7 +59,6 @@ body[data-cursor-theme="light"] {
   --ojo-cursor-color: #161514;
 }
 
-/* Força o cursor SEMPRE branco na página inicial de boas-vindas (/) */
 body.is-welcome-route,
 body.is-welcome-route[data-cursor-theme] {
   --ojo-cursor-color: #ffffff !important;
@@ -84,16 +113,16 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 }
 
 @media (pointer: fine) {
-  body.is-welcome-route,
-  body.is-welcome-route button,
-  body.is-welcome-route a,
-  body.is-portfolio-route,
-  body.is-portfolio-route button,
-  body.is-portfolio-route a,
-  body.is-experience-route,
-  body.is-experience-route button,
-  body.is-experience-route a,
-  body.is-experience-route canvas {
+  body:not(.ojo-debug-open).is-welcome-route,
+  body:not(.ojo-debug-open).is-welcome-route button,
+  body:not(.ojo-debug-open).is-welcome-route a,
+  body:not(.ojo-debug-open).is-portfolio-route,
+  body:not(.ojo-debug-open).is-portfolio-route button,
+  body:not(.ojo-debug-open).is-portfolio-route a,
+  body:not(.ojo-debug-open).is-experience-route,
+  body:not(.ojo-debug-open).is-experience-route button,
+  body:not(.ojo-debug-open).is-experience-route a,
+  body:not(.ojo-debug-open).is-experience-route canvas {
     cursor: none !important;
   }
 
@@ -167,7 +196,6 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   justify-content: space-between;
 }
 
-/* Links à Esquerda */
 .ojo-gnav__links {
   pointer-events: auto;
   display: inline-flex;
@@ -209,7 +237,6 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   transform: scaleX(1);
 }
 
-/* Logo Híbrido Centralizado Fixo */
 .ojo-gnav__brand {
   position: absolute;
   left: 50%;
@@ -238,7 +265,6 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   transform: scale(1.04);
 }
 
-/* Cluster Direito: Controle de Som Contextual (Fade Suave) + PT / EN */
 .ojo-gnav__right {
   pointer-events: auto;
   display: inline-flex;
@@ -387,7 +413,6 @@ body.is-institutional-route {
   overflow-y: auto;
 }
 
-/* Bloqueia rubber-band bounce em MacBooks e ajusta barra dinâmica mobile (100dvh) */
 html:has(body.is-portfolio-route),
 html:has(body.is-experience-route) {
   overscroll-behavior: none;

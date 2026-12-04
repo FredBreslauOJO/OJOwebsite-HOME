@@ -1,11 +1,10 @@
-import * as THREE from 'three-raw';
 import { gsap } from 'gsap';
 import {
   DEFAULT_PORTFOLIO_SLUG,
   getEnabledCases,
   findCaseIndexBySlug,
 } from './casesCatalog.js';
-import { playTransitionSound, playSliderHoverSound } from '../ui/uiAudio.js';
+import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 export const SCROLL_DETENT_CONFIG = {
   breakThresholdPx: 115,
@@ -264,7 +263,6 @@ export function renderPortfolioView({
   router,
   i18n,
   initialSlug = null,
-  getOpticalModules,
   topbar = null,
   experienceReturn = null,
   onReturnToExperience = null,
@@ -329,7 +327,7 @@ export function renderPortfolioView({
       <div class="pview-case-cover" id="pviewCaseCover">
         <div class="pview-cover-anchor">
           <div class="pview-cover-content">
-            <!-- Bloco Superior Alinhado ao Título: Botão de Retorno + Eyebrow -->
+            <!-- Bloco Superior Alinhado ao Título: Botão de Retorno (2u mais alto) + Eyebrow -->
             <div class="pview-cover-above">
               <button type="button" class="pview-back-btn pview-cover-back-btn" id="pviewBtnCoverBack">
                 <span class="pview-back-circle">${backArrowSvg}</span>
@@ -427,7 +425,7 @@ export function renderPortfolioView({
   const galleryCounterEl = root.querySelector('#pviewGalleryCounter');
 
   let destroyed = false;
-  let mode = 'selector'; // 'selector' | 'case' | 'warping'
+  let mode = 'selector'; // 'selector' | 'case' | 'reversing'
   let activeIndex = startIndex;
   let nextExitProjectIndex = 0;
   let userMuted = false;
@@ -437,6 +435,15 @@ export function renderPortfolioView({
   let tunnelItemsDOM = [];
   const allVideoControllers = new Set();
   let lastRenderedCasePos = -999;
+  let reversePhaseTimer1 = null;
+  let reversePhaseTimer2 = null;
+  let openWheelFadeTimer = null;
+
+  function clearTransitionTimers() {
+    clearTimeout(reversePhaseTimer1);
+    clearTimeout(reversePhaseTimer2);
+    clearTimeout(openWheelFadeTimer);
+  }
 
   function setInkTheme(isWhiteScreenDominant) {
     root.dataset.ink = isWhiteScreenDominant ? 'dark' : 'light';
@@ -445,7 +452,14 @@ export function renderPortfolioView({
   }
 
   function clearCaseSelectionClasses() {
-    root.classList.remove('in-case-mode', 'is-cover-revealed', 'is-cover-instant');
+    root.classList.remove(
+      'in-case-mode',
+      'is-cover-revealed',
+      'is-cover-instant',
+      'is-cover-closing',
+      'is-case-dissolving',
+      'is-wheel-fading'
+    );
     wheelItemEls.forEach((el) => el.classList.remove('is-selected-anchor'));
   }
 
@@ -461,8 +475,6 @@ export function renderPortfolioView({
     lblCoverBack.textContent = labelText;
     lblBackProjects.textContent = labelText;
 
-    // Na Capa (Stop 0, p < 0.75) usa o botão alinhado logo acima do título;
-    // na Tela Branca / Túnel (p >= 0.75) ou na Roleta vinda de /experience, exibe na sub-barra superior.
     const showTopSubbarBack =
       (mode === 'selector' && Boolean(experienceReturn && onReturnToExperience)) ||
       (mode === 'case' && currentCasePos >= 0.75);
@@ -633,7 +645,7 @@ export function renderPortfolioView({
       return;
     }
 
-    if (mode === 'selector') {
+    if (mode === 'selector' || mode === 'reversing') {
       const targetHeroIdx = wheelStepper.state.anchor;
       heroSlides.forEach(({ mediaObj }, idx) => {
         if (mediaObj?.isVideo) setVideoEvidence(mediaObj, idx === targetHeroIdx);
@@ -663,17 +675,6 @@ export function renderPortfolioView({
         } else {
           setVideoEvidence(item.mediaObj, stopAnchor === i + 2);
         }
-      });
-      syncTopbarAudioState();
-      return;
-    }
-
-    if (mode === 'warping') {
-      tunnelItemsDOM.forEach(({ mediaObj }) => {
-        if (mediaObj?.isVideo) setVideoEvidence(mediaObj, false);
-      });
-      heroSlides.forEach(({ mediaObj }, idx) => {
-        if (mediaObj?.isVideo) setVideoEvidence(mediaObj, idx === activeIndex);
       });
       syncTopbarAudioState();
     }
@@ -988,8 +989,11 @@ export function renderPortfolioView({
     const proj = projects[activeIndex];
     if (!proj?.hasCase) return;
 
+    clearTransitionTimers();
+
     if (fromRoulette) {
       directCaseFromExperience = false;
+      try { playSliderClickSound(); } catch {}
     }
 
     wheelStepper.resetTo(activeIndex, Math.max(0, projects.length - 1));
@@ -1011,8 +1015,8 @@ export function renderPortfolioView({
       root.classList.add('in-case-mode', 'is-cover-revealed', 'is-cover-instant');
       requestAnimationFrame(() => root.classList.remove('is-cover-instant'));
     } else {
-      root.classList.remove('is-cover-revealed', 'is-cover-instant');
-      root.classList.add('in-case-mode');
+      root.classList.remove('is-cover-revealed', 'is-cover-instant', 'is-cover-closing', 'is-case-dissolving');
+      root.classList.add('is-wheel-fading', 'in-case-mode');
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           if (!destroyed && mode === 'case') {
@@ -1020,6 +1024,9 @@ export function renderPortfolioView({
           }
         });
       });
+      openWheelFadeTimer = setTimeout(() => {
+        root.classList.remove('is-wheel-fading');
+      }, 480);
     }
 
     syncBackButtons(0);
@@ -1027,8 +1034,93 @@ export function renderPortfolioView({
     syncAllVideoEvidence();
   }
 
+  /**
+   * Movimento reverso de abertura do texto (Zero Warp):
+   * - Na Capa (pos < 0.25): recolhe os textos do case em fade enquanto o título ancorado
+   *   permanece imóvel e devolve os vizinhos da roleta, badge, contador e OPEN CASE.
+   * - Nos stops internos (Tela Branca / Túnel): dissolve suavemente a camada do case revelando a roleta.
+   */
+  function exitCaseReverseSeamless({ updateBrowserUrl = true } = {}) {
+    if (mode !== 'case') return;
+    clearTransitionTimers();
+
+    const startPos = caseStepper.state.pos;
+    mode = 'reversing';
+
+    try { playSliderClickSound(); } catch {}
+
+    applyActiveProjectHero(activeIndex, true);
+    wheelStepper.resetTo(activeIndex, Math.max(0, projects.length - 1));
+    selectorDetailsEl.classList.remove('is-snapping');
+    selectorDetailsEl.style.opacity = '';
+    renderWheelGeometry(activeIndex, false);
+    setInkTheme(false);
+    syncAllVideoEvidence();
+
+    if (startPos < 0.25) {
+      // Garante alinhamento perfeito no Stop 0 antes de reverter os textos
+      caseStepper.resetTo(0, caseStepper.state.maxIndex);
+      renderCaseFrame(0);
+      wheelItemEls.forEach((el, idx) => {
+        el.classList.toggle('is-selected-anchor', idx === activeIndex);
+      });
+
+      // Fase 1: Fade-out do botão Back, Eyebrow, Descritivo e Scroll to Explore
+      root.classList.add('is-cover-closing', 'is-wheel-fading');
+      root.classList.remove('is-cover-revealed');
+
+      // Fase 2: Troca invisível do título no mesmo eixo + Fade-in dos vizinhos da roleta e OPEN CASE
+      reversePhaseTimer1 = setTimeout(() => {
+        if (destroyed) return;
+        root.classList.remove('in-case-mode');
+        wheelItemEls.forEach((el) => el.classList.remove('is-selected-anchor'));
+        caseWrapEl.setAttribute('aria-hidden', 'true');
+        if (updateBrowserUrl) syncPortfolioUrl(null, false);
+      }, 190);
+
+      // Fase 3: Limpeza final e liberação dos controles da roleta
+      reversePhaseTimer2 = setTimeout(() => {
+        if (destroyed) return;
+        cleanupTunnelVideos();
+        tunnelStageEl.innerHTML = '';
+        tunnelItemsDOM = [];
+        caseStepper.resetTo(0, 5);
+        lastRenderedCasePos = -999;
+        root.classList.remove('is-cover-closing', 'is-wheel-fading');
+        mode = 'selector';
+        syncBackButtons(0);
+        syncAllVideoEvidence();
+      }, 620);
+      return;
+    }
+
+    // Se estiver na Tela Branca ou no Túnel (pos >= 0.25), dissolve direto para a roleta sem Warp
+    btnBackProjects.classList.remove('is-visible');
+    galleryHudEl.classList.remove('is-visible');
+    wheelItemEls.forEach((el) => el.classList.remove('is-selected-anchor'));
+
+    root.classList.add('is-wheel-fading', 'is-case-dissolving');
+    root.classList.remove('in-case-mode', 'is-cover-revealed');
+    if (updateBrowserUrl) syncPortfolioUrl(null, false);
+
+    reversePhaseTimer2 = setTimeout(() => {
+      if (destroyed) return;
+      cleanupTunnelVideos();
+      tunnelStageEl.innerHTML = '';
+      tunnelItemsDOM = [];
+      caseStepper.resetTo(0, 5);
+      lastRenderedCasePos = -999;
+      caseWrapEl.setAttribute('aria-hidden', 'true');
+      root.classList.remove('is-wheel-fading', 'is-case-dissolving', 'is-cover-closing');
+      mode = 'selector';
+      syncBackButtons(0);
+      syncAllVideoEvidence();
+    }, 450);
+  }
+
   function finishCaseToNextRandomProject() {
     if (mode !== 'case') return;
+    clearTransitionTimers();
 
     const portalItem = tunnelItemsDOM[tunnelItemsDOM.length - 1];
     const nextHeroObj = heroSlides[nextExitProjectIndex]?.mediaObj;
@@ -1063,154 +1155,13 @@ export function renderPortfolioView({
     syncAllVideoEvidence();
   }
 
-  function capturePortfolioSnapshot({ forSelector = false } = {}) {
-    const w = Math.max(2, window.innerWidth);
-    const h = Math.max(2, window.innerHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-
-    const c = document.createElement('canvas');
-    c.width = Math.floor(w * dpr);
-    c.height = Math.floor(h * dpr);
-    const ctx = c.getContext('2d');
-    ctx.scale(dpr, dpr);
-
-    const curP = caseStepper.state.pos;
-    if (!forSelector && curP > 0.55 && curP < 1.65) {
-      ctx.fillStyle = '#f4f2ed';
-      ctx.fillRect(0, 0, w, h);
-    } else {
-      ctx.fillStyle = '#080a0f';
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    const rootScope = forSelector ? heroBgEl : root;
-    rootScope.querySelectorAll('video, img').forEach((el) => {
-      const st = getComputedStyle(el);
-      const parentSt = el.parentElement ? getComputedStyle(el.parentElement) : st;
-      if (
-        st.visibility === 'hidden' ||
-        parentSt.visibility === 'hidden' ||
-        parseFloat(parentSt.opacity) <= 0.02
-      ) {
-        return;
-      }
-      if (!forSelector && el.closest('.pview-case-subbar')) return;
-
-      const r = el.getBoundingClientRect();
-      if (r.width <= 2 || r.height <= 2) return;
-
-      const mw = el.tagName === 'VIDEO' ? el.videoWidth : el.naturalWidth;
-      const mh = el.tagName === 'VIDEO' ? el.videoHeight : el.naturalHeight;
-      if (!mw || !mh) return;
-
-      ctx.save();
-      ctx.globalAlpha = clamp(parseFloat(parentSt.opacity) || 1, 0, 1);
-      const mRatio = mw / mh;
-      const bRatio = r.width / r.height;
-      let sx = 0, sy = 0, sw = mw, sh = mh;
-      if (mRatio > bRatio) {
-        sw = mh * bRatio;
-        sx = (mw - sw) * 0.5;
-      } else {
-        sh = mw / bRatio;
-        sy = (mh - sh) * 0.5;
-      }
-      ctx.drawImage(el, sx, sy, sw, sh, r.left, r.top, r.width, r.height);
-      ctx.restore();
-    });
-
-    if (forSelector) {
-      ctx.fillStyle = 'rgba(8, 10, 15, 0.50)';
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.generateMipmaps = false;
-    return tex;
-  }
-
-  async function backToSelectorWithWarp({ updateBrowserUrl = true } = {}) {
-    if (mode !== 'case') return;
-    mode = 'warping';
-    syncBackButtons(0);
-
-    applyActiveProjectHero(activeIndex, true);
-    syncAllVideoEvidence();
-
-    let opt = null;
-    try {
-      opt = await getOpticalModules?.();
-    } catch {}
-
-    const opticalEngine = opt?.opticalEngine;
-    const canWarp =
-      opt?.checkWebGLSupport?.() &&
-      opticalEngine?.masterRenderer &&
-      typeof opticalEngine.transitionTextureToTexture === 'function';
-
-    if (!canWarp) {
-      cleanupTunnelVideos();
-      tunnelStageEl.innerHTML = '';
-      tunnelItemsDOM = [];
-      mode = 'selector';
-      caseStepper.resetTo(0, 5);
-      lastRenderedCasePos = -999;
-      setInkTheme(false);
-      clearCaseSelectionClasses();
-      caseWrapEl.setAttribute('aria-hidden', 'true');
-      if (updateBrowserUrl) syncPortfolioUrl(null, false);
-      syncBackButtons(0);
-      syncAllVideoEvidence();
-      return;
-    }
-
-    const fromTex = capturePortfolioSnapshot({ forSelector: false });
-    const toTex = capturePortfolioSnapshot({ forSelector: true });
-
-    playTransitionSound();
-    document.body.classList.add('is-route-transitioning');
-    opticalEngine.onResize();
-    opticalEngine.setActive(true);
-
-    opticalEngine.transitionTextureToTexture(
-      fromTex,
-      toTex,
-      -1,
-      () => {
-        cleanupTunnelVideos();
-        tunnelStageEl.innerHTML = '';
-        tunnelItemsDOM = [];
-        caseStepper.resetTo(0, 5);
-        lastRenderedCasePos = -999;
-        setInkTheme(false);
-        clearCaseSelectionClasses();
-        caseWrapEl.setAttribute('aria-hidden', 'true');
-        selectorDetailsEl.classList.remove('is-snapping');
-        renderWheelGeometry(activeIndex, false);
-        if (updateBrowserUrl) syncPortfolioUrl(null, false);
-      },
-      () => {
-        fromTex.dispose();
-        toTex.dispose();
-        opticalEngine.setActive(false);
-        document.body.classList.remove('is-route-transitioning');
-        mode = 'selector';
-        syncBackButtons(0);
-        syncAllVideoEvidence();
-      }
-    );
-  }
-
   function handleBackAction() {
-    if (mode === 'warping') return;
+    if (mode === 'reversing') return;
     if (mode === 'case') {
       if (directCaseFromExperience && onReturnToExperience) {
         onReturnToExperience();
       } else {
-        backToSelectorWithWarp({ updateBrowserUrl: true });
+        exitCaseReverseSeamless({ updateBrowserUrl: true });
       }
     } else if (mode === 'selector' && experienceReturn && onReturnToExperience) {
       onReturnToExperience();
@@ -1371,7 +1322,7 @@ export function renderPortfolioView({
   const onWheel = (e) => {
     if (document.body.classList.contains('ojo-debug-open')) return;
     e.preventDefault();
-    if (mode === 'warping') return;
+    if (mode === 'reversing') return;
 
     const rawPx = e.deltaMode === 1 ? e.deltaY * 38 : clamp(e.deltaY, -135, 135);
     if (Math.abs(rawPx) < 0.5) return;
@@ -1391,7 +1342,7 @@ export function renderPortfolioView({
   };
 
   const onPointerMove = (e) => {
-    if (lastDragY === null || mode === 'warping') return;
+    if (lastDragY === null || mode === 'reversing') return;
     const dy = (lastDragY - e.clientY) * dragMult;
     lastDragY = e.clientY;
     if (Math.abs(dy) < 0.5) return;
@@ -1408,7 +1359,7 @@ export function renderPortfolioView({
   };
 
   const onKeyDown = (e) => {
-    if (document.body.classList.contains('ojo-debug-open') || mode === 'warping') return;
+    if (document.body.classList.contains('ojo-debug-open') || mode === 'reversing') return;
 
     if (mode === 'selector') {
       if (e.key === 'ArrowDown') {
@@ -1493,7 +1444,7 @@ export function renderPortfolioView({
   function syncSlugFromBrowser(nextSlug) {
     if (destroyed) return;
     if (!nextSlug && mode === 'case') {
-      backToSelectorWithWarp({ updateBrowserUrl: false });
+      exitCaseReverseSeamless({ updateBrowserUrl: false });
     } else if (nextSlug) {
       const idx = findCaseIndexBySlug(nextSlug, projects);
       if (idx >= 0) {
@@ -1510,6 +1461,7 @@ export function renderPortfolioView({
 
   const cleanup = () => {
     destroyed = true;
+    clearTransitionTimers();
     topbar?.setAudioControl({ visible: false, onToggle: null });
     offLang();
     wheelStepper.destroy();

@@ -16,13 +16,55 @@ import { renderAboutPage, renderContactPage } from './pages/institutionalPages.j
 syncMasterGridVars();
 window.addEventListener('resize', syncMasterGridVars);
 
-// Mantém <html lang="..."> sempre sincronizado para leitores de tela e SEO técnico
 function syncDocumentLang() {
   const activeLang = i18n.locale || i18n.current || 'en';
   document.documentElement.lang = activeLang;
 }
 syncDocumentLang();
 i18n.onChange(syncDocumentLang);
+
+// ============================================================================
+// REMAPEAMENTO DO ATALHO DE DEBUG: BLOQUEIA [M] E ATIVA NO [F9] EM TODO O SITE
+// ============================================================================
+let allowSyntheticDebugToggle = false;
+
+window.addEventListener(
+  'keydown',
+  (e) => {
+    // Bloqueia o atalho antigo da tecla M sem impedir digitar "m" nos campos de texto
+    if ((e.key === 'm' || e.key === 'M' || e.code === 'KeyM') && !allowSyntheticDebugToggle) {
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    // Novo atalho global livre do navegador: F9
+    if (e.key === 'F9' || e.code === 'F9') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      allowSyntheticDebugToggle = true;
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'm',
+          code: 'KeyM',
+          keyCode: 77,
+          which: 77,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      allowSyntheticDebugToggle = false;
+
+      // Atualiza eventual rótulo visual "[M]" dentro do painel para "[F9]"
+      document.querySelectorAll('body > [id*="debug" i] *, body > [class*="debug" i] *').forEach((node) => {
+        if (node.children.length === 0 && node.textContent && node.textContent.includes('[M]')) {
+          node.textContent = node.textContent.replace('[M]', '[F9]');
+        }
+      });
+    }
+  },
+  true // Capture phase: roda antes de qualquer listener antigo em debugPanel.js
+);
 
 initUIAudio({ eventBus });
 initCursorController();
@@ -34,7 +76,6 @@ const experienceLayer = document.getElementById('experience-layer');
 const globalTopbar = createGlobalTopbar({ router, i18n, eventBus });
 headerSlot.appendChild(globalTopbar.el);
 
-// Rastreia quando o usuário abriu um case a partir do card da Experiência HYPERBODY
 let pendingExpCaseNav = false;
 let experienceReturnContext = null;
 
@@ -243,7 +284,6 @@ function schedulePriority1Scene01Warmup() {
 }
 
 async function handleRoute(route, { isInitial = false, forceRetry = false } = {}) {
-  // Proteção Desktop-Only: se alguém abrir /experience direto no celular, redireciona limpo para /about
   if (route.name === 'experience' && isMobileExperienceBypass()) {
     router.writeUrl('/about', true);
     const redirectedRoute = { name: 'about', path: '/about', params: {} };
@@ -341,7 +381,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     const tSwap = durSec * 0.39;
     const entryDur = durSec * 0.78;
 
-    // CASO A: INTRO / PORTFÓLIO / INSTITUCIONAL ---> HYPERBODY (/experience no capítulo exato)
+    // CASO A: INTRO / PORTFÓLIO / INSTITUCIONAL ---> HYPERBODY (/experience)
     if (!wasInExp && goingToExp) {
       document.title = 'OJO STUDIO · HYPERBODY';
       globalTopbar.setAudioControl({ visible: false, onToggle: null });

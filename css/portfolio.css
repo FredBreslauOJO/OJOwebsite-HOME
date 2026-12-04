@@ -109,19 +109,19 @@
   font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
   letter-spacing: 0.16em;
   color: rgba(243, 240, 234, 0.78);
-  transition: opacity 0.32s ease, visibility 0.32s ease, transform 0.32s ease;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ojo-portfolio.has-exp-return .pview-proj-counter {
   top: clamp(114px, calc(8.8 * var(--u)), 148px);
 }
 
-/* Impede vazamento de opacidade inline do GSAP quando um case está aberto */
 .ojo-portfolio.in-case-mode .pview-proj-counter {
   opacity: 0 !important;
-  visibility: hidden !important;
   pointer-events: none !important;
-  transform: translateY(-6px);
+  transform: translate3d(0, -6px, 0);
 }
 
 .ojo-portfolio .pview-wheel-mask {
@@ -177,15 +177,19 @@
   will-change: transform, opacity;
 }
 
+/* Ativa transição suave nos itens da roleta tanto ao abrir o case quanto ao reverter de volta */
+.ojo-portfolio.is-wheel-fading .pview-wheel-item {
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .ojo-portfolio.in-case-mode .pview-wheel-item {
   pointer-events: none !important;
   opacity: 0 !important;
-  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ojo-portfolio.in-case-mode .pview-wheel-item.is-selected-anchor {
   opacity: 1 !important;
-  transition: none;
+  transition: none !important;
 }
 
 .ojo-portfolio.in-case-mode .pview-wheel-item.is-selected-anchor .pview-wheel-title {
@@ -224,7 +228,7 @@
   color: rgba(243, 240, 234, 0.85);
   opacity: 0;
   transform: translateX(-6px);
-  transition: opacity 0.28s ease, transform 0.28s ease;
+  transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ojo-portfolio .pview-wheel-item.is-center .pview-wheel-badge {
@@ -246,14 +250,13 @@
   transform: translate3d(0, 0, 0);
   will-change: opacity, transform;
   transition:
-    opacity 0.32s ease,
-    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ojo-portfolio .pview-selector-details.is-snapping,
 .ojo-portfolio.in-case-mode .pview-selector-details {
   opacity: 0 !important;
-  visibility: hidden !important;
   pointer-events: none !important;
   transform: translate3d(0, 8px, 0);
 }
@@ -327,7 +330,6 @@
     color 0.35s ease;
 }
 
-/* Na sub-barra superior, só aparece durante a rolagem interna (p >= 0.75) ou na roleta vinda de /experience */
 .ojo-portfolio .pview-case-subbar .pview-back-btn {
   pointer-events: none;
   opacity: 0;
@@ -428,6 +430,14 @@
   pointer-events: auto;
 }
 
+/* Dissolução suave caso o usuário volte para a roleta estando na Tela Branca ou no Túnel */
+.ojo-portfolio.is-case-dissolving .pview-case {
+  visibility: visible;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.42s;
+}
+
 .ojo-portfolio .pview-case-cover {
   position: absolute;
   inset: 0;
@@ -436,7 +446,6 @@
   will-change: transform, opacity;
 }
 
-/* Ancora o título exatamente na mesma linha central (48%) ocupada pelo item ativo da roleta */
 .ojo-portfolio .pview-cover-anchor {
   position: absolute;
   top: 48%;
@@ -449,7 +458,6 @@
   position: relative;
 }
 
-/* Empilha o botão de Retorno e o Eyebrow alinhados à esquerda logo acima do título */
 .ojo-portfolio .pview-cover-above {
   position: absolute;
   left: 0;
@@ -460,8 +468,10 @@
   gap: clamp(16px, calc(1.35 * var(--u)), 24px);
 }
 
+/* Botão BACK TO WORK posicionado 2 unidades (2u) mais para cima */
 .ojo-portfolio .pview-cover-back-btn {
   pointer-events: auto;
+  margin-bottom: min(calc(2 * var(--u)), 8vh);
   color: #f3f0ea;
   opacity: 0;
   transform: translate3d(0, 8px, 0);
@@ -505,7 +515,6 @@
     transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.11s;
 }
 
-/* Mesma escala, entrelinha e sombra de .pview-wheel-title para transição zero-jump */
 .ojo-portfolio .pview-cover-title {
   margin: 0;
   padding: 2px 0;
@@ -519,7 +528,6 @@
   text-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 
-/* Empilha o descritivo e o botão Scroll to Explore logo abaixo do título */
 .ojo-portfolio .pview-cover-below {
   position: absolute;
   left: 0;
@@ -655,6 +663,21 @@
 .ojo-portfolio.is-cover-revealed .pview-scroll-cta {
   opacity: 1;
   transform: translate3d(0, 0, 0);
+}
+
+/* Saída reversa imediata sem atraso residual quando clicamos em BACK TO WORK */
+.ojo-portfolio.is-cover-closing .pview-scroll-cta {
+  transition: opacity 0.26s ease 0s, transform 0.28s cubic-bezier(0.4, 0, 1, 1) 0s;
+}
+.ojo-portfolio.is-cover-closing .pview-cover-short {
+  transition: opacity 0.26s ease 0.03s, transform 0.28s cubic-bezier(0.4, 0, 1, 1) 0.03s;
+}
+.ojo-portfolio.is-cover-closing .pview-eyebrow {
+  transition: opacity 0.26s ease 0.05s, transform 0.28s cubic-bezier(0.4, 0, 1, 1) 0.05s;
+}
+.ojo-portfolio.is-cover-closing .pview-cover-back-btn {
+  pointer-events: none;
+  transition: opacity 0.26s ease 0.06s, transform 0.28s cubic-bezier(0.4, 0, 1, 1) 0.06s;
 }
 
 .ojo-portfolio.is-cover-instant .pview-cover-back-btn,
