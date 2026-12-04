@@ -266,6 +266,8 @@ export function renderPortfolioView({
   initialSlug = null,
   getOpticalModules,
   topbar = null,
+  experienceReturn = null,
+  onReturnToExperience = null,
 }) {
   const projects = getEnabledCases();
   const defaultIdx = Math.max(0, findCaseIndexBySlug(DEFAULT_PORTFOLIO_SLUG, projects));
@@ -273,14 +275,34 @@ export function renderPortfolioView({
   const startIndex = requestedIdx >= 0 ? requestedIdx : defaultIdx;
   const openDirectlyInCase = Boolean(initialSlug && requestedIdx >= 0 && projects[requestedIdx]?.hasCase);
 
+  let directCaseFromExperience = Boolean(experienceReturn && openDirectlyInCase);
+
   const root = document.createElement('section');
   root.className = 'ojo-portfolio';
+  if (experienceReturn) root.classList.add('has-exp-return');
   root.dataset.ink = 'light';
   document.body.dataset.cursorTheme = 'dark';
   topbar?.setTheme('dark');
 
   root.innerHTML = `
     <div class="pview-hero-bg"></div>
+
+    <!-- Sub-barra Contextual Compartilhada (Retorno à Experiência ou aos Projetos + Contador da Galeria) -->
+    <div class="pview-case-subbar" id="pviewSubbar">
+      <button type="button" class="pview-back-btn" id="pviewBtnBackProjects">
+        <span class="pview-back-circle">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
+            <path d="M18.5 13H5.5L9.8 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="pview-back-label" id="pviewLblBackProjects"></span>
+      </button>
+
+      <div class="pview-gallery-hud" id="pviewGalleryHud">
+        <span class="pview-gallery-caption" id="pviewGalleryCaption"></span>
+        <span class="pview-gallery-counter" id="pviewGalleryCounter">01 / 01</span>
+      </div>
+    </div>
 
     <!-- ESTADO 1: SELETOR EM ROLETA -->
     <div class="pview-selector" id="pviewSelector">
@@ -302,28 +324,13 @@ export function renderPortfolioView({
 
     <!-- ESTADO 2: INTERIOR DO CASE -->
     <div class="pview-case" id="pviewCase" aria-hidden="true">
-      <!-- Sub-barra contextual exclusiva do Case aberto (Voltar à Roleta + Contador da Galeria) -->
-      <div class="pview-case-subbar">
-        <button type="button" class="pview-back-btn" id="pviewBtnBackProjects">
-          <span class="pview-back-circle">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
-              <path d="M18.5 13H5.5L9.8 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <span class="pview-back-label" id="pviewLblBackProjects"></span>
-        </button>
-
-        <div class="pview-gallery-hud" id="pviewGalleryHud">
-          <span class="pview-gallery-caption" id="pviewGalleryCaption"></span>
-          <span class="pview-gallery-counter" id="pviewGalleryCounter">01 / 01</span>
-        </div>
-      </div>
-
       <div class="pview-case-cover" id="pviewCaseCover">
-        <div class="pview-cover-content">
-          <span class="pview-eyebrow" id="pviewCoverEyebrow"></span>
-          <h1 class="pview-cover-title" id="pviewCoverTitle"></h1>
-          <p class="pview-cover-short" id="pviewCoverShort"></p>
+        <div class="pview-cover-anchor">
+          <div class="pview-cover-content">
+            <span class="pview-eyebrow" id="pviewCoverEyebrow"></span>
+            <h1 class="pview-cover-title" id="pviewCoverTitle"></h1>
+            <p class="pview-cover-short" id="pviewCoverShort"></p>
+          </div>
         </div>
         <div class="pview-scroll-hint" id="pviewScrollHint"></div>
       </div>
@@ -411,6 +418,30 @@ export function renderPortfolioView({
     root.dataset.ink = isWhiteScreenDominant ? 'dark' : 'light';
     document.body.dataset.cursorTheme = isWhiteScreenDominant ? 'light' : 'dark';
     topbar?.setTheme(isWhiteScreenDominant ? 'light' : 'dark');
+  }
+
+  function clearCaseSelectionClasses() {
+    root.classList.remove('in-case-mode', 'is-cover-revealed', 'is-cover-instant');
+    wheelItemEls.forEach((el) => el.classList.remove('is-selected-anchor'));
+  }
+
+  function syncSubbarBackButton() {
+    const showBackToExp =
+      Boolean(experienceReturn && onReturnToExperience) &&
+      (mode === 'selector' || directCaseFromExperience);
+    const showBackToWork = mode === 'case' && !directCaseFromExperience;
+    const isVisible = showBackToExp || showBackToWork;
+
+    btnBackProjects.classList.toggle('is-visible', isVisible);
+    btnBackProjects.tabIndex = isVisible ? 0 : -1;
+
+    if (showBackToExp) {
+      lblBackProjects.textContent = i18n.t('portfolio.backExperience', {
+        num: experienceReturn.chapterNum,
+      });
+    } else {
+      lblBackProjects.textContent = i18n.t('portfolio.backProjects');
+    }
   }
 
   function pickRandomOtherProjectIndex(excludeIndex) {
@@ -704,10 +735,6 @@ export function renderPortfolioView({
     return { el: img, isVideo: false };
   }
 
-  function updateBackProjectsLabel() {
-    lblBackProjects.textContent = i18n.t('portfolio.backProjects');
-  }
-
   function updateWheelLabels() {
     wheelItemEls.forEach((btn, idx) => {
       const proj = projects[idx];
@@ -742,6 +769,29 @@ export function renderPortfolioView({
     }
   }
 
+  function renderWheelGeometry(wheelPos, isSnapping = false) {
+    const baseStep = Math.min(64, window.innerHeight * 0.068);
+    wheelItemEls.forEach((el, idx) => {
+      const d = idx - wheelPos;
+      const absD = Math.abs(d);
+
+      if (absD > 4.2) {
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        return;
+      }
+
+      el.style.pointerEvents = 'auto';
+      const y = Math.sign(d) * baseStep * Math.pow(absD, 0.78);
+      const scale = 1 / (1 + absD * 0.68);
+      const opacity = absD < 0.14 ? 1 : Math.max(0.08, 0.56 * Math.exp(-absD * 0.52));
+
+      el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) translateY(-50%) scale(${scale.toFixed(3)})`;
+      el.style.opacity = opacity.toFixed(3);
+      el.classList.toggle('is-center', idx === wheelStepper.state.anchor && !isSnapping);
+    });
+  }
+
   function buildSelectorAndHeroes() {
     heroBgEl.innerHTML = '';
     wheelListEl.innerHTML = '';
@@ -767,7 +817,7 @@ export function renderPortfolioView({
       btn.addEventListener('click', () => {
         if (mode !== 'selector') return;
         if (idx === wheelStepper.state.anchor && !wheelStepper.state.isSnapping) {
-          if (proj.hasCase) enterCaseSeamless({ pushUrl: true });
+          if (proj.hasCase) enterCaseSeamless({ pushUrl: true, fromRoulette: true });
         } else {
           wheelStepper.commitTo(idx, { fromWheel: false, durationOverride: 0.68 });
         }
@@ -779,6 +829,7 @@ export function renderPortfolioView({
 
     updateWheelLabels();
     applyActiveProjectHero(activeIndex, true);
+    renderWheelGeometry(startIndex, false);
   }
 
   function applyActiveProjectHero(nextIdx, force = false) {
@@ -904,10 +955,21 @@ export function renderPortfolioView({
       : `OJO STUDIO · ${i18n.t('nav.work').toUpperCase()}`;
   }
 
-  function enterCaseSeamless({ pushUrl = true } = {}) {
+  function enterCaseSeamless({ pushUrl = true, fromRoulette = false, immediate = false } = {}) {
     if (mode !== 'selector') return;
     const proj = projects[activeIndex];
     if (!proj?.hasCase) return;
+
+    if (fromRoulette) {
+      directCaseFromExperience = false;
+    }
+
+    // Crava o título ativo exatamente em d = 0 antes de transferir o protagonismo para a capa
+    wheelStepper.resetTo(activeIndex, Math.max(0, projects.length - 1));
+    renderWheelGeometry(activeIndex, false);
+    wheelItemEls.forEach((el, idx) => {
+      el.classList.toggle('is-selected-anchor', idx === activeIndex);
+    });
 
     nextExitProjectIndex = pickRandomOtherProjectIndex(activeIndex);
     const exitProj = projects[nextExitProjectIndex];
@@ -916,9 +978,25 @@ export function renderPortfolioView({
     renderCaseFrame(0);
 
     mode = 'case';
-    root.classList.add('in-case-mode');
     caseWrapEl.setAttribute('aria-hidden', 'false');
     setInkTheme(false);
+
+    if (immediate) {
+      root.classList.add('in-case-mode', 'is-cover-revealed', 'is-cover-instant');
+      requestAnimationFrame(() => root.classList.remove('is-cover-instant'));
+    } else {
+      root.classList.remove('is-cover-revealed', 'is-cover-instant');
+      root.classList.add('in-case-mode');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (!destroyed && mode === 'case') {
+            root.classList.add('is-cover-revealed');
+          }
+        });
+      });
+    }
+
+    syncSubbarBackButton();
     if (pushUrl) syncPortfolioUrl(proj.slug, false);
     syncAllVideoEvidence();
   }
@@ -938,6 +1016,7 @@ export function renderPortfolioView({
     tunnelStageEl.innerHTML = '';
     tunnelItemsDOM = [];
 
+    directCaseFromExperience = false;
     const prevIdx = activeIndex;
     activeIndex = nextExitProjectIndex;
     applyActiveProjectHero(activeIndex, true);
@@ -947,12 +1026,13 @@ export function renderPortfolioView({
     caseStepper.resetTo(0, 5);
     lastRenderedCasePos = -999;
     setInkTheme(false);
-    root.classList.remove('in-case-mode');
+    clearCaseSelectionClasses();
     caseWrapEl.setAttribute('aria-hidden', 'true');
     selectorDetailsEl.classList.remove('is-snapping');
 
     wheelStepper.settleFromOffset(activeIndex, settleOffset, 0.48);
     syncPortfolioUrl(null, false);
+    syncSubbarBackButton();
     try { playSliderHoverSound(); } catch {}
     syncAllVideoEvidence();
   }
@@ -1052,9 +1132,10 @@ export function renderPortfolioView({
       caseStepper.resetTo(0, 5);
       lastRenderedCasePos = -999;
       setInkTheme(false);
-      root.classList.remove('in-case-mode');
+      clearCaseSelectionClasses();
       caseWrapEl.setAttribute('aria-hidden', 'true');
       if (updateBrowserUrl) syncPortfolioUrl(null, false);
+      syncSubbarBackButton();
       syncAllVideoEvidence();
       return;
     }
@@ -1078,9 +1159,10 @@ export function renderPortfolioView({
         caseStepper.resetTo(0, 5);
         lastRenderedCasePos = -999;
         setInkTheme(false);
-        root.classList.remove('in-case-mode');
+        clearCaseSelectionClasses();
         caseWrapEl.setAttribute('aria-hidden', 'true');
         selectorDetailsEl.classList.remove('is-snapping');
+        renderWheelGeometry(activeIndex, false);
         if (updateBrowserUrl) syncPortfolioUrl(null, false);
       },
       () => {
@@ -1089,16 +1171,32 @@ export function renderPortfolioView({
         opticalEngine.setActive(false);
         document.body.classList.remove('is-route-transitioning');
         mode = 'selector';
+        syncSubbarBackButton();
         syncAllVideoEvidence();
       }
     );
   }
 
-  btnBackProjects.addEventListener('click', () => {
-    if (mode === 'case') backToSelectorWithWarp({ updateBrowserUrl: true });
-  });
+  function handleBackAction() {
+    if (mode === 'warping') return;
+    if (mode === 'case') {
+      if (directCaseFromExperience && onReturnToExperience) {
+        onReturnToExperience();
+      } else {
+        backToSelectorWithWarp({ updateBrowserUrl: true });
+      }
+    } else if (mode === 'selector' && experienceReturn && onReturnToExperience) {
+      onReturnToExperience();
+    }
+  }
 
-  btnOpenCase.addEventListener('click', () => enterCaseSeamless({ pushUrl: true }));
+  btnBackProjects.addEventListener('pointerenter', () => playSliderHoverSound());
+  btnBackProjects.addEventListener('click', handleBackAction);
+
+  btnOpenCase.addEventListener('pointerenter', () => {
+    if (!btnOpenCase.classList.contains('is-disabled')) playSliderHoverSound();
+  });
+  btnOpenCase.addEventListener('click', () => enterCaseSeamless({ pushUrl: true, fromRoulette: true }));
 
   function renderCaseFrame(p) {
     const M = Math.max(1, tunnelItemsDOM.length - 1);
@@ -1282,7 +1380,9 @@ export function renderPortfolioView({
         e.preventDefault();
         wheelStepper.commitTo(wheelStepper.state.anchor - 1);
       } else if (e.key === 'Enter') {
-        enterCaseSeamless({ pushUrl: true });
+        enterCaseSeamless({ pushUrl: true, fromRoulette: true });
+      } else if (e.key === 'Escape' && experienceReturn && onReturnToExperience) {
+        onReturnToExperience();
       }
     } else if (mode === 'case') {
       if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') {
@@ -1292,7 +1392,7 @@ export function renderPortfolioView({
         e.preventDefault();
         caseStepper.commitTo(caseStepper.state.anchor - 1);
       } else if (e.key === 'Escape') {
-        backToSelectorWithWarp({ updateBrowserUrl: true });
+        handleBackAction();
       }
     }
   };
@@ -1308,7 +1408,7 @@ export function renderPortfolioView({
   const offLang = i18n.onChange(() => {
     updateWheelLabels();
     updateSelectorCopyAndButtons(activeIndex);
-    updateBackProjectsLabel();
+    syncSubbarBackButton();
     syncTopbarAudioState();
     if (mode === 'case') {
       updateCaseCopyOnly(projects[activeIndex]);
@@ -1330,26 +1430,7 @@ export function renderPortfolioView({
         selectorDetailsEl.style.opacity = '';
       }
 
-      const baseStep = Math.min(64, window.innerHeight * 0.068);
-      wheelItemEls.forEach((el, idx) => {
-        const d = idx - wheelPos;
-        const absD = Math.abs(d);
-
-        if (absD > 4.2) {
-          el.style.opacity = '0';
-          el.style.pointerEvents = 'none';
-          return;
-        }
-
-        el.style.pointerEvents = 'auto';
-        const y = Math.sign(d) * baseStep * Math.pow(absD, 0.78);
-        const scale = 1 / (1 + absD * 0.68);
-        const opacity = absD < 0.14 ? 1 : Math.max(0.08, 0.56 * Math.exp(-absD * 0.52));
-
-        el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) translateY(-50%) scale(${scale.toFixed(3)})`;
-        el.style.opacity = opacity.toFixed(3);
-        el.classList.toggle('is-center', idx === wheelStepper.state.anchor && !isSnapping);
-      });
+      renderWheelGeometry(wheelPos, isSnapping);
     } else if (mode === 'case') {
       const casePos = caseStepper.updateFrame();
       if (Math.abs(casePos - lastRenderedCasePos) > 0.0001) {
@@ -1360,11 +1441,11 @@ export function renderPortfolioView({
   }
 
   buildSelectorAndHeroes();
-  updateBackProjectsLabel();
+  syncSubbarBackButton();
   syncTopbarAudioState();
 
   if (openDirectlyInCase) {
-    enterCaseSeamless({ pushUrl: false });
+    enterCaseSeamless({ pushUrl: false, fromRoulette: false, immediate: true });
   } else {
     syncAllVideoEvidence();
   }
@@ -1381,7 +1462,7 @@ export function renderPortfolioView({
         applyActiveProjectHero(idx, true);
         wheelStepper.resetTo(idx, Math.max(0, projects.length - 1));
         if (projects[idx]?.hasCase && mode === 'selector') {
-          enterCaseSeamless({ pushUrl: false });
+          enterCaseSeamless({ pushUrl: false, fromRoulette: false, immediate: false });
         } else {
           syncAllVideoEvidence();
         }

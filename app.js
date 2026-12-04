@@ -26,7 +26,20 @@ const experienceLayer = document.getElementById('experience-layer');
 const globalTopbar = createGlobalTopbar({ router, i18n, eventBus });
 headerSlot.appendChild(globalTopbar.el);
 
-// Ativa fundo translúcido sutil na barra apenas quando páginas longas (/about, /contact) rolam
+// Rastreia quando o usuário abriu um case a partir do card da Experiência HYPERBODY
+let pendingExpCaseNav = false;
+let experienceReturnContext = null;
+
+eventBus.on('case:open', ({ chapterIndex, chapterId, chapterNum, caseData }) => {
+  pendingExpCaseNav = true;
+  experienceReturnContext = {
+    chapterIndex: chapterIndex ?? 0,
+    chapterId: chapterId || 'hero',
+    chapterNum: chapterNum || String((chapterIndex ?? 0) + 1).padStart(2, '0'),
+    slug: caseData?.slug || null,
+  };
+});
+
 window.addEventListener(
   'scroll',
   () => {
@@ -157,6 +170,8 @@ function mountInstitutionalRouteDOM(route) {
       initialSlug,
       getOpticalModules,
       topbar: globalTopbar,
+      experienceReturn: experienceReturnContext,
+      onReturnToExperience: () => router.navigate('/experience'),
     });
   } else if (route.name === 'about') {
     document.title = `OJO STUDIO · ${i18n.t('nav.about').toUpperCase()}`;
@@ -172,7 +187,7 @@ function mountInstitutionalRouteDOM(route) {
 function getInstitutionalZTargets() {
   return Array.from(
     viewSlot.querySelectorAll(
-      '.ojo-welcome__content > *, .inst-hero > *, .inst-grid-2col, .inst-clients-section, .inst-bottom-ctas, .inst-colophon, .pview-proj-counter, .pview-wheel-viewport, .pview-selector-details, .pview-cover-content, .pview-case-subbar'
+      '.ojo-welcome__content > *, .inst-hero > *, .inst-grid-2col, .inst-clients-section, .inst-bottom-ctas, .inst-colophon, .pview-proj-counter, .pview-wheel-viewport, .pview-selector-details, .pview-cover-content, .pview-editorial-grid > *, .pview-case-subbar'
     )
   );
 }
@@ -226,6 +241,17 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
   globalTopbar.setActiveRoute(route.name);
 
+  if (isPortfolioTarget) {
+    if (pendingExpCaseNav) {
+      pendingExpCaseNav = false;
+    } else if (!document.body.classList.contains('is-portfolio-route')) {
+      experienceReturnContext = null;
+    }
+  } else {
+    pendingExpCaseNav = false;
+    experienceReturnContext = null;
+  }
+
   if (
     !isInitial &&
     isPortfolioTarget &&
@@ -237,7 +263,6 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     return;
   }
 
-  // 1. PRIMEIRA ABERTURA DO SITE
   if (isInitial) {
     if (goingToExp) {
       document.title = 'OJO STUDIO · HYPERBODY';
@@ -300,7 +325,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     const tSwap = durSec * 0.39;
     const entryDur = durSec * 0.78;
 
-    // CASO A: INTRO / PORTFÓLIO / INSTITUCIONAL ---> HYPERBODY (/experience)
+    // CASO A: INTRO / PORTFÓLIO / INSTITUCIONAL ---> HYPERBODY (/experience no capítulo exato)
     if (!wasInExp && goingToExp) {
       document.title = 'OJO STUDIO · HYPERBODY';
       globalTopbar.setAudioControl({ visible: false, onToggle: null });

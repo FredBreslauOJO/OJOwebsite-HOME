@@ -93,15 +93,10 @@
   z-index: 20;
   pointer-events: auto;
   transform-style: preserve-3d;
-  transition:
-    opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ojo-portfolio.in-case-mode .pview-selector {
-  opacity: 0;
   pointer-events: none;
-  transform: translateY(-22px) scale(0.985);
 }
 
 .ojo-portfolio .pview-proj-counter {
@@ -112,6 +107,16 @@
   font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
   letter-spacing: 0.16em;
   color: rgba(243, 240, 234, 0.78);
+  transition: opacity 0.36s ease, transform 0.36s ease;
+}
+
+.ojo-portfolio.has-exp-return .pview-proj-counter {
+  top: clamp(106px, calc(8.6 * var(--u)), 142px);
+}
+
+.ojo-portfolio.in-case-mode .pview-proj-counter {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 
 .ojo-portfolio .pview-wheel-mask {
@@ -166,6 +171,30 @@
   will-change: transform, opacity;
 }
 
+/* Ao entrar no case, todos os outros títulos da roleta somem com fade suave */
+.ojo-portfolio.in-case-mode .pview-wheel-item {
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* O item selecionado transfere o título sem piscar para a capa ancorada na mesma posição */
+.ojo-portfolio.in-case-mode .pview-wheel-item.is-selected-anchor {
+  opacity: 1 !important;
+  transition: none;
+}
+
+.ojo-portfolio.in-case-mode .pview-wheel-item.is-selected-anchor .pview-wheel-title {
+  opacity: 0;
+  transition: none;
+}
+
+.ojo-portfolio.in-case-mode .pview-wheel-item.is-selected-anchor .pview-wheel-badge {
+  opacity: 0 !important;
+  transform: translateX(6px);
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
 .ojo-portfolio .pview-wheel-title {
   font-family: var(--pview-serif);
   font-weight: 400;
@@ -212,12 +241,13 @@
   transform: translate3d(0, 0, 0);
   will-change: opacity, transform;
   transition:
-    opacity 0.28s ease,
-    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.32s ease,
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ojo-portfolio .pview-selector-details.is-snapping {
-  opacity: 0;
+.ojo-portfolio .pview-selector-details.is-snapping,
+.ojo-portfolio.in-case-mode .pview-selector-details {
+  opacity: 0 !important;
   pointer-events: none;
   transform: translate3d(0, 8px, 0);
 }
@@ -262,25 +292,8 @@
 }
 
 /* ==========================================================================
-   ESTADO 2: INTERIOR DO CASE (SUB-BARRA + CAPA + TELA BRANCA + TÚNEL)
+   SUB-BARRA CONTEXTUAL (VOLTAR + CONTADOR DA GALERIA)
    ========================================================================== */
-.ojo-portfolio .pview-case {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.45s ease, visibility 0.45s ease;
-}
-
-.ojo-portfolio.in-case-mode .pview-case {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
-
-/* Sub-barra logo abaixo da navegação global persistente */
 .ojo-portfolio .pview-case-subbar {
   position: fixed;
   top: clamp(64px, calc(5.2 * var(--u)), 96px);
@@ -294,7 +307,10 @@
 }
 
 .ojo-portfolio .pview-back-btn {
-  pointer-events: auto;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
   background: none;
   border: none;
   padding: 0;
@@ -302,7 +318,18 @@
   align-items: center;
   gap: 10px;
   color: var(--pview-ink);
-  transition: color 0.35s ease;
+  transition:
+    opacity 0.35s ease,
+    visibility 0.35s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.35s ease;
+}
+
+.ojo-portfolio .pview-back-btn.is-visible {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
 }
 
 .ojo-portfolio .pview-back-circle {
@@ -371,51 +398,96 @@
   backdrop-filter: blur(8px);
 }
 
+/* ==========================================================================
+   ESTADO 2: INTERIOR DO CASE (CAPA ANCORADA AO MEIO + TELA BRANCA + TÚNEL)
+   ========================================================================== */
+.ojo-portfolio .pview-case {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ojo-portfolio.in-case-mode .pview-case {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
 .ojo-portfolio .pview-case-cover {
   position: absolute;
   inset: 0;
   z-index: 10;
-  padding: calc(7 * var(--u)) var(--ds-page-margin-x, calc(4 * var(--u))) clamp(32px, calc(4 * var(--u)), 64px);
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
   backface-visibility: hidden;
   will-change: transform, opacity;
 }
 
+/* Ancora o título exatamente na mesma linha central (48%) ocupada pelo item ativo da roleta */
+.ojo-portfolio .pview-cover-anchor {
+  position: absolute;
+  top: 48%;
+  left: var(--ds-page-margin-x, calc(4 * var(--u)));
+  max-width: min(880px, 88vw);
+  transform: translateY(-50%);
+}
+
 .ojo-portfolio .pview-cover-content {
-  max-width: min(840px, 86vw);
-  display: flex;
-  flex-direction: column;
-  gap: clamp(10px, calc(1 * var(--u)), 18px);
+  position: relative;
 }
 
 .ojo-portfolio .pview-eyebrow {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + clamp(12px, calc(1.05 * var(--u)), 20px));
   font-family: var(--pview-mono);
   font-size: clamp(8.5px, calc(0.5 * var(--u)), 10.5px);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: #e5a970;
+  white-space: nowrap;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition:
+    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.10s,
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.10s;
 }
 
+/* Mesma escala, entrelinha e sombra de .pview-wheel-title para transição zero-jump */
 .ojo-portfolio .pview-cover-title {
   margin: 0;
+  padding: 2px 0;
   font-family: var(--pview-serif);
   font-weight: 400;
-  font-size: clamp(34px, calc(3.8 * var(--u)), 78px);
-  line-height: 1.04;
-  letter-spacing: 0.02em;
+  font-size: clamp(28px, calc(3.35 * var(--u)), 66px);
+  line-height: 1.06;
+  letter-spacing: 0.01em;
   color: #ffffff;
+  white-space: nowrap;
+  text-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 
+/* Descritivo entra em fade suave logo abaixo do título selecionado */
 .ojo-portfolio .pview-cover-short {
-  margin: 4px 0 0;
+  position: absolute;
+  left: 0;
+  top: calc(100% + clamp(16px, calc(1.35 * var(--u)), 26px));
+  width: clamp(280px, calc(28 * var(--u)), 520px);
+  margin: 0;
   font-family: var(--pview-mono);
-  font-size: clamp(9px, calc(0.54 * var(--u)), 11px);
-  line-height: 1.85;
-  letter-spacing: 0.14em;
+  font-size: clamp(9px, calc(0.52 * var(--u)), 10.5px);
+  line-height: 1.95;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: rgba(243, 240, 234, 0.82);
+  color: rgba(243, 240, 234, 0.86);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.48);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
+    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
 }
 
 .ojo-portfolio .pview-scroll-hint {
@@ -426,6 +498,25 @@
   font-size: 9px;
   letter-spacing: 0.2em;
   color: rgba(243, 240, 234, 0.65);
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 0.5s ease 0.22s,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+}
+
+.ojo-portfolio.is-cover-revealed .pview-eyebrow,
+.ojo-portfolio.is-cover-revealed .pview-cover-short,
+.ojo-portfolio.is-cover-revealed .pview-scroll-hint {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Entrada direta por URL/Warp sem atraso de transição inicial */
+.ojo-portfolio.is-cover-instant .pview-eyebrow,
+.ojo-portfolio.is-cover-instant .pview-cover-short,
+.ojo-portfolio.is-cover-instant .pview-scroll-hint {
+  transition: none !important;
 }
 
 /* STOP 1: Tela Editorial Branca / Neutra */
@@ -610,5 +701,14 @@
   .ojo-portfolio .pview-scroll-hint,
   .ojo-portfolio .pview-wheel-badge {
     display: none;
+  }
+  .ojo-portfolio .pview-eyebrow {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 640px) {
+  .ojo-portfolio .pview-cover-title {
+    white-space: normal;
   }
 }

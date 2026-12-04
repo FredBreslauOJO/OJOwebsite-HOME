@@ -1,4 +1,5 @@
 import { createLanguageSelector } from '../design-system/components.js';
+import { playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
 
 const NAV_ITEMS = [
   { name: 'experience', path: '/experience', i18nKey: 'nav.experience', desktopOnly: true },
@@ -62,7 +63,8 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     </div>
   `;
 
-  header.querySelector('#ojoGlobalLangSlot').appendChild(createLanguageSelector({ i18n }));
+  const langSlot = header.querySelector('#ojoGlobalLangSlot');
+  langSlot.appendChild(createLanguageSelector({ i18n }));
 
   const brandEl = header.querySelector('#ojoGlobalBrand');
   const linkEls = Array.from(header.querySelectorAll('.ojo-gnav__link'));
@@ -73,6 +75,8 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   let audioToggleHandler = null;
   let audioState = { visible: false, unmuted: true, playing: false };
 
+  // Som Digital_Hover em todos os itens interativos do menu superior
+  brandEl.addEventListener('pointerenter', () => playSliderHoverSound());
   brandEl.addEventListener('click', (e) => {
     e.preventDefault();
     brandEl.classList.add('is-clicked');
@@ -82,6 +86,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   });
 
   linkEls.forEach((link) => {
+    link.addEventListener('pointerenter', () => playSliderHoverSound());
     link.addEventListener('click', (e) => {
       e.preventDefault();
       const targetPath = link.dataset.navPath;
@@ -91,6 +96,11 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       }
       router.navigate(targetPath);
     });
+  });
+
+  langSlot.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('pointerenter', () => playSliderHoverSound());
+    btn.addEventListener('click', () => playSliderClickSound());
   });
 
   function renderAudioState() {
@@ -104,7 +114,12 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       : i18n.t('portfolio.soundOff');
   }
 
+  audioBtn.addEventListener('pointerenter', () => {
+    if (audioState.visible) playSliderHoverSound();
+  });
+
   audioBtn.addEventListener('click', () => {
+    playSliderClickSound();
     audioToggleHandler?.();
   });
 

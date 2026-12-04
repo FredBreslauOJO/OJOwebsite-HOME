@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
 import { UI_DYNAMICS } from './debugPanel.js';
-import { initUIAudio } from './uiAudio.js';
+import { initUIAudio, playSliderHoverSound } from './uiAudio.js';
 import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
 import { HARPOON_ARROW_SVG } from '../design-system/components.js';
 import { syncMasterGridVars } from '../design-system/tokens.js';
@@ -81,6 +81,16 @@ export function initUI({ eventBus, i18n }) {
           </div>
         </aside>
       </div>
+
+      <!-- Aviso Elegante + Botão Direto no Rodapé da Cena 01 ao tentar rolar -->
+      <div class="ojo-scroll-guide" id="ojoScrollGuide" role="status" aria-live="polite" aria-hidden="true">
+        <span class="ojo-scroll-guide__dot" aria-hidden="true"></span>
+        <span class="ojo-scroll-guide__text" id="ojoScrollGuideText"></span>
+        <button type="button" class="ojo-scroll-guide__btn" id="ojoScrollGuideBtn">
+          <span id="ojoScrollGuideBtnLabel"></span>
+          <span class="ojo-scroll-guide__arrow">${HARPOON_ARROW_SVG}</span>
+        </button>
+      </div>
     </div>
   `;
 
@@ -105,12 +115,110 @@ export function initUI({ eventBus, i18n }) {
   const caseCtaLabel = document.getElementById('ojoCaseCtaLabel');
   const caseBtn = document.getElementById('ojoCaseBtn');
 
+  const scrollGuideEl = document.getElementById('ojoScrollGuide');
+  const scrollGuideTextEl = document.getElementById('ojoScrollGuideText');
+  const scrollGuideBtn = document.getElementById('ojoScrollGuideBtn');
+  const scrollGuideBtnLabel = document.getElementById('ojoScrollGuideBtnLabel');
+
   let activeChapterIndex = 0;
   let currentChapter = resolveLocalizedChapter(UI_CHAPTERS[0]);
   let textTimeline = null;
   let loadedVideoSrc = '';
 
+  let scrollGuideTimer = null;
+  let scrollGuideNudgeTimer = null;
+  let scrollGuideHovered = false;
+
   initUIAudio({ eventBus });
+
+  function syncScrollGuideCopy() {
+    scrollGuideTextEl.textContent = i18n.t('chapters.c01.scrollHint');
+    scrollGuideBtnLabel.textContent = i18n.t('chapters.c01.scrollCta');
+  }
+  syncScrollGuideCopy();
+
+  function hideChapter01ScrollGuide() {
+    clearTimeout(scrollGuideTimer);
+    scrollGuideEl.classList.remove('is-visible');
+    scrollGuideEl.setAttribute('aria-hidden', 'true');
+  }
+
+  function scheduleScrollGuideAutoHide(delayMs = 6200) {
+    clearTimeout(scrollGuideTimer);
+    if (scrollGuideHovered) return;
+    scrollGuideTimer = setTimeout(() => {
+      hideChapter01ScrollGuide();
+    }, delayMs);
+  }
+
+  function showChapter01ScrollGuide() {
+    if (activeChapterIndex !== 0) return;
+    if (!document.body.classList.contains('is-experience-route')) return;
+    if (document.body.classList.contains('ojo-debug-open')) return;
+    if (document.body.classList.contains('is-route-transitioning')) return;
+
+    const alreadyVisible = scrollGuideEl.classList.contains('is-visible');
+    scrollGuideEl.classList.add('is-visible');
+    scrollGuideEl.setAttribute('aria-hidden', 'false');
+
+    if (alreadyVisible) {
+      scrollGuideBtn.classList.remove('is-nudged');
+      void scrollGuideBtn.offsetWidth;
+      scrollGuideBtn.classList.add('is-nudged');
+      clearTimeout(scrollGuideNudgeTimer);
+      scrollGuideNudgeTimer = setTimeout(() => scrollGuideBtn.classList.remove('is-nudged'), 360);
+    }
+
+    scheduleScrollGuideAutoHide(6200);
+  }
+
+  scrollGuideEl.addEventListener('pointerenter', () => {
+    scrollGuideHovered = true;
+    clearTimeout(scrollGuideTimer);
+  });
+
+  scrollGuideEl.addEventListener('pointerleave', () => {
+    scrollGuideHovered = false;
+    if (scrollGuideEl.classList.contains('is-visible')) {
+      scheduleScrollGuideAutoHide(2600);
+    }
+  });
+
+  scrollGuideBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+  scrollGuideBtn.addEventListener('click', () => {
+    hideChapter01ScrollGuide();
+    executeAction(currentChapter.ctaAction);
+  });
+
+  // Detecta tentativa de rolagem (wheel ou swipe touch) no Capítulo 01
+  eventBus.on('stage:wheel', ({ index, deltaY }) => {
+    if (index === 0 && Math.abs(deltaY) > 3) {
+      showChapter01ScrollGuide();
+    }
+  });
+
+  let touchStartY = null;
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      if (activeChapterIndex === 0 && document.body.classList.contains('is-experience-route')) {
+        touchStartY = e.touches?.[0]?.clientY ?? null;
+      }
+    },
+    { passive: true }
+  );
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (touchStartY === null || activeChapterIndex !== 0) return;
+      const dy = Math.abs((e.touches?.[0]?.clientY ?? touchStartY) - touchStartY);
+      if (dy > 18) {
+        touchStartY = null;
+        showChapter01ScrollGuide();
+      }
+    },
+    { passive: true }
+  );
 
   thumbVideoEl.muted = true;
   thumbVideoEl.defaultMuted = true;
@@ -156,14 +264,19 @@ export function initUI({ eventBus, i18n }) {
   function openFeaturedCase() {
     const fc = currentChapter.featuredCase;
     if (!fc) return;
+    hideChapter01ScrollGuide();
     eventBus.emit('case:open', {
       chapterIndex: currentChapter.index,
       chapterId: currentChapter.id,
+      chapterNum: currentChapter.num,
       caseData: fc,
     });
   }
 
-  ctaBtn.addEventListener('click', () => executeAction(currentChapter.ctaAction));
+  ctaBtn.addEventListener('click', () => {
+    hideChapter01ScrollGuide();
+    executeAction(currentChapter.ctaAction);
+  });
   caseBtn.addEventListener('click', openFeaturedCase);
   caseThumbEl.addEventListener('click', openFeaturedCase);
   caseThumbEl.addEventListener('keydown', (e) => {
@@ -209,6 +322,8 @@ export function initUI({ eventBus, i18n }) {
 
   function populateChapterDOM(index) {
     activeChapterIndex = index;
+    if (index !== 0) hideChapter01ScrollGuide();
+
     const rawCh = UI_CHAPTERS[index] || UI_CHAPTERS[0];
     const ch = resolveLocalizedChapter(rawCh);
     currentChapter = ch;
@@ -217,7 +332,6 @@ export function initUI({ eventBus, i18n }) {
     shell.dataset.theme = theme;
     shell.classList.toggle('is-footer-view', Boolean(ch.hideEditorialHud));
 
-    // Só altera cursor e barra superior quando realmente estiver na rota /experience (evita contaminar o warmup na Home)
     if (document.body.classList.contains('is-experience-route')) {
       document.body.dataset.cursorTheme = theme;
       eventBus.emit('topbar:theme', { theme });
@@ -253,18 +367,27 @@ export function initUI({ eventBus, i18n }) {
 
   i18n.onChange(() => {
     populateChapterDOM(activeChapterIndex);
+    syncScrollGuideCopy();
     i18n.translateDOM(root);
   });
 
   eventBus.on('stage:active', ({ index }) => {
-    if (typeof index === 'number' && document.body.classList.contains('is-experience-route')) {
-      const theme = UI_CHAPTERS[index]?.theme || 'dark';
-      document.body.dataset.cursorTheme = theme;
-      eventBus.emit('topbar:theme', { theme });
+    if (typeof index === 'number') {
+      if (index !== 0) hideChapter01ScrollGuide();
+      if (document.body.classList.contains('is-experience-route')) {
+        const theme = UI_CHAPTERS[index]?.theme || 'dark';
+        document.body.dataset.cursorTheme = theme;
+        eventBus.emit('topbar:theme', { theme });
+        if (loadedVideoSrc && !currentChapter.hideEditorialHud) {
+          thumbVideoEl.play().catch(() => {});
+        }
+      }
     }
   });
 
   eventBus.on('transition:start', ({ from, to, durationMs, fallback }) => {
+    hideChapter01ScrollGuide();
+
     const fromCh = UI_CHAPTERS[from.index] || UI_CHAPTERS[0];
     const toCh = UI_CHAPTERS[to.index] || UI_CHAPTERS[0];
     const footerWrap = document.querySelector('#sec-footer .ojo-footer-wrap');
