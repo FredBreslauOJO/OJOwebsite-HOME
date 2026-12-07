@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { eventBus as globalEventBus } from '../core/eventBus.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 /**
@@ -81,11 +82,14 @@ function clamp(v, min, max) {
 
 function smin(a, b, k) {
   const h = Math.max(k - Math.abs(a - b), 0.0) / k;
-  return Math.min(a, b) - h * h * k * 0.25;
+  return Math.min(a) < Math.min(b)
+    ? a - h * h * k * 0.25
+    : Math.min(a, b) - h * h * k * 0.25;
 }
 
 function smax(a, b, k) {
-  return -smin(-a, -b, k);
+  const h = Math.max(k - Math.abs(a - b), 0.0) / k;
+  return Math.max(a, b) + h * h * k * 0.25;
 }
 
 function sdCapsule(px, py, pz, ax, ay, az, bx, by, bz, r1, r2) {
@@ -117,7 +121,6 @@ function sdEllipsoid(px, py, pz, cx, cy, cz, rx, ry, rz) {
   return (k0 * (k0 - 1.0)) / (k1 || 1e-5);
 }
 
-// Matriz de rotação pré-calculada para a inclinação poética da cabeça
 const HEAD_PIVOT = { x: 0.042, y: 0.675, z: 0.055 };
 const HEAD_MAT = (() => {
   const e = new THREE.Euler(0.21, -0.27, 0.13, 'YXZ');
@@ -137,24 +140,20 @@ function toHeadLocal(px, py, pz) {
 }
 
 function evalSculptureSDF(px, py, pz) {
-  // Torso com leve contrapposto
   const twist = py * 0.16;
   const ct = Math.cos(twist);
   const st = Math.sin(twist);
   const tx = px * ct - pz * st;
   const tz = px * st + pz * ct;
 
-  // Cintura, costelas e tórax superior
   let d = sdCapsule(tx * 0.86, py, tz * 1.18, 0.0, -0.88, -0.02, 0.0, -0.32, 0.01, 0.195, 0.175);
   const upperChest = sdCapsule(tx * 0.80, py, tz * 1.16, 0.0, -0.32, 0.01, 0.0, 0.15, 0.0, 0.178, 0.215);
   d = smin(d, upperChest, 0.12);
 
-  // Volume peitoral/busto sutil
   const bustL = sdEllipsoid(tx, py, tz, 0.105, -0.07, 0.125, 0.125, 0.135, 0.11);
   const bustR = sdEllipsoid(tx, py, tz, -0.105, -0.08, 0.122, 0.125, 0.135, 0.11);
   d = smin(d, smin(bustL, bustR, 0.08), 0.09);
 
-  // Ombros assimétricos de editorial + clavículas
   const shL = sdCapsule(px, py, pz, 0.04, 0.17, -0.01, 0.305, 0.205, -0.02, 0.125, 0.092);
   const shR = sdCapsule(px, py, pz, -0.04, 0.165, -0.01, -0.295, 0.165, -0.01, 0.125, 0.092);
   d = smin(d, smin(shL, shR, 0.08), 0.085);
@@ -164,29 +163,24 @@ function evalSculptureSDF(px, py, pz) {
   d = smin(d, clavL, 0.038);
   d = smin(d, clavR, 0.038);
 
-  // Cavidade suprasternal (base da garganta) e sulco dorsal da coluna
   const throatHollow = sdEllipsoid(px, py, pz, 0.0, 0.225, 0.135, 0.045, 0.042, 0.042);
   d = smax(d, -throatHollow, 0.045);
   const spineGroove = sdCapsule(tx, py, tz, 0.0, -0.68, -0.165, 0.0, 0.20, -0.135, 0.032, 0.028);
   d = smax(d, -spineGroove, 0.05);
 
-  // Pescoço alongado + tendões sutis
   const neck = sdCapsule(px, py, pz, 0.0, 0.19, -0.01, 0.028, 0.51, 0.032, 0.094, 0.074);
   d = smin(d, neck, 0.075);
 
-  // Cabeça esculpida + Coque (Chignon)
   const h = toHeadLocal(px, py, pz);
   if (h.x * h.x + h.y * h.y + h.z * h.z < 0.22) {
     const cranium = sdEllipsoid(h.x, h.y, h.z, 0.0, 0.045, -0.02, 0.132, 0.162, 0.152);
     const jaw = sdCapsule(h.x * 1.08, h.y, h.z, 0.0, 0.01, 0.028, 0.0, -0.142, 0.102, 0.112, 0.046);
     let headD = smin(cranium, jaw, 0.07);
 
-    // Coque escultórico traseiro (referência Echoes of Silence)
     const bunMain = sdEllipsoid(h.x, h.y, h.z, 0.0, 0.075, -0.185, 0.088, 0.082, 0.078);
     const bunNeck = sdCapsule(h.x, h.y, h.z, 0.0, 0.01, -0.11, 0.0, 0.07, -0.175, 0.085, 0.072);
     headD = smin(headD, smin(bunMain, bunNeck, 0.04), 0.045);
 
-    // Maçãs do rosto, órbitas oculares, ponte nasal e lábios serenos
     const ax = Math.abs(h.x);
     const cheek = sdEllipsoid(ax, h.y, h.z, 0.078, -0.032, 0.098, 0.044, 0.042, 0.042);
     headD = smin(headD, cheek, 0.045);
@@ -207,7 +201,6 @@ function evalSculptureSDF(px, py, pz) {
     d = smin(d, headD, 0.055);
   }
 
-  // Braço direito dobrado diagonalmente sobre o torso em direção ao colo (com vão negativo)
   const armRU = sdCapsule(px, py, pz, -0.295, 0.165, -0.01, -0.355, -0.23, 0.12, 0.074, 0.058);
   const armRF = sdCapsule(px, py, pz, -0.355, -0.23, 0.12, -0.075, 0.115, 0.255, 0.056, 0.039);
   const palmR = sdCapsule(px, py, pz * 1.12, -0.075, 0.115, 0.285, 0.012, 0.205, 0.272, 0.040, 0.032);
@@ -215,12 +208,10 @@ function evalSculptureSDF(px, py, pz) {
   const rightArm = smin(smin(armRU, armRF, 0.045), smin(palmR, fingersR, 0.03), 0.028);
   d = smin(d, rightArm, 0.05);
 
-  // Braço esquerdo recuado equilibrando a composição
   const armLU = sdCapsule(px, py, pz, 0.305, 0.205, -0.02, 0.385, -0.22, -0.09, 0.074, 0.056);
   const armLF = sdCapsule(px, py, pz, 0.385, -0.22, -0.09, 0.335, -0.64, 0.01, 0.054, 0.039);
   d = smin(d, smin(armLU, armLF, 0.045), 0.05);
 
-  // Corte arquitetônico chanfrado na base do busto
   const plinthCut = -(py + pz * 0.09 + 0.80);
   d = smax(d, plinthCut, 0.024);
 
@@ -236,22 +227,16 @@ function evalSDFGradient(px, py, pz, outVec) {
   return outVec;
 }
 
-// Mascara de zona couture: protege olhos/nariz/lábios e potencializa coroa, ombros, coluna e antebraço
 function evalCoutureGrowthZone(px, py, pz) {
   const h = toHeadLocal(px, py, pz);
-  // Distância à máscara central da face (olhos, nariz e boca)
   const faceDist = Math.sqrt(
     (h.x / 0.105) ** 2 + ((h.y + 0.04) / 0.13) ** 2 + ((h.z - 0.135) / 0.09) ** 2
   );
   const faceProtection = clamp((faceDist - 0.72) / 0.45, 0.08, 1.0);
-  // Corte da base inferior
   const baseFade = clamp((py + 0.78) / 0.12, 0.0, 1.0);
   return faceProtection * baseFade;
 }
 
-/**
- * Extrai malha suave Surface Nets com projeção de Newton para a isosuperfície exata
- */
 function buildSculptureMesh({ step = 0.020, projectIterations = 2 } = {}) {
   const minX = -0.47, maxX = 0.49;
   const minY = -0.85, maxY = 0.93;
@@ -273,7 +258,6 @@ function buildSculptureMesh({ step = 0.020, projectIterations = 2 } = {}) {
       const rowOffset = iz * strideZ + iy * strideY;
       for (let ix = 0; ix < nx; ix++) {
         const px = minX + ix * step;
-        // Skip rápido fora do cilindro envolvente
         if (px * px + pz * pz > 0.27) continue;
         field[rowOffset + ix] = evalSculptureSDF(px, py, pz);
       }
@@ -334,7 +318,6 @@ function buildSculptureMesh({ step = 0.020, projectIterations = 2 } = {}) {
         let vy = sy / crossings;
         let vz = sz / crossings;
 
-        // Projeção de Newton na superfície exata SDF = 0 (elimina qualquer degrau de voxel)
         for (let it = 0; it < projectIterations; it++) {
           const dist = evalSculptureSDF(vx, vy, vz);
           evalSDFGradient(vx, vy, vz, tmpGrad);
@@ -379,7 +362,6 @@ function buildSculptureMesh({ step = 0.020, projectIterations = 2 } = {}) {
       for (let ix = 1; ix < nx - 1; ix++) {
         const v0 = field[iz * strideZ + iy * strideY + ix] < 0.0;
 
-        // Aresta +X
         if (ix < nx - 1 && v0 !== (field[iz * strideZ + iy * strideY + (ix + 1)] < 0.0)) {
           pushOrientedQuad(
             cellVertIndex[(iz - 1) * cStrideZ + (iy - 1) * cStrideY + ix],
@@ -388,7 +370,6 @@ function buildSculptureMesh({ step = 0.020, projectIterations = 2 } = {}) {
             cellVertIndex[iz * cStrideZ + (iy - 1) * cStrideY + ix]
           );
         }
-        // Aresta +Y
         if (iy < ny - 1 && v0 !== (field[iz * strideZ + (iy + 1) * strideY + ix] < 0.0)) {
           pushOrientedQuad(
             cellVertIndex[(iz - 1) * cStrideZ + iy * cStrideY + (ix - 1)],
@@ -397,7 +378,6 @@ function buildSculptureMesh({ step = 0.020, projectIterations = 2 } = {}) {
             cellVertIndex[(iz - 1) * cStrideZ + iy * cStrideY + ix]
           );
         }
-        // Aresta +Z
         if (iz < nz - 1 && v0 !== (field[(iz + 1) * strideZ + iy * strideY + ix] < 0.0)) {
           pushOrientedQuad(
             cellVertIndex[iz * cStrideZ + (iy - 1) * cStrideY + (ix - 1)],
@@ -521,7 +501,6 @@ function buildCreepingTendrilGeometry() {
 
   for (let i = 0; i <= segLen; i++) {
     const t = i / segLen;
-    // Serpenteia ao longo da tangente (+Z local) colado à pele (+Y = normal da pele)
     const cx = Math.sin(t * Math.PI * 2.3) * 0.11 * Math.sin(t * Math.PI);
     const cy = Math.sin(t * Math.PI) * 0.042 + (t > 0.75 ? (t - 0.75) * 0.14 : 0.0);
     const cz = t * 0.95;
@@ -626,7 +605,7 @@ const GLSL_SHARED = /* glsl */ `
 // ============================================================================
 // AMOSTRADOR DE SUPERFÍCIE PARA ANCORAR CRISTAIS, FLORES E RAMOS NA PELE
 // ============================================================================
-function sampleSurfaceInstances(geometry, { crystalClusters = 140, petals = 520, tendrils = 860 } = {}) {
+function sampleSurfaceInstances(geometry, { crystalClusters = 136, petals = 520, tendrils = 860 } = {}) {
   const posAttr = geometry.getAttribute('position');
   const normAttr = geometry.getAttribute('normal');
   const zoneAttr = geometry.getAttribute('aZone');
@@ -711,7 +690,6 @@ function sampleSurfaceInstances(geometry, { crystalClusters = 140, petals = 520,
 
     const ref = Math.abs(outNorm.y) > 0.9 ? altVec : upVec;
     outTan.crossVectors(ref, outNorm).normalize();
-    // Inclina o fluxo tangencial para subir organicamente pelo corpo
     const bitan = v1.crossVectors(outNorm, outTan).normalize();
     const flowAngle = Math.random() * Math.PI * 2;
     outTan
@@ -735,7 +713,7 @@ function sampleSurfaceInstances(geometry, { crystalClusters = 140, petals = 520,
     const aRootPos = new Float32Array(count * 3);
     const aRootNorm = new Float32Array(count * 3);
     const aRootTan = new Float32Array(count * 3);
-    const aMeta = new Float32Array(count * 4); // (seed, scale, zone, variant)
+    const aMeta = new Float32Array(count * 4);
 
     populateFn({ count, aRootPos, aRootNorm, aRootTan, aMeta });
 
@@ -755,14 +733,12 @@ function sampleSurfaceInstances(geometry, { crystalClusters = 140, petals = 520,
   const tan = new THREE.Vector3();
   const bitan = new THREE.Vector3();
 
-  // 1. Drusas de Cristais (4 a 5 cristais agrupados por núcleo para estética de geodo/coroa)
   const shardsPerCluster = 5;
   const totalCrystals = crystalClusters * shardsPerCluster;
   const crystalData = ({ aRootPos, aRootNorm, aRootTan, aMeta }) => {
     let idx = 0;
     for (let c = 0; c < crystalClusters; c++) {
       let zVal = 0;
-      // Prioriza coroa, têmporas, ombros, dorso e antebraço para os cristais
       for (let tries = 0; tries < 5; tries++) {
         zVal = pickSurfacePoint(pos, norm, tan);
         if (zVal > 0.55 && (pos.y > 0.16 || pos.z > 0.16 || pos.z < -0.10)) break;
@@ -779,7 +755,6 @@ function sampleSurfaceInstances(geometry, { crystalClusters = 140, petals = 520,
         const py = pos.y + (tan.y * Math.cos(spreadAngle) + bitan.y * Math.sin(spreadAngle)) * offsetDist;
         const pz = pos.z + (tan.z * Math.cos(spreadAngle) + bitan.z * Math.sin(spreadAngle)) * offsetDist;
 
-        // Inclina as pontas secundárias para fora como uma drusa natural
         const splay = isPrimary ? 0.12 : 0.36 + Math.random() * 0.34;
         const nx = norm.x + (tan.x * Math.cos(spreadAngle) + bitan.x * Math.sin(spreadAngle)) * splay + 0.08 * tan.x;
         const ny = norm.y + (tan.y * Math.cos(spreadAngle) + bitan.y * Math.sin(spreadAngle)) * splay + 0.18;
@@ -810,7 +785,6 @@ function sampleSurfaceInstances(geometry, { crystalClusters = 140, petals = 520,
     }
   };
 
-  // 2. Pétalas Plissadas de Alta-Costura
   const petalData = ({ count, aRootPos, aRootNorm, aRootTan, aMeta }) => {
     for (let i = 0; i < count; i++) {
       const zVal = pickSurfacePoint(pos, norm, tan);
@@ -833,7 +807,6 @@ function sampleSurfaceInstances(geometry, { crystalClusters = 140, petals = 520,
     }
   };
 
-  // 3. Ramos Botânicos & Filigrana de Cromo Líquido
   const tendrilData = ({ count, aRootPos, aRootNorm, aRootTan, aMeta }) => {
     for (let i = 0; i < count; i++) {
       const zVal = pickSurfacePoint(pos, norm, tan);
@@ -852,7 +825,6 @@ function sampleSurfaceInstances(geometry, { crystalClusters = 140, petals = 520,
       aMeta[i * 4] = Math.random();
       aMeta[i * 4 + 1] = 0.13 + Math.random() * 0.16;
       aMeta[i * 4 + 2] = clamp(zVal, 0.12, 1.0);
-      // 0..0.48 = Cromo Líquido (ref. luva metálica), 0.48..1.0 = Ramo Botânico Jade/Coral
       aMeta[i * 4 + 3] = Math.random();
     }
   };
@@ -896,13 +868,11 @@ function createTactileSynth() {
       const freq = harmonicScaleHz[idx];
       const peakGain = clamp(CONCEPT_SENSES_CONFIG.tactileAudioGain * intensity, 0.004, 0.055);
 
-      // Harmônico cristalino suave
       const osc = ctx.createOscillator();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now);
       osc.frequency.exponentialRampToValueAtTime(freq * 1.008, now + 0.45);
 
-      // Pulso tátil sub-grave de pele
       const sub = ctx.createOscillator();
       sub.type = 'triangle';
       sub.frequency.setValueAtTime(62, now);
@@ -1047,7 +1017,15 @@ function resolveMountArgs(arg1, arg2) {
   }
   const opts = arg1 && typeof arg1 === 'object' ? arg1 : {};
   return {
-    container: opts.container || opts.el || opts.host || document.getElementById('sec-concept'),
+    container:
+      opts.container ||
+      opts.section ||
+      opts.sectionEl ||
+      opts.root ||
+      opts.mountEl ||
+      opts.el ||
+      opts.host ||
+      document.getElementById('sec-concept'),
     ...opts,
   };
 }
@@ -1055,12 +1033,13 @@ function resolveMountArgs(arg1, arg2) {
 export function initConceptSection(arg1, arg2) {
   if (mountedController) return mountedController;
 
-  const { container } = resolveMountArgs(arg1, arg2);
+  const resolved = resolveMountArgs(arg1, arg2);
+  const container = resolved.container;
+  const bus = resolved.eventBus || globalEventBus;
   if (!container) return null;
 
   injectScopedHudStyles();
 
-  // Cena, Câmera Editorial Teleobjetiva e Renderizador acoplado ao threeBridge / opticalPostFX
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x07090e);
 
@@ -1071,19 +1050,22 @@ export function initConceptSection(arg1, arg2) {
     30
   );
 
-  const renderer = new THREE.WebGLRenderer({
+  const rendererOpts = {
     antialias: true,
     alpha: false,
     powerPreference: 'high-performance',
-  });
+  };
+  if (resolved.canvas) rendererOpts.canvas = resolved.canvas;
+
+  const renderer = new THREE.WebGLRenderer(rendererOpts);
   renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize?.(window.innerWidth, window.innerHeight);
-  renderer.setClearColor?.(0x07090e, 1);
-  container.appendChild(renderer.domElement);
+  if (renderer.domElement && !renderer.domElement.parentElement) {
+    container.appendChild(renderer.domElement);
+  }
 
   const synth = createTactileSynth();
 
-  // Uniforms compartilhados entre Pele, Cristais, Pétalas, Ramos e Ciclorama
   const touchNodes = Array.from({ length: MAX_TOUCH_NODES }, () => new THREE.Vector4(0, 0, 0, -1));
   const touchParams = Array.from({ length: MAX_TOUCH_NODES }, () => new THREE.Vector4(0, 0.35, 0, 0));
 
@@ -1097,7 +1079,7 @@ export function initConceptSection(arg1, arg2) {
     uGlobalAura: { value: 0 },
   };
 
-  // 1. Ciclorama Fotográfico de Estúdio (Halo chiaroscuro sem banding)
+  // 1. Ciclorama Fotográfico de Estúdio
   const backdropMat = new THREE.ShaderMaterial({
     depthWrite: false,
     uniforms: {
@@ -1137,7 +1119,6 @@ export function initConceptSection(arg1, arg2) {
         col += cyanGlow * exp(-length(vUv - vec2(0.62, 0.62)) * 3.8) * (0.24 + uGlobalAura * 0.25);
         col += amberGlow * exp(-length(vUv - vec2(0.44, 0.38)) * 4.2) * (0.20 + uGlobalAura * 0.28);
 
-        // Dither cinematográfico para eliminar banding no gradiente escuro
         col += (hash21(vUv * 1024.0 + fract(uTime)) - 0.5) * 0.008;
         gl_FragColor = vec4(col, 1.0);
       }
@@ -1148,14 +1129,12 @@ export function initConceptSection(arg1, arg2) {
   backdropQuad.renderOrder = -10;
   scene.add(backdropQuad);
 
-  // Grupo principal da escultura (levemente deslocado à direita do bloco editorial esquerdo)
   const rigGroup = new THREE.Group();
   rigGroup.position.set(0.06, -0.02, 0.0);
   scene.add(rigGroup);
 
-  // 2. Material da Pele Sensorial (Porcelana Obsidiana -> Topografia + Nervuras em Relevo)
+  // 2. Material da Pele Sensorial
   const skinMaterial = new THREE.ShaderMaterial({
-    extensions: { derivatives: true },
     uniforms: {
       uTime: sharedUniforms.uTime,
       uTouchNodes: sharedUniforms.uTouchNodes,
@@ -1180,7 +1159,6 @@ export function initConceptSection(arg1, arg2) {
         vObjPos = position;
 
         vec3 displaced = position + getBodyDisplacement(position, normal, uTime, vHotTouch);
-        // Intumescimento sutil da epiderme onde os cristais e nervuras despertam
         displaced += normal * (vTouchEnergy * 0.0075 * aZone);
 
         vec4 wp = modelMatrix * vec4(displaced, 1.0);
@@ -1202,30 +1180,29 @@ export function initConceptSection(arg1, arg2) {
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 N = normalize(vWorldNorm);
 
-        // Padrão 1: Nervuras botânicas ramificadas (ridged multi-octave noise)
         vec3 np = vObjPos * 9.5;
         float n1 = vnoise(np + vec3(0.0, -uTime * 0.12, 0.0));
         float n2 = vnoise(np * 2.15 - vec3(n1 * 1.4));
         float veinRaw = 1.0 - abs(n2 * 2.0 - 1.0);
         float veins = pow(clamp(veinRaw, 0.0, 1.0), 5.5);
 
-        // Padrão 2: Ondas topográficas de alta-costura (ref. linhas concêntricas orgânicas)
         float topoCoord = vObjPos.y * 15.0 + n1 * 3.4 + vObjPos.x * 6.0;
         float topoWave = 0.5 + 0.5 * sin(topoCoord * 3.14159 - uTime * 1.1);
         float topoLines = smoothstep(0.68, 0.96, topoWave);
 
         float reveal = smoothstep(0.04, 0.72, vTouchEnergy);
 
-        // Perturbação real de normais (bump) nas nervuras e faixas reveladas
         float heightField = (veins * 0.75 + topoLines * 0.35) * reveal;
         vec3 dPdx = dFdx(vWorldPos);
         vec3 dPdy = dFdy(vWorldPos);
         float dHdx = dFdx(heightField);
         float dHdy = dFdy(heightField);
-        vec3 surfGrad = normalize(cross(dPdy, N)) * dHdx + normalize(cross(N, dPdx)) * dHdy;
+        vec3 c1 = cross(dPdy, N);
+        vec3 c2 = cross(N, dPdx);
+        vec3 surfGrad = (length(c1) > 1e-6 ? normalize(c1) : vec3(0.0)) * dHdx
+                      + (length(c2) > 1e-6 ? normalize(c2) : vec3(0.0)) * dHdy;
         N = normalize(N - surfGrad * 0.65);
 
-        // Pele base: obsidiana acetinada com subsurface quente sutil
         vec3 baseSkin = vec3(0.072, 0.084, 0.106);
         vec3 topoCeladon = vec3(0.36, 0.78, 0.76);
         vec3 topoTerracotta = vec3(0.84, 0.45, 0.43);
@@ -1236,10 +1213,9 @@ export function initConceptSection(arg1, arg2) {
 
         vec3 albedo = mix(baseSkin, palette * 0.58, reveal * (0.38 + 0.62 * topoWave) * (0.45 + 0.55 * vZone));
 
-        // Iluminação fotográfica de estúdio (3 luzes dramáticas de moda)
-        vec3 L_key = normalize(vec3(-0.75, 0.62, 0.55));   // Chave âmbar quente
-        vec3 L_rim = normalize(vec3(0.85, 0.35, -0.68));   // Recorte ciano elétrico
-        vec3 L_fill = normalize(vec3(0.15, -0.55, 0.75));  // Bounce ametista suave
+        vec3 L_key = normalize(vec3(-0.75, 0.62, 0.55));
+        vec3 L_rim = normalize(vec3(0.85, 0.35, -0.68));
+        vec3 L_fill = normalize(vec3(0.15, -0.55, 0.75));
 
         float diffKey = max(dot(N, L_key), 0.0);
         float diffRim = max(dot(N, L_rim), 0.0);
@@ -1262,7 +1238,6 @@ export function initConceptSection(arg1, arg2) {
         lit += vec3(0.48, 0.92, 0.98) * specRim;
         lit += mix(vec3(0.22, 0.56, 0.64), vec3(0.88, 0.62, 0.42), diffKey) * fresnel * 0.52;
 
-        // Brilho bioluminescente nas nervuras capilares e no epicentro do toque
         vec3 veinGlow = mix(vec3(0.92, 0.46, 0.38), vec3(0.45, 0.95, 0.88), n1);
         lit += veinGlow * veins * reveal * 0.95;
         lit += vec3(0.95, 0.72, 0.52) * vHotTouch * fresnel * 0.55;
@@ -1272,9 +1247,8 @@ export function initConceptSection(arg1, arg2) {
     `,
   });
 
-  // 3. Shader das Drusas de Cristais (Ametista, Quartzo & Âmbar com refração fake leve)
+  // 3. Shader das Drusas de Cristais
   const crystalMaterial = new THREE.ShaderMaterial({
-    extensions: { derivatives: true },
     uniforms: {
       uTime: sharedUniforms.uTime,
       uTouchNodes: sharedUniforms.uTouchNodes,
@@ -1287,7 +1261,7 @@ export function initConceptSection(arg1, arg2) {
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
-      attribute vec4 aMeta; // (seed, scale, zone, variant)
+      attribute vec4 aMeta;
 
       varying vec3 vWorldPos;
       varying float vTipUv;
@@ -1304,17 +1278,16 @@ export function initConceptSection(arg1, arg2) {
         float warp = vnoise(aRootPos * 5.2 + vec3(0.0, uTime * 0.18, 0.0)) - 0.5;
         vec2 tField = evalTouchField(aRootPos, warp);
 
-        // Limiar escalonado por semente para que a drusa cresça cristal por cristal
         float threshold = 0.14 + seed * 0.28;
         float g = smoothstep(threshold, threshold + 0.46, tField.x) * zone;
 
-        // Descarta completamente instâncias adormecidas antes do rasterizador
         if (g < 0.003 || maxScale < 0.001) {
-          gl_Position = vec4(2.0, 2.0, 2.0, 0.0);
+          vWorldPos = vec3(0.0);
+          vGrowth = 0.0;
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;
         }
 
-        // Overshoot elástico sutil ao cristalizar
         float elastic = sin(g * 1.570796) + sin(g * 3.14159) * 0.14;
         vGrowth = g;
 
@@ -1345,13 +1318,12 @@ export function initConceptSection(arg1, arg2) {
       varying float vGrowth;
 
       void main() {
-        // Normais facetadas nítidas por derivada de tela (visual de cristal lapidado)
         vec3 fdx = dFdx(vWorldPos);
         vec3 fdy = dFdy(vWorldPos);
-        vec3 N = normalize(cross(fdx, fdy));
+        vec3 cr = cross(fdx, fdy);
+        vec3 N = length(cr) > 1e-8 ? normalize(cr) : vec3(0.0, 1.0, 0.0);
         vec3 V = normalize(cameraPosition - vWorldPos);
 
-        // Variação mineral: Ametista Violeta (ref. 4), Azul Safira/Gelo (ref. 5) e Quartzo Âmbar
         vec3 coreAmethyst = mix(vec3(0.24, 0.09, 0.42), vec3(0.76, 0.56, 0.96), vTipUv);
         vec3 coreSapphire = mix(vec3(0.05, 0.22, 0.52), vec3(0.48, 0.88, 1.0), vTipUv);
         vec3 coreAmber = mix(vec3(0.36, 0.16, 0.08), vec3(0.96, 0.76, 0.52), vTipUv);
@@ -1370,7 +1342,6 @@ export function initConceptSection(arg1, arg2) {
         float spec = pow(max(dot(N, H1), 0.0), 64.0) * 1.15 + pow(max(dot(N, H2), 0.0), 48.0) * 0.75;
         float fres = pow(1.0 - abs(dot(N, V)), 2.4);
 
-        // Absorção interna fake + cáustica na ponta do prisma
         vec3 col = mineral * (0.35 + d1 * 0.75 + d2 * 0.55);
         col += mix(mineral, vec3(1.0), 0.65) * fres * 0.82;
         col += vec3(1.0, 0.97, 0.95) * spec;
@@ -1381,7 +1352,7 @@ export function initConceptSection(arg1, arg2) {
     `,
   });
 
-  // 4. Shader das Pétalas Plissadas Couture (Seda/Organza Iridescente)
+  // 4. Shader das Pétalas Plissadas Couture
   const petalMaterial = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
@@ -1417,7 +1388,9 @@ export function initConceptSection(arg1, arg2) {
         float g = smoothstep(thresh, thresh + 0.52, tField.x) * zone;
 
         if (g < 0.003 || maxScale < 0.001) {
-          gl_Position = vec4(2.0, 2.0, 2.0, 0.0);
+          vWorldNorm = vec3(0.0, 1.0, 0.0);
+          vWorldPos = vec3(0.0);
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;
         }
 
@@ -1429,7 +1402,6 @@ export function initConceptSection(arg1, arg2) {
         vec3 T2 = T * cos(azim) + B * sin(azim);
         vec3 B2 = -T * sin(azim) + B * cos(azim);
 
-        // Desabrochar: botão fechado -> leque plissado aberto que respira na brisa
         float openAngle = mix(1.05, 0.22, g) + sin(uTime * 2.4 + seed * 12.0) * 0.08 * g;
         float ca = cos(openAngle);
         float sa = sin(openAngle);
@@ -1458,7 +1430,6 @@ export function initConceptSection(arg1, arg2) {
         vec3 N = normalize(gl_FrontFacing ? vWorldNorm : -vWorldNorm);
         vec3 V = normalize(cameraPosition - vWorldPos);
 
-        // Nervuras finas plissadas estilo Echoes of Silence / Iris van Herpen
         float ribs = 0.5 + 0.5 * sin((vUv.x - 0.5) * 58.0);
         float fres = pow(1.0 - max(dot(N, V), 0.0), 2.2);
 
@@ -1478,7 +1449,6 @@ export function initConceptSection(arg1, arg2) {
         vec3 col = baseCol * (0.28 + wrap1 * 0.72 + wrap2 * 0.45);
         col *= 0.84 + 0.24 * ribs;
         col += vec3(0.72, 0.96, 0.94) * fres * 0.55;
-        // Translucidez de borda na ponta da pétala
         col += silkChampagne * smoothstep(0.6, 1.0, vUv.y) * 0.25;
 
         gl_FragColor = vec4(col, 1.0);
@@ -1521,7 +1491,9 @@ export function initConceptSection(arg1, arg2) {
         float g = smoothstep(thresh, thresh + 0.44, tField.x) * zone;
 
         if (g < 0.003 || maxScale < 0.001) {
-          gl_Position = vec4(2.0, 2.0, 2.0, 0.0);
+          vWorldNorm = vec3(0.0, 1.0, 0.0);
+          vWorldPos = vec3(0.0);
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;
         }
 
@@ -1529,7 +1501,6 @@ export function initConceptSection(arg1, arg2) {
         vec3 T = normalize(aRootTan - N * dot(aRootTan, N));
         vec3 B = cross(N, T);
 
-        // Faz o ramo serpenteante crescer progressivamente da raiz até a ponta pela pele
         float crawlT = min(uv.y, g);
         float tipTaper = smoothstep(g, max(0.001, g - 0.18), uv.y);
 
@@ -1538,7 +1509,6 @@ export function initConceptSection(arg1, arg2) {
         p.xy *= maxScale * (0.65 + 0.35 * g) * tipTaper;
 
         vec3 rootWorld = aRootPos + getBodyDisplacement(aRootPos, N, uTime, tField.y);
-        // X = lateral (B), Y = altura sobre a pele (N), Z = avanço tangencial (T)
         vec3 worldOffset = B * p.x + N * p.y + T * p.z;
         vec3 worldN = normalize(B * normal.x + N * normal.y + T * normal.z);
 
@@ -1560,7 +1530,6 @@ export function initConceptSection(arg1, arg2) {
         vec3 R = reflect(-V, N);
 
         if (vVariant < 0.48) {
-          // Modo A: Filigrana de Cromo / Mercúrio Líquido (ref. luva metálica)
           float horizon = sin(R.y * 7.5 + R.x * 3.2);
           float band = smoothstep(-0.2, 0.55, horizon);
           vec3 darkChrome = vec3(0.09, 0.11, 0.14);
@@ -1572,7 +1541,6 @@ export function initConceptSection(arg1, arg2) {
           col += vec3(0.55, 0.92, 0.98) * pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.5;
           gl_FragColor = vec4(col, 1.0);
         } else {
-          // Modo B: Ramos Botânicos & Brotos (Verde Jade + Pontas Coral/Douradas)
           vec3 L = normalize(vec3(-0.6, 0.75, 0.5));
           float diff = max(dot(N, L), 0.0) * 0.75 + 0.30;
           vec3 stemJade = vec3(0.22, 0.48, 0.34);
@@ -1585,7 +1553,6 @@ export function initConceptSection(arg1, arg2) {
     `,
   });
 
-  // Constrói a escultura principal + proxy leve para raycast instantâneo (< 0.06 ms)
   let bodyMesh = null;
   let hitProxyMesh = null;
   let crystalInstMesh = null;
@@ -1594,7 +1561,7 @@ export function initConceptSection(arg1, arg2) {
 
   function buildStageMeshesFromGeometry(highGeo, lowHitGeo = null) {
     if (bodyMesh) rigGroup.remove(bodyMesh);
-    if (hitProxyMesh) rigGroup.remove(hitProxyMesh);
+    if (hitProxyMesh && hitProxyMesh !== bodyMesh) rigGroup.remove(hitProxyMesh);
     if (crystalInstMesh) rigGroup.remove(crystalInstMesh);
     if (petalInstMesh) rigGroup.remove(petalInstMesh);
     if (tendrilInstMesh) rigGroup.remove(tendrilInstMesh);
@@ -1644,7 +1611,6 @@ export function initConceptSection(arg1, arg2) {
   const proxyGeo = buildSculptureMesh({ step: 0.048, projectIterations: 1 });
   buildStageMeshesFromGeometry(sculptureGeo, proxyGeo);
 
-  // Hook opcional caso o usuário aponte um .glb exportado do Cinema 4D
   if (CONCEPT_SENSES_CONFIG.customGlbUrl) {
     import('three/addons/loaders/GLTFLoader.js')
       .then(({ GLTFLoader }) => {
@@ -1676,7 +1642,7 @@ export function initConceptSection(arg1, arg2) {
       .catch((err) => console.warn('[OJO Concept 02] Fallback procedural ativo:', err));
   }
 
-  // 6. Hastes Verticais Minimalistas com Esferas Sensoriais (Referência 2)
+  // 6. Hastes Verticais Minimalistas com Esferas Sensoriais
   const stemsGroup = new THREE.Group();
   rigGroup.add(stemsGroup);
 
@@ -1734,7 +1700,7 @@ export function initConceptSection(arg1, arg2) {
     return { line, orb, base: sp, phase: i * 1.37 };
   });
 
-  // 7. Pólen Bioluminescente Sutil no Espaço
+  // 7. Pólen Bioluminescente Sutil
   const sporeCount = 130;
   const sporeGeo = new THREE.BufferGeometry();
   const sporePos = new Float32Array(sporeCount * 3);
@@ -1833,6 +1799,9 @@ export function initConceptSection(arg1, arg2) {
   let lastHoldSpawnTime = 0;
   let lastAutoPulseTime = 0;
 
+  let managerActive = false;
+  let transitioningIn = false;
+
   const raycaster = new THREE.Raycaster();
   const ndcVec = new THREE.Vector2();
   const invRigMatrix = new THREE.Matrix4();
@@ -1857,11 +1826,11 @@ export function initConceptSection(arg1, arg2) {
 
   function triggerFullBodySensoryWave(strength = 1.18) {
     const waveAnchors = [
-      new THREE.Vector3(0.02, 0.06, 0.16),  // Coração / esterno
-      new THREE.Vector3(-0.08, 0.18, 0.24), // Antebraço / mão
-      new THREE.Vector3(0.18, 0.22, 0.06),  // Clavícula / ombro
-      new THREE.Vector3(-0.02, 0.24, -0.14),// Coluna dorsal
-      new THREE.Vector3(0.05, 0.72, 0.04),  // Coroa / têmporas
+      new THREE.Vector3(0.02, 0.06, 0.16),
+      new THREE.Vector3(-0.08, 0.18, 0.24),
+      new THREE.Vector3(0.18, 0.22, 0.06),
+      new THREE.Vector3(-0.02, 0.24, -0.14),
+      new THREE.Vector3(0.05, 0.72, 0.04),
     ];
     waveAnchors.forEach((pt, idx) => {
       setTimeout(() => {
@@ -1872,7 +1841,7 @@ export function initConceptSection(arg1, arg2) {
     });
   }
 
-  // Mini-HUD Editorial no Rodapé Central de #sec-concept
+  // Mini-HUD Editorial no Rodapé Central
   const hudEl = document.createElement('div');
   hudEl.className = 'aug-senses-hud';
   container.appendChild(hudEl);
@@ -1945,9 +1914,29 @@ export function initConceptSection(arg1, arg2) {
   const langObserver = new MutationObserver(() => renderMiniHud());
   langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
+  // Escuta o barramento de transições para acordar a cena já no frame 0 do warp óptico
+  const offTransStart = bus?.on?.('transition:start', ({ from, to } = {}) => {
+    if (to?.id === 'concept' || to?.index === 1 || from?.id === 'concept' || from?.index === 1) {
+      transitioningIn = true;
+      if (to?.id === 'concept' || to?.index === 1) {
+        triggerFullBodySensoryWave(0.92);
+      }
+    } else {
+      transitioningIn = false;
+    }
+  });
+
+  const offStageActive = bus?.on?.('stage:active', ({ index, id } = {}) => {
+    transitioningIn = false;
+    managerActive = index === 1 || id === 'concept';
+  });
+
   function isStageVisible() {
-    if (!document.body.classList.contains('is-experience-route') &&
-        !document.body.classList.contains('is-route-transitioning')) {
+    if (transitioningIn || managerActive) return true;
+    if (
+      !document.body.classList.contains('is-experience-route') &&
+      !document.body.classList.contains('is-route-transitioning')
+    ) {
       return false;
     }
     return (
@@ -2026,7 +2015,7 @@ export function initConceptSection(arg1, arg2) {
     renderer.setSize?.(w, h);
   };
 
-  container.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('pointerup', onPointerUp, { passive: true });
   window.addEventListener('pointercancel', onPointerUp, { passive: true });
@@ -2054,11 +2043,9 @@ export function initConceptSection(arg1, arg2) {
 
     if (!wasVisible && !forceWarmupFrame) {
       wasVisible = true;
-      // Pulso de boas-vindas ao entrar no capítulo para revelar imediatamente que a pele está viva
       triggerFullBodySensoryWave(0.88);
     }
 
-    // Watchdog silencioso de FPS nos primeiros 90 frames ativos para proteger GPUs integradas
     if (!forceWarmupFrame && !lowPowerTier && fpsSampleCount < 90) {
       fpsAccumDt += rawDt;
       fpsSampleCount++;
@@ -2077,7 +2064,6 @@ export function initConceptSection(arg1, arg2) {
     sharedUniforms.uTime.value += rawDt;
     const elapsed = sharedUniforms.uTime.value;
 
-    // 1. Atualiza Câmera Editorial com amortecimento cinematográfico + parallax sutil
     const damp = 1.0 - Math.exp(-rawDt * 5.8);
     camState.theta += (camState.goalTheta - camState.theta) * damp;
     camState.phi += (camState.goalPhi - camState.phi) * damp;
@@ -2111,7 +2097,6 @@ export function initConceptSection(arg1, arg2) {
     camera.up.set(Math.sin(camState.roll), Math.cos(camState.roll), 0);
     camera.lookAt(camLookTarget);
 
-    // 2. Raycast Tátil contra o proxy leve da escultura (1x por frame quando o mouse se move)
     if (!forceWarmupFrame && hitProxyMesh && (pointerDirty || elapsed - lastHoldSpawnTime > 0.18)) {
       const wasMove = pointerDirty;
       pointerDirty = false;
@@ -2139,7 +2124,6 @@ export function initConceptSection(arg1, arg2) {
       }
     }
 
-    // 3. Pulso Autônomo Fantasma (mantém o corpo visivelmente vivo quando o mouse está em repouso)
     if (!forceWarmupFrame && elapsed - lastAutoPulseTime > CONCEPT_SENSES_CONFIG.autoPulseIntervalSec) {
       lastAutoPulseTime = elapsed;
       const ghostSpots = [
@@ -2152,7 +2136,6 @@ export function initConceptSection(arg1, arg2) {
       spawnTouchNode(pick, 0.62, 0.92, 0.95);
     }
 
-    // 4. Evolução Temporal dos Nós de Toque + Aura Global
     let activeEnergySum = 0;
     for (let i = 0; i < MAX_TOUCH_NODES; i++) {
       if (nodeAgesSec[i] < 0) continue;
@@ -2163,7 +2146,6 @@ export function initConceptSection(arg1, arg2) {
         touchNodes[i].w = -1;
       } else {
         touchNodes[i].w = normAge;
-        // Deriva sutil ascendente acompanhando a circulação do corpo
         touchNodes[i].y += rawDt * 0.022;
         activeEnergySum += (1.0 - normAge) * touchParams[i].x;
       }
@@ -2171,7 +2153,6 @@ export function initConceptSection(arg1, arg2) {
     const targetAura = clamp(activeEnergySum * 0.22, 0, 1);
     sharedUniforms.uGlobalAura.value += (targetAura - sharedUniforms.uGlobalAura.value) * damp;
 
-    // 5. Vibração Simpática das Esferas nas Hastes Verticais
     for (let i = 0; i < floatingOrbs.length; i++) {
       const item = floatingOrbs[i];
       const bob = Math.sin(elapsed * 1.3 + item.phase) * 0.016;
@@ -2189,29 +2170,66 @@ export function initConceptSection(arg1, arg2) {
     stepScene(nowMs, false);
   }
 
-  // Compila shaders em 1 frame inicial silencioso para evitar engasgo na primeira transição
   rigGroup.updateMatrixWorld(true);
   stepScene(performance.now(), true);
   requestAnimationFrame(animate);
 
   mountedController = {
+    id: 'concept',
+    index: 1,
     scene,
     camera,
     renderer,
+    canvas: renderer.domElement,
+    domElement: renderer.domElement,
     triggerPulse: () => triggerFullBodySensoryWave(1.2),
     setCameraPreset: applyCameraPreset,
     resize: onResize,
     onResize,
-    activate() {},
-    deactivate() {},
-    resume() {},
-    pause() {},
-    start() {},
-    stop() {},
+    update: () => stepScene(performance.now(), true),
+    render: () => renderer.render(scene, camera),
+    setActive(active) {
+      managerActive = Boolean(active);
+      if (managerActive) stepScene(performance.now(), true);
+    },
+    activate() {
+      managerActive = true;
+      stepScene(performance.now(), true);
+    },
+    deactivate() {
+      managerActive = false;
+    },
+    onEnter() {
+      managerActive = true;
+      stepScene(performance.now(), true);
+    },
+    onLeave() {
+      managerActive = false;
+    },
+    enter() {
+      this.onEnter();
+    },
+    leave() {
+      this.onLeave();
+    },
+    resume() {
+      managerActive = true;
+    },
+    pause() {
+      managerActive = false;
+    },
+    start() {
+      managerActive = true;
+    },
+    stop() {
+      managerActive = false;
+    },
     destroy() {
       destroyed = true;
+      offTransStart?.();
+      offStageActive?.();
       langObserver.disconnect();
-      container.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
@@ -2222,27 +2240,73 @@ export function initConceptSection(arg1, arg2) {
     dispose() {
       this.destroy();
     },
+    cleanup() {
+      this.destroy();
+    },
   };
 
   return mountedController;
 }
 
-// Aliases universais + auto-mount seguro para compatibilidade total com experienceManager.js
+// ============================================================================
+// CONTRATO UNIVERSAL DE EXPORTAÇÃO PARA O EXPERIENCE MANAGER (bundle.factory)
+// ============================================================================
+export const factory = initConceptSection;
+
+const conceptStageBundle = {
+  id: 'concept',
+  index: 1,
+  factory: initConceptSection,
+  init: initConceptSection,
+  mount: initConceptSection,
+  create: initConceptSection,
+  render: initConceptSection,
+};
+
 export {
+  conceptStageBundle as bundle,
   initConceptSection as initConcept,
   initConceptSection as mountConceptSection,
   initConceptSection as mountConcept,
   initConceptSection as createConceptSection,
+  initConceptSection as createConcept,
+  initConceptSection as renderConceptSection,
+  initConceptSection as renderConcept,
   initConceptSection as setupConceptSection,
+  initConceptSection as setupConcept,
+  initConceptSection as buildConceptSection,
+  initConceptSection as buildConcept,
+  initConceptSection as initConceptStage,
+  initConceptSection as mountConceptStage,
+  initConceptSection as createConceptStage,
+  initConceptSection as renderConceptStage,
+  initConceptSection as initConceptScene,
+  initConceptSection as mountConceptScene,
+  initConceptSection as createConceptScene,
+  initConceptSection as renderConceptScene,
+  initConceptSection as initConceptExperience,
+  initConceptSection as mountConceptExperience,
+  initConceptSection as createConceptExperience,
+  initConceptSection as renderConceptExperience,
+  initConceptSection as initSection,
+  initConceptSection as mountSection,
+  initConceptSection as createSection,
+  initConceptSection as renderSection,
   initConceptSection as initStage,
+  initConceptSection as mountStage,
+  initConceptSection as createStage,
+  initConceptSection as renderStage,
+  initConceptSection as initScene,
+  initConceptSection as mountScene,
+  initConceptSection as createScene,
+  initConceptSection as initExperience,
+  initConceptSection as mountExperience,
+  initConceptSection as createExperience,
   initConceptSection as mount,
   initConceptSection as init,
+  initConceptSection as create,
+  initConceptSection as render,
+  initConceptSection as setup,
 };
 
-export default initConceptSection;
-
-setTimeout(() => {
-  if (!mountedController && typeof document !== 'undefined' && document.getElementById('sec-concept')) {
-    initConceptSection();
-  }
-}, 0);
+export default conceptStageBundle;
