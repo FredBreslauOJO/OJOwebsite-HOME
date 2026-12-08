@@ -9,15 +9,14 @@ export const OJO_STUDIO_INFO = {
   email: 'hello@ojo-studio.com',
   formEndpoint: '', // Opcional: URL de webhook/API. Vazio = abre cliente de e-mail pré-preenchido (zero banco de dados)
   legal: {
-    legalEntityName: '', // Opcional para o lançamento oficial: ex. 'OJO Studio Design Ltda.'
-    representativeName: '', // Opcional para § 5 DDG (Alemanha): nome da direção responsável
+    legalEntityName: '',
+    representativeName: '',
   },
   socials: [
     { label: 'Instagram', href: 'https://instagram.com' },
     { label: 'LinkedIn', href: 'https://linkedin.com' },
     { label: 'YouTube', href: 'https://youtube.com' },
   ],
-  // Logos em proporção 1:1 uniforme (opcional: adicione scale: 1.1 em um item específico se quiser ajuste fino)
   selectedClients: [
     { name: 'BMW', logo: './assets/client_logos/bmw.png' },
     { name: 'MINI', logo: './assets/client_logos/mini.png' },
@@ -33,7 +32,37 @@ export const OJO_STUDIO_INFO = {
   ],
 };
 
-function renderClientCellsHTML(clients) {
+/**
+ * 4 Landing Pages de Campanha (exibidas apenas nos rodapés, fora do menu superior)
+ */
+export const OJO_PRACTICE_LINKS = [
+  {
+    key: 'experiential',
+    num: '01',
+    route: '/experiential',
+    label: { 'pt-BR': 'Experiências & Cross-Media', en: 'Experiential & Cross-Media' },
+  },
+  {
+    key: 'cgi',
+    num: '02',
+    route: '/cgi',
+    label: { 'pt-BR': 'CGI, Motion & Filmes 3D', en: '3D Animation, CGI & Film' },
+  },
+  {
+    key: 'digital',
+    num: '03',
+    route: '/digital-products',
+    label: { 'pt-BR': 'Websites & Landing Pages', en: 'Websites & Landing Pages' },
+  },
+  {
+    key: 'branding',
+    num: '04',
+    route: '/branding',
+    label: { 'pt-BR': 'Living Branding', en: 'Living Branding' },
+  },
+];
+
+export function renderClientCellsHTML(clients) {
   return clients
     .map((item) => {
       if (typeof item === 'string') {
@@ -57,13 +86,37 @@ function renderClientCellsHTML(clients) {
     .join('');
 }
 
-function renderInstitutionalFooterHTML(i18n, router, { isImpressumPage = false } = {}) {
+export function renderInstitutionalFooterHTML(
+  i18n,
+  router,
+  { isImpressumPage = false, activePractice = null } = {}
+) {
+  const isPt = String(i18n?.locale || i18n?.current || 'pt-BR').toLowerCase().startsWith('pt');
+  const langKey = isPt ? 'pt-BR' : 'en';
+  const practicesHeading = isPt ? 'FRENTES & SOLUÇÕES DEDICADAS' : 'DEDICATED PRACTICES & SOLUTIONS';
+
   const socialLinksHtml = OJO_STUDIO_INFO.socials
     .map(
       (s) =>
         `<a href="${s.href}" target="_blank" rel="noopener noreferrer" class="inst-footer-link">${s.label} ↗</a>`
     )
     .join('');
+
+  const practicesHtml = OJO_PRACTICE_LINKS.map((item) => {
+    const href = router ? router.resolveHref(item.route) : item.route;
+    const isActive = activePractice === item.key;
+    return `
+      <a
+        href="${href}"
+        class="inst-footer-practice-link ${isActive ? 'is-active' : ''}"
+        data-practice-route="${item.route}"
+        ${isActive ? 'aria-current="page"' : ''}
+      >
+        <span>${item.num} · ${item.label[langKey]}</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    `;
+  }).join('');
 
   const impressumHref = router ? router.resolveHref('/impressum') : '/impressum';
   const activeStyle = isImpressumPage ? 'style="color:var(--ds-accent-primary);"' : '';
@@ -79,6 +132,14 @@ function renderInstitutionalFooterHTML(i18n, router, { isImpressumPage = false }
           ${socialLinksHtml}
         </div>
       </div>
+
+      <div class="inst-colophon__practices">
+        <span class="inst-colophon__practices-label">${practicesHeading}</span>
+        <nav class="inst-colophon__practices-list" aria-label="${practicesHeading}">
+          ${practicesHtml}
+        </nav>
+      </div>
+
       <div class="inst-colophon__bottom">
         <span>© 2026 OJO STUDIO</span>
         <span>${i18n.t('contact.locationValue')}</span>
@@ -94,9 +155,19 @@ function renderInstitutionalFooterHTML(i18n, router, { isImpressumPage = false }
   `;
 }
 
-function bindInstitutionalFooter(wrap, router) {
-  wrap.querySelectorAll('.inst-footer-link, .inst-colophon__mail').forEach((el) => {
-    el.addEventListener('pointerenter', () => playSliderHoverSound());
+export function bindInstitutionalFooter(wrap, router) {
+  wrap
+    .querySelectorAll('.inst-footer-link, .inst-footer-practice-link, .inst-colophon__mail')
+    .forEach((el) => {
+      el.addEventListener('pointerenter', () => playSliderHoverSound());
+    });
+
+  wrap.querySelectorAll('[data-practice-route]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (!router) return;
+      e.preventDefault();
+      router.navigate(link.dataset.practiceRoute);
+    });
   });
 
   const legalLink = wrap.querySelector('[data-impressum-link]');
@@ -109,7 +180,7 @@ function bindInstitutionalFooter(wrap, router) {
 }
 
 /**
- * ROTA: /about (Home Institucional — destino ao pular /experience e entrada padrão no Mobile)
+ * ROTA: /about (Home Institucional — segunda porta oficial de entrada do site)
  */
 export function renderAboutPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
@@ -174,7 +245,6 @@ export function renderAboutPage({ container, router, i18n }) {
       `;
 
     wrap.innerHTML = `
-      <!-- ABERTURA / MANIFESTO -->
       <div class="inst-hero inst-hero--wide">
         <span class="ds-eyebrow">${i18n.t('about.eyebrow')}</span>
         <h1 class="ds-display-xl inst-title">${i18n.t('about.title')}</h1>
@@ -182,7 +252,6 @@ export function renderAboutPage({ container, router, i18n }) {
         ${heroSubActionHtml}
       </div>
 
-      <!-- 01 · NOSSO CONCEITO -->
       <section class="inst-grid-2col">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${i18n.t('about.conceptKicker')}</span>
@@ -194,7 +263,6 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
-      <!-- 02 · O QUE FAZEMOS -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${i18n.t('about.whatWeDoKicker')}</span>
@@ -205,7 +273,6 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
-      <!-- 03 · MÉTODO DE TRABALHO -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${i18n.t('about.methodKicker')}</span>
@@ -216,7 +283,6 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
-      <!-- 04 · PRÊMIOS & RECONHECIMENTO -->
       <section class="inst-grid-2col">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${i18n.t('about.awardsKicker')}</span>
@@ -228,7 +294,6 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
-      <!-- CLIENTES SELECIONADOS (LOGOS OFICIAIS) -->
       <section class="inst-block inst-clients-section">
         <span class="ds-body-mono inst-kicker">${i18n.t('about.clientsTitle')}</span>
         <div class="inst-clients-grid">
@@ -236,7 +301,6 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
-      <!-- TRANSIÇÃO PARA PORTFÓLIO OU CONTATO -->
       <div class="inst-bottom-ctas" id="aboutBottomCtas"></div>
 
       ${renderInstitutionalFooterHTML(i18n, router)}
@@ -270,7 +334,7 @@ export function renderAboutPage({ container, router, i18n }) {
 }
 
 /**
- * ROTA: /contact (Formulário Simples + hello@ojo-studio.com + 3 Localidades + Redes)
+ * ROTA: /contact
  */
 export function renderContactPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
@@ -311,7 +375,6 @@ export function renderContactPage({ container, router, i18n }) {
       </div>
 
       <div class="inst-grid-2col inst-contact-layout">
-        <!-- COLUNA ESQUERDA: FORMULÁRIO SIMPLES -->
         <form class="ds-form inst-contact-form" id="ojoContactForm">
           <label class="ds-field">
             <span class="ds-field__label">${i18n.t('contact.nameLabel')}</span>
@@ -332,7 +395,6 @@ export function renderContactPage({ container, router, i18n }) {
           <p class="ds-body-mono inst-form-feedback" id="contactFeedback" hidden></p>
         </form>
 
-        <!-- COLUNA DIREITA: E-MAIL DIRETO, 3 LOCALIDADES E REDES -->
         <div class="inst-block inst-contact-info">
           <div class="inst-info-group">
             <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
@@ -451,7 +513,7 @@ export function renderContactPage({ container, router, i18n }) {
 }
 
 /**
- * ROTA: /impressum (Acessível discretamente apenas pelos rodapés do site)
+ * ROTA: /impressum
  */
 export function renderImpressumPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
@@ -503,14 +565,12 @@ export function renderImpressumPage({ container, router, i18n }) {
       : '';
 
     wrap.innerHTML = `
-      <!-- ABERTURA / MANIFESTO ZERO-DADOS -->
       <div class="inst-hero inst-hero--wide">
         <span class="ds-eyebrow">${i18n.t('legal.eyebrow')}</span>
         <h1 class="ds-display-xl inst-title">${i18n.t('legal.title')}</h1>
         <p class="ds-body-editorial inst-lead">${i18n.t('legal.lead')}</p>
       </div>
 
-      <!-- 01 · IMPRESSUM & IDENTIFICAÇÃO LEGAL -->
       <section class="inst-grid-2col">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${i18n.t('legal.impressumKicker')}</span>
@@ -524,7 +584,6 @@ export function renderImpressumPage({ container, router, i18n }) {
         </div>
       </section>
 
-      <!-- 02 · ARQUITETURA ZERO-DADOS & PRIVACIDADE -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${i18n.t('legal.privacyKicker')}</span>
@@ -535,7 +594,6 @@ export function renderImpressumPage({ container, router, i18n }) {
         </div>
       </section>
 
-      <!-- 03 · PROPRIEDADE INTELECTUAL & DIREITOS AUTORAIS -->
       <section class="inst-grid-2col">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${i18n.t('legal.ipKicker')}</span>

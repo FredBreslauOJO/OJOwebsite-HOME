@@ -1,5 +1,5 @@
 /**
- * Roteador SPA minimalista da OJO Studio (History API + suporte a rotas dinâmicas)
+ * Roteador SPA minimalista da OJO Studio (History API + suporte a rotas dinâmicas e LPs de campanha)
  */
 
 function normalizePath(rawPath = '/') {
@@ -46,6 +46,20 @@ export function matchRoute(rawPath) {
   }
   if (path === '/impressum' || path === '/legal' || path === '/privacy') {
     return { name: 'impressum', path: '/impressum', params: {} };
+  }
+
+  // 4 Landing Pages de Marketing (Listadas exclusivamente no rodapé / campanhas diretas)
+  if (path === '/experiential' || path === '/immersive' || path === '/experiences') {
+    return { name: 'lp-experiential', path: '/experiential', params: { practice: 'experiential' } };
+  }
+  if (path === '/cgi' || path === '/animation' || path === '/3d-cgi') {
+    return { name: 'lp-cgi', path: '/cgi', params: { practice: 'cgi' } };
+  }
+  if (path === '/digital-products' || path === '/websites' || path === '/landing-pages') {
+    return { name: 'lp-digital', path: '/digital-products', params: { practice: 'digital' } };
+  }
+  if (path === '/branding' || path === '/living-branding') {
+    return { name: 'lp-branding', path: '/branding', params: { practice: 'branding' } };
   }
 
   return { name: 'index', path: '/', params: {} };

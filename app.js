@@ -23,7 +23,6 @@ i18n.onChange(syncDocumentLang);
 // REMAPEAMENTO DO ATALHO DE DEBUG: BLOQUEIA [M] E ATIVA NO [F9] EM TODO O SITE
 // ============================================================================
 let allowSyntheticDebugToggle = false;
-
 window.addEventListener(
   'keydown',
   (e) => {
@@ -35,7 +34,6 @@ window.addEventListener(
     if (e.key === 'F9' || e.code === 'F9') {
       e.preventDefault();
       e.stopImmediatePropagation();
-
       allowSyntheticDebugToggle = true;
       window.dispatchEvent(
         new KeyboardEvent('keydown', {
@@ -101,8 +99,18 @@ const lazyModules = {
   welcome: null,
   portfolio: null,
   institutional: null,
+  landings: null,
   snapshot: null,
 };
+
+function isPracticeLandingRoute(routeName) {
+  return (
+    routeName === 'lp-experiential' ||
+    routeName === 'lp-cgi' ||
+    routeName === 'lp-digital' ||
+    routeName === 'lp-branding'
+  );
+}
 
 async function ensureRouteModule(routeName) {
   if (routeName === 'index') {
@@ -111,6 +119,8 @@ async function ensureRouteModule(routeName) {
     lazyModules.portfolio ||= await import('./pages/portfolioView.js');
   } else if (routeName === 'about' || routeName === 'contact' || routeName === 'impressum') {
     lazyModules.institutional ||= await import('./pages/institutionalPages.js');
+  } else if (isPracticeLandingRoute(routeName)) {
+    lazyModules.landings ||= await import('./pages/practiceLandings.js');
   }
 }
 
@@ -191,13 +201,12 @@ function mountInstitutionalRouteDOM(route) {
     globalTopbar.setAudioControl({ visible: false, onToggle: null });
     globalTopbar.setTheme('dark');
   }
-
   if (isWelcome || isPortfolio) {
     document.body.dataset.cursorTheme = 'dark';
   }
 
   if (isWelcome && lazyModules.welcome) {
-    document.title = 'OJO STUDIO · Spatial & Interactive Design';
+    document.title = 'OJO STUDIO — Spatial & Interactive Design';
     currentViewCleanup = lazyModules.welcome.renderWelcomeIndex({
       container: viewSlot,
       router,
@@ -227,8 +236,8 @@ function mountInstitutionalRouteDOM(route) {
   } else if (isPortfolio && lazyModules.portfolio) {
     const initialSlug = route.name === 'case-detail' ? route.params.slug : null;
     document.title = initialSlug
-      ? `OJO STUDIO · ${initialSlug.toUpperCase()}`
-      : `OJO STUDIO · ${i18n.t('nav.work').toUpperCase()}`;
+      ? `OJO STUDIO — ${initialSlug.toUpperCase()}`
+      : `OJO STUDIO — ${i18n.t('nav.work').toUpperCase()}`;
 
     currentViewCleanup = lazyModules.portfolio.renderPortfolioView({
       container: viewSlot,
@@ -241,14 +250,22 @@ function mountInstitutionalRouteDOM(route) {
       onReturnToExperience: () => router.navigate('/experience'),
     });
   } else if (route.name === 'about' && lazyModules.institutional) {
-    document.title = `OJO STUDIO · ${i18n.t('nav.about').toUpperCase()}`;
+    document.title = `OJO STUDIO — ${i18n.t('nav.about').toUpperCase()}`;
     currentViewCleanup = lazyModules.institutional.renderAboutPage({ container: viewSlot, router, i18n });
   } else if (route.name === 'contact' && lazyModules.institutional) {
-    document.title = `OJO STUDIO · ${i18n.t('nav.contact').toUpperCase()}`;
+    document.title = `OJO STUDIO — ${i18n.t('nav.contact').toUpperCase()}`;
     currentViewCleanup = lazyModules.institutional.renderContactPage({ container: viewSlot, router, i18n });
   } else if (route.name === 'impressum' && lazyModules.institutional) {
-    document.title = `OJO STUDIO · ${i18n.t('nav.impressum').toUpperCase()}`;
+    document.title = `OJO STUDIO — ${i18n.t('nav.impressum').toUpperCase()}`;
     currentViewCleanup = lazyModules.institutional.renderImpressumPage({ container: viewSlot, router, i18n });
+  } else if (isPracticeLandingRoute(route.name) && lazyModules.landings) {
+    const practiceKey = route.params?.practice || route.name.replace(/^lp-/, '');
+    currentViewCleanup = lazyModules.landings.renderPracticeLandingPage({
+      container: viewSlot,
+      router,
+      i18n,
+      practiceKey,
+    });
   }
 
   i18n.translateDOM(viewSlot);
@@ -257,7 +274,7 @@ function mountInstitutionalRouteDOM(route) {
 function getInstitutionalZTargets() {
   return Array.from(
     viewSlot.querySelectorAll(
-      '.ojo-welcome__content > *, .inst-hero > *, .inst-grid-2col, .inst-clients-section, .inst-bottom-ctas, .inst-colophon, .pview-proj-counter, .pview-wheel-viewport, .pview-selector-details, .pview-cover-content, .pview-editorial-grid > *, .pview-case-subbar'
+      '.ojo-welcome__content > *, .inst-hero > *, .inst-grid-2col, .inst-clients-section, .inst-bottom-ctas, .inst-colophon'
     )
   );
 }
@@ -342,7 +359,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
   if (isInitial) {
     if (goingToExp) {
-      document.title = 'OJO STUDIO · HYPERBODY';
+      document.title = 'OJO STUDIO — HYPERBODY';
       globalTopbar.setAudioControl({ visible: false, onToggle: null });
       globalTopbar.setScrolled(false);
       document.body.classList.remove(
@@ -353,6 +370,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       );
       document.body.classList.add('is-experience-route');
       experienceLayer.setAttribute('aria-hidden', 'false');
+
       try {
         const manager = await getExperienceManager();
         if (!manager.isScene01Ready() || forceRetry) {
@@ -409,14 +427,13 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     const tSwap = durSec * 0.39;
     const entryDur = durSec * 0.78;
 
-    // CASO A: INTRO / PORTFÓLIO / INSTITUCIONAL ---> HYPERBODY (/experience)
+    // CASO A: INTRO / PORTFÓLIO / INSTITUCIONAL / LPs ---> HYPERBODY (/experience)
     if (!wasInExp && goingToExp) {
-      document.title = 'OJO STUDIO · HYPERBODY';
+      document.title = 'OJO STUDIO — HYPERBODY';
       globalTopbar.setAudioControl({ visible: false, onToggle: null });
       globalTopbar.setScrolled(false);
 
       const manager = await getExperienceManager();
-
       if (!manager.isScene01Ready() || forceRetry) {
         globalTopbar.setTheme('dark');
         loadingScreen.showLoading();
@@ -428,13 +445,15 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
           routeTransitionLock = false;
           return;
         }
-        if (router.current.name !== 'experience') {
-          loadingScreen.hide();
-          routeTransitionLock = false;
-          return;
-        }
-        loadingScreen.hide();
       }
+
+      if (router.current.name !== 'experience') {
+        loadingScreen.hide();
+        routeTransitionLock = false;
+        return;
+      }
+
+      loadingScreen.hide();
 
       const fromTex = captureElementToTexture(viewSlot);
       const outTargets = getInstitutionalZTargets();
@@ -513,7 +532,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       return;
     }
 
-    // CASO B: HYPERBODY (/experience) ---> INTRO / PORTFÓLIO / INSTITUCIONAL
+    // CASO B: HYPERBODY (/experience) ---> INTRO / PORTFÓLIO / INSTITUCIONAL / LPs
     if (wasInExp && !goingToExp) {
       const manager = await getExperienceManager();
       const fromStageId = manager.activeStage.id;
@@ -525,7 +544,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       }
       const toTex = captureElementToTexture(viewSlot);
       if (inTargets.length > 0) {
-        gsap.set(inTargets, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
+        gsap.set(inTargets, { z: zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
       }
 
       const expTextItems = Array.from(document.querySelectorAll('#ui-root .ojo-z-item'));
@@ -537,7 +556,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
       if (expTextItems.length > 0) {
         gsap.to(expTextItems, {
-          z: zDist * 0.76,
+          z: -zDist * 0.76,
           opacity: 0,
           filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
           duration: tSwap,
@@ -546,10 +565,10 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         });
       }
       if (expCaseCard) {
-        gsap.to(expCaseCard, { z: zDist * 0.62, opacity: 0, duration: tSwap, ease: 'power2.in' });
+        gsap.to(expCaseCard, { z: -zDist * 0.62, opacity: 0, duration: tSwap, ease: 'power2.in' });
       }
       if (expFooterWrap) {
-        gsap.to(expFooterWrap, { z: zDist * 0.65, opacity: 0, duration: tSwap, ease: 'power2.in' });
+        gsap.to(expFooterWrap, { z: -zDist * 0.65, opacity: 0, duration: tSwap, ease: 'power2.in' });
       }
 
       opticalEngine.transitionStageToTexture(
@@ -564,9 +583,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
           const cleanupExpNodes = [...expTextItems, expCaseCard, expFooterWrap].filter(Boolean);
           if (cleanupExpNodes.length > 0) {
-            gsap.set(cleanupExpNodes, {
-              clearProps: 'transform,opacity,filter',
-            });
+            gsap.set(cleanupExpNodes, { clearProps: 'transform,opacity,filter' });
           }
 
           if (inTargets.length > 0) {
@@ -584,7 +601,9 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         () => {
           toTex.dispose();
           manager.suspend();
-          if (route.name === 'index') {
+          if (route.name !== 'index') {
+            opticalEngine.setActive(false);
+          } else {
             opticalEngine.setActive(true);
           }
           document.body.classList.remove('is-route-transitioning');
@@ -594,7 +613,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       return;
     }
 
-    // CASO C: ENTRE INTRO, PORTFÓLIO (/work) E DEMAIS PÁGINAS INSTITUCIONAIS
+    // CASO C: ENTRE INTRO, PORTFÓLIO (/work), INSTITUCIONAIS E LPs DE CAMPANHA
     const fromTex = captureElementToTexture(viewSlot);
     const outTargets = getInstitutionalZTargets();
     const direction = route.name === 'index' ? -1 : 1;
@@ -622,7 +641,6 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     }
 
     let activeToTex = null;
-
     opticalEngine.transitionTextureToTexture(
       fromTex,
       fromTex,
@@ -642,7 +660,6 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
             opacity: 0,
             filter: fallback ? 'blur(0px)' : 'blur(4.5px)',
           });
-
           gsap.to(inTargets, {
             z: 0,
             opacity: 1,
@@ -682,5 +699,6 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 }
 
 router.onChange((nextRoute) => handleRoute(nextRoute, { isInitial: false }));
+
 const initialRoute = router.init();
 handleRoute(initialRoute, { isInitial: true });

@@ -3,12 +3,44 @@ import { UI_FOOTER_CONFIG } from '../ui/uiConfig.js';
 import { i18n } from '../i18n/index.js';
 
 export function createFooterExperience({ container, telemetry, eventBus, router }) {
+  if (!document.getElementById('ojoFt4ColStyle')) {
+    const st = document.createElement('style');
+    st.id = 'ojoFt4ColStyle';
+    st.textContent = `
+      @media (min-width: 861px) {
+        .ojo-ft-grid.ojo-ft-grid--4col {
+          grid-template-columns: repeat(4, minmax(135px, calc(13.5 * var(--u))));
+        }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
   const uiLayer = document.createElement('div');
   uiLayer.className = 'ojo-footer-wrap';
   container.appendChild(uiLayer);
 
   function renderFooterHTML() {
-    const columnsHtml = UI_FOOTER_CONFIG.columns
+    const isPt = String(i18n?.locale || i18n?.current || 'pt-BR').toLowerCase().startsWith('pt');
+    const rawCols = Array.isArray(UI_FOOTER_CONFIG.columns) ? UI_FOOTER_CONFIG.columns : [];
+    const alreadyHasPractices = rawCols.some((col) =>
+      (col.links || []).some((l) => l.route === '/experiential' || l.route === '/cgi')
+    );
+
+    const practicesCol = {
+      title: isPt ? 'FRENTES & SOLUÇÕES' : 'PRACTICES',
+      links: [
+        { label: isPt ? 'Experiências & Cross-Media' : 'Experiential & Cross-Media', route: '/experiential' },
+        { label: isPt ? 'CGI, Motion & Filmes 3D' : '3D Animation, CGI & Film', route: '/cgi' },
+        { label: isPt ? 'Websites & Landing Pages' : 'Websites & Landing Pages', route: '/digital-products' },
+        { label: isPt ? 'Living Branding' : 'Living Branding', route: '/branding' },
+      ],
+    };
+
+    const effectiveCols = alreadyHasPractices ? rawCols : [...rawCols, practicesCol];
+    const gridClass = effectiveCols.length >= 4 ? 'ojo-ft-grid ojo-ft-grid--4col' : 'ojo-ft-grid';
+
+    const columnsHtml = effectiveCols
       .map((col) => {
         const listHtml = (col.links || [])
           .map((lnk) => {
@@ -54,7 +86,7 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
         </div>
       </div>
 
-      <div class="ojo-ft-grid">
+      <div class="${gridClass}">
         ${columnsHtml}
       </div>
 
