@@ -1,516 +1,858 @@
 import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
+import { telemetry } from '../core/telemetry.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 /**
  * CAPÍTULO 02 · AUGMENTED SENSES
- * Laboratório sensorial em tempo real: pele reativa, ondas topográficas,
- * nervuras subdérmicas e eclosão procedural de cristais, pétalas plissadas e cromo líquido.
+ * Descoberta tátil guiada em 3 atos (Torso -> Mãos -> Cabeça) sobre modelo FBX
+ * com Auto-Rig de 9 ossos, pintura persistente e consistência mineral com o Cristal Final.
  */
 export const CONCEPT_SENSES_CONFIG = {
-  // Quando exportar a personagem final do Cinema 4D, basta apontar o caminho aqui (ex: './assets/models/conceptBody.glb')
-  customGlbUrl: null,
-  touchRadius: 0.38,
-  touchDecaySec: 3.3,
-  crystalScale: 1.0,
-  petalScale: 1.0,
-  tendrilScale: 1.0,
-  autoPulseIntervalSec: 4.2,
+  externalFbxUrl: './assets/3D_Objects/female_mannequin.fbx',
+  autoAdvanceDelayMs: 680,
+  completionThreshold: 0.86, // Normaliza 86% da área frontal visível como 100% para fluidez
   tactileAudioEnabled: true,
-  tactileAudioGain: 0.026,
+  tactileAudioGain: 0.024,
 };
 
-const MAX_TOUCH_NODES = 20;
+const BONE_COUNT = 9;
+const CHECKPOINTS_PER_ZONE = 16;
+const TOTAL_CHECKPOINTS = CHECKPOINTS_PER_ZONE * 3; // 48 vec4 uniforms
 
-const EDITORIAL_CAMERAS = [
+// Paletas minerais idênticas às famílias do Capítulo 07 (crystalToken.js)
+const ZONE_MINERAL_PALETTES = [
+  // Variant 0 (Torso): Prasiolita Sálvia & Âmbar com inclusões douradas
   {
-    id: 'silhouette',
-    num: '01',
-    labelPt: 'SILHUETA',
-    labelEn: 'SILHOUETTE',
-    theta: 0.34,
-    phi: 1.44,
-    radius: 3.15,
-    target: [0.02, 0.16, 0.04],
-    roll: -0.035,
-    fov: 27,
+    deep: new THREE.Color('#1b2c1d'),
+    body: new THREE.Color('#6e8c63'),
+    core: new THREE.Color('#ffcf70'),
+    edge: new THREE.Color('#e9f5d0'),
+    rim: new THREE.Color('#dbeafe'),
+    pyrite: new THREE.Color('#f5b935'),
   },
+  // Variant 1 (Mãos - Luva de Cristal): Safira Glacial & Ciano Elétrico
   {
-    id: 'clavicle',
-    num: '02',
-    labelPt: 'CLAVÍCULA',
-    labelEn: 'CLAVICLE',
-    theta: -0.46,
-    phi: 1.54,
-    radius: 2.28,
-    target: [-0.03, 0.14, 0.14],
-    roll: 0.085,
-    fov: 25,
+    deep: new THREE.Color('#09245a'),
+    body: new THREE.Color('#1f74e8'),
+    core: new THREE.Color('#28f7ff'),
+    edge: new THREE.Color('#c8f9ff'),
+    rim: new THREE.Color('#e2e8f0'),
+    pyrite: new THREE.Color('#99f6e4'),
   },
+  // Variant 2 (Cabeça - Coroa): Ametista Imperial & Opala Lunar
   {
-    id: 'scapula',
-    num: '03',
-    labelPt: 'DORSO',
-    labelEn: 'SCAPULA',
-    theta: 2.38,
-    phi: 1.34,
-    radius: 2.85,
-    target: [0.02, 0.24, -0.02],
-    roll: -0.05,
-    fov: 27,
-  },
-  {
-    id: 'crown',
-    num: '04',
-    labelPt: 'COROA',
-    labelEn: 'CROWN',
-    theta: 0.52,
-    phi: 1.18,
-    radius: 2.08,
-    target: [0.04, 0.56, 0.06],
-    roll: -0.06,
-    fov: 24,
+    deep: new THREE.Color('#1f0d38'),
+    body: new THREE.Color('#7842bd'),
+    core: new THREE.Color('#f778c8'),
+    edge: new THREE.Color('#f5e8ff'),
+    rim: new THREE.Color('#cbd5e1'),
+    pyrite: new THREE.Color('#fcd34d'),
   },
 ];
 
-// ============================================================================
-// MATEMÁTICA SDF PARA ESCULTURA ANATÔMICA DE ALTA-COSTURA (SURFACE NETS)
-// ============================================================================
+const FOCUS_STAGES = [
+  {
+    index: 0,
+    id: 'torso',
+    num: '01',
+    labelPt: 'TORSO',
+    labelEn: 'TORSO',
+    hintPt: 'PASSE O CURSOR NO TORSO · FLORESCER',
+    hintEn: 'BRUSH THE TORSO · FLORAL BLOOM',
+    haloCol: '#1b2824',
+    accentCol: '#a7d7b8',
+    brushRadius: 0.125,
+  },
+  {
+    index: 1,
+    id: 'hands',
+    num: '02',
+    labelPt: 'MÃOS',
+    labelEn: 'HANDS',
+    hintPt: 'PINTE A MÃO · LUVA DE CRISTAL',
+    hintEn: 'PAINT THE HAND · CRYSTAL GLOVE',
+    haloCol: '#112542',
+    accentCol: '#4de8ff',
+    brushRadius: 0.068,
+  },
+  {
+    index: 2,
+    id: 'head',
+    num: '03',
+    labelPt: 'CABEÇA',
+    labelEn: 'HEAD',
+    hintPt: 'ACARICIE A FACE · COROA DELICADA',
+    hintEn: 'CARESS THE HEAD · CROWN FUSION',
+    haloCol: '#221433',
+    accentCol: '#e9a8ff',
+    brushRadius: 0.082,
+  },
+];
+
 function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
-function smin(a, b, k) {
-  const h = Math.max(k - Math.abs(a - b), 0.0) / k;
-  return Math.min(a) < Math.min(b)
-    ? a - h * h * k * 0.25
-    : Math.min(a, b) - h * h * k * 0.25;
+function smoothstepJS(e0, e1, x) {
+  const t = clamp((x - e0) / (e1 - e0 || 1e-5), 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
-function smax(a, b, k) {
-  const h = Math.max(k - Math.abs(a - b), 0.0) / k;
-  return Math.max(a, b) + h * h * k * 0.25;
-}
+// ============================================================================
+// SOLDAGEM & ORIENTAÇÃO AUTOMÁTICA DO MODELO EXTERNO FBX
+// ============================================================================
+function extractAndNormalizeFBXGeometry(fbxRoot) {
+  fbxRoot.updateMatrixWorld(true);
 
-function sdCapsule(px, py, pz, ax, ay, az, bx, by, bz, r1, r2) {
-  const pax = px - ax;
-  const pay = py - ay;
-  const paz = pz - az;
-  const bax = bx - ax;
-  const bay = by - ay;
-  const baz = bz - az;
-  const baDot = bax * bax + bay * bay + baz * baz;
-  const h = clamp((pax * bax + pay * bay + paz * baz) / (baDot || 1e-6), 0.0, 1.0);
-  const dx = pax - bax * h;
-  const dy = pay - bay * h;
-  const dz = paz - baz * h;
-  const r = r1 + (r2 - r1) * h;
-  return Math.sqrt(dx * dx + dy * dy + dz * dz) - r;
-}
+  const rawTriangles = [];
+  const p0 = new THREE.Vector3();
+  const p1 = new THREE.Vector3();
+  const p2 = new THREE.Vector3();
 
-function sdEllipsoid(px, py, pz, cx, cy, cz, rx, ry, rz) {
-  const qx = (px - cx) / rx;
-  const qy = (py - cy) / ry;
-  const qz = (pz - cz) / rz;
-  const k0 = Math.sqrt(qx * qx + qy * qy + qz * qz);
-  if (k0 < 1e-5) return -Math.min(rx, ry, rz);
-  const gx = qx / rx;
-  const gy = qy / ry;
-  const gz = qz / rz;
-  const k1 = Math.sqrt(gx * gx + gy * gy + gz * gz);
-  return (k0 * (k0 - 1.0)) / (k1 || 1e-5);
-}
+  fbxRoot.traverse((child) => {
+    if (!child.isMesh || !child.geometry) return;
+    const g = child.geometry;
+    const pos = g.getAttribute('position');
+    if (!pos || pos.count < 3) return;
+    const idx = g.getIndex();
+    const m = child.matrixWorld;
 
-const HEAD_PIVOT = { x: 0.042, y: 0.675, z: 0.055 };
-const HEAD_MAT = (() => {
-  const e = new THREE.Euler(0.21, -0.27, 0.13, 'YXZ');
-  const m = new THREE.Matrix4().makeRotationFromEuler(e).invert();
-  return m.elements;
-})();
-
-function toHeadLocal(px, py, pz) {
-  const dx = px - HEAD_PIVOT.x;
-  const dy = py - HEAD_PIVOT.y;
-  const dz = pz - HEAD_PIVOT.z;
-  return {
-    x: HEAD_MAT[0] * dx + HEAD_MAT[4] * dy + HEAD_MAT[8] * dz,
-    y: HEAD_MAT[1] * dx + HEAD_MAT[5] * dy + HEAD_MAT[9] * dz,
-    z: HEAD_MAT[2] * dx + HEAD_MAT[6] * dy + HEAD_MAT[10] * dz,
-  };
-}
-
-function evalSculptureSDF(px, py, pz) {
-  const twist = py * 0.16;
-  const ct = Math.cos(twist);
-  const st = Math.sin(twist);
-  const tx = px * ct - pz * st;
-  const tz = px * st + pz * ct;
-
-  let d = sdCapsule(tx * 0.86, py, tz * 1.18, 0.0, -0.88, -0.02, 0.0, -0.32, 0.01, 0.195, 0.175);
-  const upperChest = sdCapsule(tx * 0.80, py, tz * 1.16, 0.0, -0.32, 0.01, 0.0, 0.15, 0.0, 0.178, 0.215);
-  d = smin(d, upperChest, 0.12);
-
-  const bustL = sdEllipsoid(tx, py, tz, 0.105, -0.07, 0.125, 0.125, 0.135, 0.11);
-  const bustR = sdEllipsoid(tx, py, tz, -0.105, -0.08, 0.122, 0.125, 0.135, 0.11);
-  d = smin(d, smin(bustL, bustR, 0.08), 0.09);
-
-  const shL = sdCapsule(px, py, pz, 0.04, 0.17, -0.01, 0.305, 0.205, -0.02, 0.125, 0.092);
-  const shR = sdCapsule(px, py, pz, -0.04, 0.165, -0.01, -0.295, 0.165, -0.01, 0.125, 0.092);
-  d = smin(d, smin(shL, shR, 0.08), 0.085);
-
-  const clavL = sdCapsule(px, py, pz, 0.032, 0.205, 0.112, 0.27, 0.232, 0.025, 0.024, 0.021);
-  const clavR = sdCapsule(px, py, pz, -0.032, 0.20, 0.112, -0.26, 0.195, 0.025, 0.024, 0.021);
-  d = smin(d, clavL, 0.038);
-  d = smin(d, clavR, 0.038);
-
-  const throatHollow = sdEllipsoid(px, py, pz, 0.0, 0.225, 0.135, 0.045, 0.042, 0.042);
-  d = smax(d, -throatHollow, 0.045);
-  const spineGroove = sdCapsule(tx, py, tz, 0.0, -0.68, -0.165, 0.0, 0.20, -0.135, 0.032, 0.028);
-  d = smax(d, -spineGroove, 0.05);
-
-  const neck = sdCapsule(px, py, pz, 0.0, 0.19, -0.01, 0.028, 0.51, 0.032, 0.094, 0.074);
-  d = smin(d, neck, 0.075);
-
-  const h = toHeadLocal(px, py, pz);
-  if (h.x * h.x + h.y * h.y + h.z * h.z < 0.22) {
-    const cranium = sdEllipsoid(h.x, h.y, h.z, 0.0, 0.045, -0.02, 0.132, 0.162, 0.152);
-    const jaw = sdCapsule(h.x * 1.08, h.y, h.z, 0.0, 0.01, 0.028, 0.0, -0.142, 0.102, 0.112, 0.046);
-    let headD = smin(cranium, jaw, 0.07);
-
-    const bunMain = sdEllipsoid(h.x, h.y, h.z, 0.0, 0.075, -0.185, 0.088, 0.082, 0.078);
-    const bunNeck = sdCapsule(h.x, h.y, h.z, 0.0, 0.01, -0.11, 0.0, 0.07, -0.175, 0.085, 0.072);
-    headD = smin(headD, smin(bunMain, bunNeck, 0.04), 0.045);
-
-    const ax = Math.abs(h.x);
-    const cheek = sdEllipsoid(ax, h.y, h.z, 0.078, -0.032, 0.098, 0.044, 0.042, 0.042);
-    headD = smin(headD, cheek, 0.045);
-
-    const eyeSocket = sdEllipsoid(ax, h.y, h.z, 0.050, -0.006, 0.138, 0.036, 0.026, 0.028);
-    headD = smax(headD, -eyeSocket, 0.026);
-
-    const eyelid = sdEllipsoid(ax, h.y, h.z, 0.049, -0.010, 0.123, 0.024, 0.014, 0.018);
-    headD = smin(headD, eyelid, 0.016);
-
-    const nose = sdCapsule(h.x, h.y, h.z, 0.0, 0.024, 0.132, 0.0, -0.056, 0.168, 0.016, 0.020);
-    headD = smin(headD, nose, 0.022);
-
-    const upperLip = sdEllipsoid(h.x, h.y, h.z, 0.0, -0.090, 0.138, 0.032, 0.011, 0.022);
-    const lowerLip = sdEllipsoid(h.x, h.y, h.z, 0.0, -0.106, 0.134, 0.028, 0.012, 0.020);
-    headD = smin(headD, smin(upperLip, lowerLip, 0.008), 0.016);
-
-    d = smin(d, headD, 0.055);
-  }
-
-  const armRU = sdCapsule(px, py, pz, -0.295, 0.165, -0.01, -0.355, -0.23, 0.12, 0.074, 0.058);
-  const armRF = sdCapsule(px, py, pz, -0.355, -0.23, 0.12, -0.075, 0.115, 0.255, 0.056, 0.039);
-  const palmR = sdCapsule(px, py, pz * 1.12, -0.075, 0.115, 0.285, 0.012, 0.205, 0.272, 0.040, 0.032);
-  const fingersR = sdCapsule(px, py, pz * 1.12, 0.012, 0.205, 0.272, 0.088, 0.278, 0.242, 0.028, 0.013);
-  const rightArm = smin(smin(armRU, armRF, 0.045), smin(palmR, fingersR, 0.03), 0.028);
-  d = smin(d, rightArm, 0.05);
-
-  const armLU = sdCapsule(px, py, pz, 0.305, 0.205, -0.02, 0.385, -0.22, -0.09, 0.074, 0.056);
-  const armLF = sdCapsule(px, py, pz, 0.385, -0.22, -0.09, 0.335, -0.64, 0.01, 0.054, 0.039);
-  d = smin(d, smin(armLU, armLF, 0.045), 0.05);
-
-  const plinthCut = -(py + pz * 0.09 + 0.80);
-  d = smax(d, plinthCut, 0.024);
-
-  return d;
-}
-
-function evalSDFGradient(px, py, pz, outVec) {
-  const e = 0.004;
-  const dx = evalSculptureSDF(px + e, py, pz) - evalSculptureSDF(px - e, py, pz);
-  const dy = evalSculptureSDF(px, py + e, pz) - evalSculptureSDF(px, py - e, pz);
-  const dz = evalSculptureSDF(px, py, pz + e) - evalSculptureSDF(px, py, pz - e);
-  outVec.set(dx, dy, dz).normalize();
-  return outVec;
-}
-
-function evalCoutureGrowthZone(px, py, pz) {
-  const h = toHeadLocal(px, py, pz);
-  const faceDist = Math.sqrt(
-    (h.x / 0.105) ** 2 + ((h.y + 0.04) / 0.13) ** 2 + ((h.z - 0.135) / 0.09) ** 2
-  );
-  const faceProtection = clamp((faceDist - 0.72) / 0.45, 0.08, 1.0);
-  const baseFade = clamp((py + 0.78) / 0.12, 0.0, 1.0);
-  return faceProtection * baseFade;
-}
-
-function buildSculptureMesh({ step = 0.020, projectIterations = 2 } = {}) {
-  const minX = -0.47, maxX = 0.49;
-  const minY = -0.85, maxY = 0.93;
-  const minZ = -0.31, maxZ = 0.35;
-
-  const nx = Math.ceil((maxX - minX) / step) + 1;
-  const ny = Math.ceil((maxY - minY) / step) + 1;
-  const nz = Math.ceil((maxZ - minZ) / step) + 1;
-  const strideY = nx;
-  const strideZ = nx * ny;
-
-  const field = new Float32Array(nx * ny * nz);
-  field.fill(1.0);
-
-  for (let iz = 0; iz < nz; iz++) {
-    const pz = minZ + iz * step;
-    for (let iy = 0; iy < ny; iy++) {
-      const py = minY + iy * step;
-      const rowOffset = iz * strideZ + iy * strideY;
-      for (let ix = 0; ix < nx; ix++) {
-        const px = minX + ix * step;
-        if (px * px + pz * pz > 0.27) continue;
-        field[rowOffset + ix] = evalSculptureSDF(px, py, pz);
+    if (idx) {
+      for (let i = 0; i <= idx.count - 3; i += 3) {
+        p0.fromBufferAttribute(pos, idx.getX(i)).applyMatrix4(m);
+        p1.fromBufferAttribute(pos, idx.getX(i + 1)).applyMatrix4(m);
+        p2.fromBufferAttribute(pos, idx.getX(i + 2)).applyMatrix4(m);
+        rawTriangles.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
       }
-    }
-  }
-
-  const cellVertIndex = new Int32Array((nx - 1) * (ny - 1) * (nz - 1));
-  cellVertIndex.fill(-1);
-  const cStrideY = nx - 1;
-  const cStrideZ = (nx - 1) * (ny - 1);
-
-  const positions = [];
-  const normals = [];
-  const zones = [];
-
-  const cornerOffsets = [
-    [0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0],
-    [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1],
-  ];
-  const cellEdges = [
-    [0, 1], [2, 3], [4, 5], [6, 7],
-    [0, 2], [1, 3], [4, 6], [5, 7],
-    [0, 4], [1, 5], [2, 6], [3, 7],
-  ];
-
-  const cornerVals = new Float32Array(8);
-  const tmpGrad = new THREE.Vector3();
-
-  for (let iz = 0; iz < nz - 1; iz++) {
-    for (let iy = 0; iy < ny - 1; iy++) {
-      for (let ix = 0; ix < nx - 1; ix++) {
-        let mask = 0;
-        for (let c = 0; c < 8; c++) {
-          const co = cornerOffsets[c];
-          const v = field[(iz + co[2]) * strideZ + (iy + co[1]) * strideY + (ix + co[0])];
-          cornerVals[c] = v;
-          if (v < 0.0) mask |= 1 << c;
-        }
-        if (mask === 0 || mask === 255) continue;
-
-        let sx = 0, sy = 0, sz = 0, crossings = 0;
-        for (let e = 0; e < 12; e++) {
-          const a = cellEdges[e][0];
-          const b = cellEdges[e][1];
-          const va = cornerVals[a];
-          const vb = cornerVals[b];
-          if ((va < 0.0) === (vb < 0.0)) continue;
-          const t = va / (va - vb);
-          const ca = cornerOffsets[a];
-          const cb = cornerOffsets[b];
-          sx += minX + (ix + ca[0] + (cb[0] - ca[0]) * t) * step;
-          sy += minY + (iy + ca[1] + (cb[1] - ca[1]) * t) * step;
-          sz += minZ + (iz + ca[2] + (cb[2] - ca[2]) * t) * step;
-          crossings++;
-        }
-
-        let vx = sx / crossings;
-        let vy = sy / crossings;
-        let vz = sz / crossings;
-
-        for (let it = 0; it < projectIterations; it++) {
-          const dist = evalSculptureSDF(vx, vy, vz);
-          evalSDFGradient(vx, vy, vz, tmpGrad);
-          vx -= tmpGrad.x * dist * 0.85;
-          vy -= tmpGrad.y * dist * 0.85;
-          vz -= tmpGrad.z * dist * 0.85;
-        }
-
-        evalSDFGradient(vx, vy, vz, tmpGrad);
-        const vIdx = positions.length / 3;
-        cellVertIndex[iz * cStrideZ + iy * cStrideY + ix] = vIdx;
-        positions.push(vx, vy, vz);
-        normals.push(tmpGrad.x, tmpGrad.y, tmpGrad.z);
-        zones.push(evalCoutureGrowthZone(vx, vy, vz));
-      }
-    }
-  }
-
-  const indices = [];
-  const e1 = new THREE.Vector3();
-  const e2 = new THREE.Vector3();
-  const cr = new THREE.Vector3();
-
-  function pushOrientedQuad(i0, i1, i2, i3) {
-    if (i0 < 0 || i1 < 0 || i2 < 0 || i3 < 0) return;
-    const p0x = positions[i0 * 3], p0y = positions[i0 * 3 + 1], p0z = positions[i0 * 3 + 2];
-    const n0x = normals[i0 * 3], n0y = normals[i0 * 3 + 1], n0z = normals[i0 * 3 + 2];
-
-    e1.set(positions[i1 * 3] - p0x, positions[i1 * 3 + 1] - p0y, positions[i1 * 3 + 2] - p0z);
-    e2.set(positions[i2 * 3] - p0x, positions[i2 * 3 + 1] - p0y, positions[i2 * 3 + 2] - p0z);
-    cr.crossVectors(e1, e2);
-
-    if (cr.x * n0x + cr.y * n0y + cr.z * n0z >= 0.0) {
-      indices.push(i0, i1, i2, i0, i2, i3);
     } else {
-      indices.push(i0, i2, i1, i0, i3, i2);
+      for (let i = 0; i <= pos.count - 3; i += 3) {
+        p0.fromBufferAttribute(pos, i).applyMatrix4(m);
+        p1.fromBufferAttribute(pos, i + 1).applyMatrix4(m);
+        p2.fromBufferAttribute(pos, i + 2).applyMatrix4(m);
+        rawTriangles.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+      }
+    }
+  });
+
+  if (rawTriangles.length < 9) {
+    throw new Error('FBX sem triângulos válidos.');
+  }
+
+  // 1. Descobre eixos principais (garante altura em Y e envergadura lateral em X)
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  let minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < rawTriangles.length; i += 3) {
+    const x = rawTriangles[i], y = rawTriangles[i + 1], z = rawTriangles[i + 2];
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+
+  let sx = maxX - minX, sy = maxY - minY, sz = maxZ - minZ;
+  // Se Z for o eixo vertical nativo (comum em alguns exports Blender sem conversão)
+  if (sz > sy && sz > sx) {
+    for (let i = 0; i < rawTriangles.length; i += 3) {
+      const y = rawTriangles[i + 1];
+      const z = rawTriangles[i + 2];
+      rawTriangles[i + 1] = z;
+      rawTriangles[i + 2] = -y;
     }
   }
 
-  for (let iz = 1; iz < nz - 1; iz++) {
-    for (let iy = 1; iy < ny - 1; iy++) {
-      for (let ix = 1; ix < nx - 1; ix++) {
-        const v0 = field[iz * strideZ + iy * strideY + ix] < 0.0;
+  // Recalcula caixa e garante envergadura de ombros/braços no eixo X
+  minX = minY = minZ = Infinity;
+  maxX = maxY = maxZ = -Infinity;
+  for (let i = 0; i < rawTriangles.length; i += 3) {
+    const x = rawTriangles[i], y = rawTriangles[i + 1], z = rawTriangles[i + 2];
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  sx = maxX - minX; sy = maxY - minY; sz = maxZ - minZ;
 
-        if (ix < nx - 1 && v0 !== (field[iz * strideZ + iy * strideY + (ix + 1)] < 0.0)) {
-          pushOrientedQuad(
-            cellVertIndex[(iz - 1) * cStrideZ + (iy - 1) * cStrideY + ix],
-            cellVertIndex[(iz - 1) * cStrideZ + iy * cStrideY + ix],
-            cellVertIndex[iz * cStrideZ + iy * cStrideY + ix],
-            cellVertIndex[iz * cStrideZ + (iy - 1) * cStrideY + ix]
-          );
-        }
-        if (iy < ny - 1 && v0 !== (field[iz * strideZ + (iy + 1) * strideY + ix] < 0.0)) {
-          pushOrientedQuad(
-            cellVertIndex[(iz - 1) * cStrideZ + iy * cStrideY + (ix - 1)],
-            cellVertIndex[iz * cStrideZ + iy * cStrideY + (ix - 1)],
-            cellVertIndex[iz * cStrideZ + iy * cStrideY + ix],
-            cellVertIndex[(iz - 1) * cStrideZ + iy * cStrideY + ix]
-          );
-        }
-        if (iz < nz - 1 && v0 !== (field[(iz + 1) * strideZ + iy * strideY + ix] < 0.0)) {
-          pushOrientedQuad(
-            cellVertIndex[iz * cStrideZ + (iy - 1) * cStrideY + (ix - 1)],
-            cellVertIndex[iz * cStrideZ + iy * cStrideY + (ix - 1)],
-            cellVertIndex[iz * cStrideZ + iy * cStrideY + ix],
-            cellVertIndex[iz * cStrideZ + (iy - 1) * cStrideY + ix]
-          );
-        }
-      }
+  if (sz > sx * 1.25) {
+    for (let i = 0; i < rawTriangles.length; i += 3) {
+      const x = rawTriangles[i];
+      const z = rawTriangles[i + 2];
+      rawTriangles[i] = z;
+      rawTriangles[i + 2] = -x;
     }
+    minX = minZ = Infinity; maxX = maxZ = -Infinity;
+    for (let i = 0; i < rawTriangles.length; i += 3) {
+      const x = rawTriangles[i], z = rawTriangles[i + 2];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+  }
+
+  // Normaliza altura total para H = 1.80 unidades centrada na origem
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const cz = (minZ + maxZ) * 0.5;
+  const targetH = 1.80;
+  const scale = targetH / Math.max(1e-5, maxY - minY);
+
+  for (let i = 0; i < rawTriangles.length; i += 3) {
+    rawTriangles[i] = (rawTriangles[i] - cx) * scale;
+    rawTriangles[i + 1] = (rawTriangles[i + 1] - cy) * scale;
+    rawTriangles[i + 2] = (rawTriangles[i + 2] - cz) * scale;
+  }
+
+  // Verifica direção frontal (+Z) comparando projeção dos pés/tornozelos e busto/pescoço
+  let feetZ = 0, feetN = 0, ankleZ = 0, ankleN = 0;
+  let chestZ = 0, chestN = 0, neckZ = 0, neckN = 0;
+  for (let i = 0; i < rawTriangles.length; i += 3) {
+    const x = rawTriangles[i], y = rawTriangles[i + 1], z = rawTriangles[i + 2];
+    const yNorm = (y + 0.90) / 1.80;
+    if (yNorm < 0.045) { feetZ += z; feetN++; }
+    else if (yNorm >= 0.065 && yNorm <= 0.12) { ankleZ += z; ankleN++; }
+    else if (yNorm >= 0.69 && yNorm <= 0.76 && Math.abs(x) < 0.14) { chestZ += z; chestN++; }
+    else if (yNorm >= 0.84 && yNorm <= 0.875 && Math.abs(x) < 0.09) { neckZ += z; neckN++; }
+  }
+
+  const toeForward = (feetN > 0 && ankleN > 0) ? (feetZ / feetN - ankleZ / ankleN) : 0;
+  const bustForward = (chestN > 0 && neckN > 0) ? (chestZ / chestN - neckZ / neckN) : 0;
+  if (toeForward * 1.8 + bustForward < -0.004) {
+    // Gira 180° em Y para olhar para +Z
+    for (let i = 0; i < rawTriangles.length; i += 3) {
+      rawTriangles[i] = -rawTriangles[i];
+      rawTriangles[i + 2] = -rawTriangles[i + 2];
+    }
+  }
+
+  // 2. Solda vértices coincidentes (tolerância 0.15 mm) para normais suaves de porcelana e performance 4x maior
+  const vertMap = new Map();
+  const weldedPos = [];
+  const indices = [];
+  const invQuant = 7500;
+
+  for (let i = 0; i < rawTriangles.length; i += 3) {
+    const x = rawTriangles[i];
+    const y = rawTriangles[i + 1];
+    const z = rawTriangles[i + 2];
+    const key = `${Math.round(x * invQuant)}_${Math.round(y * invQuant)}_${Math.round(z * invQuant)}`;
+    let vIdx = vertMap.get(key);
+    if (vIdx === undefined) {
+      vIdx = weldedPos.length / 3;
+      vertMap.set(key, vIdx);
+      weldedPos.push(x, y, z);
+    }
+    indices.push(vIdx);
   }
 
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  geo.setAttribute('aZone', new THREE.Float32BufferAttribute(zones, 1));
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(weldedPos, 3));
   geo.setIndex(indices);
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
   geo.computeBoundingSphere();
   return geo;
 }
 
-// ============================================================================
-// GEOMETRIAS PROCEDURAIS PARA CRISTAIS, PÉTALAS PLISSADAS E RAMOS / CROMO
-// ============================================================================
-function buildCrystalPrismGeometry() {
-  const sides = 6;
-  const hShaft = 0.68;
-  const hTip = 1.0;
-  const rBase = 0.14;
-  const rMid = 0.115;
+// Fallback leve caso o FBX não seja encontrado no disco
+function buildFallbackMannequinGeometry() {
+  const parts = [];
+  const pushCapsule = (ax, ay, az, bx, by, bz, rTop, rBot, radial = 20, heightSeg = 10) => {
+    const dir = new THREE.Vector3(bx - ax, by - ay, bz - az);
+    const len = dir.length();
+    const cyl = new THREE.CylinderGeometry(rTop, rBot, len, radial, heightSeg, false);
+    const mid = new THREE.Vector3((ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    const m = new THREE.Matrix4().compose(mid, q, new THREE.Vector3(1, 1, 1));
+    cyl.applyMatrix4(m);
+    parts.push(cyl);
+  };
 
-  const ringBase = [];
-  const ringMid = [];
-  for (let i = 0; i < sides; i++) {
-    const ang = (i / sides) * Math.PI * 2 + (i % 2 === 0 ? 0.06 : -0.04);
-    const asym = 0.88 + ((i * 37) % 10) * 0.025;
-    ringBase.push([Math.cos(ang) * rBase * asym, -0.02, Math.sin(ang) * rBase * asym]);
-    ringMid.push([Math.cos(ang) * rMid * asym, hShaft, Math.sin(ang) * rMid * asym]);
-  }
-  const apex = [0.01, hTip, -0.008];
+  pushCapsule(0, 0.42, 0, 0, 0.10, 0, 0.145, 0.115, 28, 12); // Torso
+  pushCapsule(0, 0.10, 0, 0, -0.14, 0, 0.115, 0.145, 28, 8); // Quadril
+  pushCapsule(0, 0.43, 0, 0, 0.58, 0, 0.052, 0.062, 20, 6);  // Pescoço
+  const head = new THREE.SphereGeometry(0.115, 28, 22);
+  head.scale(0.84, 1.12, 0.95);
+  head.translate(0, 0.72, 0.015);
+  parts.push(head);
+
+  // Braços e mãos em A-pose
+  pushCapsule(-0.15, 0.40, 0, -0.32, 0.14, 0.03, 0.046, 0.038, 16, 8);
+  pushCapsule(-0.32, 0.14, 0.03, -0.46, -0.14, 0.09, 0.037, 0.024, 16, 10);
+  pushCapsule(0.15, 0.40, 0, 0.32, 0.14, 0.03, 0.046, 0.038, 16, 8);
+  pushCapsule(0.32, 0.14, 0.03, 0.46, -0.14, 0.09, 0.037, 0.024, 16, 10);
+  pushCapsule(-0.08, -0.14, 0, -0.09, -0.88, 0, 0.072, 0.042, 16, 10);
+  pushCapsule(0.08, -0.14, 0, 0.09, -0.88, 0, 0.072, 0.042, 16, 10);
 
   const pos = [];
-  const uvs = [];
-  function pushTri(a, b, c, ua, ub, uc) {
-    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    uvs.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+  const idx = [];
+  let offset = 0;
+  for (const g of parts) {
+    const p = g.getAttribute('position');
+    const gi = g.getIndex();
+    for (let i = 0; i < p.count; i++) pos.push(p.getX(i), p.getY(i), p.getZ(i));
+    if (gi) {
+      for (let i = 0; i < gi.count; i++) idx.push(gi.getX(i) + offset);
+    }
+    offset += p.count;
+    g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  merged.setIndex(idx);
+  merged.computeVertexNormals();
+  merged.computeBoundingBox();
+  return merged;
+}
+
+// ============================================================================
+// ANÁLISE ANATÔMICA & AUTO-RIG PROCEDURAL DE 9 OSSOS (SKINNING + ZONAS)
+// ============================================================================
+function analyzeAndRigMannequin(geometry) {
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox;
+  const minY = box.min.y;
+  const maxY = box.max.y;
+  const H = Math.max(0.01, maxY - minY);
+  const posAttr = geometry.getAttribute('position');
+  const normAttr = geometry.getAttribute('normal');
+  const vCount = posAttr.count;
+
+  // 1. Detecta corpo inteiro vs. busto verificando o vão entre as pernas em yNorm ∈ [0.08, 0.34]
+  let centerLegHits = 0;
+  let outerLegHits = 0;
+  for (let i = 0; i < vCount; i++) {
+    const x = posAttr.getX(i);
+    const yNorm = (posAttr.getY(i) - minY) / H;
+    if (yNorm >= 0.08 && yNorm <= 0.34) {
+      if (Math.abs(x) < H * 0.016) centerLegHits++;
+      else if (Math.abs(x) < H * 0.16) outerLegHits++;
+    }
+  }
+  const isFullBody = outerLegHits > 30 && centerLegHits < outerLegHits * 0.06;
+
+  // Alturas normalizadas dos marcos anatômicos
+  const yHipNorm = isFullBody ? 0.50 : 0.08;
+  const yWaistNorm = isFullBody ? 0.62 : 0.26;
+  const yChestNorm = isFullBody ? 0.73 : 0.48;
+  const yShoulderNorm = isFullBody ? 0.812 : 0.63;
+  const yNeckNorm = isFullBody ? 0.852 : 0.71;
+  const yHeadNorm = isFullBody ? 0.925 : 0.86;
+
+  // 2. Detecta a largura exata da cintura/tronco pelo primeiro vão vazio no histograma lateral |x|
+  const bins = 40;
+  const maxScanX = H * 0.30;
+  const hist = new Uint32Array(bins);
+  for (let i = 0; i < vCount; i++) {
+    const ax = Math.abs(posAttr.getX(i));
+    const yNorm = (posAttr.getY(i) - minY) / H;
+    if (yNorm >= yWaistNorm - 0.04 && yNorm <= yChestNorm - 0.02 && ax < maxScanX) {
+      const b = Math.min(bins - 1, Math.floor((ax / maxScanX) * bins));
+      hist[b]++;
+    }
   }
 
-  for (let i = 0; i < sides; i++) {
-    const ni = (i + 1) % sides;
-    const b0 = ringBase[i], b1 = ringBase[ni];
-    const m0 = ringMid[i], m1 = ringMid[ni];
-    const u0 = i / sides, u1 = (i + 1) / sides;
+  let waistMaxX = H * 0.095;
+  for (let b = 4; b < bins - 2; b++) {
+    if (hist[b] === 0 && hist[b - 1] > 0) {
+      waistMaxX = ((b + 0.3) / bins) * maxScanX;
+      break;
+    }
+  }
+  const hipMaxX = waistMaxX * 1.24;
 
-    pushTri(b0, b1, m1, [u0, 0], [u1, 0], [u1, 0.68]);
-    pushTri(b0, m1, m0, [u0, 0], [u1, 0.68], [u0, 0.68]);
-    pushTri(m0, m1, apex, [u0, 0.68], [u1, 0.68], [(u0 + u1) * 0.5, 1.0]);
+  // 3. Calcula centros reais da Cabeça, Pescoço, Tórax e Ombros
+  const headCenter = new THREE.Vector3();
+  const neckPivot = new THREE.Vector3();
+  const chestPivot = new THREE.Vector3();
+  let headN = 0, neckN = 0, chestN = 0;
+  let faceFrontZ = -Infinity;
+
+  for (let i = 0; i < vCount; i++) {
+    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+    const yNorm = (y - minY) / H;
+    if (yNorm >= yNeckNorm + 0.025) {
+      headCenter.x += x; headCenter.y += y; headCenter.z += z; headN++;
+      if (Math.abs(x) < H * 0.035 && yNorm < 0.96 && z > faceFrontZ) faceFrontZ = z;
+    } else if (yNorm >= yNeckNorm - 0.018 && yNorm < yNeckNorm + 0.025 && Math.abs(x) < waistMaxX * 0.85) {
+      neckPivot.x += x; neckPivot.y += y; neckPivot.z += z; neckN++;
+    } else if (yNorm >= yChestNorm - 0.04 && yNorm <= yChestNorm + 0.04 && Math.abs(x) <= waistMaxX * 1.1) {
+      chestPivot.x += x; chestPivot.y += y; chestPivot.z += z; chestN++;
+    }
+  }
+
+  if (headN > 0) headCenter.divideScalar(headN);
+  else headCenter.set(0, minY + yHeadNorm * H, 0);
+
+  if (neckN > 0) neckPivot.divideScalar(neckN);
+  else neckPivot.set(0, minY + yNeckNorm * H, 0);
+
+  if (chestN > 0) chestPivot.divideScalar(chestN);
+  else chestPivot.set(0, minY + yChestNorm * H, 0);
+
+  if (!Number.isFinite(faceFrontZ)) faceFrontZ = headCenter.z + H * 0.06;
+
+  const pelvisPivot = new THREE.Vector3(0, minY + yHipNorm * H, chestPivot.z * 0.5);
+  const waistPivot = new THREE.Vector3(0, minY + yWaistNorm * H, chestPivot.z * 0.8);
+  const shoulderY = minY + yShoulderNorm * H;
+  const shoulderR = new THREE.Vector3(-waistMaxX * 0.96, shoulderY, chestPivot.z * 0.7);
+  const shoulderL = new THREE.Vector3(waistMaxX * 0.96, shoulderY, chestPivot.z * 0.7);
+
+  // 4. Isola cadeia dos Braços e Mãos (Direito x < 0, Esquerdo x > 0)
+  function isArmCandidate(x, yNorm) {
+    const ax = Math.abs(x);
+    if (yNorm < (isFullBody ? 0.34 : 0.02) || yNorm > yNeckNorm + 0.01) return false;
+    const trunkLimit = yNorm < yWaistNorm
+      ? THREE.MathUtils.lerp(hipMaxX * 1.08, waistMaxX * 1.03, clamp((yNorm - (yHipNorm - 0.05)) / 0.16, 0, 1))
+      : THREE.MathUtils.lerp(waistMaxX * 1.03, waistMaxX * 1.16, clamp((yNorm - yWaistNorm) / 0.20, 0, 1));
+    return ax > trunkLimit;
+  }
+
+  const tipR = shoulderR.clone().add(new THREE.Vector3(-0.28, -0.35, 0.06));
+  const tipL = shoulderL.clone().add(new THREE.Vector3(0.28, -0.35, 0.06));
+  let maxDistR = -1;
+  let maxDistL = -1;
+  const tmpV = new THREE.Vector3();
+
+  for (let i = 0; i < vCount; i++) {
+    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+    const yNorm = (y - minY) / H;
+    if (!isArmCandidate(x, yNorm)) continue;
+    tmpV.set(x, y, z);
+    if (x < 0) {
+      const d = tmpV.distanceTo(shoulderR);
+      if (d > maxDistR) { maxDistR = d; tipR.copy(tmpV); }
+    } else {
+      const d = tmpV.distanceTo(shoulderL);
+      if (d > maxDistL) { maxDistL = d; tipL.copy(tmpV); }
+    }
+  }
+
+  const armLenR = Math.max(0.18, tipR.distanceTo(shoulderR));
+  const armLenL = Math.max(0.18, tipL.distanceTo(shoulderL));
+
+  // Refina Cotovelo (46% do caminho ombro->ponta) e Pulso/Mão (últimos 22% = luva couture)
+  const elbowR = new THREE.Vector3(), elbowL = new THREE.Vector3();
+  const handCenterR = new THREE.Vector3(), handNormR = new THREE.Vector3();
+  let eCountR = 0, eCountL = 0, hCountR = 0;
+
+  const gloveReach = H * 0.215; // Cobre dedos, mão, pulso e meio antebraço
+
+  for (let i = 0; i < vCount; i++) {
+    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+    const yNorm = (y - minY) / H;
+    if (!isArmCandidate(x, yNorm)) continue;
+    tmpV.set(x, y, z);
+
+    if (x < 0) {
+      const dS = tmpV.distanceTo(shoulderR) / armLenR;
+      const dTip = tmpV.distanceTo(tipR);
+      if (dS > 0.38 && dS < 0.56) { elbowR.add(tmpV); eCountR++; }
+      if (dTip <= gloveReach * 0.82) {
+        handCenterR.add(tmpV);
+        handNormR.x += normAttr.getX(i);
+        handNormR.y += normAttr.getY(i);
+        handNormR.z += normAttr.getZ(i);
+        hCountR++;
+      }
+    } else {
+      const dS = tmpV.distanceTo(shoulderL) / armLenL;
+      if (dS > 0.38 && dS < 0.56) { elbowL.add(tmpV); eCountL++; }
+    }
+  }
+
+  if (eCountR > 0) elbowR.divideScalar(eCountR);
+  else elbowR.lerpVectors(shoulderR, tipR, 0.47);
+
+  if (eCountL > 0) elbowL.divideScalar(eCountL);
+  else elbowL.lerpVectors(shoulderL, tipL, 0.47);
+
+  if (hCountR > 0) {
+    handCenterR.divideScalar(hCountR);
+    if (handNormR.lengthSq() > 1e-5) handNormR.normalize();
+    else handNormR.set(-0.3, 0.25, 0.92).normalize();
+  } else {
+    handCenterR.lerpVectors(elbowR, tipR, 0.68);
+    handNormR.set(-0.3, 0.25, 0.92).normalize();
+  }
+
+  // 5. Hierarquia dos 9 Ossos:
+  // 0: Pelvis, 1: Waist, 2: Chest, 3: Neck, 4: Head, 5: ShoulderR, 6: ForearmR, 7: ShoulderL, 8: ForearmL
+  const boneRestPivots = [
+    pelvisPivot,
+    waistPivot,
+    chestPivot,
+    neckPivot,
+    headCenter,
+    shoulderR,
+    elbowR,
+    shoulderL,
+    elbowL,
+  ];
+  const boneParents = [-1, 0, 1, 2, 3, 2, 5, 2, 7];
+
+  // 6. Calcula pesos suaves (aSkin = vec4(idx0, w0, idx1, w1)) e zona por vértice
+  // vertexZone: 0 = Torso, 1 = Mãos (Luva), 2 = Cabeça, -1 = Neutro (pernas/base)
+  const aSkin = new Float32Array(vCount * 4);
+  const aFaceMask = new Float32Array(vCount);
+  const vertexZones = new Int8Array(vCount);
+  const vertexFeaturedHand = new Uint8Array(vCount);
+
+  const segR = new THREE.Vector3().subVectors(tipR, shoulderR);
+  const segLenSqR = Math.max(1e-5, segR.lengthSq());
+  const segL = new THREE.Vector3().subVectors(tipL, shoulderL);
+  const segLenSqL = Math.max(1e-5, segL.lengthSq());
+
+  for (let i = 0; i < vCount; i++) {
+    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+    const yNorm = (y - minY) / H;
+    tmpV.set(x, y, z);
+
+    // Máscara protetora suave sobre olhos, ponte nasal e lábios
+    const faceEllip = Math.sqrt(
+      ((x - headCenter.x) / (H * 0.044)) ** 2 +
+      ((y - (headCenter.y - H * 0.008)) / (H * 0.048)) ** 2 +
+      ((z - faceFrontZ) / (H * 0.042)) ** 2
+    );
+    const crownMask = clamp((faceEllip - 0.76) / 0.38, 0.0, 1.0);
+    aFaceMask[i] = crownMask;
+
+    let b0 = 0, w0 = 1, b1 = 0, w1 = 0;
+    let zone = -1;
+
+    if (isArmCandidate(x, yNorm)) {
+      if (x < 0) {
+        const tArm = clamp(tmpV.clone().sub(shoulderR).dot(segR) / segLenSqR, 0, 1);
+        const shoulderBlend = 1.0 - smoothstepJS(0.0, 0.22, tArm);
+        const forearmBlend = smoothstepJS(0.36, 0.58, tArm);
+        if (shoulderBlend > 0.01) {
+          b0 = 5; w0 = 1.0 - shoulderBlend; b1 = 2; w1 = shoulderBlend;
+        } else {
+          b0 = 5; w0 = 1.0 - forearmBlend; b1 = 6; w1 = forearmBlend;
+        }
+        if (tmpV.distanceTo(tipR) <= gloveReach) {
+          zone = 1;
+          vertexFeaturedHand[i] = 1;
+        }
+      } else {
+        const tArm = clamp(tmpV.clone().sub(shoulderL).dot(segL) / segLenSqL, 0, 1);
+        const shoulderBlend = 1.0 - smoothstepJS(0.0, 0.22, tArm);
+        const forearmBlend = smoothstepJS(0.36, 0.58, tArm);
+        if (shoulderBlend > 0.01) {
+          b0 = 7; w0 = 1.0 - shoulderBlend; b1 = 2; w1 = shoulderBlend;
+        } else {
+          b0 = 7; w0 = 1.0 - forearmBlend; b1 = 8; w1 = forearmBlend;
+        }
+        if (tmpV.distanceTo(tipL) <= gloveReach) {
+          zone = 1;
+        }
+      }
+    } else if (yNorm >= yNeckNorm - 0.025) {
+      // Pescoço e Cabeça
+      const tNeck = smoothstepJS(yNeckNorm - 0.025, yNeckNorm + 0.015, yNorm);
+      const tHead = smoothstepJS(yNeckNorm + 0.005, yNeckNorm + 0.048, yNorm);
+      if (tHead > 0.01) {
+        b0 = 3; w0 = 1.0 - tHead; b1 = 4; w1 = tHead;
+      } else {
+        b0 = 2; w0 = 1.0 - tNeck; b1 = 3; w1 = tNeck;
+      }
+      zone = 2;
+    } else if (yNorm >= (isFullBody ? 0.545 : 0.14)) {
+      // Torso (Cintura -> Costelas -> Clavículas)
+      if (yNorm < yWaistNorm) {
+        const t = smoothstepJS(yHipNorm, yWaistNorm, yNorm);
+        b0 = 0; w0 = 1.0 - t; b1 = 1; w1 = t;
+      } else {
+        const t = smoothstepJS(yWaistNorm, yChestNorm, yNorm);
+        b0 = 1; w0 = 1.0 - t; b1 = 2; w1 = t;
+      }
+      zone = 0;
+    } else {
+      // Quadril e pernas inferiores
+      const t = smoothstepJS(yHipNorm - 0.08, yHipNorm + 0.04, yNorm);
+      b0 = 0; w0 = 1.0; b1 = 1; w1 = 0.0;
+      if (!isFullBody && yNorm > 0.06) zone = 0;
+      void t;
+    }
+
+    const sum = w0 + w1 || 1;
+    aSkin[i * 4] = b0;
+    aSkin[i * 4 + 1] = w0 / sum;
+    aSkin[i * 4 + 2] = b1;
+    aSkin[i * 4 + 3] = w1 / sum;
+    vertexZones[i] = zone;
+  }
+
+  geometry.setAttribute('aSkin', new THREE.Float32BufferAttribute(aSkin, 4));
+  geometry.setAttribute('aFaceMask', new THREE.Float32BufferAttribute(aFaceMask, 1));
+
+  // 7. Agrupa triângulos por osso dominante para Raycast em < 0.12 ms + Seleciona 16 Checkpoints por Zona
+  const idxAttr = geometry.getIndex();
+  const triCount = idxAttr.count / 3;
+  const boneTriBuckets = Array.from({ length: BONE_COUNT }, () => []);
+  const zoneCandidatePoints = [[], [], []];
+
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+  const nA = new THREE.Vector3(), nB = new THREE.Vector3(), nC = new THREE.Vector3();
+
+  for (let t = 0; t < triCount; t++) {
+    const i0 = idxAttr.getX(t * 3);
+    const i1 = idxAttr.getX(t * 3 + 1);
+    const i2 = idxAttr.getX(t * 3 + 2);
+
+    const domBone = aSkin[i0 * 4 + 1] >= aSkin[i0 * 4 + 3] ? aSkin[i0 * 4] : aSkin[i0 * 4 + 2];
+    boneTriBuckets[domBone].push(i0, i1, i2);
+
+    const z0 = vertexZones[i0];
+    if (z0 < 0 || z0 !== vertexZones[i1] || z0 !== vertexZones[i2]) continue;
+
+    vA.fromBufferAttribute(posAttr, i0);
+    vB.fromBufferAttribute(posAttr, i1);
+    vC.fromBufferAttribute(posAttr, i2);
+    nA.fromBufferAttribute(normAttr, i0);
+    nB.fromBufferAttribute(normAttr, i1);
+    nC.fromBufferAttribute(normAttr, i2);
+
+    const cx = (vA.x + vB.x + vC.x) / 3;
+    const cy = (vA.y + vB.y + vC.y) / 3;
+    const cz = (vA.z + vB.z + vC.z) / 3;
+    const nz = (nA.z + nB.z + nC.z) / 3;
+
+    // Os checkpoints de progresso ficam no hemisfério visível pela câmera daquela etapa
+    if (z0 === 0 && nz > 0.18) {
+      zoneCandidatePoints[0].push(new THREE.Vector3(cx, cy, cz));
+    } else if (z0 === 1 && vertexFeaturedHand[i0] === 1 && nz > -0.35) {
+      zoneCandidatePoints[1].push(new THREE.Vector3(cx, cy, cz));
+    } else if (z0 === 2 && nz > 0.05 && aFaceMask[i0] > 0.45) {
+      zoneCandidatePoints[2].push(new THREE.Vector3(cx, cy, cz));
+    }
+  }
+
+  // Seleciona 16 pontos bem espaçados (Farthest-Point Sampling) em cada uma das 3 áreas
+  const checkpoints = [];
+  for (let z = 0; z < 3; z++) {
+    const pool = zoneCandidatePoints[z];
+    const picked = [];
+    if (pool.length > 0) {
+      picked.push(pool[0]);
+      while (picked.length < CHECKPOINTS_PER_ZONE) {
+        let bestPt = pool[0];
+        let bestMinDist = -1;
+        const step = Math.max(1, Math.floor(pool.length / 220));
+        for (let k = 0; k < pool.length; k += step) {
+          const cand = pool[k];
+          let minD = Infinity;
+          for (let j = 0; j < picked.length; j++) {
+            const d = cand.distanceToSquared(picked[j]);
+            if (d < minD) minD = d;
+          }
+          if (minD > bestMinDist) {
+            bestMinDist = minD;
+            bestPt = cand;
+          }
+        }
+        picked.push(bestPt.clone());
+      }
+    } else {
+      const fallbackCenter = z === 0 ? chestPivot : z === 1 ? handCenterR : headCenter;
+      for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) picked.push(fallbackCenter.clone());
+    }
+    for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
+      checkpoints.push({ zone: z, restPos: picked[j], energy: 0 });
+    }
+  }
+
+  return {
+    H,
+    minY,
+    isFullBody,
+    boneRestPivots,
+    boneParents,
+    boneTriBuckets,
+    vertexZones,
+    vertexFeaturedHand,
+    aSkin,
+    aFaceMask,
+    landmarks: {
+      chestPivot,
+      neckPivot,
+      headCenter,
+      shoulderR,
+      elbowR,
+      tipR,
+      handCenterR,
+      handNormR,
+      gloveReach,
+    },
+    checkpoints,
+  };
+}
+
+// ============================================================================
+// GEOMETRIAS CONSISTENTES COM O CRISTAL FINAL + ROSETAS FLORAIS MULTIPÉTALAS
+// ============================================================================
+function buildChiseledShardGeometry() {
+  // Prisma assimétrico lapidado com facetas vivas (Non-Indexed) + atributos ópticos do Capítulo 07
+  const N = 6;
+  const cornerAngles = [0.0, 0.92, 2.08, 3.12, 4.18, 5.32];
+  const cornerRadii = [1.14, 0.86, 1.10, 0.92, 1.16, 0.84];
+  const cornerOblique = [0.11, 0.05, -0.08, -0.11, -0.04, 0.07];
+
+  const rings = [
+    { u: 0.0, r: 0.48 },
+    { u: 0.20, r: 0.96 },
+    { u: 0.56, r: 1.0 },
+    { u: 0.78, r: 0.78, ob: 1.0 },
+    { u: 0.91, r: 0.34, ob: 0.45 },
+  ];
+
+  const rx = 0.145;
+  const rz = 0.112;
+  const R = rings.length;
+  const vList = [];
+  const hList = [];
+
+  for (let i = 0; i < R; i++) {
+    const rp = rings[i];
+    for (let j = 0; j < N; j++) {
+      const u = clamp(rp.u + (rp.ob || 0) * cornerOblique[j], 0.0, 0.96);
+      const a = cornerAngles[j];
+      const cr = cornerRadii[j];
+      vList.push(new THREE.Vector3(Math.cos(a) * rx * rp.r * cr, u, Math.sin(a) * rz * rp.r * cr));
+      hList.push(u);
+    }
+  }
+  const apexIdx = vList.length;
+  vList.push(new THREE.Vector3(0.012, 1.0, -0.008));
+  hList.push(1.0);
+
+  const pos = [];
+  const norm = [];
+  const optics = []; // (edgeFactor, stemGlow, hNorm)
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const fn = new THREE.Vector3();
+
+  function emitTri(ia, ib, ic, ua, ub, uc) {
+    const pA = vList[ia], pB = vList[ib], pC = vList[ic];
+    e1.subVectors(pB, pA);
+    e2.subVectors(pC, pA);
+    fn.crossVectors(e1, e2).normalize();
+
+    const idxTri = [ia, ib, ic];
+    const uTri = [ua, ub, uc];
+    for (let k = 0; k < 3; k++) {
+      const vi = idxTri[k];
+      const vp = vList[vi];
+      const h = hList[vi];
+      const u = uTri[k];
+      const edge = 1.0 - Math.min(u, 1.0 - u) * 2.0;
+      const stemGlow = Math.exp(-h * 2.35);
+
+      pos.push(vp.x, vp.y, vp.z);
+      norm.push(fn.x, fn.y, fn.z);
+      optics.push(edge, stemGlow, h);
+    }
+  }
+
+  const ringAt = (i, j) => i * N + (j % N);
+  for (let i = 0; i < R - 1; i++) {
+    for (let j = 0; j < N; j++) {
+      const jn = (j + 1) % N;
+      const a = ringAt(i, j), b = ringAt(i + 1, j), c = ringAt(i, jn), d = ringAt(i + 1, jn);
+      emitTri(a, b, c, 0.0, 0.0, 1.0);
+      emitTri(c, b, d, 1.0, 0.0, 1.0);
+    }
+  }
+  for (let j = 0; j < N; j++) {
+    emitTri(ringAt(R - 1, j), apexIdx, ringAt(R - 1, (j + 1) % N), 0.0, 0.5, 1.0);
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.computeVertexNormals();
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  geo.setAttribute('aOptics', new THREE.Float32BufferAttribute(optics, 3));
   return geo;
 }
 
-function buildCouturePetalGeometry() {
-  const segU = 14;
-  const segV = 9;
+function buildCoutureRosetteFlowerGeometry() {
+  // Flor escultórica de 8 pétalas em 2 coroas concêntricas (5 externas + 3 internas) que desabrocham no shader
   const pos = [];
   const uvs = [];
+  const petalMeta = []; // (petalAzimuth, layerRing, uAcross, vAlong)
   const indices = [];
+  let vOffset = 0;
 
-  for (let iv = 0; iv <= segV; iv++) {
-    const v = iv / segV;
-    const width = Math.sin(v * 2.45) * 0.44 + 0.04;
-    const archY = v * 0.88;
-    const curlZ = Math.pow(v, 1.85) * 0.36;
+  const layers = [
+    { count: 5, openBase: 0.92, len: 1.0, wid: 0.44, phase: 0.0 },
+    { count: 3, openBase: 0.54, len: 0.72, wid: 0.34, phase: 0.62 },
+  ];
 
-    for (let iu = 0; iu <= segU; iu++) {
-      const uNorm = iu / segU;
-      const u = (uNorm - 0.5) * 2.0;
-      const pleat = Math.sin(u * 24.0) * 0.022 * Math.pow(v, 0.8);
-      const cupZ = (1.0 - u * u) * 0.08 * v;
-      const scallopY = Math.cos(u * Math.PI * 0.5) * 0.09 * v;
+  const segU = 4;
+  const segV = 4;
 
-      const x = u * width;
-      const y = archY + scallopY;
-      const z = curlZ - cupZ + pleat;
+  for (let l = 0; l < layers.length; l++) {
+    const lay = layers[l];
+    for (let p = 0; p < lay.count; p++) {
+      const azim = lay.phase + (p / lay.count) * Math.PI * 2;
 
-      pos.push(x, y, z);
-      uvs.push(uNorm, v);
-    }
-  }
+      for (let iv = 0; iv <= segV; iv++) {
+        const v = iv / segV;
+        const wProfile = Math.sin(v * Math.PI * 0.86) * lay.wid + 0.025;
+        const yLocal = v * lay.len * 0.92;
+        const zCup = Math.pow(v, 1.65) * 0.28 * lay.len;
 
-  const row = segU + 1;
-  for (let iv = 0; iv < segV; iv++) {
-    for (let iu = 0; iu < segU; iu++) {
-      const a = iv * row + iu;
-      const b = a + 1;
-      const c = a + row;
-      const d = c + 1;
-      indices.push(a, b, d, a, d, c);
+        for (let iu = 0; iu <= segU; iu++) {
+          const uNorm = iu / segU;
+          const u = (uNorm - 0.5) * 2.0;
+          const pleat = Math.sin(u * 15.0) * 0.016 * v;
+          const cup = (1.0 - u * u) * 0.065 * v;
+
+          // Geometria base guardada no espaço da pétala (+Y altura, +Z abertura radial)
+          pos.push(u * wProfile, yLocal, zCup - cup + pleat);
+          uvs.push(uNorm, v);
+          petalMeta.push(azim, lay.openBase, uNorm, v);
+        }
+      }
+
+      const row = segU + 1;
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = vOffset + iv * row + iu;
+          const b = a + 1;
+          const c = a + row;
+          const d = c + 1;
+          indices.push(a, b, d, a, d, c);
+        }
+      }
+      vOffset += (segU + 1) * (segV + 1);
     }
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('aPetal', new THREE.Float32BufferAttribute(petalMeta, 4));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
 }
 
-function buildCreepingTendrilGeometry() {
-  const segLen = 13;
-  const radial = 5;
+function buildFiligreeTendrilGeometry() {
+  const segLen = 11;
+  const radial = 4;
   const pos = [];
   const uvs = [];
   const indices = [];
 
   for (let i = 0; i <= segLen; i++) {
     const t = i / segLen;
-    const cx = Math.sin(t * Math.PI * 2.3) * 0.11 * Math.sin(t * Math.PI);
-    const cy = Math.sin(t * Math.PI) * 0.042 + (t > 0.75 ? (t - 0.75) * 0.14 : 0.0);
-    const cz = t * 0.95;
-    const radius = (1.0 - Math.pow(t, 1.35)) * 0.024 + 0.003;
+    const cx = Math.sin(t * Math.PI * 2.2) * 0.085 * Math.sin(t * Math.PI);
+    const cy = Math.sin(t * Math.PI) * 0.028 + 0.005;
+    const cz = t * 0.92;
+    const radius = (1.0 - Math.pow(t, 1.3)) * 0.018 + 0.0025;
 
     for (let r = 0; r <= radial; r++) {
       const ang = (r / radial) * Math.PI * 2;
-      const nx = Math.cos(ang) * radius;
-      const ny = Math.sin(ang) * radius * 0.75;
-      pos.push(cx + nx, cy + ny, cz);
+      pos.push(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius * 0.75, cz);
       uvs.push(r / radial, t);
     }
   }
@@ -518,10 +860,7 @@ function buildCreepingTendrilGeometry() {
   const row = radial + 1;
   for (let i = 0; i < segLen; i++) {
     for (let r = 0; r < radial; r++) {
-      const a = i * row + r;
-      const b = a + 1;
-      const c = a + row;
-      const d = c + 1;
+      const a = i * row + r, b = a + 1, c = a + row, d = c + 1;
       indices.push(a, c, d, a, d, b);
     }
   }
@@ -535,140 +874,82 @@ function buildCreepingTendrilGeometry() {
 }
 
 // ============================================================================
-// BLOCOS GLSL COMPARTILHADOS (RUÍDO 3D, CAMPO TÁTIL E RESPIRAÇÃO DO CORPO)
+// AMOSTRAGEM ESTRATIFICADA POR ZONA (TORSO FLORAL · LUVA DE CRISTAL · COROA)
 // ============================================================================
-const GLSL_SHARED = /* glsl */ `
-  uniform float uTime;
-  uniform vec4 uTouchNodes[${MAX_TOUCH_NODES}];
-  uniform vec4 uTouchParams[${MAX_TOUCH_NODES}];
-
-  float hash31(vec3 p) {
-    p = fract(p * 0.1031);
-    p += dot(p, p.yzx + 33.33);
-    return fract((p.x + p.y) * p.z);
-  }
-
-  float vnoise(vec3 x) {
-    vec3 i = floor(x);
-    vec3 f = fract(x);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
-          mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
-      mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
-          mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
-      f.z
-    );
-  }
-
-  vec2 evalTouchField(vec3 p, float organicWarp) {
-    float energy = 0.0;
-    float hotContact = 0.0;
-    for (int i = 0; i < ${MAX_TOUCH_NODES}; i++) {
-      vec4 node = uTouchNodes[i];
-      float age = node.w;
-      if (age < 0.0 || age >= 1.0) continue;
-
-      vec4 prm = uTouchParams[i];
-      float strength = prm.x;
-      float maxRad = prm.y;
-
-      float expand = smoothstep(0.0, 0.34, age);
-      float fade = 1.0 - smoothstep(0.30, 1.0, age);
-      float rad = mix(0.05, maxRad, expand);
-
-      float d = length(p - node.xyz) - organicWarp * 0.085 * expand;
-      float inf = (1.0 - smoothstep(0.0, rad, d)) * fade * strength;
-
-      float hot = (1.0 - smoothstep(0.0, 0.12, length(p - node.xyz)))
-                * (1.0 - smoothstep(0.0, 0.32, age)) * strength;
-
-      energy = max(energy, inf) + inf * 0.24;
-      hotContact = max(hotContact, hot);
-    }
-    return vec2(clamp(energy, 0.0, 1.35), clamp(hotContact, 0.0, 1.0));
-  }
-
-  vec3 getBodyDisplacement(vec3 pos, vec3 norm, float time, float hotTouch) {
-    float chestMask = smoothstep(-0.62, 0.02, pos.y) * (1.0 - smoothstep(0.28, 0.62, pos.y));
-    float breath = sin(time * 1.42) * 0.011 * chestMask;
-
-    float distHeart = length(pos - vec3(0.04, 0.04, 0.12));
-    float beatPhase = fract(time * 0.72 - distHeart * 0.52);
-    float pulse = exp(-beatPhase * 6.2) * sin(beatPhase * 18.84) * 0.0042;
-
-    float tremor = sin(time * 44.0 + pos.y * 30.0 + pos.x * 24.0) * 0.0034 * hotTouch;
-    return norm * (breath + pulse + tremor);
-  }
-`;
-
-// ============================================================================
-// AMOSTRADOR DE SUPERFÍCIE PARA ANCORAR CRISTAIS, FLORES E RAMOS NA PELE
-// ============================================================================
-function sampleSurfaceInstances(geometry, { crystalClusters = 136, petals = 520, tendrils = 860 } = {}) {
+function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
   const posAttr = geometry.getAttribute('position');
   const normAttr = geometry.getAttribute('normal');
-  const zoneAttr = geometry.getAttribute('aZone');
   const idxAttr = geometry.getIndex();
+  const { vertexZones, vertexFeaturedHand, aSkin, aFaceMask, landmarks } = rigInfo;
 
-  const triCount = idxAttr ? idxAttr.count / 3 : posAttr.count / 3;
-  const cdf = new Float32Array(triCount);
-  let totalWeight = 0;
+  const zoneTris = [[], [], []]; // 0: Torso, 1: Hands (Glove), 2: Head
+  const zoneCdfs = [[], [], []];
+  const zoneTotals = [0, 0, 0];
 
-  const pA = new THREE.Vector3();
-  const pB = new THREE.Vector3();
-  const pC = new THREE.Vector3();
-  const v1 = new THREE.Vector3();
-  const v2 = new THREE.Vector3();
-  const cr = new THREE.Vector3();
+  const pA = new THREE.Vector3(), pB = new THREE.Vector3(), pC = new THREE.Vector3();
+  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), cr = new THREE.Vector3();
 
+  const triCount = idxAttr.count / 3;
   for (let t = 0; t < triCount; t++) {
-    const i0 = idxAttr ? idxAttr.getX(t * 3) : t * 3;
-    const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
-    const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
+    const i0 = idxAttr.getX(t * 3);
+    const i1 = idxAttr.getX(t * 3 + 1);
+    const i2 = idxAttr.getX(t * 3 + 2);
+
+    const z = vertexZones[i0];
+    if (z < 0 || z !== vertexZones[i1] || z !== vertexZones[i2]) continue;
 
     pA.fromBufferAttribute(posAttr, i0);
     pB.fromBufferAttribute(posAttr, i1);
     pC.fromBufferAttribute(posAttr, i2);
-
     v1.subVectors(pB, pA);
     v2.subVectors(pC, pA);
-    const area = cr.crossVectors(v1, v2).length() * 0.5;
-    const zAvg = zoneAttr
-      ? (zoneAttr.getX(i0) + zoneAttr.getX(i1) + zoneAttr.getX(i2)) / 3
-      : evalCoutureGrowthZone((pA.x + pB.x + pC.x) / 3, (pA.y + pB.y + pC.y) / 3, (pA.z + pB.z + pC.z) / 3);
+    let weight = cr.crossVectors(v1, v2).length() * 0.5;
+    if (weight < 1e-8) continue;
 
-    const w = area * (zAvg > 0.22 ? zAvg * zAvg : 0.02);
-    totalWeight += w;
-    cdf[t] = totalWeight;
+    if (z === 1) {
+      // Concentra 78% da densidade na mão em destaque do close-up e 22% na outra mão
+      const isFeat = vertexFeaturedHand[i0] === 1;
+      weight *= isFeat ? 3.6 : 1.0;
+    } else if (z === 2) {
+      const fm = (aFaceMask[i0] + aFaceMask[i1] + aFaceMask[i2]) / 3;
+      if (fm < 0.22) continue;
+      weight *= fm * fm;
+    }
+
+    zoneTris[z].push(i0, i1, i2);
+    zoneTotals[z] += weight;
+    zoneCdfs[z].push(zoneTotals[z]);
   }
 
-  const nA = new THREE.Vector3();
-  const nB = new THREE.Vector3();
-  const nC = new THREE.Vector3();
+  const nA = new THREE.Vector3(), nB = new THREE.Vector3(), nC = new THREE.Vector3();
   const upVec = new THREE.Vector3(0, 1, 0);
   const altVec = new THREE.Vector3(1, 0, 0);
+  const gloveFlowR = new THREE.Vector3().subVectors(landmarks.elbowR, landmarks.tipR).normalize();
 
-  function pickSurfacePoint(outPos, outNorm, outTan) {
-    const r = Math.random() * totalWeight;
-    let lo = 0, hi = triCount - 1;
+  function sampleInZone(zoneIdx, outPos, outNorm, outTan, outSkin) {
+    const tris = zoneTris[zoneIdx];
+    const cdf = zoneCdfs[zoneIdx];
+    const total = zoneTotals[zoneIdx];
+    if (!cdf.length || total <= 0) {
+      outPos.set(0, 0.2, 0.1);
+      outNorm.set(0, 0, 1);
+      outTan.set(1, 0, 0);
+      outSkin.set(2, 1, 2, 0);
+      return 1.0;
+    }
+
+    const r = Math.random() * total;
+    let lo = 0, hi = cdf.length - 1;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
       if (cdf[mid] < r) lo = mid + 1;
       else hi = mid;
     }
 
-    const i0 = idxAttr ? idxAttr.getX(lo * 3) : lo * 3;
-    const i1 = idxAttr ? idxAttr.getX(lo * 3 + 1) : lo * 3 + 1;
-    const i2 = idxAttr ? idxAttr.getX(lo * 3 + 2) : lo * 3 + 2;
-
-    let u = Math.random();
-    let v = Math.random();
-    if (u + v > 1.0) {
-      u = 1.0 - u;
-      v = 1.0 - v;
-    }
-    const w = 1.0 - u - v;
+    const i0 = tris[lo * 3], i1 = tris[lo * 3 + 1], i2 = tris[lo * 3 + 2];
+    let u = Math.random(), v = Math.random();
+    if (u + v > 1) { u = 1 - u; v = 1 - v; }
+    const w = 1 - u - v;
 
     pA.fromBufferAttribute(posAttr, i0);
     pB.fromBufferAttribute(posAttr, i1);
@@ -688,22 +969,28 @@ function sampleSurfaceInstances(geometry, { crystalClusters = 136, petals = 520,
       nA.z * w + nB.z * u + nC.z * v
     ).normalize();
 
-    const ref = Math.abs(outNorm.y) > 0.9 ? altVec : upVec;
-    outTan.crossVectors(ref, outNorm).normalize();
-    const bitan = v1.crossVectors(outNorm, outTan).normalize();
-    const flowAngle = Math.random() * Math.PI * 2;
-    outTan
-      .multiplyScalar(Math.cos(flowAngle) * 0.55)
-      .addScaledVector(bitan, Math.sin(flowAngle) * 0.85 + 0.35)
-      .normalize();
+    if (zoneIdx === 1 && outPos.x < 0) {
+      // Na mão em destaque, orienta tangente ao longo do fluxo dedos -> pulso para formar a luva
+      outTan.copy(gloveFlowR).addScaledVector(outNorm, -gloveFlowR.dot(outNorm));
+      if (outTan.lengthSq() < 1e-5) outTan.crossVectors(upVec, outNorm);
+      outTan.normalize();
+    } else {
+      const ref = Math.abs(outNorm.y) > 0.9 ? altVec : upVec;
+      outTan.crossVectors(ref, outNorm).normalize();
+      const bitan = v1.crossVectors(outNorm, outTan).normalize();
+      const ang = Math.random() * Math.PI * 2;
+      outTan.multiplyScalar(Math.cos(ang) * 0.6).addScaledVector(bitan, Math.sin(ang) * 0.8 + 0.3).normalize();
+    }
 
-    const zoneVal = zoneAttr
-      ? zoneAttr.getX(i0) * w + zoneAttr.getX(i1) * u + zoneAttr.getX(i2) * v
-      : evalCoutureGrowthZone(outPos.x, outPos.y, outPos.z);
-    return zoneVal;
+    // Herda os pesos exatos do osso do vértice mais próximo do triângulo
+    const domV = w >= u && w >= v ? i0 : u >= v ? i1 : i2;
+    outSkin.set(aSkin[domV * 4], aSkin[domV * 4 + 1], aSkin[domV * 4 + 2], aSkin[domV * 4 + 3]);
+
+    return zoneIdx === 2 ? (aFaceMask[i0] * w + aFaceMask[i1] * u + aFaceMask[i2] * v) : 1.0;
   }
 
-  function createInstancedMesh(baseGeo, count, populateFn, material) {
+  function buildTrackableInstancedMesh(baseGeo, specsList, material) {
+    const count = specsList.length;
     const instGeo = new THREE.InstancedBufferGeometry();
     instGeo.index = baseGeo.index;
     Object.keys(baseGeo.attributes).forEach((k) => {
@@ -713,132 +1000,201 @@ function sampleSurfaceInstances(geometry, { crystalClusters = 136, petals = 520,
     const aRootPos = new Float32Array(count * 3);
     const aRootNorm = new Float32Array(count * 3);
     const aRootTan = new Float32Array(count * 3);
-    const aMeta = new Float32Array(count * 4);
+    const aInstSkin = new Float32Array(count * 4);
+    const aMeta = new Float32Array(count * 4);   // (seed, maxScale, zoneVariant, tiltSweep)
+    const aState = new Float32Array(count * 2);  // (currentReveal 0..1, liveShimmer 0..1)
 
-    populateFn({ count, aRootPos, aRootNorm, aRootTan, aMeta });
+    const restCoords = new Float32Array(count * 3);
+    const targetReveal = new Float32Array(count);
+    const instanceZone = new Uint8Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const s = specsList[i];
+      aRootPos[i * 3] = s.px; aRootPos[i * 3 + 1] = s.py; aRootPos[i * 3 + 2] = s.pz;
+      restCoords[i * 3] = s.px; restCoords[i * 3 + 1] = s.py; restCoords[i * 3 + 2] = s.pz;
+
+      aRootNorm[i * 3] = s.nx; aRootNorm[i * 3 + 1] = s.ny; aRootNorm[i * 3 + 2] = s.nz;
+      aRootTan[i * 3] = s.tx; aRootTan[i * 3 + 1] = s.ty; aRootTan[i * 3 + 2] = s.tz;
+      aInstSkin[i * 4] = s.sb0; aInstSkin[i * 4 + 1] = s.sw0; aInstSkin[i * 4 + 2] = s.sb1; aInstSkin[i * 4 + 3] = s.sw1;
+      aMeta[i * 4] = s.seed; aMeta[i * 4 + 1] = s.scale; aMeta[i * 4 + 2] = s.variant; aMeta[i * 4 + 3] = s.sweep;
+      instanceZone[i] = s.zone;
+    }
 
     instGeo.setAttribute('aRootPos', new THREE.InstancedBufferAttribute(aRootPos, 3));
     instGeo.setAttribute('aRootNorm', new THREE.InstancedBufferAttribute(aRootNorm, 3));
     instGeo.setAttribute('aRootTan', new THREE.InstancedBufferAttribute(aRootTan, 3));
+    instGeo.setAttribute('aInstSkin', new THREE.InstancedBufferAttribute(aInstSkin, 4));
     instGeo.setAttribute('aMeta', new THREE.InstancedBufferAttribute(aMeta, 4));
+
+    const stateAttr = new THREE.InstancedBufferAttribute(aState, 2);
+    stateAttr.setUsage(THREE.DynamicDrawUsage);
+    instGeo.setAttribute('aState', stateAttr);
     instGeo.instanceCount = count;
 
     const mesh = new THREE.Mesh(instGeo, material);
     mesh.frustumCulled = false;
-    return mesh;
+
+    return {
+      mesh,
+      count,
+      restCoords,
+      targetReveal,
+      aState,
+      stateAttr,
+      instanceZone,
+    };
   }
 
   const pos = new THREE.Vector3();
   const norm = new THREE.Vector3();
   const tan = new THREE.Vector3();
   const bitan = new THREE.Vector3();
+  const skin = new THREE.Vector4();
 
-  const shardsPerCluster = 5;
-  const totalCrystals = crystalClusters * shardsPerCluster;
-  const crystalData = ({ aRootPos, aRootNorm, aRootTan, aMeta }) => {
-    let idx = 0;
-    for (let c = 0; c < crystalClusters; c++) {
-      let zVal = 0;
-      for (let tries = 0; tries < 5; tries++) {
-        zVal = pickSurfacePoint(pos, norm, tan);
-        if (zVal > 0.55 && (pos.y > 0.16 || pos.z > 0.16 || pos.z < -0.10)) break;
-      }
+  // 1. LISTA DE CRISTAIS:
+  //    - Torso (Zona 0): 34 mini-drusas (136 pontas) de sotaque entre as flores
+  //    - Mãos (Zona 1): 540 lâminas densas formando a Luva de Cristal Safira
+  //    - Cabeça (Zona 2): 58 mini-drusas (232 pontas) delicadas de Ametista & Opala
+  const crystalSpecs = [];
+
+  const pushCrystalClusters = (zoneIdx, clusters, perCluster, minScale, maxScale, sweepAmt) => {
+    for (let c = 0; c < clusters; c++) {
+      const mask = sampleInZone(zoneIdx, pos, norm, tan, skin);
       bitan.crossVectors(norm, tan).normalize();
-      const clusterColorVariant = Math.random();
 
-      for (let s = 0; s < shardsPerCluster; s++) {
-        const isPrimary = s === 0;
-        const spreadAngle = (s / shardsPerCluster) * Math.PI * 2 + Math.random() * 0.5;
-        const offsetDist = isPrimary ? 0.0 : 0.012 + Math.random() * 0.022;
+      for (let s = 0; s < perCluster; s++) {
+        const isMain = s === 0;
+        const ang = (s / perCluster) * Math.PI * 2 + Math.random() * 0.5;
+        const spreadR = isMain ? 0 : 0.005 + Math.random() * 0.011;
+        const px = pos.x + (tan.x * Math.cos(ang) + bitan.x * Math.sin(ang)) * spreadR;
+        const py = pos.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * spreadR;
+        const pz = pos.z + (tan.z * Math.cos(ang) + bitan.z * Math.sin(ang)) * spreadR;
 
-        const px = pos.x + (tan.x * Math.cos(spreadAngle) + bitan.x * Math.sin(spreadAngle)) * offsetDist;
-        const py = pos.y + (tan.y * Math.cos(spreadAngle) + bitan.y * Math.sin(spreadAngle)) * offsetDist;
-        const pz = pos.z + (tan.z * Math.cos(spreadAngle) + bitan.z * Math.sin(spreadAngle)) * offsetDist;
+        // Inclina as pontas da luva na direção do antebraço para visual de armadura/alta-costura
+        const splay = isMain ? 0.08 : 0.34 + Math.random() * 0.28;
+        const nx = norm.x + (tan.x * Math.cos(ang) + bitan.x * Math.sin(ang)) * splay + tan.x * sweepAmt;
+        const ny = norm.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * splay + tan.y * sweepAmt;
+        const nz = norm.z + (tan.z * Math.cos(ang) + bitan.z * Math.sin(ang)) * splay + tan.z * sweepAmt;
+        const nl = Math.hypot(nx, ny, nz) || 1;
 
-        const splay = isPrimary ? 0.12 : 0.36 + Math.random() * 0.34;
-        const nx = norm.x + (tan.x * Math.cos(spreadAngle) + bitan.x * Math.sin(spreadAngle)) * splay + 0.08 * tan.x;
-        const ny = norm.y + (tan.y * Math.cos(spreadAngle) + bitan.y * Math.sin(spreadAngle)) * splay + 0.18;
-        const nz = norm.z + (tan.z * Math.cos(spreadAngle) + bitan.z * Math.sin(spreadAngle)) * splay;
-        const nLen = Math.hypot(nx, ny, nz) || 1;
-
-        aRootPos[idx * 3] = px;
-        aRootPos[idx * 3 + 1] = py;
-        aRootPos[idx * 3 + 2] = pz;
-
-        aRootNorm[idx * 3] = nx / nLen;
-        aRootNorm[idx * 3 + 1] = ny / nLen;
-        aRootNorm[idx * 3 + 2] = nz / nLen;
-
-        aRootTan[idx * 3] = tan.x;
-        aRootTan[idx * 3 + 1] = tan.y;
-        aRootTan[idx * 3 + 2] = tan.z;
-
-        const baseScale = isPrimary
-          ? 0.14 + Math.random() * 0.16
-          : 0.065 + Math.random() * 0.11;
-        aMeta[idx * 4] = Math.random();
-        aMeta[idx * 4 + 1] = baseScale;
-        aMeta[idx * 4 + 2] = clamp(zVal, 0.0, 1.0);
-        aMeta[idx * 4 + 3] = clusterColorVariant;
-        idx++;
+        const sc = (isMain ? maxScale : minScale + Math.random() * (maxScale - minScale) * 0.72) * (0.55 + 0.45 * mask);
+        crystalSpecs.push({
+          zone: zoneIdx,
+          px, py, pz,
+          nx: nx / nl, ny: ny / nl, nz: nz / nl,
+          tx: tan.x, ty: tan.y, tz: tan.z,
+          sb0: skin.x, sw0: skin.y, sb1: skin.z, sw1: skin.w,
+          seed: Math.random(),
+          scale: sc,
+          variant: zoneIdx, // 0 = Prasiolita/Âmbar, 1 = Safira Glacial, 2 = Ametista/Opala
+          sweep: sweepAmt,
+        });
       }
     }
   };
 
-  const petalData = ({ count, aRootPos, aRootNorm, aRootTan, aMeta }) => {
+  pushCrystalClusters(0, 34, 4, 0.036, 0.078, 0.10);  // Torso: toques minerais pontuais
+  pushCrystalClusters(1, 185, 3, 0.034, 0.076, 0.72); // Mãos: Luva de Cristal densa e direcional
+  pushCrystalClusters(2, 56, 4, 0.028, 0.064, 0.22);  // Cabeça: Coroa delicada de Ametista
+
+  // 2. LISTA DE FLORES (ROSETAS MULTIPÉTALAS):
+  //    - Torso (Zona 0): 360 flores exuberantes (tema principal do Torso)
+  //    - Mãos (Zona 1): 0 flores (mantém a luva puramente cristalina e metálica)
+  //    - Cabeça (Zona 2): 210 microflores delicadas misturadas aos cristais
+  const flowerSpecs = [];
+  const pushFlowers = (zoneIdx, count, minSc, maxSc) => {
     for (let i = 0; i < count; i++) {
-      const zVal = pickSurfacePoint(pos, norm, tan);
-      aRootPos[i * 3] = pos.x;
-      aRootPos[i * 3 + 1] = pos.y;
-      aRootPos[i * 3 + 2] = pos.z;
-
-      aRootNorm[i * 3] = norm.x;
-      aRootNorm[i * 3 + 1] = norm.y;
-      aRootNorm[i * 3 + 2] = norm.z;
-
-      aRootTan[i * 3] = tan.x;
-      aRootTan[i * 3 + 1] = tan.y;
-      aRootTan[i * 3 + 2] = tan.z;
-
-      aMeta[i * 4] = Math.random();
-      aMeta[i * 4 + 1] = 0.085 + Math.random() * 0.135;
-      aMeta[i * 4 + 2] = clamp(zVal, 0.0, 1.0);
-      aMeta[i * 4 + 3] = Math.random();
+      const mask = sampleInZone(zoneIdx, pos, norm, tan, skin);
+      flowerSpecs.push({
+        zone: zoneIdx,
+        px: pos.x, py: pos.y, pz: pos.z,
+        nx: norm.x, ny: norm.y, nz: norm.z,
+        tx: tan.x, ty: tan.y, tz: tan.z,
+        sb0: skin.x, sw0: skin.y, sb1: skin.z, sw1: skin.w,
+        seed: Math.random(),
+        scale: (minSc + Math.random() * (maxSc - minSc)) * (0.5 + 0.5 * mask),
+        variant: zoneIdx === 2 ? 0.6 + Math.random() * 0.4 : Math.random() * 0.75,
+        sweep: 0,
+      });
     }
   };
 
-  const tendrilData = ({ count, aRootPos, aRootNorm, aRootTan, aMeta }) => {
+  pushFlowers(0, 360, 0.036, 0.078); // Torso floral
+  pushFlowers(2, 210, 0.022, 0.046); // Cabeça: flores delicadas
+
+  // 3. LISTA DE RAMOS BOTÂNICOS & FILIGRANA DE CROMO LÍQUIDO:
+  //    - Torso: 220 ramos botânicos verde-jade/coral
+  //    - Mãos: 220 filigranas de cromo líquido envolvendo dedos e pulso
+  //    - Cabeça: 110 filigranas finas douradas/botânicas
+  const tendrilSpecs = [];
+  const pushTendrils = (zoneIdx, count, minSc, maxSc, metallicFlag) => {
     for (let i = 0; i < count; i++) {
-      const zVal = pickSurfacePoint(pos, norm, tan);
-      aRootPos[i * 3] = pos.x;
-      aRootPos[i * 3 + 1] = pos.y;
-      aRootPos[i * 3 + 2] = pos.z;
-
-      aRootNorm[i * 3] = norm.x;
-      aRootNorm[i * 3 + 1] = norm.y;
-      aRootNorm[i * 3 + 2] = norm.z;
-
-      aRootTan[i * 3] = tan.x;
-      aRootTan[i * 3 + 1] = tan.y;
-      aRootTan[i * 3 + 2] = tan.z;
-
-      aMeta[i * 4] = Math.random();
-      aMeta[i * 4 + 1] = 0.13 + Math.random() * 0.16;
-      aMeta[i * 4 + 2] = clamp(zVal, 0.12, 1.0);
-      aMeta[i * 4 + 3] = Math.random();
+      const mask = sampleInZone(zoneIdx, pos, norm, tan, skin);
+      tendrilSpecs.push({
+        zone: zoneIdx,
+        px: pos.x, py: pos.y, pz: pos.z,
+        nx: norm.x, ny: norm.y, nz: norm.z,
+        tx: tan.x, ty: tan.y, tz: tan.z,
+        sb0: skin.x, sw0: skin.y, sb1: skin.z, sw1: skin.w,
+        seed: Math.random(),
+        scale: (minSc + Math.random() * (maxSc - minSc)) * (0.6 + 0.4 * mask),
+        variant: metallicFlag, // < 0.5 = Cromo Líquido, >= 0.5 = Ramo Botânico
+        sweep: 0,
+      });
     }
   };
 
-  return { createInstancedMesh, totalCrystals, crystalData, petals, petalData, tendrils, tendrilData };
+  pushTendrils(0, 220, 0.08, 0.15, 0.85); // Torso: caules botânicos
+  pushTendrils(1, 220, 0.06, 0.12, 0.15); // Mãos: malha de cromo líquido sob os cristais
+  pushTendrils(2, 110, 0.05, 0.09, 0.45); // Cabeça: ramos mistos sutis
+
+  return {
+    crystals: buildTrackableInstancedMesh(buildChiseledShardGeometry(), crystalSpecs, materials.crystal),
+    flowers: buildTrackableInstancedMesh(buildCoutureRosetteFlowerGeometry(), flowerSpecs, materials.flower),
+    tendrils: buildTrackableInstancedMesh(buildFiligreeTendrilGeometry(), tendrilSpecs, materials.tendril),
+  };
 }
 
 // ============================================================================
-// SINTETIZADOR WEB AUDIO TÁTIL MINIMALISTA (ZERO DOWNLOADS EXTERNOS)
+// BLOCO GLSL DE SKINNING DOS 9 OSSOS + RUÍDO 3D
 // ============================================================================
-function createTactileSynth() {
+const GLSL_SKIN_AND_NOISE = /* glsl */ `
+  uniform float uTime;
+  uniform mat4 uBoneMatrices[${BONE_COUNT}];
+
+  mat4 evalSkinMatrix(vec4 skin) {
+    int i0 = int(skin.x + 0.5);
+    int i1 = int(skin.z + 0.5);
+    return uBoneMatrices[i0] * skin.y + uBoneMatrices[i1] * skin.w;
+  }
+
+  float hash31(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  float vnoise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+          mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+          mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+      f.z
+    );
+  }
+`;
+
+// ============================================================================
+// SINTETIZADOR WEB AUDIO TÁTIL & ACORDE DE CONCLUSÃO DE ETAPA
+// ============================================================================
+function createSensoryAudio() {
   let ctx = null;
-  let lastChimeTime = 0;
-  const harmonicScaleHz = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+  let lastGrainTime = 0;
+  const notesHz = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 987.77, 1174.66];
 
   function unlock() {
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled) return;
@@ -846,99 +1202,125 @@ function createTactileSynth() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) ctx = new AudioCtx();
     }
-    if (ctx && ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
 
-  function triggerTouchGrain(intensity = 0.6, heightNorm = 0.5) {
+  function playBrushGrain(zoneIdx = 0, progress = 0) {
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden) return;
     if (!ctx || ctx.state !== 'running') return;
-
     const now = ctx.currentTime;
-    if (now - lastChimeTime < 0.13) return;
-    lastChimeTime = now;
+    if (now - lastGrainTime < 0.11) return;
+    lastGrainTime = now;
 
     try {
-      const idx = clamp(
-        Math.floor(heightNorm * (harmonicScaleHz.length - 1) + (Math.random() * 2 - 1)),
-        0,
-        harmonicScaleHz.length - 1
-      );
-      const freq = harmonicScaleHz[idx];
-      const peakGain = clamp(CONCEPT_SENSES_CONFIG.tactileAudioGain * intensity, 0.004, 0.055);
+      const baseIdx = clamp(Math.floor(progress * 5) + zoneIdx, 0, notesHz.length - 1);
+      const freq = notesHz[baseIdx] * (zoneIdx === 1 ? 1.25 : 1.0);
+      const peak = CONCEPT_SENSES_CONFIG.tactileAudioGain;
 
       const osc = ctx.createOscillator();
-      osc.type = 'sine';
+      osc.type = zoneIdx === 1 ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.008, now + 0.45);
-
-      const sub = ctx.createOscillator();
-      sub.type = 'triangle';
-      sub.frequency.setValueAtTime(62, now);
-      sub.frequency.exponentialRampToValueAtTime(44, now + 0.28);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.012, now + 0.36);
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(peakGain, now + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
-
-      const subGain = ctx.createGain();
-      subGain.gain.setValueAtTime(0.0001, now);
-      subGain.gain.linearRampToValueAtTime(peakGain * 1.15, now + 0.02);
-      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
 
       osc.connect(gain);
-      sub.connect(subGain);
       gain.connect(ctx.destination);
-      subGain.connect(ctx.destination);
-
       osc.start(now);
-      sub.start(now);
-      osc.stop(now + 0.62);
-      sub.stop(now + 0.34);
+      osc.stop(now + 0.45);
     } catch {}
   }
 
-  return { unlock, triggerTouchGrain };
+  function playStageCompleteChord() {
+    if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden) return;
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const chord = [523.25, 659.25, 783.99, 1046.5];
+
+    chord.forEach((freq, i) => {
+      try {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.045);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now + i * 0.045);
+        g.gain.linearRampToValueAtTime(CONCEPT_SENSES_CONFIG.tactileAudioGain * 0.9, now + i * 0.045 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.85);
+
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + 0.9);
+      } catch {}
+    });
+  }
+
+  return { unlock, playBrushGrain, playStageCompleteChord };
 }
 
 // ============================================================================
-// ESTILOS ESCOPADOS DO MINI-HUD EDITORIAL (CÂMERAS + PULSO)
+// ESTILOS ESCOPADOS DO HUD DE 3 ÁREAS + BARRA DE PROGRESSO
 // ============================================================================
-function injectScopedHudStyles() {
-  if (document.getElementById('ojo-aug-senses-style')) return;
+function injectConceptHudStyles() {
+  const existing = document.getElementById('ojo-aug-senses-v2-style');
+  if (existing) return;
   const st = document.createElement('style');
-  st.id = 'ojo-aug-senses-style';
+  st.id = 'ojo-aug-senses-v2-style';
   st.textContent = `
-    #sec-concept .aug-senses-hud {
+    #sec-concept .aug-hud-wrap {
       position: absolute;
       left: 50%;
       bottom: clamp(18px, calc(2.1 * var(--u, 1.25vw)), 36px);
       transform: translateX(-50%);
-      z-index: 25;
-      display: inline-flex;
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
-      border-radius: 999px;
-      background: rgba(9, 11, 16, 0.72);
-      border: 1px solid rgba(243, 240, 234, 0.18);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.34);
+      gap: 8px;
       pointer-events: auto;
       user-select: none;
     }
 
-    #sec-concept .aug-senses-cam-btn,
-    #sec-concept .aug-senses-pulse-btn {
-      height: 28px;
-      padding: 0 12px;
+    #sec-concept .aug-hint-caption {
+      font-family: var(--ds-font-mono, monospace);
+      font-size: 8.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.72);
+      background: rgba(8, 10, 15, 0.58);
+      border: 1px solid rgba(243, 240, 234, 0.12);
+      padding: 4px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: color 0.3s ease, border-color 0.3s ease;
+    }
+
+    #sec-concept .aug-hud-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: rgba(9, 11, 16, 0.80);
+      border: 1px solid rgba(243, 240, 234, 0.18);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    #sec-concept .aug-stage-btn {
+      position: relative;
+      height: 30px;
+      padding: 0 13px;
       border-radius: 999px;
       border: 1px solid transparent;
       background: transparent;
-      color: rgba(243, 240, 234, 0.66);
+      color: rgba(243, 240, 234, 0.62);
       font-family: var(--ds-font-mono, monospace);
       font-size: clamp(7.5px, calc(0.44 * var(--u, 1.25vw)), 9px);
       letter-spacing: 0.16em;
@@ -947,58 +1329,117 @@ function injectScopedHudStyles() {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition:
-        color 0.25s ease,
-        background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.28s ease,
-        transform 0.25s ease;
+      overflow: hidden;
+      transition: color 0.25s ease, background-color 0.28s ease, border-color 0.28s ease;
     }
 
-    #sec-concept .aug-senses-cam-btn:hover {
+    #sec-concept .aug-stage-btn:hover {
       color: #ffffff;
       background: rgba(243, 240, 234, 0.08);
     }
 
-    #sec-concept .aug-senses-cam-btn.is-active {
-      color: #0b0d12;
+    #sec-concept .aug-stage-btn.is-active {
+      color: #090b10;
       background: #f3f0ea;
       border-color: #f3f0ea;
     }
 
-    #sec-concept .aug-senses-sep {
-      width: 1px;
-      height: 14px;
-      background: rgba(243, 240, 234, 0.18);
-      margin: 0 2px;
-    }
-
-    #sec-concept .aug-senses-pulse-btn {
-      border-color: rgba(229, 169, 112, 0.38);
+    #sec-concept .aug-stage-btn.is-done:not(.is-active) {
       color: #e5a970;
+      border-color: rgba(229, 169, 112, 0.34);
     }
 
-    #sec-concept .aug-senses-pulse-btn:hover {
+    #sec-concept .aug-stage-check {
+      font-size: 9px;
+      line-height: 1;
+    }
+
+    #sec-concept .aug-sep {
+      width: 1px;
+      height: 15px;
+      background: rgba(243, 240, 234, 0.16);
+      margin: 0 3px;
+    }
+
+    #sec-concept .aug-progress-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 8px 0 4px;
+    }
+
+    #sec-concept .aug-progress-track {
+      width: 58px;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(243, 240, 234, 0.16);
+      overflow: hidden;
+    }
+
+    #sec-concept .aug-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: var(--aug-accent, #4de8ff);
+      box-shadow: 0 0 10px var(--aug-accent, #4de8ff);
+      transition: width 0.16s ease-out, background-color 0.35s ease;
+    }
+
+    #sec-concept .aug-progress-pct {
+      min-width: 32px;
+      text-align: right;
+      font-family: var(--ds-font-mono, monospace);
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: #f3f0ea;
+    }
+
+    #sec-concept .aug-reset-btn,
+    #sec-concept .aug-next-act-btn {
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 240, 234, 0.18);
+      background: transparent;
+      color: rgba(243, 240, 234, 0.70);
+      font-family: var(--ds-font-mono, monospace);
+      font-size: 8.5px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 0 10px;
+      transition: all 0.25s ease;
+    }
+
+    #sec-concept .aug-reset-btn:hover {
+      color: #ffffff;
+      border-color: rgba(243, 240, 234, 0.5);
+    }
+
+    #sec-concept .aug-next-act-btn {
+      border-color: rgba(229, 169, 112, 0.65);
+      background: rgba(229, 169, 112, 0.16);
+      color: #f5c99b;
+      display: none;
+    }
+
+    #sec-concept .aug-next-act-btn.is-visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #sec-concept .aug-next-act-btn:hover {
       background: #e5a970;
-      border-color: #e5a970;
       color: #090b10;
-      transform: scale(1.03);
-    }
-
-    #sec-concept .aug-senses-dot {
-      width: 5.5px;
-      height: 5.5px;
-      border-radius: 50%;
-      background: currentColor;
-      box-shadow: 0 0 8px currentColor;
     }
 
     @media (max-width: 1220px) {
-      #sec-concept .aug-senses-hud {
+      #sec-concept .aug-hud-wrap {
         left: auto;
         right: calc(7 * var(--u, 1.25vw));
         transform: none;
+        align-items: flex-end;
       }
-      #sec-concept .aug-senses-cam-name {
+      #sec-concept .aug-stage-name {
         display: none;
       }
     }
@@ -1038,16 +1479,16 @@ export function initConceptSection(arg1, arg2) {
   const bus = resolved.eventBus || globalEventBus;
   if (!container) return null;
 
-  injectScopedHudStyles();
+  injectConceptHudStyles();
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x07090e);
+  scene.background = new THREE.Color(0x06080d);
 
   const camera = new THREE.PerspectiveCamera(
-    27,
+    26,
     window.innerWidth / Math.max(1, window.innerHeight),
-    0.1,
-    30
+    0.05,
+    25
   );
 
   const rendererOpts = {
@@ -1060,31 +1501,38 @@ export function initConceptSection(arg1, arg2) {
   const renderer = new THREE.WebGLRenderer(rendererOpts);
   renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize?.(window.innerWidth, window.innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
   if (renderer.domElement && !renderer.domElement.parentElement) {
     container.appendChild(renderer.domElement);
   }
 
-  const synth = createTactileSynth();
+  const audio = createSensoryAudio();
 
-  const touchNodes = Array.from({ length: MAX_TOUCH_NODES }, () => new THREE.Vector4(0, 0, 0, -1));
-  const touchParams = Array.from({ length: MAX_TOUCH_NODES }, () => new THREE.Vector4(0, 0.35, 0, 0));
+  // Matrizes de Skinning dos 9 ossos + 48 Checkpoints de Pintura Persistente
+  const boneMatrices = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
+  const paintCheckpointsUniform = Array.from(
+    { length: TOTAL_CHECKPOINTS },
+    () => new THREE.Vector4(0, 0, 0, 0)
+  );
 
   const sharedUniforms = {
     uTime: { value: 0 },
-    uTouchNodes: { value: touchNodes },
-    uTouchParams: { value: touchParams },
-    uCrystalScale: { value: CONCEPT_SENSES_CONFIG.crystalScale },
-    uPetalScale: { value: CONCEPT_SENSES_CONFIG.petalScale },
-    uTendrilScale: { value: CONCEPT_SENSES_CONFIG.tendrilScale },
-    uGlobalAura: { value: 0 },
+    uBoneMatrices: { value: boneMatrices },
+    uPaintNodes: { value: paintCheckpointsUniform },
+    uLiveCursor: { value: new THREE.Vector4(0, 0, 0, 0) }, // xyz = restPos, w = intensidade instantânea
+    uHaloCol: { value: new THREE.Color(FOCUS_STAGES[0].haloCol) },
+    uAccentCol: { value: new THREE.Color(FOCUS_STAGES[0].accentCol) },
   };
 
-  // 1. Ciclorama Fotográfico de Estúdio
+  // 1. Ciclorama Chiaroscuro de Estúdio (mesma atmosfera de joalheria do Capítulo 07)
   const backdropMat = new THREE.ShaderMaterial({
     depthWrite: false,
     uniforms: {
       uTime: sharedUniforms.uTime,
-      uGlobalAura: sharedUniforms.uGlobalAura,
+      uHaloCol: sharedUniforms.uHaloCol,
+      uAccentCol: sharedUniforms.uAccentCol,
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -1096,7 +1544,8 @@ export function initConceptSection(arg1, arg2) {
     fragmentShader: /* glsl */ `
       varying vec2 vUv;
       uniform float uTime;
-      uniform float uGlobalAura;
+      uniform vec3 uHaloCol;
+      uniform vec3 uAccentCol;
 
       float hash21(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -1105,191 +1554,203 @@ export function initConceptSection(arg1, arg2) {
       }
 
       void main() {
-        vec2 p = vUv - vec2(0.54, 0.52);
-        p.x *= 1.35;
+        vec2 p = vUv - vec2(0.56, 0.50);
+        p.x *= 1.32;
         float r = length(p);
 
-        vec3 obsidian = vec3(0.026, 0.033, 0.050);
-        vec3 slateAura = vec3(0.068, 0.095, 0.125);
-        vec3 cyanGlow = vec3(0.08, 0.24, 0.29);
-        vec3 amberGlow = vec3(0.26, 0.15, 0.11);
+        vec3 voidBlack = vec3(0.022, 0.027, 0.040);
+        float vignette = exp(-r * r * 3.4);
+        vec3 col = mix(voidBlack, uHaloCol * 1.15, vignette);
+        col += uAccentCol * exp(-length(vUv - vec2(0.58, 0.54)) * 4.6) * 0.075;
+        col += (hash21(vUv * 1024.0 + fract(uTime)) - 0.5) * 0.007;
 
-        float halo = exp(-r * r * 3.2);
-        vec3 col = mix(obsidian, slateAura, halo);
-        col += cyanGlow * exp(-length(vUv - vec2(0.62, 0.62)) * 3.8) * (0.24 + uGlobalAura * 0.25);
-        col += amberGlow * exp(-length(vUv - vec2(0.44, 0.38)) * 4.2) * (0.20 + uGlobalAura * 0.28);
-
-        col += (hash21(vUv * 1024.0 + fract(uTime)) - 0.5) * 0.008;
         gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
-  const backdropQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backdropMat);
-  backdropQuad.frustumCulled = false;
-  backdropQuad.renderOrder = -10;
-  scene.add(backdropQuad);
+  const backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backdropMat);
+  backdropMesh.frustumCulled = false;
+  backdropMesh.renderOrder = -10;
+  scene.add(backdropMesh);
 
   const rigGroup = new THREE.Group();
-  rigGroup.position.set(0.06, -0.02, 0.0);
+  rigGroup.position.set(0.11, 0.0, 0.0);
   scene.add(rigGroup);
 
-  // 2. Material da Pele Sensorial
+  // 2. Shader da Pele Escultural (Obsidiana Acetinada Fosca -> Revela Nervuras & Topografia só onde pintada)
   const skinMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
-      uTouchNodes: sharedUniforms.uTouchNodes,
-      uTouchParams: sharedUniforms.uTouchParams,
+      uBoneMatrices: sharedUniforms.uBoneMatrices,
+      uPaintNodes: sharedUniforms.uPaintNodes,
+      uLiveCursor: sharedUniforms.uLiveCursor,
     },
     vertexShader: /* glsl */ `
-      ${GLSL_SHARED}
-      attribute float aZone;
-      varying vec3 vObjPos;
+      ${GLSL_SKIN_AND_NOISE}
+      uniform vec4 uPaintNodes[${TOTAL_CHECKPOINTS}];
+      uniform vec4 uLiveCursor;
+
+      attribute vec4 aSkin;
+      attribute float aFaceMask;
+
+      varying vec3 vRestPos;
       varying vec3 vWorldPos;
       varying vec3 vWorldNorm;
-      varying float vTouchEnergy;
-      varying float vHotTouch;
-      varying float vZone;
+      varying float vPaintEnergy;
+      varying float vHotCursor;
+      varying float vFaceMask;
 
       void main() {
-        float warp = vnoise(position * 5.2 + vec3(0.0, uTime * 0.18, 0.0)) - 0.5;
-        vec2 tField = evalTouchField(position, warp);
-        vTouchEnergy = tField.x;
-        vHotTouch = tField.y;
-        vZone = aZone;
-        vObjPos = position;
+        vRestPos = position;
+        vFaceMask = aFaceMask;
 
-        vec3 displaced = position + getBodyDisplacement(position, normal, uTime, vHotTouch);
-        displaced += normal * (vTouchEnergy * 0.0075 * aZone);
+        // Soma pintura persistente acumulada nos checkpoints próximos
+        float painted = 0.0;
+        for (int i = 0; i < ${TOTAL_CHECKPOINTS}; i++) {
+          vec4 cp = uPaintNodes[i];
+          if (cp.w <= 0.001) continue;
+          float d = length(position - cp.xyz);
+          painted = max(painted, (1.0 - smoothstep(0.02, 0.145, d)) * cp.w);
+        }
+        vPaintEnergy = clamp(painted, 0.0, 1.0);
 
-        vec4 wp = modelMatrix * vec4(displaced, 1.0);
+        float liveD = length(position - uLiveCursor.xyz);
+        vHotCursor = (1.0 - smoothstep(0.0, 0.09, liveD)) * uLiveCursor.w;
+
+        // Microvibração sutil apenas onde o cursor toca ativamente
+        vec3 localPos = position + normal * (sin(uTime * 38.0 + position.y * 40.0) * 0.0014 * vHotCursor);
+
+        mat4 skinMat = evalSkinMatrix(aSkin);
+        vec4 posedPos = skinMat * vec4(localPos, 1.0);
+        vec3 posedNorm = normalize(mat3(skinMat) * normal);
+
+        vec4 wp = modelMatrix * posedPos;
         vWorldPos = wp.xyz;
-        vWorldNorm = normalize(mat3(modelMatrix) * normal);
+        vWorldNorm = normalize(mat3(modelMatrix) * posedNorm);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: /* glsl */ `
-      ${GLSL_SHARED}
-      varying vec3 vObjPos;
+      ${GLSL_SKIN_AND_NOISE}
+      varying vec3 vRestPos;
       varying vec3 vWorldPos;
       varying vec3 vWorldNorm;
-      varying float vTouchEnergy;
-      varying float vHotTouch;
-      varying float vZone;
+      varying float vPaintEnergy;
+      varying float vHotCursor;
+      varying float vFaceMask;
 
       void main() {
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 N = normalize(vWorldNorm);
 
-        vec3 np = vObjPos * 9.5;
-        float n1 = vnoise(np + vec3(0.0, -uTime * 0.12, 0.0));
-        float n2 = vnoise(np * 2.15 - vec3(n1 * 1.4));
+        // Em repouso: porcelana obsidiana fosca de alta-costura (sem brilho plástico borrachudo)
+        float n1 = vnoise(vRestPos * 12.0);
+        float n2 = vnoise(vRestPos * 25.0 - vec3(n1 * 1.3));
         float veinRaw = 1.0 - abs(n2 * 2.0 - 1.0);
-        float veins = pow(clamp(veinRaw, 0.0, 1.0), 5.5);
+        float veins = pow(clamp(veinRaw, 0.0, 1.0), 6.0);
 
-        float topoCoord = vObjPos.y * 15.0 + n1 * 3.4 + vObjPos.x * 6.0;
-        float topoWave = 0.5 + 0.5 * sin(topoCoord * 3.14159 - uTime * 1.1);
-        float topoLines = smoothstep(0.68, 0.96, topoWave);
+        float topo = 0.5 + 0.5 * sin(vRestPos.y * 52.0 + n1 * 5.0 + vRestPos.x * 18.0);
+        float topoLine = smoothstep(0.76, 0.98, topo);
 
-        float reveal = smoothstep(0.04, 0.72, vTouchEnergy);
+        float reveal = smoothstep(0.02, 0.85, vPaintEnergy) * (0.35 + 0.65 * vFaceMask);
 
-        float heightField = (veins * 0.75 + topoLines * 0.35) * reveal;
-        vec3 dPdx = dFdx(vWorldPos);
-        vec3 dPdy = dFdy(vWorldPos);
-        float dHdx = dFdx(heightField);
-        float dHdy = dFdy(heightField);
-        vec3 c1 = cross(dPdy, N);
-        vec3 c2 = cross(N, dPdx);
-        vec3 surfGrad = (length(c1) > 1e-6 ? normalize(c1) : vec3(0.0)) * dHdx
-                      + (length(c2) > 1e-6 ? normalize(c2) : vec3(0.0)) * dHdy;
-        N = normalize(N - surfGrad * 0.65);
+        if (reveal > 0.005) {
+          float bump = (veins * 0.65 + topoLine * 0.30) * reveal;
+          vec3 dPdx = dFdx(vWorldPos);
+          vec3 dPdy = dFdy(vWorldPos);
+          vec3 c1 = cross(dPdy, N);
+          vec3 c2 = cross(N, dPdx);
+          vec3 grad = (length(c1) > 1e-6 ? normalize(c1) : vec3(0.0)) * dFdx(bump)
+                    + (length(c2) > 1e-6 ? normalize(c2) : vec3(0.0)) * dFdy(bump);
+          N = normalize(N - grad * 0.48);
+        }
 
-        vec3 baseSkin = vec3(0.072, 0.084, 0.106);
-        vec3 topoCeladon = vec3(0.36, 0.78, 0.76);
-        vec3 topoTerracotta = vec3(0.84, 0.45, 0.43);
-        vec3 topoIvory = vec3(0.92, 0.89, 0.84);
+        vec3 matteObsidian = vec3(0.052, 0.059, 0.074);
+        vec3 warmMineral = mix(vec3(0.18, 0.48, 0.54), vec3(0.68, 0.42, 0.38), smoothstep(0.2, 0.8, n1));
+        warmMineral = mix(warmMineral, vec3(0.86, 0.84, 0.80), topoLine * 0.55);
 
-        vec3 palette = mix(topoCeladon, topoTerracotta, smoothstep(0.2, 0.8, n1));
-        palette = mix(palette, topoIvory, topoLines * 0.65);
+        vec3 albedo = mix(matteObsidian, warmMineral * 0.46, reveal);
 
-        vec3 albedo = mix(baseSkin, palette * 0.58, reveal * (0.38 + 0.62 * topoWave) * (0.45 + 0.55 * vZone));
-
-        vec3 L_key = normalize(vec3(-0.75, 0.62, 0.55));
-        vec3 L_rim = normalize(vec3(0.85, 0.35, -0.68));
-        vec3 L_fill = normalize(vec3(0.15, -0.55, 0.75));
+        // Iluminação fotográfica de moda com rim light fino e elegante
+        vec3 L_key = normalize(vec3(0.64, 0.68, 0.54));
+        vec3 L_rimCool = normalize(vec3(-0.84, 0.38, -0.45));
+        vec3 L_rimWarm = normalize(vec3(0.55, -0.35, -0.75));
 
         float diffKey = max(dot(N, L_key), 0.0);
-        float diffRim = max(dot(N, L_rim), 0.0);
-        float diffFill = max(dot(N, L_fill), 0.0);
+        float diffCool = max(dot(N, L_rimCool), 0.0);
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.8);
 
         vec3 H_key = normalize(L_key + V);
-        vec3 H_rim = normalize(L_rim + V);
-        float specRough = mix(26.0, 58.0, reveal);
-        float specKey = pow(max(dot(N, H_key), 0.0), specRough) * mix(0.22, 0.55, reveal);
-        float specRim = pow(max(dot(N, H_rim), 0.0), 34.0) * 0.42;
+        float satinSpec = pow(max(dot(N, H_key), 0.0), mix(48.0, 82.0, reveal)) * mix(0.08, 0.32, reveal);
 
-        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+        vec3 col = albedo * (0.24 + diffKey * 0.88);
+        col += albedo * diffCool * vec3(0.45, 0.82, 0.96) * 0.55;
+        col += vec3(0.98, 0.92, 0.85) * satinSpec;
 
-        vec3 lit = albedo * 0.24;
-        lit += albedo * diffKey * vec3(1.05, 0.84, 0.68) * 1.15;
-        lit += albedo * diffRim * vec3(0.45, 0.88, 0.95) * 0.95;
-        lit += albedo * diffFill * vec3(0.55, 0.36, 0.72) * 0.42;
+        // Rim light escultural fino nas bordas da silhueta
+        vec3 rimTint = mix(vec3(0.32, 0.66, 0.84), vec3(0.82, 0.62, 0.48), max(dot(N, L_rimWarm), 0.0));
+        col += rimTint * fresnel * 0.36;
 
-        lit += vec3(1.0, 0.86, 0.72) * specKey;
-        lit += vec3(0.48, 0.92, 0.98) * specRim;
-        lit += mix(vec3(0.22, 0.56, 0.64), vec3(0.88, 0.62, 0.42), diffKey) * fresnel * 0.52;
+        // Luminescência subdérmica revelada pelo toque + anel sutil sob a ponta do cursor
+        vec3 veinCol = mix(vec3(0.22, 0.88, 0.96), vec3(0.95, 0.65, 0.44), n1);
+        col += veinCol * veins * reveal * 0.72;
+        col += vec3(0.75, 0.94, 1.0) * vHotCursor * (0.20 + fresnel * 0.45);
 
-        vec3 veinGlow = mix(vec3(0.92, 0.46, 0.38), vec3(0.45, 0.95, 0.88), n1);
-        lit += veinGlow * veins * reveal * 0.95;
-        lit += vec3(0.95, 0.72, 0.52) * vHotTouch * fresnel * 0.55;
-
-        gl_FragColor = vec4(lit, 1.0);
+        gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
 
-  // 3. Shader das Drusas de Cristais
+  // 3. Shader dos Cristais Lapidados (Consistência direta com o Cristal Final do Capítulo 07)
   const crystalMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
-      uTouchNodes: sharedUniforms.uTouchNodes,
-      uTouchParams: sharedUniforms.uTouchParams,
-      uCrystalScale: sharedUniforms.uCrystalScale,
+      uBoneMatrices: sharedUniforms.uBoneMatrices,
+      uDeepCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.deep) },
+      uBodyCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.body) },
+      uCoreCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.core) },
+      uEdgeCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.edge) },
+      uRimCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.rim) },
+      uPyriteCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.pyrite) },
     },
     vertexShader: /* glsl */ `
-      ${GLSL_SHARED}
-      uniform float uCrystalScale;
+      ${GLSL_SKIN_AND_NOISE}
+      attribute vec3 aOptics; // (edgeFactor, stemGlow, hNorm)
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
-      attribute vec4 aMeta;
+      attribute vec4 aInstSkin;
+      attribute vec4 aMeta;   // (seed, maxScale, zoneVariant, sweep)
+      attribute vec2 aState;  // (reveal 0..1, shimmer 0..1)
 
       varying vec3 vWorldPos;
-      varying float vTipUv;
+      varying vec3 vWorldNorm;
+      varying vec3 vLocalPos;
+      varying vec3 vOptics;
       varying float vVariant;
-      varying float vGrowth;
+      varying float vShimmer;
 
       void main() {
-        float seed = aMeta.x;
-        float maxScale = aMeta.y * uCrystalScale;
-        float zone = aMeta.z;
-        vVariant = aMeta.w;
-        vTipUv = uv.y;
-
-        float warp = vnoise(aRootPos * 5.2 + vec3(0.0, uTime * 0.18, 0.0)) - 0.5;
-        vec2 tField = evalTouchField(aRootPos, warp);
-
-        float threshold = 0.14 + seed * 0.28;
-        float g = smoothstep(threshold, threshold + 0.46, tField.x) * zone;
-
-        if (g < 0.003 || maxScale < 0.001) {
+        float g = aState.x;
+        float maxScale = aMeta.y;
+        if (g <= 0.003 || maxScale <= 0.0005) {
           vWorldPos = vec3(0.0);
-          vGrowth = 0.0;
+          vWorldNorm = vec3(0.0, 1.0, 0.0);
+          vLocalPos = vec3(0.0);
+          vOptics = vec3(0.0);
+          vVariant = 0.0;
+          vShimmer = 0.0;
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;
         }
 
-        float elastic = sin(g * 1.570796) + sin(g * 3.14159) * 0.14;
-        vGrowth = g;
+        float seed = aMeta.x;
+        vVariant = aMeta.z;
+        vShimmer = aState.y;
+        vOptics = aOptics;
+        vLocalPos = position + vec3(seed * 7.0);
+
+        float elastic = sin(g * 1.570796) + sin(g * 3.14159) * 0.11;
 
         vec3 N = normalize(aRootNorm);
         vec3 T = normalize(aRootTan - N * dot(aRootTan, N));
@@ -1299,178 +1760,223 @@ export function initConceptSection(arg1, arg2) {
         vec3 T2 = T * cos(rot) + B * sin(rot);
         vec3 B2 = -T * sin(rot) + B * cos(rot);
 
-        vec3 local = position;
-        local.xz *= maxScale * (0.45 + 0.55 * elastic);
-        local.y *= maxScale * 1.45 * elastic;
+        vec3 p = position;
+        p.xz *= maxScale * (0.42 + 0.58 * elastic);
+        p.y *= maxScale * 1.48 * elastic * (1.0 + vShimmer * 0.08);
 
-        vec3 rootWorld = aRootPos + getBodyDisplacement(aRootPos, N, uTime, tField.y);
-        vec3 oriented = T2 * local.x + N * local.y + B2 * local.z;
+        vec3 restVertex = aRootPos + T2 * p.x + N * p.y + B2 * p.z;
+        vec3 restNorm = normalize(T2 * normal.x + N * normal.y + B2 * normal.z);
 
-        vec4 wp = modelMatrix * vec4(rootWorld + oriented, 1.0);
+        mat4 skinMat = evalSkinMatrix(aInstSkin);
+        vec4 wp = modelMatrix * (skinMat * vec4(restVertex, 1.0));
         vWorldPos = wp.xyz;
+        vWorldNorm = normalize(mat3(modelMatrix) * (mat3(skinMat) * restNorm));
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: /* glsl */ `
+      ${GLSL_SKIN_AND_NOISE}
+      uniform vec3 uDeepCols[3];
+      uniform vec3 uBodyCols[3];
+      uniform vec3 uCoreCols[3];
+      uniform vec3 uEdgeCols[3];
+      uniform vec3 uRimCols[3];
+      uniform vec3 uPyriteCols[3];
+
       varying vec3 vWorldPos;
-      varying float vTipUv;
+      varying vec3 vWorldNorm;
+      varying vec3 vLocalPos;
+      varying vec3 vOptics;
       varying float vVariant;
-      varying float vGrowth;
+      varying float vShimmer;
 
       void main() {
-        vec3 fdx = dFdx(vWorldPos);
-        vec3 fdy = dFdy(vWorldPos);
-        vec3 cr = cross(fdx, fdy);
-        vec3 N = length(cr) > 1e-8 ? normalize(cr) : vec3(0.0, 1.0, 0.0);
+        vec3 N = normalize(vWorldNorm);
         vec3 V = normalize(cameraPosition - vWorldPos);
 
-        vec3 coreAmethyst = mix(vec3(0.24, 0.09, 0.42), vec3(0.76, 0.56, 0.96), vTipUv);
-        vec3 coreSapphire = mix(vec3(0.05, 0.22, 0.52), vec3(0.48, 0.88, 1.0), vTipUv);
-        vec3 coreAmber = mix(vec3(0.36, 0.16, 0.08), vec3(0.96, 0.76, 0.52), vTipUv);
+        int pal = clamp(int(vVariant + 0.5), 0, 2);
+        vec3 deepCol = uDeepCols[pal];
+        vec3 bodyCol = uBodyCols[pal];
+        vec3 coreCol = uCoreCols[pal];
+        vec3 edgeCol = uEdgeCols[pal];
+        vec3 rimCol = uRimCols[pal];
+        vec3 pyriteCol = uPyriteCols[pal];
 
-        vec3 mineral = vVariant < 0.48
-          ? coreAmethyst
-          : (vVariant < 0.80 ? coreSapphire : coreAmber);
+        float edgeFactor = vOptics.x;
+        float stemGlow = vOptics.y;
+        float hNorm = vOptics.z;
 
-        vec3 L1 = normalize(vec3(-0.7, 0.75, 0.55));
-        vec3 L2 = normalize(vec3(0.85, 0.35, -0.6));
-        float d1 = max(dot(N, L1), 0.0);
-        float d2 = max(dot(N, L2), 0.0);
+        // Estrias longitudinais de quartzo + nuvem interna de refração falsa
+        float nCoarse = vnoise(vLocalPos * 8.0);
+        float striation = sin(hNorm * 95.0 + nCoarse * 8.0) * 0.5 + 0.5;
+        vec3 tang = normalize(cross(N, vec3(0.0, 1.0, 0.1)));
+        N = normalize(N + tang * ((striation - 0.5) * 0.055));
 
-        vec3 H1 = normalize(L1 + V);
-        vec3 H2 = normalize(L2 + V);
-        float spec = pow(max(dot(N, H1), 0.0), 64.0) * 1.15 + pow(max(dot(N, H2), 0.0), 48.0) * 0.75;
-        float fres = pow(1.0 - abs(dot(N, V)), 2.4);
+        vec3 refr = refract(-V, N, 0.66);
+        float innerCloud = vnoise(vLocalPos * 4.2 + refr * 0.7);
+        float vein = pow(clamp(1.0 - abs(vnoise(vLocalPos * 6.5 + refr * 0.4) * 2.0 - 1.0), 0.0, 1.0), 6.5);
 
-        vec3 col = mineral * (0.35 + d1 * 0.75 + d2 * 0.55);
-        col += mix(mineral, vec3(1.0), 0.65) * fres * 0.82;
-        col += vec3(1.0, 0.97, 0.95) * spec;
-        col += mineral * smoothstep(0.55, 1.0, vTipUv) * 0.35 * vGrowth;
+        vec3 mineral = mix(deepCol, bodyCol, clamp(hNorm * 0.95 + innerCloud * 0.30, 0.0, 1.0));
+
+        vec3 L_key = normalize(vec3(0.64, 0.75, 0.56));
+        vec3 L_cool = normalize(vec3(-0.82, 0.44, 0.30));
+        float dKey = max(dot(N, L_key), 0.0);
+        float dCool = max(dot(N, L_cool), 0.0);
+
+        vec3 H_key = normalize(L_key + V);
+        vec3 H_cool = normalize(L_cool + V);
+        float specKey = pow(max(dot(N, H_key), 0.0), 84.0) * 1.22;
+        float specCool = pow(max(dot(N, H_cool), 0.0), 42.0) * 0.72;
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.6);
+
+        vec3 col = mineral * (0.30 + dKey * 0.74);
+        col += rimCol * (dCool * 0.32 + specCool);
+        col += vec3(1.0, 0.98, 0.96) * specKey;
+
+        // Subsurface glow aprisionado na raiz do cristal (Stem)
+        float rootEnergy = clamp(stemGlow * 1.18 + vShimmer * 0.35, 0.0, 1.35);
+        col = mix(col, coreCol, clamp(rootEnergy * 0.64, 0.0, 0.84));
+        col += coreCol * (vein * 0.52 + pow(rootEnergy, 2.0) * 0.35);
+
+        // Quinas lapidadas brilhantes + inclusões sutis de pirita na base
+        float chipped = smoothstep(0.66, 0.99, edgeFactor + (nCoarse - 0.5) * 0.16);
+        col += edgeCol * chipped * (0.45 + fresnel * 0.75);
+        col += mix(edgeCol, rimCol, 0.5) * fresnel * 0.36;
+
+        float pyriteMask = smoothstep(0.76, 0.90, vnoise(vLocalPos * 20.0)) * stemGlow;
+        col = mix(col, pyriteCol * 1.3, clamp(pyriteMask * (pal == 0 ? 0.75 : 0.25), 0.0, 0.8));
 
         gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
 
-  // 4. Shader das Pétalas Plissadas Couture
-  const petalMaterial = new THREE.ShaderMaterial({
+  // 4. Shader das Rosetas Florais Multipétalas (Desabrochar radial suave de botão -> flor aberta)
+  const flowerMaterial = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
       uTime: sharedUniforms.uTime,
-      uTouchNodes: sharedUniforms.uTouchNodes,
-      uTouchParams: sharedUniforms.uTouchParams,
-      uPetalScale: sharedUniforms.uPetalScale,
+      uBoneMatrices: sharedUniforms.uBoneMatrices,
     },
     vertexShader: /* glsl */ `
-      ${GLSL_SHARED}
-      uniform float uPetalScale;
+      ${GLSL_SKIN_AND_NOISE}
+      attribute vec4 aPetal; // (azimuth, openBase, uNorm, vAlong)
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
-      attribute vec4 aMeta;
+      attribute vec4 aInstSkin;
+      attribute vec4 aMeta;  // (seed, maxScale, colorVariant, 0)
+      attribute vec2 aState; // (reveal, shimmer)
 
       varying vec3 vWorldNorm;
       varying vec3 vWorldPos;
-      varying vec2 vUv;
+      varying vec2 vPetalUv;
       varying float vVariant;
+      varying float vBloom;
 
       void main() {
-        float seed = aMeta.x;
-        float maxScale = aMeta.y * uPetalScale;
-        float zone = aMeta.z;
-        vVariant = aMeta.w;
-        vUv = uv;
-
-        float warp = vnoise(aRootPos * 5.2 + vec3(0.0, uTime * 0.18, 0.0)) - 0.5;
-        vec2 tField = evalTouchField(aRootPos, warp);
-
-        float thresh = 0.08 + seed * 0.24;
-        float g = smoothstep(thresh, thresh + 0.52, tField.x) * zone;
-
-        if (g < 0.003 || maxScale < 0.001) {
+        float g = aState.x;
+        float maxScale = aMeta.y;
+        if (g <= 0.003 || maxScale <= 0.0005) {
           vWorldNorm = vec3(0.0, 1.0, 0.0);
           vWorldPos = vec3(0.0);
+          vPetalUv = vec2(0.0);
+          vVariant = 0.0;
+          vBloom = 0.0;
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;
         }
+
+        float seed = aMeta.x;
+        vVariant = aMeta.z;
+        vPetalUv = aPetal.zw;
+        vBloom = g;
 
         vec3 N = normalize(aRootNorm);
         vec3 T = normalize(aRootTan - N * dot(aRootTan, N));
         vec3 B = cross(N, T);
 
-        float azim = seed * 6.28318;
-        vec3 T2 = T * cos(azim) + B * sin(azim);
-        vec3 B2 = -T * sin(azim) + B * cos(azim);
+        // Gira cada pétala ao redor do eixo da flor e abre do botão fechado conforme g -> 1
+        float petalAzim = aPetal.x + seed * 6.28318;
+        vec3 P_dir = T * cos(petalAzim) + B * sin(petalAzim);
+        vec3 P_side = -T * sin(petalAzim) + B * cos(petalAzim);
 
-        float openAngle = mix(1.05, 0.22, g) + sin(uTime * 2.4 + seed * 12.0) * 0.08 * g;
-        float ca = cos(openAngle);
-        float sa = sin(openAngle);
+        float openTarget = aPetal.y;
+        float breeze = sin(uTime * 2.1 + seed * 14.0 + aPetal.x) * 0.055 * g + aState.y * 0.10;
+        float tiltAngle = mix(0.14, openTarget, smoothstep(0.0, 1.0, g)) + breeze;
+        float ca = cos(tiltAngle);
+        float sa = sin(tiltAngle);
 
-        vec3 p = position * (maxScale * g);
-        vec3 unfurled = vec3(p.x, p.y * ca - p.z * sa, p.y * sa + p.z * ca);
-        vec3 localNorm = normalize(vec3(normal.x, normal.y * ca - normal.z * sa, normal.y * sa + normal.z * ca));
+        vec3 lp = position * (maxScale * (0.25 + 0.75 * g));
+        // Em tiltAngle pequeno, a pétala aponta para +N (botão fechado); ao abrir, inclina para P_dir
+        vec3 flowerVec = P_side * lp.x + (N * ca + P_dir * sa) * lp.y + (P_dir * ca - N * sa) * lp.z;
+        vec3 flowerNorm = normalize(
+          P_side * normal.x + (N * ca + P_dir * sa) * normal.y + (P_dir * ca - N * sa) * normal.z
+        );
 
-        vec3 rootWorld = aRootPos + getBodyDisplacement(aRootPos, N, uTime, tField.y);
-        vec3 worldOffset = T2 * unfurled.x + N * unfurled.y + B2 * unfurled.z;
-        vec3 worldN = normalize(T2 * localNorm.x + N * localNorm.y + B2 * localNorm.z);
-
-        vec4 wp = modelMatrix * vec4(rootWorld + worldOffset, 1.0);
+        vec3 restVertex = aRootPos + flowerVec;
+        mat4 skinMat = evalSkinMatrix(aInstSkin);
+        vec4 wp = modelMatrix * (skinMat * vec4(restVertex, 1.0));
         vWorldPos = wp.xyz;
-        vWorldNorm = worldN;
+        vWorldNorm = normalize(mat3(modelMatrix) * (mat3(skinMat) * flowerNorm));
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: /* glsl */ `
       varying vec3 vWorldNorm;
       varying vec3 vWorldPos;
-      varying vec2 vUv;
+      varying vec2 vPetalUv;
       varying float vVariant;
+      varying float vBloom;
 
       void main() {
         vec3 N = normalize(gl_FrontFacing ? vWorldNorm : -vWorldNorm);
         vec3 V = normalize(cameraPosition - vWorldPos);
 
-        float ribs = 0.5 + 0.5 * sin((vUv.x - 0.5) * 58.0);
-        float fres = pow(1.0 - max(dot(N, V), 0.0), 2.2);
+        float pleatRibs = 0.5 + 0.5 * sin((vPetalUv.x - 0.5) * 44.0);
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.3);
 
-        vec3 silkSage = vec3(0.56, 0.82, 0.72);
-        vec3 silkChampagne = vec3(0.95, 0.85, 0.70);
-        vec3 silkBlush = vec3(0.90, 0.58, 0.64);
+        vec3 porcelainIvory = vec3(0.95, 0.91, 0.84);
+        vec3 celadonJade = vec3(0.54, 0.79, 0.70);
+        vec3 coutureBlush = vec3(0.89, 0.54, 0.58);
+        vec3 orchidLilac = vec3(0.80, 0.62, 0.94);
+        vec3 warmNectar = vec3(0.98, 0.76, 0.42);
 
-        vec3 baseCol = vVariant < 0.45
-          ? mix(silkSage, silkChampagne, vUv.y)
-          : mix(silkBlush, silkChampagne, vUv.y);
+        vec3 tipCol = vVariant < 0.36
+          ? celadonJade
+          : (vVariant < 0.68 ? coutureBlush : orchidLilac);
+        vec3 petalAlbedo = mix(warmNectar, mix(porcelainIvory, tipCol, 0.72), smoothstep(0.0, 0.58, vPetalUv.y));
 
-        vec3 L1 = normalize(vec3(-0.65, 0.7, 0.5));
-        vec3 L2 = normalize(vec3(0.8, 0.3, -0.6));
+        vec3 L1 = normalize(vec3(0.62, 0.72, 0.52));
+        vec3 L2 = normalize(vec3(-0.78, 0.35, -0.50));
         float wrap1 = max((dot(N, L1) + 0.45) / 1.45, 0.0);
         float wrap2 = max((dot(N, L2) + 0.35) / 1.35, 0.0);
 
-        vec3 col = baseCol * (0.28 + wrap1 * 0.72 + wrap2 * 0.45);
-        col *= 0.84 + 0.24 * ribs;
-        col += vec3(0.72, 0.96, 0.94) * fres * 0.55;
-        col += silkChampagne * smoothstep(0.6, 1.0, vUv.y) * 0.25;
+        vec3 col = petalAlbedo * (0.28 + wrap1 * 0.74 + wrap2 * 0.36);
+        col *= 0.88 + 0.18 * pleatRibs;
+        col += mix(porcelainIvory, tipCol, 0.4) * fresnel * 0.48;
+        // Coração cálido luminoso no cálice da flor
+        col += warmNectar * (1.0 - smoothstep(0.0, 0.35, vPetalUv.y)) * 0.35 * vBloom;
 
         gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
 
-  // 5. Shader dos Ramos Serpenteantes & Filigrana de Cromo Líquido
+  // 5. Shader dos Ramos Botânicos & Filigrana de Cromo Líquido (Luva Metálica + Caules)
   const tendrilMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
-      uTouchNodes: sharedUniforms.uTouchNodes,
-      uTouchParams: sharedUniforms.uTouchParams,
-      uTendrilScale: sharedUniforms.uTendrilScale,
+      uBoneMatrices: sharedUniforms.uBoneMatrices,
     },
     vertexShader: /* glsl */ `
-      ${GLSL_SHARED}
-      uniform float uTendrilScale;
+      ${GLSL_SKIN_AND_NOISE}
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
+      attribute vec4 aInstSkin;
       attribute vec4 aMeta;
+      attribute vec2 aState;
 
       varying vec3 vWorldNorm;
       varying vec3 vWorldPos;
@@ -1478,43 +1984,38 @@ export function initConceptSection(arg1, arg2) {
       varying float vAlong;
 
       void main() {
-        float seed = aMeta.x;
-        float maxScale = aMeta.y * uTendrilScale;
-        float zone = aMeta.z;
-        vVariant = aMeta.w;
-        vAlong = uv.y;
-
-        float warp = vnoise(aRootPos * 5.2 + vec3(0.0, uTime * 0.18, 0.0)) - 0.5;
-        vec2 tField = evalTouchField(aRootPos, warp);
-
-        float thresh = 0.03 + seed * 0.18;
-        float g = smoothstep(thresh, thresh + 0.44, tField.x) * zone;
-
-        if (g < 0.003 || maxScale < 0.001) {
+        float g = aState.x;
+        float maxScale = aMeta.y;
+        if (g <= 0.003 || maxScale <= 0.0005) {
           vWorldNorm = vec3(0.0, 1.0, 0.0);
           vWorldPos = vec3(0.0);
+          vVariant = 0.0;
+          vAlong = 0.0;
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           return;
         }
+
+        vVariant = aMeta.z;
+        vAlong = uv.y;
 
         vec3 N = normalize(aRootNorm);
         vec3 T = normalize(aRootTan - N * dot(aRootTan, N));
         vec3 B = cross(N, T);
 
-        float crawlT = min(uv.y, g);
-        float tipTaper = smoothstep(g, max(0.001, g - 0.18), uv.y);
+        float crawl = min(uv.y, g);
+        float taper = smoothstep(g, max(0.001, g - 0.20), uv.y);
 
         vec3 p = position;
-        p.z = crawlT * 0.95 * maxScale * 1.45;
-        p.xy *= maxScale * (0.65 + 0.35 * g) * tipTaper;
+        p.z = crawl * 0.95 * maxScale * 1.35;
+        p.xy *= maxScale * (0.65 + 0.35 * g) * taper;
 
-        vec3 rootWorld = aRootPos + getBodyDisplacement(aRootPos, N, uTime, tField.y);
-        vec3 worldOffset = B * p.x + N * p.y + T * p.z;
-        vec3 worldN = normalize(B * normal.x + N * normal.y + T * normal.z);
+        vec3 restVertex = aRootPos + B * p.x + N * p.y + T * p.z;
+        vec3 restNorm = normalize(B * normal.x + N * normal.y + T * normal.z);
 
-        vec4 wp = modelMatrix * vec4(rootWorld + worldOffset, 1.0);
+        mat4 skinMat = evalSkinMatrix(aInstSkin);
+        vec4 wp = modelMatrix * (skinMat * vec4(restVertex, 1.0));
         vWorldPos = wp.xyz;
-        vWorldNorm = worldN;
+        vWorldNorm = normalize(mat3(modelMatrix) * (mat3(skinMat) * restNorm));
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
@@ -1529,401 +2030,650 @@ export function initConceptSection(arg1, arg2) {
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 R = reflect(-V, N);
 
-        if (vVariant < 0.48) {
-          float horizon = sin(R.y * 7.5 + R.x * 3.2);
-          float band = smoothstep(-0.2, 0.55, horizon);
-          vec3 darkChrome = vec3(0.09, 0.11, 0.14);
-          vec3 brightSilver = vec3(0.95, 0.97, 1.0);
-          vec3 warmSpec = vec3(1.0, 0.88, 0.76);
-
-          vec3 col = mix(darkChrome, brightSilver, band);
-          col += warmSpec * pow(max(R.y * 0.5 + 0.5, 0.0), 8.0) * 0.45;
-          col += vec3(0.55, 0.92, 0.98) * pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.5;
+        if (vVariant < 0.5) {
+          // Filigrana de Cromo / Prata Líquida para a Luva das Mãos e Coroa
+          float band = smoothstep(-0.22, 0.55, sin(R.y * 8.0 + R.x * 3.5));
+          vec3 col = mix(vec3(0.08, 0.11, 0.16), vec3(0.94, 0.97, 1.0), band);
+          col += vec3(0.45, 0.92, 1.0) * pow(1.0 - max(dot(N, V), 0.0), 2.8) * 0.55;
           gl_FragColor = vec4(col, 1.0);
         } else {
-          vec3 L = normalize(vec3(-0.6, 0.75, 0.5));
-          float diff = max(dot(N, L), 0.0) * 0.75 + 0.30;
-          vec3 stemJade = vec3(0.22, 0.48, 0.34);
-          vec3 budCoral = vec3(0.92, 0.54, 0.46);
-          vec3 col = mix(stemJade, budCoral, smoothstep(0.68, 1.0, vAlong)) * diff;
-          col += vec3(0.75, 0.95, 0.78) * pow(1.0 - max(dot(N, V), 0.0), 2.5) * 0.35;
-          gl_FragColor = vec4(col, 1.0);
+          // Ramos Botânicos Sálvia & Broto Dourado para o Torso
+          vec3 L = normalize(vec3(0.6, 0.75, 0.5));
+          float diff = max(dot(N, L), 0.0) * 0.75 + 0.28;
+          vec3 stem = mix(vec3(0.22, 0.44, 0.32), vec3(0.88, 0.64, 0.46), smoothstep(0.65, 1.0, vAlong));
+          gl_FragColor = vec4(stem * diff, 1.0);
         }
       }
     `,
   });
 
+  // ==========================================================================
+  // ESTADO DO RIG, CÂMERAS DE FOCO (TORSO · MÃOS · CABEÇA) E PROGRESSO
+  // ==========================================================================
   let bodyMesh = null;
-  let hitProxyMesh = null;
-  let crystalInstMesh = null;
-  let petalInstMesh = null;
-  let tendrilInstMesh = null;
+  let rigData = null;
+  let instLayers = null;
 
-  function buildStageMeshesFromGeometry(highGeo, lowHitGeo = null) {
-    if (bodyMesh) rigGroup.remove(bodyMesh);
-    if (hitProxyMesh && hitProxyMesh !== bodyMesh) rigGroup.remove(hitProxyMesh);
-    if (crystalInstMesh) rigGroup.remove(crystalInstMesh);
-    if (petalInstMesh) rigGroup.remove(petalInstMesh);
-    if (tendrilInstMesh) rigGroup.remove(tendrilInstMesh);
+  const zoneProgress = [0, 0, 0];
+  const zoneCompleted = [false, false, false];
+  let activeStageIdx = 0;
+  let autoAdvanceTimer = null;
+  let telemetryTouches = 0;
+  let gentleStrokeAccum = 0;
+  let strokeSamples = 0;
 
-    bodyMesh = new THREE.Mesh(highGeo, skinMaterial);
-    rigGroup.add(bodyMesh);
+  // Estado cinemático interpolado dos 9 ossos (rotações Euler locais suaves)
+  const currentBoneEulers = Array.from({ length: BONE_COUNT }, () => new THREE.Vector3());
+  const targetBoneEulers = Array.from({ length: BONE_COUNT }, () => new THREE.Vector3());
+  const boneWorldMatrices = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
+  const boneBindInverse = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
 
-    if (lowHitGeo) {
-      hitProxyMesh = new THREE.Mesh(
-        lowHitGeo,
-        new THREE.MeshBasicMaterial({ visible: false })
-      );
-      rigGroup.add(hitProxyMesh);
+  const camRig = {
+    pos: new THREE.Vector3(0.18, 0.28, 1.55),
+    target: new THREE.Vector3(0.08, 0.24, 0.02),
+    goalPos: new THREE.Vector3(0.18, 0.28, 1.55),
+    goalTarget: new THREE.Vector3(0.08, 0.24, 0.02),
+    fov: 26,
+    goalFov: 26,
+    orbitOffsetTheta: 0,
+    orbitOffsetPhi: 0,
+  };
+
+  const tmpQuat = new THREE.Quaternion();
+  const tmpEuler = new THREE.Euler();
+  const tmpLocalMat = new THREE.Matrix4();
+  const tmpScaleOne = new THREE.Vector3(1, 1, 1);
+  const tmpVecA = new THREE.Vector3();
+  const tmpVecB = new THREE.Vector3();
+
+  function updateBoneMatricesFromEulers(eulers, elapsedSec) {
+    if (!rigData) return;
+    const { boneRestPivots, boneParents } = rigData;
+
+    // Respiração orgânica sutil no tórax e ombros
+    const breath = Math.sin(elapsedSec * 1.45);
+
+    for (let b = 0; b < BONE_COUNT; b++) {
+      const pIdx = boneParents[b];
+      const restP = boneRestPivots[b];
+      const localOffset = pIdx < 0
+        ? restP.clone()
+        : tmpVecA.subVectors(restP, boneRestPivots[pIdx]);
+
+      let rx = eulers[b].x;
+      let ry = eulers[b].y;
+      let rz = eulers[b].z;
+
+      if (b === 2) rx += breath * 0.014;
+      if (b === 4) rx += Math.sin(elapsedSec * 1.1) * 0.012;
+      if (b === 6) rz += breath * 0.012;
+
+      tmpEuler.set(rx, ry, rz, 'YXZ');
+      tmpQuat.setFromEuler(tmpEuler);
+      tmpLocalMat.compose(localOffset, tmpQuat, tmpScaleOne);
+
+      if (pIdx < 0) {
+        boneWorldMatrices[b].copy(tmpLocalMat);
+      } else {
+        boneWorldMatrices[b].multiplyMatrices(boneWorldMatrices[pIdx], tmpLocalMat);
+      }
+
+      boneMatrices[b].multiplyMatrices(boneWorldMatrices[b], boneBindInverse[b]);
+    }
+  }
+
+  function applyPoseAndCameraForStage(stageIdx) {
+    activeStageIdx = clamp(stageIdx, 0, 2);
+    camRig.orbitOffsetTheta = 0;
+    camRig.orbitOffsetPhi = 0;
+
+    const stCfg = FOCUS_STAGES[activeStageIdx];
+    sharedUniforms.uHaloCol.value.set(stCfg.haloCol);
+    sharedUniforms.uAccentCol.value.set(stCfg.accentCol);
+
+    for (let b = 0; b < BONE_COUNT; b++) targetBoneEulers[b].set(0, 0, 0);
+
+    if (!rigData) return;
+    const { landmarks, H } = rigData;
+
+    if (activeStageIdx === 0) {
+      // 01 · TORSO: Contrapposto sereno de editorial de moda
+      targetBoneEulers[1].set(-0.02, 0.07, -0.025);  // Cintura
+      targetBoneEulers[2].set(-0.03, 0.08, 0.02);    // Tórax aberto
+      targetBoneEulers[3].set(0.03, -0.08, 0.03);    // Pescoço
+      targetBoneEulers[4].set(0.06, -0.14, 0.04);    // Cabeça serena
+      targetBoneEulers[5].set(-0.08, 0.0, 0.06);     // Braço direito relaxado
+      targetBoneEulers[6].set(-0.14, 0.0, 0.08);
+      targetBoneEulers[7].set(0.04, 0.0, -0.05);
+    } else if (activeStageIdx === 1) {
+      // 02 · MÃOS: Ergue elegantemente o antebraço e mão direita para a luz frontal
+      targetBoneEulers[1].set(0.0, -0.06, 0.015);
+      targetBoneEulers[2].set(0.02, -0.10, 0.0);
+      targetBoneEulers[3].set(0.08, 0.12, -0.03);
+      targetBoneEulers[4].set(0.14, 0.16, -0.04);    // Olhar voltado sutilmente para a mão
+      targetBoneEulers[5].set(-0.22, 0.08, 0.11);    // Ombro traz o braço levemente à frente
+      targetBoneEulers[6].set(-0.28, 0.14, 0.14);    // Antebraço/mão em destaque
     } else {
-      hitProxyMesh = bodyMesh;
+      // 03 · CABEÇA: Perfil 3/4 de alta-costura valorizando têmporas, maçã do rosto e coroa
+      targetBoneEulers[1].set(-0.02, 0.05, 0.0);
+      targetBoneEulers[2].set(-0.04, 0.12, -0.02);
+      targetBoneEulers[3].set(-0.03, -0.14, 0.04);
+      targetBoneEulers[4].set(-0.05, -0.22, 0.065);
+      targetBoneEulers[5].set(-0.05, 0.0, 0.04);
+      targetBoneEulers[7].set(-0.04, 0.0, -0.04);
     }
 
-    const sampler = sampleSurfaceInstances(highGeo, {
-      crystalClusters: 136,
-      petals: 520,
-      tendrils: 860,
+    // Simula imediatamente as matrizes-alvo para posicionar a câmera no milímetro exato do modelo posado
+    const previewWorld = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
+    const previewSkin = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
+    for (let b = 0; b < BONE_COUNT; b++) {
+      const pIdx = rigData.boneParents[b];
+      const localOff = pIdx < 0
+        ? rigData.boneRestPivots[b].clone()
+        : tmpVecA.subVectors(rigData.boneRestPivots[b], rigData.boneRestPivots[pIdx]);
+      tmpEuler.set(targetBoneEulers[b].x, targetBoneEulers[b].y, targetBoneEulers[b].z, 'YXZ');
+      tmpQuat.setFromEuler(tmpEuler);
+      tmpLocalMat.compose(localOff, tmpQuat, tmpScaleOne);
+      previewWorld[b].copy(pIdx < 0 ? tmpLocalMat : previewWorld[pIdx].clone().multiply(tmpLocalMat));
+      previewSkin[b].multiplyMatrices(previewWorld[b], boneBindInverse[b]);
+    }
+
+    const gx = rigGroup.position.x;
+    const gy = rigGroup.position.y;
+    const gz = rigGroup.position.z;
+
+    if (activeStageIdx === 0) {
+      const chestPosed = landmarks.chestPivot.clone().applyMatrix4(previewSkin[2]);
+      camRig.goalTarget.set(gx + chestPosed.x - 0.06, gy + chestPosed.y + H * 0.01, gz + chestPosed.z);
+      camRig.goalPos.set(gx + chestPosed.x + 0.24, gy + chestPosed.y + H * 0.04, gz + chestPosed.z + H * 0.74);
+      camRig.goalFov = 26;
+    } else if (activeStageIdx === 1) {
+      // Zoom macro cravado na mão e pulso posados
+      const handPosed = landmarks.handCenterR.clone().applyMatrix4(previewSkin[6]);
+      const tipPosed = landmarks.tipR.clone().applyMatrix4(previewSkin[6]);
+      const focusPt = handPosed.clone().lerp(tipPosed, 0.18);
+      const handSpan = Math.max(0.16, landmarks.gloveReach);
+      const dist = clamp(handSpan * 2.15, 0.56, 0.84);
+
+      camRig.goalTarget.set(gx + focusPt.x - 0.035, gy + focusPt.y, gz + focusPt.z);
+      camRig.goalPos.set(
+        gx + focusPt.x - dist * 0.28,
+        gy + focusPt.y + dist * 0.18,
+        gz + focusPt.z + dist * 0.94
+      );
+      camRig.goalFov = 24;
+    } else {
+      const headPosed = landmarks.headCenter.clone().applyMatrix4(previewSkin[4]);
+      const dist = clamp(H * 0.41, 0.64, 0.84);
+      camRig.goalTarget.set(gx + headPosed.x - 0.04, gy + headPosed.y - H * 0.008, gz + headPosed.z);
+      camRig.goalPos.set(
+        gx + headPosed.x + dist * 0.30,
+        gy + headPosed.y + dist * 0.06,
+        gz + headPosed.z + dist * 0.95
+      );
+      camRig.goalFov = 24;
+    }
+
+    updateHudDOM();
+  }
+
+  function mountMannequinGeometry(geo) {
+    if (bodyMesh) {
+      rigGroup.remove(bodyMesh);
+      bodyMesh.geometry?.dispose?.();
+    }
+    if (instLayers) {
+      rigGroup.remove(instLayers.crystals.mesh, instLayers.flowers.mesh, instLayers.tendrils.mesh);
+      instLayers.crystals.mesh.geometry.dispose();
+      instLayers.flowers.mesh.geometry.dispose();
+      instLayers.tendrils.mesh.geometry.dispose();
+    }
+
+    rigData = analyzeAndRigMannequin(geo);
+    for (let b = 0; b < BONE_COUNT; b++) {
+      const p = rigData.boneRestPivots[b];
+      boneBindInverse[b].makeTranslation(-p.x, -p.y, -p.z);
+    }
+
+    // Sincroniza posições de repouso dos 48 checkpoints no uniform da pele (todos iniciando em 0.0!)
+    for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
+      const cp = rigData.checkpoints[i];
+      cp.energy = 0;
+      paintCheckpointsUniform[i].set(cp.restPos.x, cp.restPos.y, cp.restPos.z, 0.0);
+    }
+
+    bodyMesh = new THREE.Mesh(geo, skinMaterial);
+    bodyMesh.frustumCulled = false;
+    rigGroup.add(bodyMesh);
+
+    instLayers = buildStratifiedZoneInstances(geo, rigData, {
+      crystal: crystalMaterial,
+      flower: flowerMaterial,
+      tendril: tendrilMaterial,
     });
 
-    crystalInstMesh = sampler.createInstancedMesh(
-      buildCrystalPrismGeometry(),
-      sampler.totalCrystals,
-      sampler.crystalData,
-      crystalMaterial
-    );
-    petalInstMesh = sampler.createInstancedMesh(
-      buildCouturePetalGeometry(),
-      sampler.petals,
-      sampler.petalData,
-      petalMaterial
-    );
-    tendrilInstMesh = sampler.createInstancedMesh(
-      buildCreepingTendrilGeometry(),
-      sampler.tendrils,
-      sampler.tendrilData,
-      tendrilMaterial
-    );
+    rigGroup.add(instLayers.tendrils.mesh, instLayers.flowers.mesh, instLayers.crystals.mesh);
 
-    rigGroup.add(tendrilInstMesh, petalInstMesh, crystalInstMesh);
+    applyPoseAndCameraForStage(activeStageIdx);
+    // Na montagem inicial, posiciona câmera e ossos sem salto
+    for (let b = 0; b < BONE_COUNT; b++) currentBoneEulers[b].copy(targetBoneEulers[b]);
+    camRig.pos.copy(camRig.goalPos);
+    camRig.target.copy(camRig.goalTarget);
+    camRig.fov = camRig.goalFov;
+    camera.fov = camRig.fov;
+    camera.updateProjectionMatrix();
+    updateBoneMatricesFromEulers(currentBoneEulers, 0);
   }
 
-  const sculptureGeo = buildSculptureMesh({ step: 0.019, projectIterations: 2 });
-  const proxyGeo = buildSculptureMesh({ step: 0.048, projectIterations: 1 });
-  buildStageMeshesFromGeometry(sculptureGeo, proxyGeo);
-
-  if (CONCEPT_SENSES_CONFIG.customGlbUrl) {
-    import('three/addons/loaders/GLTFLoader.js')
-      .then(({ GLTFLoader }) => {
-        const loader = new GLTFLoader();
-        loader.load(CONCEPT_SENSES_CONFIG.customGlbUrl, (gltf) => {
-          let foundMesh = null;
-          gltf.scene.traverse((child) => {
-            if (!foundMesh && child.isMesh && child.geometry) foundMesh = child;
-          });
-          if (foundMesh) {
-            const g = foundMesh.geometry.clone();
-            g.computeBoundingBox();
-            const box = g.boundingBox;
-            const center = box.getCenter(new THREE.Vector3());
-            const size = box.getSize(new THREE.Vector3());
-            const scaleFactor = 1.78 / Math.max(0.001, size.y);
-            g.translate(-center.x, -center.y, -center.z);
-            g.scale(scaleFactor, scaleFactor, scaleFactor);
-            g.computeVertexNormals();
-
-            const pAttr = g.getAttribute('position');
-            const zArr = new Float32Array(pAttr.count);
-            zArr.fill(1.0);
-            g.setAttribute('aZone', new THREE.Float32BufferAttribute(zArr, 1));
-            buildStageMeshesFromGeometry(g, null);
-          }
-        });
-      })
-      .catch((err) => console.warn('[OJO Concept 02] Fallback procedural ativo:', err));
-  }
-
-  // 6. Hastes Verticais Minimalistas com Esferas Sensoriais
-  const stemsGroup = new THREE.Group();
-  rigGroup.add(stemsGroup);
-
-  const stemSpecs = [
-    { x: -0.52, z: -0.14, topY: 0.62, r: 0.028 },
-    { x: -0.44, z: 0.22, topY: 0.12, r: 0.024 },
-    { x: 0.48, z: 0.16, topY: 0.34, r: 0.030 },
-    { x: 0.56, z: -0.18, topY: 0.78, r: 0.023 },
-    { x: -0.22, z: -0.34, topY: 0.86, r: 0.022 },
-  ];
-
-  const stemLineMat = new THREE.LineBasicMaterial({
-    color: 0x67b7b2,
-    transparent: true,
-    opacity: 0.36,
-  });
-  const orbMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: sharedUniforms.uTime },
-    vertexShader: /* glsl */ `
-      varying vec3 vN;
-      varying vec3 vW;
-      void main() {
-        vN = normalize(mat3(modelMatrix) * normal);
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vW = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
+  // Carrega o modelo externo ./assets/3D_Objects/female_mannequin.fbx
+  const fbxLoader = new FBXLoader();
+  fbxLoader.load(
+    CONCEPT_SENSES_CONFIG.externalFbxUrl,
+    (fbxGroup) => {
+      if (destroyed) return;
+      try {
+        const cleanGeo = extractAndNormalizeFBXGeometry(fbxGroup);
+        mountMannequinGeometry(cleanGeo);
+      } catch (err) {
+        console.warn('[OJO Concept 02] Erro ao processar FBX, ativando escultura fallback:', err);
+        mountMannequinGeometry(buildFallbackMannequinGeometry());
       }
-    `,
-    fragmentShader: /* glsl */ `
-      varying vec3 vN;
-      varying vec3 vW;
-      void main() {
-        vec3 N = normalize(vN);
-        vec3 V = normalize(cameraPosition - vW);
-        float f = pow(1.0 - max(dot(N, V), 0.0), 2.0);
-        float side = N.x * 0.5 + 0.5;
-        vec3 c = mix(vec3(0.14, 0.18, 0.22), vec3(0.52, 0.88, 0.86), side);
-        c = mix(c, vec3(0.92, 0.65, 0.54), f * 0.75);
-        gl_FragColor = vec4(c, 1.0);
-      }
-    `,
-  });
+    },
+    undefined,
+    (err) => {
+      if (destroyed) return;
+      console.warn('[OJO Concept 02] Falha ao carregar female_mannequin.fbx, ativando fallback:', err);
+      mountMannequinGeometry(buildFallbackMannequinGeometry());
+    }
+  );
 
-  const orbGeo = new THREE.SphereGeometry(1, 20, 16);
-  const floatingOrbs = stemSpecs.map((sp, i) => {
-    const lineGeo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(sp.x, -1.25, sp.z),
-      new THREE.Vector3(sp.x, sp.topY, sp.z),
-    ]);
-    const line = new THREE.Line(lineGeo, stemLineMat);
-    const orb = new THREE.Mesh(orbGeo, orbMat);
-    orb.scale.setScalar(sp.r);
-    orb.position.set(sp.x, sp.topY, sp.z);
-    stemsGroup.add(line, orb);
-    return { line, orb, base: sp, phase: i * 1.37 };
-  });
-
-  // 7. Pólen Bioluminescente Sutil
-  const sporeCount = 130;
-  const sporeGeo = new THREE.BufferGeometry();
-  const sporePos = new Float32Array(sporeCount * 3);
-  const sporeSeed = new Float32Array(sporeCount);
-  for (let i = 0; i < sporeCount; i++) {
+  // Poeira atmosférica sutil de estúdio
+  const dustCount = 72;
+  const dustGeo = new THREE.BufferGeometry();
+  const dustPos = new Float32Array(dustCount * 3);
+  const dustSeed = new Float32Array(dustCount);
+  for (let i = 0; i < dustCount; i++) {
     const a = Math.random() * Math.PI * 2;
-    const rad = 0.32 + Math.random() * 0.85;
-    sporePos[i * 3] = Math.cos(a) * rad;
-    sporePos[i * 3 + 1] = (Math.random() - 0.5) * 1.9;
-    sporePos[i * 3 + 2] = Math.sin(a) * rad;
-    sporeSeed[i] = Math.random();
+    const rad = 0.35 + Math.random() * 0.85;
+    dustPos[i * 3] = Math.cos(a) * rad;
+    dustPos[i * 3 + 1] = (Math.random() - 0.5) * 1.8;
+    dustPos[i * 3 + 2] = Math.sin(a) * rad;
+    dustSeed[i] = Math.random();
   }
-  sporeGeo.setAttribute('position', new THREE.BufferAttribute(sporePos, 3));
-  sporeGeo.setAttribute('aSeed', new THREE.BufferAttribute(sporeSeed, 1));
-
-  const sporeMat = new THREE.ShaderMaterial({
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dustSeed, 1));
+  const dustMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: sharedUniforms.uTime,
-      uGlobalAura: sharedUniforms.uGlobalAura,
+      uAccentCol: sharedUniforms.uAccentCol,
     },
     vertexShader: /* glsl */ `
       attribute float aSeed;
       uniform float uTime;
-      uniform float uGlobalAura;
       varying float vAlpha;
-      varying float vSeed;
       void main() {
-        vSeed = aSeed;
         vec3 p = position;
-        p.y = mod(p.y + 0.95 + uTime * (0.04 + aSeed * 0.05), 1.9) - 0.95;
-        p.x += sin(uTime * 0.7 + aSeed * 15.0) * 0.05;
-        p.z += cos(uTime * 0.6 + aSeed * 11.0) * 0.05;
-
-        float edgeFade = smoothstep(-0.95, -0.5, p.y) * (1.0 - smoothstep(0.5, 0.95, p.y));
-        vAlpha = edgeFade * (0.22 + uGlobalAura * 0.58);
-
+        p.y = mod(p.y + 0.9 + uTime * (0.025 + aSeed * 0.03), 1.8) - 0.9;
+        vAlpha = smoothstep(-0.9, -0.4, p.y) * (1.0 - smoothstep(0.4, 0.9, p.y)) * 0.28;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp((9.0 + aSeed * 11.0) / max(0.5, -mv.z), 1.5, 6.5);
+        gl_PointSize = clamp((7.0 + aSeed * 8.0) / max(0.4, -mv.z), 1.2, 4.5);
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec3 uAccentCol;
       varying float vAlpha;
-      varying float vSeed;
       void main() {
         float d = length(gl_PointCoord - 0.5);
         if (d > 0.5) discard;
-        float soft = pow(1.0 - d * 2.0, 2.0);
-        vec3 c = mix(vec3(0.48, 0.92, 0.90), vec3(0.95, 0.70, 0.48), vSeed);
-        gl_FragColor = vec4(c, soft * vAlpha);
+        gl_FragColor = vec4(uAccentCol, pow(1.0 - d * 2.0, 2.0) * vAlpha);
       }
     `,
   });
-  const sporePoints = new THREE.Points(sporeGeo, sporeMat);
-  rigGroup.add(sporePoints);
+  rigGroup.add(new THREE.Points(dustGeo, dustMat));
 
   // ==========================================================================
-  // CONTROLE DE CÂMERA EDITORIAL & INTERAÇÃO TÁTIL RAYCAST
+  // HUD INTERATIVO COM 3 ETAPAS + CONTADOR DE PROGRESSO + AUTO-ADVANCE
   // ==========================================================================
-  const camState = {
-    presetIndex: 0,
-    theta: EDITORIAL_CAMERAS[0].theta,
-    phi: EDITORIAL_CAMERAS[0].phi,
-    radius: EDITORIAL_CAMERAS[0].radius,
-    roll: EDITORIAL_CAMERAS[0].roll,
-    fov: EDITORIAL_CAMERAS[0].fov,
-    targetX: EDITORIAL_CAMERAS[0].target[0],
-    targetY: EDITORIAL_CAMERAS[0].target[1],
-    targetZ: EDITORIAL_CAMERAS[0].target[2],
+  const hudWrap = document.createElement('div');
+  hudWrap.className = 'aug-hud-wrap';
+  container.appendChild(hudWrap);
 
-    goalTheta: EDITORIAL_CAMERAS[0].theta,
-    goalPhi: EDITORIAL_CAMERAS[0].phi,
-    goalRadius: EDITORIAL_CAMERAS[0].radius,
-    goalRoll: EDITORIAL_CAMERAS[0].roll,
-    goalFov: EDITORIAL_CAMERAS[0].fov,
-    goalTargetX: EDITORIAL_CAMERAS[0].target[0],
-    goalTargetY: EDITORIAL_CAMERAS[0].target[1],
-    goalTargetZ: EDITORIAL_CAMERAS[0].target[2],
-  };
-
-  let pointerNdcX = 0;
-  let pointerNdcY = 0;
-  let pointerDirty = false;
-  let isDraggingOrbit = false;
-  let lastDragX = 0;
-  let lastDragY = 0;
-  let pointerVelocity = 0;
-
-  let ringCursor = 0;
-  const nodeAgesSec = new Float32Array(MAX_TOUCH_NODES).fill(-1);
-  const nodeDurationsSec = new Float32Array(MAX_TOUCH_NODES).fill(CONCEPT_SENSES_CONFIG.touchDecaySec);
-  const lastSpawnLocal = new THREE.Vector3(999, 999, 999);
-  let lastHoldSpawnTime = 0;
-  let lastAutoPulseTime = 0;
-
-  let managerActive = false;
-  let transitioningIn = false;
-
-  const raycaster = new THREE.Raycaster();
-  const ndcVec = new THREE.Vector2();
-  const invRigMatrix = new THREE.Matrix4();
-  const hitLocalPos = new THREE.Vector3();
-  const camLookTarget = new THREE.Vector3();
-
-  function spawnTouchNode(localPoint, strength = 0.95, radiusScale = 1.0, decayMult = 1.0) {
-    const i = ringCursor % MAX_TOUCH_NODES;
-    ringCursor++;
-
-    touchNodes[i].set(localPoint.x, localPoint.y, localPoint.z, 0.001);
-    touchParams[i].set(
-      clamp(strength, 0.35, 1.35),
-      CONCEPT_SENSES_CONFIG.touchRadius * radiusScale * (0.88 + Math.random() * 0.26),
-      Math.random(),
-      0
-    );
-    nodeAgesSec[i] = 0.001;
-    nodeDurationsSec[i] = CONCEPT_SENSES_CONFIG.touchDecaySec * decayMult;
-    lastSpawnLocal.copy(localPoint);
-  }
-
-  function triggerFullBodySensoryWave(strength = 1.18) {
-    const waveAnchors = [
-      new THREE.Vector3(0.02, 0.06, 0.16),
-      new THREE.Vector3(-0.08, 0.18, 0.24),
-      new THREE.Vector3(0.18, 0.22, 0.06),
-      new THREE.Vector3(-0.02, 0.24, -0.14),
-      new THREE.Vector3(0.05, 0.72, 0.04),
-    ];
-    waveAnchors.forEach((pt, idx) => {
-      setTimeout(() => {
-        if (destroyed) return;
-        spawnTouchNode(pt, strength, 1.32, 1.18);
-        if (idx === 0) synth.triggerTouchGrain(0.95, 0.65);
-      }, idx * 105);
-    });
-  }
-
-  // Mini-HUD Editorial no Rodapé Central
-  const hudEl = document.createElement('div');
-  hudEl.className = 'aug-senses-hud';
-  container.appendChild(hudEl);
-
-  function isPtLocale() {
+  function isPt() {
     return (document.documentElement.lang || '').toLowerCase().startsWith('pt');
   }
 
-  function renderMiniHud() {
-    const pt = isPtLocale();
-    const camBtnsHtml = EDITORIAL_CAMERAS.map(
-      (c, idx) => `
-        <button
-          type="button"
-          class="aug-senses-cam-btn ${idx === camState.presetIndex ? 'is-active' : ''}"
-          data-cam-idx="${idx}"
-        >
-          <span>${c.num}</span>
-          <span class="aug-senses-cam-name">· ${pt ? c.labelPt : c.labelEn}</span>
+  function buildHudStructure() {
+    const pt = isPt();
+    const btnsHtml = FOCUS_STAGES.map(
+      (s, i) => `
+        <button type="button" class="aug-stage-btn" data-stage-idx="${i}">
+          <span>${s.num}</span>
+          <span class="aug-stage-name">· ${pt ? s.labelPt : s.labelEn}</span>
+          <span class="aug-stage-check" data-check-idx="${i}"></span>
         </button>
       `
     ).join('');
 
-    hudEl.innerHTML = `
-      ${camBtnsHtml}
-      <span class="aug-senses-sep" aria-hidden="true"></span>
-      <button type="button" class="aug-senses-pulse-btn" id="btnAugSensesPulse">
-        <span class="aug-senses-dot" aria-hidden="true"></span>
-        <span>${pt ? 'PULSAR' : 'PULSE'}</span>
-      </button>
+    hudWrap.innerHTML = `
+      <div class="aug-hint-caption" id="augHintCaption"></div>
+      <div class="aug-hud-bar">
+        ${btnsHtml}
+        <span class="aug-sep" aria-hidden="true"></span>
+        <div class="aug-progress-box">
+          <div class="aug-progress-track">
+            <div class="aug-progress-fill" id="augProgressFill"></div>
+          </div>
+          <span class="aug-progress-pct" id="augProgressPct">0%</span>
+        </div>
+        <button type="button" class="aug-reset-btn" id="augResetBtn" title="${pt ? 'Limpar pele' : 'Reset skin'}">↺</button>
+        <button type="button" class="aug-next-act-btn" id="augNextActBtn">
+          <span>${pt ? 'ATO 03 →' : 'ACT 03 →'}</span>
+        </button>
+      </div>
     `;
 
-    hudEl.querySelectorAll('.aug-senses-cam-btn').forEach((btn) => {
+    hudWrap.querySelectorAll('.aug-stage-btn').forEach((btn) => {
       btn.addEventListener('pointerenter', () => playSliderHoverSound());
       btn.addEventListener('click', () => {
-        synth.unlock();
+        audio.unlock();
         playSliderClickSound();
-        applyCameraPreset(Number(btn.dataset.camIdx) || 0);
+        clearTimeout(autoAdvanceTimer);
+        applyPoseAndCameraForStage(Number(btn.dataset.stageIdx) || 0);
       });
     });
 
-    const pulseBtn = hudEl.querySelector('#btnAugSensesPulse');
-    pulseBtn?.addEventListener('pointerenter', () => playSliderHoverSound());
-    pulseBtn?.addEventListener('click', () => {
-      synth.unlock();
+    const resetBtn = hudWrap.querySelector('#augResetBtn');
+    resetBtn?.addEventListener('pointerenter', () => playSliderHoverSound());
+    resetBtn?.addEventListener('click', () => {
+      audio.unlock();
       playSliderClickSound();
-      triggerFullBodySensoryWave(1.22);
+      resetAllPaintedGrowth();
     });
+
+    const nextActBtn = hudWrap.querySelector('#augNextActBtn');
+    nextActBtn?.addEventListener('pointerenter', () => playSliderHoverSound());
+    nextActBtn?.addEventListener('click', () => {
+      playSliderClickSound();
+      bus?.emit?.('ui:navigate', { index: 2 });
+    });
+
+    updateHudDOM();
   }
 
-  function applyCameraPreset(index) {
-    const p = EDITORIAL_CAMERAS[index] || EDITORIAL_CAMERAS[0];
-    camState.presetIndex = index;
-    camState.goalTheta = p.theta;
-    camState.goalPhi = p.phi;
-    camState.goalRadius = p.radius;
-    camState.goalRoll = p.roll;
-    camState.goalFov = p.fov;
-    camState.goalTargetX = p.target[0];
-    camState.goalTargetY = p.target[1];
-    camState.goalTargetZ = p.target[2];
+  function updateHudDOM() {
+    const pt = isPt();
+    const st = FOCUS_STAGES[activeStageIdx];
+    const pct = Math.round(zoneProgress[activeStageIdx] * 100);
+    const allDone = zoneCompleted[0] && zoneCompleted[1] && zoneCompleted[2];
 
-    hudEl.querySelectorAll('.aug-senses-cam-btn').forEach((b, idx) => {
-      b.classList.toggle('is-active', idx === index);
+    hudWrap.style.setProperty('--aug-accent', st.accentCol);
+
+    const hintEl = hudWrap.querySelector('#augHintCaption');
+    if (hintEl) {
+      if (allDone) {
+        hintEl.textContent = pt
+          ? '3/3 SENTIDOS DESPERTOS · ESCULTURA COMPLETA'
+          : '3/3 SENSES AWAKENED · SCULPTURE COMPLETE';
+      } else {
+        hintEl.textContent = pt ? st.hintPt : st.hintEn;
+      }
+    }
+
+    hudWrap.querySelectorAll('.aug-stage-btn').forEach((btn, idx) => {
+      btn.classList.toggle('is-active', idx === activeStageIdx);
+      btn.classList.toggle('is-done', zoneCompleted[idx]);
+      const chk = btn.querySelector(`[data-check-idx="${idx}"]`);
+      if (chk) chk.textContent = zoneCompleted[idx] ? '✓' : '';
     });
+
+    const fillEl = hudWrap.querySelector('#augProgressFill');
+    const pctEl = hudWrap.querySelector('#augProgressPct');
+    if (fillEl) fillEl.style.width = `${pct}%`;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+
+    const nextBtn = hudWrap.querySelector('#augNextActBtn');
+    nextBtn?.classList.toggle('is-visible', allDone);
   }
 
-  renderMiniHud();
+  function resetAllPaintedGrowth() {
+    clearTimeout(autoAdvanceTimer);
+    for (let z = 0; z < 3; z++) {
+      zoneProgress[z] = 0;
+      zoneCompleted[z] = false;
+    }
+    if (rigData) {
+      for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
+        rigData.checkpoints[i].energy = 0;
+        paintCheckpointsUniform[i].w = 0;
+      }
+    }
+    if (instLayers) {
+      for (const layer of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
+        layer.targetReveal.fill(0);
+        layer.aState.fill(0);
+        layer.stateAttr.needsUpdate = true;
+      }
+    }
+    applyPoseAndCameraForStage(0);
+  }
 
-  const langObserver = new MutationObserver(() => renderMiniHud());
+  buildHudStructure();
+
+  const langObserver = new MutationObserver(() => buildHudStructure());
   langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
-  // Escuta o barramento de transições para acordar a cena já no frame 0 do warp óptico
-  const offTransStart = bus?.on?.('transition:start', ({ from, to } = {}) => {
-    if (to?.id === 'concept' || to?.index === 1 || from?.id === 'concept' || from?.index === 1) {
-      transitioningIn = true;
-      if (to?.id === 'concept' || to?.index === 1) {
-        triggerFullBodySensoryWave(0.92);
+  // ==========================================================================
+  // RAYCAST SKINNED RÁPIDO POR BUCKET DE OSSO + PINTURA PERSISTENTE
+  // ==========================================================================
+  const raycaster = new THREE.Raycaster();
+  const ndcVec = new THREE.Vector2();
+  const rayTriA = new THREE.Vector3();
+  const rayTriB = new THREE.Vector3();
+  const rayTriC = new THREE.Vector3();
+  const rayRestA = new THREE.Vector3();
+  const rayRestB = new THREE.Vector3();
+  const rayRestC = new THREE.Vector3();
+  const rayHitWorld = new THREE.Vector3();
+  const rayBary = new THREE.Vector3();
+  const boneSphere = new THREE.Sphere();
+
+  function raycastPosedMannequin(outRestPos) {
+    if (!bodyMesh || !rigData) return false;
+    const posAttr = bodyMesh.geometry.getAttribute('position');
+    const { boneTriBuckets, boneRestPivots, aSkin, H } = rigData;
+
+    ndcVec.set(pointerNdcX, pointerNdcY);
+    raycaster.setFromCamera(ndcVec, camera);
+    const ray = raycaster.ray;
+
+    let closestDist = Infinity;
+    let found = false;
+    const gx = rigGroup.position.x, gy = rigGroup.position.y, gz = rigGroup.position.z;
+
+    for (let b = 0; b < BONE_COUNT; b++) {
+      const bucket = boneTriBuckets[b];
+      if (!bucket.length) continue;
+
+      // Bounding sphere rápida do osso posado para descartar 80% da malha
+      boneSphere.center.copy(boneRestPivots[b]).applyMatrix4(boneMatrices[b]);
+      boneSphere.center.x += gx;
+      boneSphere.center.y += gy;
+      boneSphere.center.z += gz;
+      boneSphere.radius = H * 0.34;
+      if (!ray.intersectsSphere(boneSphere)) continue;
+
+      for (let i = 0; i < bucket.length; i += 3) {
+        const i0 = bucket[i], i1 = bucket[i + 1], i2 = bucket[i + 2];
+
+        // Transforma os 3 vértices do triângulo pelos seus ossos
+        const transformVert = (vi, out) => {
+          out.fromBufferAttribute(posAttr, vi);
+          const b0 = aSkin[vi * 4], w0 = aSkin[vi * 4 + 1];
+          const b1 = aSkin[vi * 4 + 2], w1 = aSkin[vi * 4 + 3];
+          tmpVecA.copy(out).applyMatrix4(boneMatrices[b0]).multiplyScalar(w0);
+          if (w1 > 0.001) {
+            tmpVecB.copy(out).applyMatrix4(boneMatrices[b1]).multiplyScalar(w1);
+            tmpVecA.add(tmpVecB);
+          }
+          out.set(tmpVecA.x + gx, tmpVecA.y + gy, tmpVecA.z + gz);
+        };
+
+        transformVert(i0, rayTriA);
+        transformVert(i1, rayTriB);
+        transformVert(i2, rayTriC);
+
+        const hit = ray.intersectTriangle(rayTriA, rayTriB, rayTriC, true, rayHitWorld);
+        if (!hit) continue;
+
+        const dist = ray.origin.distanceTo(rayHitWorld);
+        if (dist < closestDist) {
+          closestDist = dist;
+          THREE.Triangle.getBarycoord(rayHitWorld, rayTriA, rayTriB, rayTriC, rayBary);
+          rayRestA.fromBufferAttribute(posAttr, i0);
+          rayRestB.fromBufferAttribute(posAttr, i1);
+          rayRestC.fromBufferAttribute(posAttr, i2);
+
+          outRestPos
+            .set(0, 0, 0)
+            .addScaledVector(rayRestA, rayBary.x)
+            .addScaledVector(rayRestB, rayBary.y)
+            .addScaledVector(rayRestC, rayBary.z);
+          found = true;
+        }
       }
-    } else {
-      transitioningIn = false;
     }
+
+    return found;
+  }
+
+  function paintAtRestPosition(restPt, velocityNorm) {
+    if (!rigData || !instLayers) return;
+
+    const stCfg = FOCUS_STAGES[activeStageIdx];
+    const brushR = stCfg.brushRadius;
+    const brushRSq = brushR * brushR;
+
+    telemetryTouches++;
+    strokeSamples++;
+    gentleStrokeAccum += 1.0 - clamp(velocityNorm, 0, 1);
+
+    // 1. Revela instâncias (Cristais, Flores e Filigranas) exatamente sob o pincel
+    const layers = [instLayers.crystals, instLayers.flowers, instLayers.tendrils];
+    for (let l = 0; l < layers.length; l++) {
+      const lay = layers[l];
+      const coords = lay.restCoords;
+      const targets = lay.targetReveal;
+      const state = lay.aState;
+      const count = lay.count;
+
+      for (let i = 0; i < count; i++) {
+        const dx = coords[i * 3] - restPt.x;
+        const dy = coords[i * 3 + 1] - restPt.y;
+        const dz = coords[i * 3 + 2] - restPt.z;
+        const dSq = dx * dx + dy * dy + dz * dz;
+        if (dSq > brushRSq) continue;
+
+        const falloff = 1.0 - Math.sqrt(dSq) / brushR;
+        const nextVal = clamp(targets[i] + falloff * 0.62, 0, 1);
+        if (nextVal > targets[i]) targets[i] = nextVal;
+        // Arrepio tátil imediato mesmo em cristais/flores já abertos
+        state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.95);
+      }
+    }
+
+    // 2. Atualiza os Checkpoints de Progresso e Pele Subdérmica
+    const cps = rigData.checkpoints;
+    const cpRadius = brushR * 1.28;
+    let activeZoneChanged = false;
+
+    for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
+      const cp = cps[i];
+      const d = cp.restPos.distanceTo(restPt);
+      if (d < cpRadius) {
+        const gain = (1.0 - d / cpRadius) * 0.52;
+        const prev = cp.energy;
+        cp.energy = clamp(prev + gain, 0, 1);
+        paintCheckpointsUniform[i].w = cp.energy;
+        if (cp.zone === activeStageIdx && cp.energy > prev + 0.002) {
+          activeZoneChanged = true;
+        }
+      }
+    }
+
+    // Recalcula progresso das 3 áreas
+    for (let z = 0; z < 3; z++) {
+      let sum = 0;
+      const base = z * CHECKPOINTS_PER_ZONE;
+      for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
+        sum += cps[base + j].energy;
+      }
+      const raw = sum / CHECKPOINTS_PER_ZONE;
+      zoneProgress[z] = clamp(raw / CONCEPT_SENSES_CONFIG.completionThreshold, 0, 1);
+    }
+
+    audio.playBrushGrain(activeStageIdx, zoneProgress[activeStageIdx]);
+
+    if (activeZoneChanged) {
+      updateHudDOM();
+    }
+
+    // 3. Verifica conclusão de 100% da área atual e pula automaticamente para a próxima câmera!
+    if (!zoneCompleted[activeStageIdx] && zoneProgress[activeStageIdx] >= 0.999) {
+      zoneCompleted[activeStageIdx] = true;
+      zoneProgress[activeStageIdx] = 1.0;
+      audio.playStageCompleteChord();
+      updateHudDOM();
+
+      // Alimenta telemetria emocional para o Cristal de Memória final
+      if (typeof telemetry?.updateMetrics === 'function') {
+        telemetry.updateMetrics({
+          conceptTouches: telemetryTouches,
+          conceptGentleRatio: strokeSamples > 0 ? gentleStrokeAccum / strokeSamples : 0.6,
+        });
+      }
+
+      // Encontra a próxima área ainda não concluída (Torso -> Mãos -> Cabeça)
+      let nextIncomplete = -1;
+      for (let step = 1; step <= 3; step++) {
+        const cand = (activeStageIdx + step) % 3;
+        if (!zoneCompleted[cand]) {
+          nextIncomplete = cand;
+          break;
+        }
+      }
+
+      if (nextIncomplete >= 0) {
+        clearTimeout(autoAdvanceTimer);
+        autoAdvanceTimer = setTimeout(() => {
+          if (!destroyed) {
+            playSliderClickSound();
+            applyPoseAndCameraForStage(nextIncomplete);
+          }
+        }, CONCEPT_SENSES_CONFIG.autoAdvanceDelayMs);
+      }
+    }
+  }
+
+  // ==========================================================================
+  // EVENTOS DE MOUSE / ÓRBITA SUAVE & TRANSIÇÕES DE PALCO
+  // ==========================================================================
+  let pointerNdcX = 0;
+  let pointerNdcY = 0;
+  let pointerDirty = false;
+  let pointerSpeed = 0;
+  let isDraggingOrbit = false;
+  let lastDragX = 0;
+  let lastDragY = 0;
+  let managerActive = false;
+  let transitioningIn = false;
+
+  const offTransStart = bus?.on?.('transition:start', ({ from, to } = {}) => {
+    transitioningIn =
+      to?.id === 'concept' || to?.index === 1 || from?.id === 'concept' || from?.index === 1;
   });
 
   const offStageActive = bus?.on?.('stage:active', ({ index, id } = {}) => {
@@ -1956,14 +2706,14 @@ export function initConceptSection(arg1, arg2) {
   function isOverUiOverlay(target) {
     return Boolean(
       target?.closest?.(
-        '.aug-senses-hud, .ojo-editorial, .ojo-case-card, .ojo-scrollbar, #global-header-slot'
+        '.aug-hud-wrap, .ojo-editorial, .ojo-case-card, .ojo-scrollbar, #global-header-slot'
       )
     );
   }
 
   const onPointerDown = (e) => {
     if (!isStageInteractive() || isOverUiOverlay(e.target)) return;
-    synth.unlock();
+    audio.unlock();
     isDraggingOrbit = true;
     lastDragX = e.clientX;
     lastDragY = e.clientY;
@@ -1972,11 +2722,11 @@ export function initConceptSection(arg1, arg2) {
 
   const onPointerMove = (e) => {
     if (!isStageInteractive()) return;
+    audio.unlock();
 
     const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     const ny = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
-    const dv = Math.hypot(nx - pointerNdcX, ny - pointerNdcY);
-    pointerVelocity = clamp(dv * 18.0, 0, 1.5);
+    pointerSpeed = clamp(Math.hypot(nx - pointerNdcX, ny - pointerNdcY) * 16.0, 0, 1);
     pointerNdcX = nx;
     pointerNdcY = ny;
 
@@ -1989,14 +2739,8 @@ export function initConceptSection(arg1, arg2) {
       const dy = e.clientY - lastDragY;
       lastDragX = e.clientX;
       lastDragY = e.clientY;
-
-      camState.goalTheta -= dx * 0.0062;
-      camState.goalPhi = clamp(camState.goalPhi - dy * 0.0045, 0.62, 2.05);
-
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
-        camState.presetIndex = -1;
-        hudEl.querySelectorAll('.aug-senses-cam-btn').forEach((b) => b.classList.remove('is-active'));
-      }
+      camRig.orbitOffsetTheta = clamp(camRig.orbitOffsetTheta - dx * 0.0055, -2.4, 2.4);
+      camRig.orbitOffsetPhi = clamp(camRig.orbitOffsetPhi - dy * 0.0038, -0.55, 0.55);
     }
   };
 
@@ -2022,143 +2766,120 @@ export function initConceptSection(arg1, arg2) {
   window.addEventListener('resize', onResize);
 
   // ==========================================================================
-  // LOOP DE ANIMAÇÃO COM AUTO-TIERING GPU & REPOUSO AUTOMÁTICO FORA DE CENA
+  // LOOP DE ANIMAÇÃO (60 FPS + SPRING INSTANCES + AUTO-TIERING GPU)
   // ==========================================================================
   let destroyed = false;
-  let wasVisible = false;
   let lowPowerTier = false;
   let fpsSampleCount = 0;
   let fpsAccumDt = 0;
   let lastTimeMs = performance.now();
+  const hitRestPoint = new THREE.Vector3();
+  const camOffsetVec = new THREE.Vector3();
+  const sphericalTmp = new THREE.Spherical();
 
   function stepScene(nowMs, forceWarmupFrame = false) {
-    const rawDt = Math.min(0.06, Math.max(0.001, (nowMs - lastTimeMs) * 0.001));
+    const rawDt = Math.min(0.05, Math.max(0.001, (nowMs - lastTimeMs) * 0.001));
     lastTimeMs = nowMs;
 
-    const visible = forceWarmupFrame || isStageVisible();
-    if (!visible) {
-      wasVisible = false;
-      return;
-    }
-
-    if (!wasVisible && !forceWarmupFrame) {
-      wasVisible = true;
-      triggerFullBodySensoryWave(0.88);
-    }
+    if (!forceWarmupFrame && !isStageVisible()) return;
 
     if (!forceWarmupFrame && !lowPowerTier && fpsSampleCount < 90) {
       fpsAccumDt += rawDt;
       fpsSampleCount++;
-      if (fpsSampleCount === 90) {
-        const avgFps = 90 / fpsAccumDt;
-        if (avgFps < 43) {
-          lowPowerTier = true;
-          renderer.setPixelRatio?.(1.0);
-          if (crystalInstMesh) crystalInstMesh.geometry.instanceCount = Math.floor(crystalInstMesh.geometry.instanceCount * 0.6);
-          if (petalInstMesh) petalInstMesh.geometry.instanceCount = Math.floor(petalInstMesh.geometry.instanceCount * 0.6);
-          if (tendrilInstMesh) tendrilInstMesh.geometry.instanceCount = Math.floor(tendrilInstMesh.geometry.instanceCount * 0.55);
-        }
+      if (fpsSampleCount === 90 && 90 / fpsAccumDt < 42) {
+        lowPowerTier = true;
+        renderer.setPixelRatio?.(1.0);
       }
     }
 
     sharedUniforms.uTime.value += rawDt;
     const elapsed = sharedUniforms.uTime.value;
+    const poseDamp = 1.0 - Math.exp(-rawDt * 4.8);
+    const camDamp = 1.0 - Math.exp(-rawDt * 5.2);
 
-    const damp = 1.0 - Math.exp(-rawDt * 5.8);
-    camState.theta += (camState.goalTheta - camState.theta) * damp;
-    camState.phi += (camState.goalPhi - camState.phi) * damp;
-    camState.radius += (camState.goalRadius - camState.radius) * damp;
-    camState.roll += (camState.goalRoll - camState.roll) * damp;
-    camState.fov += (camState.goalFov - camState.fov) * damp;
-    camState.targetX += (camState.goalTargetX - camState.targetX) * damp;
-    camState.targetY += (camState.goalTargetY - camState.targetY) * damp;
-    camState.targetZ += (camState.goalTargetZ - camState.targetZ) * damp;
+    // 1. Interpola suavemente o Rig de 9 Ossos conforme a câmera muda de área
+    if (rigData) {
+      for (let b = 0; b < BONE_COUNT; b++) {
+        currentBoneEulers[b].lerp(targetBoneEulers[b], poseDamp);
+      }
+      updateBoneMatricesFromEulers(currentBoneEulers, elapsed);
+    }
 
-    if (Math.abs(camera.fov - camState.fov) > 0.02) {
-      camera.fov = camState.fov;
+    // 2. Interpola Câmera Editorial + Órbita e Micro-Paralaxe
+    camRig.pos.lerp(camRig.goalPos, camDamp);
+    camRig.target.lerp(camRig.goalTarget, camDamp);
+    camRig.fov += (camRig.goalFov - camRig.fov) * camDamp;
+    if (Math.abs(camera.fov - camRig.fov) > 0.02) {
+      camera.fov = camRig.fov;
       camera.updateProjectionMatrix();
     }
 
-    const swayTheta = camState.theta + pointerNdcX * 0.055 + Math.sin(elapsed * 0.35) * 0.02;
-    const swayPhi = clamp(camState.phi - pointerNdcY * 0.038 + Math.cos(elapsed * 0.28) * 0.014, 0.5, 2.2);
-
-    const sinPhi = Math.sin(swayPhi);
-    camera.position.set(
-      rigGroup.position.x + camState.targetX + camState.radius * sinPhi * Math.sin(swayTheta),
-      rigGroup.position.y + camState.targetY + camState.radius * Math.cos(swayPhi),
-      rigGroup.position.z + camState.targetZ + camState.radius * sinPhi * Math.cos(swayTheta)
+    camOffsetVec.subVectors(camRig.pos, camRig.target);
+    sphericalTmp.setFromVector3(camOffsetVec);
+    sphericalTmp.theta += camRig.orbitOffsetTheta + pointerNdcX * 0.032;
+    sphericalTmp.phi = clamp(
+      sphericalTmp.phi + camRig.orbitOffsetPhi - pointerNdcY * 0.022,
+      0.35,
+      2.65
     );
+    camOffsetVec.setFromSpherical(sphericalTmp);
 
-    camLookTarget.set(
-      rigGroup.position.x + camState.targetX,
-      rigGroup.position.y + camState.targetY,
-      rigGroup.position.z + camState.targetZ
-    );
-    camera.up.set(Math.sin(camState.roll), Math.cos(camState.roll), 0);
-    camera.lookAt(camLookTarget);
+    camera.position.copy(camRig.target).add(camOffsetVec);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(camRig.target);
 
-    if (!forceWarmupFrame && hitProxyMesh && (pointerDirty || elapsed - lastHoldSpawnTime > 0.18)) {
-      const wasMove = pointerDirty;
+    // 3. Raycast Tátil (SOMENTE quando o usuário move o mouse — zero disparo automático!)
+    if (!forceWarmupFrame && pointerDirty && rigData) {
       pointerDirty = false;
+      if (raycastPosedMannequin(hitRestPoint)) {
+        sharedUniforms.uLiveCursor.value.set(hitRestPoint.x, hitRestPoint.y, hitRestPoint.z, 1.0);
+        paintAtRestPosition(hitRestPoint, pointerSpeed);
+      }
+    }
 
-      ndcVec.set(pointerNdcX, pointerNdcY);
-      raycaster.setFromCamera(ndcVec, camera);
-      const hits = raycaster.intersectObject(hitProxyMesh, false);
+    // Decai o brilho instantâneo sob a ponta do cursor mantendo toda a pintura acumulada intacta
+    sharedUniforms.uLiveCursor.value.w *= Math.exp(-rawDt * 7.5);
 
-      if (hits.length > 0) {
-        invRigMatrix.copy(rigGroup.matrixWorld).invert();
-        hitLocalPos.copy(hits[0].point).applyMatrix4(invRigMatrix);
+    // 4. Anima o desabrochar suave das instâncias reveladas (apenas as que estão crescendo/vibrando)
+    if (instLayers) {
+      const growLerp = 1.0 - Math.exp(-rawDt * 7.2);
+      const shimmerDecay = Math.exp(-rawDt * 5.5);
 
-        const distFromLast = hitLocalPos.distanceTo(lastSpawnLocal);
-        if ((wasMove && distFromLast > 0.042) || (!wasMove && elapsed - lastHoldSpawnTime > 0.22)) {
-          const strength = wasMove ? clamp(0.76 + pointerVelocity * 0.45, 0.76, 1.32) : 0.74;
-          spawnTouchNode(hitLocalPos, strength, 1.0, 1.0);
-          lastHoldSpawnTime = elapsed;
-          lastAutoPulseTime = elapsed;
+      for (const lay of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
+        const targets = lay.targetReveal;
+        const state = lay.aState;
+        const n = lay.count;
+        let dirty = false;
 
-          if (wasMove && distFromLast > 0.055) {
-            const hNorm = clamp((hitLocalPos.y + 0.8) / 1.7, 0, 1);
-            synth.triggerTouchGrain(strength * 0.85, hNorm);
+        for (let i = 0; i < n; i++) {
+          const tgt = targets[i];
+          const cur = state[i * 2];
+          const shim = state[i * 2 + 1];
+
+          if (tgt - cur > 0.001) {
+            state[i * 2] = cur + (tgt - cur) * growLerp;
+            dirty = true;
+          } else if (tgt > 0 && cur !== tgt) {
+            state[i * 2] = tgt;
+            dirty = true;
+          }
+
+          if (shim > 0.002) {
+            state[i * 2 + 1] = shim * shimmerDecay;
+            dirty = true;
+          } else if (shim > 0) {
+            state[i * 2 + 1] = 0;
+            dirty = true;
           }
         }
+
+        if (dirty) lay.stateAttr.needsUpdate = true;
       }
     }
 
-    if (!forceWarmupFrame && elapsed - lastAutoPulseTime > CONCEPT_SENSES_CONFIG.autoPulseIntervalSec) {
-      lastAutoPulseTime = elapsed;
-      const ghostSpots = [
-        new THREE.Vector3(-0.04, 0.17, 0.24),
-        new THREE.Vector3(0.16, 0.22, 0.07),
-        new THREE.Vector3(0.05, 0.68, 0.03),
-        new THREE.Vector3(-0.18, -0.04, 0.14),
-      ];
-      const pick = ghostSpots[Math.floor(Math.random() * ghostSpots.length)];
-      spawnTouchNode(pick, 0.62, 0.92, 0.95);
-    }
-
-    let activeEnergySum = 0;
-    for (let i = 0; i < MAX_TOUCH_NODES; i++) {
-      if (nodeAgesSec[i] < 0) continue;
-      nodeAgesSec[i] += rawDt;
-      const normAge = nodeAgesSec[i] / Math.max(0.4, nodeDurationsSec[i]);
-      if (normAge >= 1.0) {
-        nodeAgesSec[i] = -1;
-        touchNodes[i].w = -1;
-      } else {
-        touchNodes[i].w = normAge;
-        touchNodes[i].y += rawDt * 0.022;
-        activeEnergySum += (1.0 - normAge) * touchParams[i].x;
-      }
-    }
-    const targetAura = clamp(activeEnergySum * 0.22, 0, 1);
-    sharedUniforms.uGlobalAura.value += (targetAura - sharedUniforms.uGlobalAura.value) * damp;
-
-    for (let i = 0; i < floatingOrbs.length; i++) {
-      const item = floatingOrbs[i];
-      const bob = Math.sin(elapsed * 1.3 + item.phase) * 0.016;
-      const symp = Math.sin(elapsed * 16.0 + item.phase) * 0.005 * sharedUniforms.uGlobalAura.value;
-      item.orb.position.y = item.base.topY + bob;
-      item.orb.position.x = item.base.x + symp;
+    // Registra tempo ativo na telemetria para o Cristal Final
+    if (!forceWarmupFrame && container.classList.contains('is-active')) {
+      telemetry?.addStageTime?.('concept', rawDt);
     }
 
     renderer.render(scene, camera);
@@ -2170,7 +2891,6 @@ export function initConceptSection(arg1, arg2) {
     stepScene(nowMs, false);
   }
 
-  rigGroup.updateMatrixWorld(true);
   stepScene(performance.now(), true);
   requestAnimationFrame(animate);
 
@@ -2182,8 +2902,8 @@ export function initConceptSection(arg1, arg2) {
     renderer,
     canvas: renderer.domElement,
     domElement: renderer.domElement,
-    triggerPulse: () => triggerFullBodySensoryWave(1.2),
-    setCameraPreset: applyCameraPreset,
+    setFocusStage: applyPoseAndCameraForStage,
+    resetGrowth: resetAllPaintedGrowth,
     resize: onResize,
     onResize,
     update: () => stepScene(performance.now(), true),
@@ -2226,6 +2946,7 @@ export function initConceptSection(arg1, arg2) {
     },
     destroy() {
       destroyed = true;
+      clearTimeout(autoAdvanceTimer);
       offTransStart?.();
       offStageActive?.();
       langObserver.disconnect();
@@ -2234,7 +2955,7 @@ export function initConceptSection(arg1, arg2) {
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', onResize);
-      hudEl.remove();
+      hudWrap.remove();
       mountedController = null;
     },
     dispose() {
@@ -2274,39 +2995,11 @@ export {
   initConceptSection as renderConcept,
   initConceptSection as setupConceptSection,
   initConceptSection as setupConcept,
-  initConceptSection as buildConceptSection,
-  initConceptSection as buildConcept,
-  initConceptSection as initConceptStage,
-  initConceptSection as mountConceptStage,
-  initConceptSection as createConceptStage,
-  initConceptSection as renderConceptStage,
-  initConceptSection as initConceptScene,
-  initConceptSection as mountConceptScene,
-  initConceptSection as createConceptScene,
-  initConceptSection as renderConceptScene,
-  initConceptSection as initConceptExperience,
-  initConceptSection as mountConceptExperience,
-  initConceptSection as createConceptExperience,
-  initConceptSection as renderConceptExperience,
-  initConceptSection as initSection,
-  initConceptSection as mountSection,
-  initConceptSection as createSection,
-  initConceptSection as renderSection,
   initConceptSection as initStage,
   initConceptSection as mountStage,
   initConceptSection as createStage,
-  initConceptSection as renderStage,
-  initConceptSection as initScene,
-  initConceptSection as mountScene,
-  initConceptSection as createScene,
-  initConceptSection as initExperience,
-  initConceptSection as mountExperience,
-  initConceptSection as createExperience,
   initConceptSection as mount,
   initConceptSection as init,
-  initConceptSection as create,
-  initConceptSection as render,
-  initConceptSection as setup,
 };
 
 export default conceptStageBundle;
