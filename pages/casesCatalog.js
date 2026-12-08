@@ -166,7 +166,7 @@ function notifyHydrated() {
 }
 
 // ============================================================================
-// PARSER DO TEMPLATE TXT BILÍNGUE (case.txt)
+// PARSER DO TEMPLATE TXT BILÍNGUE (case.txt) — ZERO REQUISIÇÕES 404
 // ============================================================================
 function parseCaseTxt(rawText) {
   const sections = {};
@@ -214,82 +214,80 @@ function isTruthyFlag(val) {
   return /^(sim|yes|true|1|ativo|active|on)$/i.test(String(val).trim());
 }
 
-// ============================================================================
-// DETECÇÃO AUTOMÁTICA DE ARQUIVOS VIA HEAD (ZERO DOWNLOAD DE PAYLOAD NO BOOT)
-// ============================================================================
-async function probeAssetExists(url, expectedMimePrefix) {
-  try {
-    const res = await fetch(url, { method: 'HEAD' });
-    if (!res.ok) return null;
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (ct.includes('text/html')) return null;
-    if (ct.startsWith(expectedMimePrefix) || ct === 'application/octet-stream') {
-      return url;
+function isNoneToken(val) {
+  if (!val) return true;
+  return /^(nenhum|none|vazio|empty|false|nao|não|-)$/i.test(String(val).trim());
+}
+
+function resolveSingleAssetPath(rawToken, defaultSubdir, rootDir) {
+  if (isNoneToken(rawToken)) return '';
+  const clean = String(rawToken).trim();
+  if (clean.startsWith('./') || clean.startsWith('/') || clean.startsWith('http')) {
+    return clean;
+  }
+  if (clean.includes('/')) {
+    return `${rootDir}/${clean}`;
+  }
+  return `${rootDir}/${defaultSubdir}/${clean}`;
+}
+
+/**
+ * Expande declarações amigáveis do bloco [MIDIA] sem disparar tentativas 404 na rede:
+ *  - "7 webp" ou "7 png"                -> 001.webp .. 007.webp
+ *  - "001.webp .. 010.webp"             -> 001.webp .. 010.webp
+ *  - "IMMOTORS_00000.png .. IMMOTORS_00006.png" -> IMMOTORS_00000.png .. 00006.png
+ *  - "001.mp4, 002.mp4" ou "immotors.mp4" -> lista direta de arquivos
+ */
+function expandDeclarativeMediaList(rawSpec, baseDir, defaultExt = 'webp') {
+  if (isNoneToken(rawSpec)) return [];
+  const results = [];
+  const parts = String(rawSpec)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  for (const part of parts) {
+    // 1. Formato curto: "7 webp", "12 png", "1 mp4" ou apenas "7"
+    const countMatch = part.match(/^(\d+)(?:\s+\.?([a-z0-9]+))?$/i);
+    if (countMatch) {
+      const count = Math.min(99, Math.max(0, parseInt(countMatch[1], 10)));
+      const ext = (countMatch[2] || defaultExt).toLowerCase();
+      for (let i = 1; i <= count; i++) {
+        results.push(`${baseDir}/${String(i).padStart(3, '0')}.${ext}`);
+      }
+      continue;
     }
-    return null;
-  } catch {
-    return null;
-  }
-}
 
-async function findFirstExistingImage(baseDir, stems, preferredExt = null) {
-  const stemList = Array.isArray(stems) ? stems : [stems];
-  const baseExts = ['webp', 'png', 'jpg', 'jpeg'];
-  const exts = preferredExt
-    ? [preferredExt, ...baseExts.filter((e) => e !== preferredExt)]
-    : baseExts;
+    // 2. Formato intervalo: "001.webp .. 008.webp" ou "IMMOTORS_00000.png .. IMMOTORS_00006.png"
+    const rangeTokens = part.split(/\s*(?:\.\.+|->|\s+a\s+|\s+to\s+|\s+-\s+)\s*/i);
+    if (rangeTokens.length === 2) {
+      const mStart = rangeTokens[0].match(/^(.*?)(\d+)\.([a-z0-9]+)$/i);
+      const mEnd = rangeTokens[1].match(/^(.*?)(\d+)(?:\.([a-z0-9]+))?$/i);
+      if (mStart && mEnd) {
+        const prefix = mStart[1];
+        const startNum = parseInt(mStart[2], 10);
+        const endNum = parseInt(mEnd[2], 10);
+        const padLen = mStart[2].length;
+        const ext = (mStart[3] || mEnd[3] || defaultExt).toLowerCase();
+        const step = startNum <= endNum ? 1 : -1;
+        const totalSteps = Math.min(99, Math.abs(endNum - startNum));
+        for (let k = 0; k <= totalSteps; k++) {
+          const n = startNum + k * step;
+          results.push(`${baseDir}/${prefix}${String(n).padStart(padLen, '0')}.${ext}`);
+        }
+        continue;
+      }
+    }
 
-  for (const stem of stemList) {
-    for (const ext of exts) {
-      const hit = await probeAssetExists(`${baseDir}/${stem}.${ext}`, 'image/');
-      if (hit) return { url: hit, ext };
+    // 3. Nome de arquivo explícito (ex: "immotors.mp4" ou "001.webp")
+    if (part.startsWith('./') || part.startsWith('/') || part.startsWith('http')) {
+      results.push(part);
+    } else {
+      results.push(`${baseDir}/${part}`);
     }
   }
-  return null;
-}
 
-async function findFirstExistingVideo(baseDir, stems) {
-  const stemList = Array.isArray(stems) ? stems : [stems];
-  for (const stem of stemList) {
-    const webm = await probeAssetExists(`${baseDir}/${stem}.webm`, 'video/');
-    if (webm) return webm;
-    const mp4 = await probeAssetExists(`${baseDir}/${stem}.mp4`, 'video/');
-    if (mp4) return mp4;
-  }
-  return null;
-}
-
-async function discoverNumberedImages(imagesDir, maxItems = 40) {
-  const found = [];
-  let lockedExt = null;
-
-  for (let i = 1; i <= maxItems; i++) {
-    const pad3 = String(i).padStart(3, '0');
-    const hit = await findFirstExistingImage(imagesDir, pad3, lockedExt);
-    if (!hit) break;
-    lockedExt = hit.ext;
-    found.push(hit.url);
-  }
-  return found;
-}
-
-async function discoverNumberedVideos(videosDir, folderName, maxItems = 12) {
-  const found = [];
-  for (let i = 1; i <= maxItems; i++) {
-    const pad3 = String(i).padStart(3, '0');
-    const url = await findFirstExistingVideo(videosDir, [pad3]);
-    if (!url) break;
-    found.push(url);
-  }
-
-  if (found.length === 0) {
-    const legacyCandidates = ['main', folderName.toLowerCase()];
-    if (folderName === 'IM') legacyCandidates.push('immotors');
-    const legacy = await findFirstExistingVideo(videosDir, legacyCandidates);
-    if (legacy) found.push(legacy);
-  }
-
-  return found;
+  return results;
 }
 
 async function fetchCleanText(url) {
@@ -311,13 +309,14 @@ async function loadFolderCaseData(folderName, idx) {
   const rootDir = `./assets/Cases/${folderName}`;
 
   const rawCaseTxt = await fetchCleanText(`${rootDir}/case.txt`);
-  const parsed = rawCaseTxt ? parseCaseTxt(rawCaseTxt) : null;
+  if (!rawCaseTxt) return baseEntry;
+
+  const parsed = parseCaseTxt(rawCaseTxt);
   const cfg = parsed?.CONFIG || {};
 
-  // Detecta se case.txt em outra pasta (ex: BMW) ainda é uma cópia não editada do template da IM
+  // Ignora cópias do template da IM ainda não editadas em outras pastas (ex: BMW, HUBLOT...)
   const isUneditedImTemplate =
     folderName !== 'IM' &&
-    Boolean(parsed) &&
     (cfg.SLUG || '').trim().toLowerCase() === 'im-motors' &&
     (cfg.CLIENTE || '').trim().toUpperCase() === 'IM MOTORS' &&
     (parsed?.TITULO?.PT || '').trim().toLowerCase() === 'im motors' &&
@@ -326,60 +325,6 @@ async function loadFolderCaseData(folderName, idx) {
   if (isUneditedImTemplate) {
     return baseEntry;
   }
-
-  const explicitlyDisabled = cfg.ATIVO !== undefined && !isTruthyFlag(cfg.ATIVO);
-  if (explicitlyDisabled) {
-    const customTitle = parsed?.TITULO
-      ? getBilingualField(parsed.TITULO, baseEntry.title['pt-BR'], baseEntry.title.en)
-      : baseEntry.title;
-    const customBrief = parsed?.RESUMO_ROLETA
-      ? getBilingualField(parsed.RESUMO_ROLETA, baseEntry.selectorBrief['pt-BR'], baseEntry.selectorBrief.en)
-      : baseEntry.selectorBrief;
-
-    return {
-      ...baseEntry,
-      hasCase: false,
-      title: customTitle,
-      selectorBrief: customBrief,
-    };
-  }
-
-  // Varre mídias apenas para pastas ativas / editadas
-  const [heroVidUrl, heroPosterHit, caseVideos, caseImages] = await Promise.all([
-    findFirstExistingVideo(`${rootDir}/heroVideo`, ['hero', '001', folderName.toLowerCase()]),
-    findFirstExistingImage(`${rootDir}/heroVideo`, ['poster', '001']),
-    discoverNumberedVideos(`${rootDir}/videos`, folderName),
-    discoverNumberedImages(`${rootDir}/images`),
-  ]);
-
-  const heroPosterUrl = heroPosterHit?.url || null;
-
-  let finalImages = caseImages;
-  if (finalImages.length === 0 && folderName === 'IM') {
-    const legacyIm = [];
-    for (let i = 0; i <= 15; i++) {
-      const pad5 = String(i).padStart(5, '0');
-      const u = await probeAssetExists(`${rootDir}/images/IMMOTORS_${pad5}.png`, 'image/');
-      if (!u) break;
-      legacyIm.push(u);
-    }
-    if (legacyIm.length > 0) finalImages = legacyIm;
-  }
-
-  const hasAnyMedia = Boolean(heroVidUrl || caseVideos.length > 0 || finalImages.length > 0);
-  const explicitlyEnabled = cfg.ATIVO !== undefined && isTruthyFlag(cfg.ATIVO);
-  const hasCase = explicitlyEnabled ? hasAnyMedia || folderName === 'IM' : hasAnyMedia || baseEntry.hasCase;
-
-  // Evita colisão de URL caso o usuário edite o texto mas esqueça SLUG: im-motors em outra pasta
-  const rawSlug = (cfg.SLUG || '').trim();
-  const slug =
-    !rawSlug || rawSlug.toUpperCase() === 'AUTO' || (folderName !== 'IM' && rawSlug.toLowerCase() === 'im-motors')
-      ? baseEntry.slug
-      : folderToSlug(rawSlug);
-
-  const client = cfg.CLIENTE || baseEntry.client;
-  const year = cfg.ANO || baseEntry.year;
-  const fallbackGradient = cfg.GRADIENTE_FUNDO || baseEntry.hero.fallbackGradient;
 
   const title = parsed?.TITULO
     ? getBilingualField(parsed.TITULO, baseEntry.title['pt-BR'], baseEntry.title.en)
@@ -406,7 +351,54 @@ async function loadFolderCaseData(folderName, idx) {
     ? getBilingualField(parsed.RESULTADO, baseEntry.result['pt-BR'], baseEntry.result.en)
     : baseEntry.result;
 
-  const resolvedHeroVideo = heroVidUrl || caseVideos[0] || '';
+  const explicitlyDisabled = cfg.ATIVO !== undefined && !isTruthyFlag(cfg.ATIVO);
+  if (explicitlyDisabled) {
+    return {
+      ...baseEntry,
+      hasCase: false,
+      title,
+      selectorBrief,
+    };
+  }
+
+  const rawSlug = (cfg.SLUG || '').trim();
+  const slug =
+    !rawSlug || rawSlug.toUpperCase() === 'AUTO' || (folderName !== 'IM' && rawSlug.toLowerCase() === 'im-motors')
+      ? baseEntry.slug
+      : folderToSlug(rawSlug);
+
+  const client = cfg.CLIENTE || baseEntry.client;
+  const year = cfg.ANO || baseEntry.year;
+  const fallbackGradient = cfg.GRADIENTE_FUNDO || baseEntry.hero.fallbackGradient;
+
+  // Lê mídias declaradas em [MIDIA] (ou mantém o baseline limpo sem chutes 404 caso [MIDIA] não exista ainda)
+  const mediaSec = parsed?.MIDIA || parsed?.MEDIA || null;
+  let heroVidUrl = '';
+  let heroPosterUrl = '';
+  let caseVideos = [];
+  let finalImages = [];
+
+  if (mediaSec) {
+    const rawHeroVid = mediaSec.HERO_VIDEO ?? cfg.HERO_VIDEO ?? '';
+    const rawHeroPoster = mediaSec.HERO_POSTER ?? cfg.HERO_POSTER ?? '';
+    const rawVideos = mediaSec.VIDEOS_CASE ?? mediaSec.VIDEOS ?? '';
+    const rawImages = mediaSec.IMAGENS_CASE ?? mediaSec.IMAGENS ?? mediaSec.IMAGES ?? '';
+
+    heroVidUrl = resolveSingleAssetPath(rawHeroVid, 'heroVideo', rootDir);
+    heroPosterUrl = resolveSingleAssetPath(rawHeroPoster, 'heroVideo', rootDir);
+    caseVideos = expandDeclarativeMediaList(rawVideos, `${rootDir}/videos`, 'mp4');
+    finalImages = expandDeclarativeMediaList(rawImages, `${rootDir}/images`, 'webp');
+  } else {
+    // Fallback silencioso (Zero 404) usando apenas os itens já conhecidos no baseline
+    if (baseEntry.hero.type === 'video') heroVidUrl = baseEntry.hero.src;
+    heroPosterUrl = baseEntry.hero.poster || '';
+    caseVideos = baseEntry.gallery.filter((g) => g.type === 'video').map((g) => g.src);
+    finalImages = baseEntry.gallery.filter((g) => g.type === 'image').map((g) => g.src);
+  }
+
+  const explicitNoHeroVideo =
+    mediaSec && /^(nenhum|none|-)$/i.test(String(mediaSec.HERO_VIDEO || '').trim());
+  const resolvedHeroVideo = explicitNoHeroVideo ? '' : heroVidUrl || caseVideos[0] || '';
   const resolvedHeroPoster = heroPosterUrl || finalImages[0] || '';
 
   let heroSpec;
@@ -417,10 +409,10 @@ async function loadFolderCaseData(folderName, idx) {
       poster: resolvedHeroPoster,
       fallbackGradient,
     };
-  } else if (finalImages[0]) {
+  } else if (resolvedHeroPoster) {
     heroSpec = {
       type: 'image',
-      src: finalImages[0],
+      src: resolvedHeroPoster,
       fallbackGradient,
     };
   } else {
@@ -460,6 +452,10 @@ async function loadFolderCaseData(folderName, idx) {
     itemOrder++;
   }
 
+  const hasAnyMedia = Boolean(resolvedHeroVideo || gallery.length > 0);
+  const explicitlyEnabled = cfg.ATIVO !== undefined && isTruthyFlag(cfg.ATIVO);
+  const hasCase = explicitlyEnabled ? hasAnyMedia : hasAnyMedia && baseEntry.hasCase;
+
   return {
     folder: folderName,
     slug,
@@ -490,8 +486,8 @@ export function hydrateCasesFromFolders() {
       const parsedFolders = rawIndexTxt
         .replace(/\r\n/g, '\n')
         .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line && !line.startsWith('#') && !line.startsWith('//'));
+        .map((line) => line.split('#')[0].trim())
+        .filter((line) => line && !line.startsWith('//'));
       if (parsedFolders.length > 0) {
         folderNames = parsedFolders;
       }

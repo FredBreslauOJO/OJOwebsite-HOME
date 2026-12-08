@@ -10,6 +10,15 @@ CLIENTE: IM MOTORS
 ANO: 2026
 GRADIENTE_FUNDO: radial-gradient(circle at 70% 45%, #1d2633 0%, #090c12 100%)
 
+[MIDIA]
+# HERO_VIDEO busca na subpasta heroVideo/ (ex: hero.mp4). Vazio = usa o 1º vídeo do case.
+# IMAGENS_CASE aceita contagem simples para arquivos 001, 002... (ex: 7 webp ou 7 png)
+# ou intervalo personalizado (ex: IMMOTORS_00000.png .. IMMOTORS_00006.png).
+HERO_VIDEO:
+HERO_POSTER:
+VIDEOS_CASE: immotors.mp4
+IMAGENS_CASE: IMMOTORS_00000.png .. IMMOTORS_00006.png
+
 [TITULO]
 PT: IM Motors
 EN: IM Motors
@@ -43,7 +52,6 @@ PT: Campanha global de lançamento apresentada em múltiplos formatos digitais, 
 EN: Global launch campaign deployed across digital flagships, brand films, and immersive spatial installations.
 
 [LEGENDAS_GALERIA]
-# Opcional: legenda para cada item na ordem em que entram no túnel (vídeos primeiro, depois imagens 001, 002...)
 01_PT: Filme Principal · Direção & CGI
 01_EN: Main Film · Direction & CGI
 02_PT: Estudo de Superfície & Óptica
@@ -58,3 +66,5 @@ EN: Global launch campaign deployed across digital flagships, brand films, and i
 06_EN: Interior Architecture & Natural Light
 07_PT: Vista Aérea Escultural
 07_EN: Sculptural Aerial View
+08_PT: Composição Exterior · L7
+08_EN: Exterior Composition · L7
