@@ -609,25 +609,24 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 /* ==========================================================================
-   WELCOME INDEX (Rota Principal / — Posicionamento, 4 Frentes & 2 Portas)
+   WELCOME INDEX (Rota Principal / — Clean & Editorial)
    ========================================================================== */
 .ojo-welcome {
   position: relative;
-  width: 100%;
+  width: 100vw;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: clamp(86px, calc(6.2 * var(--u)), 118px) var(--ds-page-margin-x) clamp(36px, calc(3 * var(--u)), 58px);
+  padding: clamp(110px, calc(9 * var(--u)), 160px) var(--ds-page-margin-x) clamp(48px, calc(4 * var(--u)), 80px);
   display: flex;
   align-items: center;
   overflow: hidden;
 }
 
 .ojo-welcome__media {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 0;
   background: var(--ds-palette-obsidian);
-  pointer-events: none;
   transition: opacity 0.35s ease;
 }
 
@@ -636,7 +635,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   inset: 0;
   background-size: cover;
   background-position: center;
-  filter: saturate(0.85) brightness(0.58);
+  filter: saturate(0.85) brightness(0.65);
 }
 
 .ojo-welcome__video {
@@ -654,21 +653,17 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 .ojo-welcome__overlay {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 72% 34%, rgba(10, 12, 18, 0.36) 0%, rgba(7, 9, 13, 0.82) 72%),
-    linear-gradient(180deg, rgba(7, 9, 13, 0.56) 0%, rgba(7, 9, 13, 0.84) 100%);
+  background: var(--ds-surface-overlay-video);
 }
 
 .ojo-welcome__content {
   position: relative;
   z-index: 2;
-  width: 100%;
-  max-width: var(--ds-content-max-w, 1280px);
-  margin: 0 auto;
+  max-width: clamp(320px, calc(46 * var(--u)), 860px);
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: clamp(20px, calc(1.9 * var(--u)), 30px);
+  align-items: flex-start;
+  gap: clamp(18px, var(--ds-space-md), 28px);
   transform-style: preserve-3d;
 }
 
@@ -677,196 +672,45 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   transform-style: preserve-3d;
 }
 
-.ojo-welcome__header {
-  max-width: 920px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(10px, calc(0.85 * var(--u)), 16px);
-}
-
 .ojo-welcome__headline {
   margin: 0;
-  font-size: clamp(28px, calc(2.65 * var(--u)), 50px);
-  line-height: 1.1;
-  letter-spacing: 0.015em;
   white-space: pre-line;
 }
 
 .ojo-welcome__intro {
   margin: 0;
-  max-width: 760px;
-  font-size: clamp(14.5px, calc(0.96 * var(--u)), 17px);
-  line-height: 1.56;
-  color: rgba(243, 240, 234, 0.82);
+  max-width: 600px;
 }
 
-/* Régua das 4 Frentes na Capa */
-.ojo-welcome__pillars-block {
-  width: 100%;
-  padding-top: clamp(14px, calc(1.1 * var(--u)), 20px);
-  border-top: 1px solid rgba(243, 240, 234, 0.16);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.ojo-welcome__section-tag {
-  font-family: var(--ds-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ds-accent-primary);
-}
-
-.ojo-welcome__pillars {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(14px, calc(1.4 * var(--u)), 24px);
-}
-
-.ojo-welcome__pillar {
-  padding: 12px 14px 12px 0;
-  border-top: 1px solid rgba(243, 240, 234, 0.12);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.ojo-welcome__pillar-num {
-  font-family: var(--ds-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
-  color: var(--ds-accent-primary);
-}
-
-.ojo-welcome__pillar-title {
-  margin: 0;
-  font-family: var(--ds-font-display);
+.ojo-welcome__intro strong {
   font-weight: 400;
-  font-size: clamp(16px, calc(1.08 * var(--u)), 19.5px);
-  line-height: 1.22;
-  letter-spacing: 0.02em;
-  color: var(--ds-text-primary);
+  color: #ffffff;
 }
 
-.ojo-welcome__pillar-desc {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: rgba(243, 240, 234, 0.68);
+.ojo-welcome__subintro {
+  margin: -6px 0 0;
+  max-width: 580px;
+  font-size: clamp(13.5px, calc(0.92 * var(--u)), 15.5px);
+  line-height: 1.65;
+  color: rgba(243, 240, 234, 0.66);
 }
 
-/* Duas Portas de Entrada (Experiência vs. Sobre) */
-.ojo-welcome__doors {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1.08fr 0.92fr;
-  gap: clamp(16px, calc(1.6 * var(--u)), 26px);
-}
-
-.ojo-welcome__door {
-  padding: clamp(20px, calc(1.7 * var(--u)), 28px);
-  background: rgba(10, 12, 17, 0.62);
-  border: 1px solid rgba(243, 240, 234, 0.18);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(16px, calc(1.3 * var(--u)), 22px);
-  transition: border-color 0.3s ease, background-color 0.3s ease;
-}
-
-.ojo-welcome__door--exp {
-  border-color: rgba(229, 169, 112, 0.38);
-  background: linear-gradient(145deg, rgba(18, 17, 16, 0.74) 0%, rgba(10, 12, 17, 0.68) 100%);
-}
-
-.ojo-welcome__door:hover {
-  border-color: rgba(243, 240, 234, 0.38);
-}
-
-.ojo-welcome__door--exp:hover {
-  border-color: rgba(229, 169, 112, 0.68);
-}
-
-.ojo-welcome__door.is-mobile-muted {
-  opacity: 0.82;
-  border-color: rgba(243, 240, 234, 0.14);
-}
-
-.ojo-welcome__door-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ojo-welcome__door-kicker {
-  font-family: var(--ds-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ds-accent-primary);
-}
-
-.ojo-welcome__door--studio .ojo-welcome__door-kicker {
-  color: rgba(243, 240, 234, 0.64);
-}
-
-.ojo-welcome__door-title {
-  margin: 0;
-  font-family: var(--ds-font-display);
-  font-weight: 400;
-  font-size: clamp(20px, calc(1.38 * var(--u)), 25px);
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-  color: var(--ds-text-primary);
-}
-
-.ojo-welcome__door-body {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.58;
-  color: rgba(243, 240, 234, 0.76);
-}
-
-.ojo-welcome__door-actions {
+.ojo-welcome__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(243, 240, 234, 0.10);
-}
-
-.ojo-welcome__mobile-note {
-  margin: 0;
-  padding: 10px 14px;
-  border-left: 2px solid var(--ds-accent-primary);
-  background: rgba(229, 169, 112, 0.08);
-  font-family: var(--ds-font-mono);
-  font-size: 10px;
-  line-height: 1.6;
-  letter-spacing: 0.08em;
-  color: var(--ds-text-primary);
-}
-
-.ojo-welcome__secondary-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 24px;
+  margin-top: 8px;
 }
 
 .ojo-welcome__status {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  margin-top: 8px;
   font-family: var(--ds-font-mono);
-  font-size: var(--ds-size-mono-xs, 9.5px);
-  letter-spacing: 0.16em;
+  font-size: var(--ds-size-mono-xs);
+  letter-spacing: 0.18em;
   color: var(--ds-text-muted);
 }
 
@@ -875,7 +719,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   height: 6px;
   border-radius: 50%;
   background: var(--ds-accent-primary);
-  opacity: 0.7;
+  opacity: 0.65;
   transition: background-color 0.35s ease, box-shadow 0.35s ease;
 }
 
@@ -883,30 +727,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   background: #a3e635;
   box-shadow: 0 0 10px rgba(163, 230, 53, 0.7);
   opacity: 1;
-}
-
-@media (max-width: 1040px) {
-  .ojo-welcome__pillars {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .ojo-welcome__doors {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .ojo-welcome {
-    align-items: flex-start;
-    padding-top: 86px;
-  }
-  .ojo-welcome__pillars {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .ojo-welcome__door-actions {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 }
 
 /* ==========================================================================
