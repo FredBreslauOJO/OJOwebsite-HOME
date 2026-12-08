@@ -6,13 +6,13 @@ import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 /**
  * CAPÍTULO 02 · AUGMENTED SENSES
- * Descoberta tátil guiada em 3 atos (Torso -> Mãos -> Cabeça) sobre modelo FBX
+ * Descoberta tátil guiada em 3 atos (Torso -> Mãos -> Cabeça) sobre female_mannequin.fbx
  * com Auto-Rig de 9 ossos, pintura persistente e consistência mineral com o Cristal Final.
  */
 export const CONCEPT_SENSES_CONFIG = {
   externalFbxUrl: './assets/3D_Objects/female_mannequin.fbx',
   autoAdvanceDelayMs: 680,
-  completionThreshold: 0.86, // Normaliza 86% da área frontal visível como 100% para fluidez
+  completionThreshold: 0.85,
   tactileAudioEnabled: true,
   tactileAudioGain: 0.024,
 };
@@ -21,9 +21,9 @@ const BONE_COUNT = 9;
 const CHECKPOINTS_PER_ZONE = 16;
 const TOTAL_CHECKPOINTS = CHECKPOINTS_PER_ZONE * 3; // 48 vec4 uniforms
 
-// Paletas minerais idênticas às famílias do Capítulo 07 (crystalToken.js)
+// Paletas minerais alinhadas às famílias do Capítulo 07 (crystalToken.js)
 const ZONE_MINERAL_PALETTES = [
-  // Variant 0 (Torso): Prasiolita Sálvia & Âmbar com inclusões douradas
+  // 0 · Torso: Prasiolita Sálvia & Âmbar com inclusões douradas
   {
     deep: new THREE.Color('#1b2c1d'),
     body: new THREE.Color('#6e8c63'),
@@ -32,7 +32,7 @@ const ZONE_MINERAL_PALETTES = [
     rim: new THREE.Color('#dbeafe'),
     pyrite: new THREE.Color('#f5b935'),
   },
-  // Variant 1 (Mãos - Luva de Cristal): Safira Glacial & Ciano Elétrico
+  // 1 · Mãos (Luva de Cristal): Safira Glacial & Ciano Elétrico
   {
     deep: new THREE.Color('#09245a'),
     body: new THREE.Color('#1f74e8'),
@@ -41,7 +41,7 @@ const ZONE_MINERAL_PALETTES = [
     rim: new THREE.Color('#e2e8f0'),
     pyrite: new THREE.Color('#99f6e4'),
   },
-  // Variant 2 (Cabeça - Coroa): Ametista Imperial & Opala Lunar
+  // 2 · Cabeça (Coroa): Ametista Imperial & Opala Lunar
   {
     deep: new THREE.Color('#1f0d38'),
     body: new THREE.Color('#7842bd'),
@@ -63,7 +63,7 @@ const FOCUS_STAGES = [
     hintEn: 'BRUSH THE TORSO · FLORAL BLOOM',
     haloCol: '#1b2824',
     accentCol: '#a7d7b8',
-    brushRadius: 0.125,
+    brushRadius: 0.128,
   },
   {
     index: 1,
@@ -75,7 +75,7 @@ const FOCUS_STAGES = [
     hintEn: 'PAINT THE HAND · CRYSTAL GLOVE',
     haloCol: '#112542',
     accentCol: '#4de8ff',
-    brushRadius: 0.068,
+    brushRadius: 0.072,
   },
   {
     index: 2,
@@ -87,7 +87,7 @@ const FOCUS_STAGES = [
     hintEn: 'CARESS THE HEAD · CROWN FUSION',
     haloCol: '#221433',
     accentCol: '#e9a8ff',
-    brushRadius: 0.082,
+    brushRadius: 0.085,
   },
 ];
 
@@ -99,6 +99,42 @@ function smoothstepJS(e0, e1, x) {
   const t = clamp((x - e0) / (e1 - e0 || 1e-5), 0, 1);
   return t * t * (3 - 2 * t);
 }
+
+// Evita o aviso WAI-ARIA do Chrome quando #ojoScrollGuide recebe aria-hidden="true" com botão focado
+let ariaFocusGuardInstalled = false;
+function installAriaHiddenFocusGuard() {
+  if (ariaFocusGuardInstalled || typeof document === 'undefined') return;
+  ariaFocusGuardInstalled = true;
+
+  const blurIfHidden = (el) => {
+    if (!el || el.getAttribute?.('aria-hidden') !== 'true') return;
+    const active = document.activeElement;
+    if (active && active !== document.body && el.contains(active)) {
+      active.blur?.();
+    }
+  };
+
+  const obs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.type === 'attributes' && m.attributeName === 'aria-hidden') {
+        blurIfHidden(m.target);
+      }
+    }
+  });
+
+  const uiRoot = document.getElementById('ui-root') || document.body;
+  obs.observe(uiRoot, { attributes: true, subtree: true, attributeFilter: ['aria-hidden'] });
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      const guideBtn = e.target?.closest?.('#ojoScrollGuideBtn');
+      if (guideBtn) guideBtn.blur?.();
+    },
+    true
+  );
+}
+installAriaHiddenFocusGuard();
 
 // ============================================================================
 // SOLDAGEM & ORIENTAÇÃO AUTOMÁTICA DO MODELO EXTERNO FBX
@@ -140,7 +176,6 @@ function extractAndNormalizeFBXGeometry(fbxRoot) {
     throw new Error('FBX sem triângulos válidos.');
   }
 
-  // 1. Descobre eixos principais (garante altura em Y e envergadura lateral em X)
   let minX = Infinity, maxX = -Infinity;
   let minY = Infinity, maxY = -Infinity;
   let minZ = Infinity, maxZ = -Infinity;
@@ -152,7 +187,6 @@ function extractAndNormalizeFBXGeometry(fbxRoot) {
   }
 
   let sx = maxX - minX, sy = maxY - minY, sz = maxZ - minZ;
-  // Se Z for o eixo vertical nativo (comum em alguns exports Blender sem conversão)
   if (sz > sy && sz > sx) {
     for (let i = 0; i < rawTriangles.length; i += 3) {
       const y = rawTriangles[i + 1];
@@ -162,7 +196,6 @@ function extractAndNormalizeFBXGeometry(fbxRoot) {
     }
   }
 
-  // Recalcula caixa e garante envergadura de ombros/braços no eixo X
   minX = minY = minZ = Infinity;
   maxX = maxY = maxZ = -Infinity;
   for (let i = 0; i < rawTriangles.length; i += 3) {
@@ -188,7 +221,6 @@ function extractAndNormalizeFBXGeometry(fbxRoot) {
     }
   }
 
-  // Normaliza altura total para H = 1.80 unidades centrada na origem
   const cx = (minX + maxX) * 0.5;
   const cy = (minY + maxY) * 0.5;
   const cz = (minZ + maxZ) * 0.5;
@@ -201,7 +233,7 @@ function extractAndNormalizeFBXGeometry(fbxRoot) {
     rawTriangles[i + 2] = (rawTriangles[i + 2] - cz) * scale;
   }
 
-  // Verifica direção frontal (+Z) comparando projeção dos pés/tornozelos e busto/pescoço
+  // Garante orientação frontal (+Z) pela projeção dos pés e do busto
   let feetZ = 0, feetN = 0, ankleZ = 0, ankleN = 0;
   let chestZ = 0, chestN = 0, neckZ = 0, neckN = 0;
   for (let i = 0; i < rawTriangles.length; i += 3) {
@@ -216,14 +248,13 @@ function extractAndNormalizeFBXGeometry(fbxRoot) {
   const toeForward = (feetN > 0 && ankleN > 0) ? (feetZ / feetN - ankleZ / ankleN) : 0;
   const bustForward = (chestN > 0 && neckN > 0) ? (chestZ / chestN - neckZ / neckN) : 0;
   if (toeForward * 1.8 + bustForward < -0.004) {
-    // Gira 180° em Y para olhar para +Z
     for (let i = 0; i < rawTriangles.length; i += 3) {
       rawTriangles[i] = -rawTriangles[i];
       rawTriangles[i + 2] = -rawTriangles[i + 2];
     }
   }
 
-  // 2. Solda vértices coincidentes (tolerância 0.15 mm) para normais suaves de porcelana e performance 4x maior
+  // Solda vértices duplicados de costura para normais acetinadas contínuas
   const vertMap = new Map();
   const weldedPos = [];
   const indices = [];
@@ -252,7 +283,6 @@ function extractAndNormalizeFBXGeometry(fbxRoot) {
   return geo;
 }
 
-// Fallback leve caso o FBX não seja encontrado no disco
 function buildFallbackMannequinGeometry() {
   const parts = [];
   const pushCapsule = (ax, ay, az, bx, by, bz, rTop, rBot, radial = 20, heightSeg = 10) => {
@@ -266,15 +296,14 @@ function buildFallbackMannequinGeometry() {
     parts.push(cyl);
   };
 
-  pushCapsule(0, 0.42, 0, 0, 0.10, 0, 0.145, 0.115, 28, 12); // Torso
-  pushCapsule(0, 0.10, 0, 0, -0.14, 0, 0.115, 0.145, 28, 8); // Quadril
-  pushCapsule(0, 0.43, 0, 0, 0.58, 0, 0.052, 0.062, 20, 6);  // Pescoço
+  pushCapsule(0, 0.42, 0, 0, 0.10, 0, 0.145, 0.115, 28, 12);
+  pushCapsule(0, 0.10, 0, 0, -0.14, 0, 0.115, 0.145, 28, 8);
+  pushCapsule(0, 0.43, 0, 0, 0.58, 0, 0.052, 0.062, 20, 6);
   const head = new THREE.SphereGeometry(0.115, 28, 22);
   head.scale(0.84, 1.12, 0.95);
   head.translate(0, 0.72, 0.015);
   parts.push(head);
 
-  // Braços e mãos em A-pose
   pushCapsule(-0.15, 0.40, 0, -0.32, 0.14, 0.03, 0.046, 0.038, 16, 8);
   pushCapsule(-0.32, 0.14, 0.03, -0.46, -0.14, 0.09, 0.037, 0.024, 16, 10);
   pushCapsule(0.15, 0.40, 0, 0.32, 0.14, 0.03, 0.046, 0.038, 16, 8);
@@ -304,7 +333,7 @@ function buildFallbackMannequinGeometry() {
 }
 
 // ============================================================================
-// ANÁLISE ANATÔMICA & AUTO-RIG PROCEDURAL DE 9 OSSOS (SKINNING + ZONAS)
+// ANÁLISE ANATÔMICA POR FATIAS & AUTO-RIG DE 9 OSSOS (ZERO ESTICAMENTO DE MALHA)
 // ============================================================================
 function analyzeAndRigMannequin(geometry) {
   geometry.computeBoundingBox();
@@ -316,7 +345,6 @@ function analyzeAndRigMannequin(geometry) {
   const normAttr = geometry.getAttribute('normal');
   const vCount = posAttr.count;
 
-  // 1. Detecta corpo inteiro vs. busto verificando o vão entre as pernas em yNorm ∈ [0.08, 0.34]
   let centerLegHits = 0;
   let outerLegHits = 0;
   for (let i = 0; i < vCount; i++) {
@@ -329,37 +357,65 @@ function analyzeAndRigMannequin(geometry) {
   }
   const isFullBody = outerLegHits > 30 && centerLegHits < outerLegHits * 0.06;
 
-  // Alturas normalizadas dos marcos anatômicos
   const yHipNorm = isFullBody ? 0.50 : 0.08;
   const yWaistNorm = isFullBody ? 0.62 : 0.26;
   const yChestNorm = isFullBody ? 0.73 : 0.48;
+  const yArmpitNorm = isFullBody ? 0.768 : 0.57;
   const yShoulderNorm = isFullBody ? 0.812 : 0.63;
   const yNeckNorm = isFullBody ? 0.852 : 0.71;
   const yHeadNorm = isFullBody ? 0.925 : 0.86;
 
-  // 2. Detecta a largura exata da cintura/tronco pelo primeiro vão vazio no histograma lateral |x|
-  const bins = 40;
-  const maxScanX = H * 0.30;
-  const hist = new Uint32Array(bins);
+  // Perfil real do tronco/quadril em 26 fatias horizontais pelo vão de ar entre tronco e braços
+  const SLICE_COUNT = 26;
+  const sliceYMin = isFullBody ? 0.28 : 0.02;
+  const sliceYMax = yArmpitNorm;
+  const BINS = 52;
+  const maxScanX = H * 0.34;
+  const sliceHist = Array.from({ length: SLICE_COUNT }, () => new Uint32Array(BINS));
+
   for (let i = 0; i < vCount; i++) {
     const ax = Math.abs(posAttr.getX(i));
     const yNorm = (posAttr.getY(i) - minY) / H;
-    if (yNorm >= yWaistNorm - 0.04 && yNorm <= yChestNorm - 0.02 && ax < maxScanX) {
-      const b = Math.min(bins - 1, Math.floor((ax / maxScanX) * bins));
-      hist[b]++;
-    }
+    if (yNorm < sliceYMin || yNorm > sliceYMax || ax >= maxScanX) continue;
+    const s = clamp(
+      Math.floor(((yNorm - sliceYMin) / (sliceYMax - sliceYMin)) * SLICE_COUNT),
+      0,
+      SLICE_COUNT - 1
+    );
+    const b = Math.min(BINS - 1, Math.floor((ax / maxScanX) * BINS));
+    sliceHist[s][b]++;
   }
 
-  let waistMaxX = H * 0.095;
-  for (let b = 4; b < bins - 2; b++) {
-    if (hist[b] === 0 && hist[b - 1] > 0) {
-      waistMaxX = ((b + 0.3) / bins) * maxScanX;
-      break;
+  const sliceTrunkLimit = new Float32Array(SLICE_COUNT);
+  let lastValidLimit = H * 0.105;
+  for (let s = 0; s < SLICE_COUNT; s++) {
+    const hRow = sliceHist[s];
+    let seenBody = false;
+    let foundGapX = -1;
+    // Inicia no bin 3 (~0.02*H) para ignorar eventual vão central entre as coxas
+    for (let b = 3; b < BINS - 2; b++) {
+      if (hRow[b] > 0) {
+        seenBody = true;
+      } else if (seenBody && hRow[b] === 0) {
+        foundGapX = ((b + 0.45) / BINS) * maxScanX;
+        break;
+      }
     }
+    if (foundGapX > 0) {
+      lastValidLimit = foundGapX;
+    }
+    sliceTrunkLimit[s] = lastValidLimit;
   }
-  const hipMaxX = waistMaxX * 1.24;
 
-  // 3. Calcula centros reais da Cabeça, Pescoço, Tórax e Ombros
+  const chestHalfWidth = sliceTrunkLimit[SLICE_COUNT - 1] || H * 0.10;
+  const waistSliceIdx = clamp(
+    Math.floor(((yWaistNorm - sliceYMin) / (sliceYMax - sliceYMin)) * SLICE_COUNT),
+    0,
+    SLICE_COUNT - 1
+  );
+  const waistMaxX = sliceTrunkLimit[waistSliceIdx] || chestHalfWidth * 0.88;
+
+  // Centros reais da Cabeça, Pescoço e Tórax
   const headCenter = new THREE.Vector3();
   const neckPivot = new THREE.Vector3();
   const chestPivot = new THREE.Vector3();
@@ -374,7 +430,7 @@ function analyzeAndRigMannequin(geometry) {
       if (Math.abs(x) < H * 0.035 && yNorm < 0.96 && z > faceFrontZ) faceFrontZ = z;
     } else if (yNorm >= yNeckNorm - 0.018 && yNorm < yNeckNorm + 0.025 && Math.abs(x) < waistMaxX * 0.85) {
       neckPivot.x += x; neckPivot.y += y; neckPivot.z += z; neckN++;
-    } else if (yNorm >= yChestNorm - 0.04 && yNorm <= yChestNorm + 0.04 && Math.abs(x) <= waistMaxX * 1.1) {
+    } else if (yNorm >= yChestNorm - 0.04 && yNorm <= yChestNorm + 0.04 && Math.abs(x) <= chestHalfWidth) {
       chestPivot.x += x; chestPivot.y += y; chestPivot.z += z; chestN++;
     }
   }
@@ -393,17 +449,25 @@ function analyzeAndRigMannequin(geometry) {
   const pelvisPivot = new THREE.Vector3(0, minY + yHipNorm * H, chestPivot.z * 0.5);
   const waistPivot = new THREE.Vector3(0, minY + yWaistNorm * H, chestPivot.z * 0.8);
   const shoulderY = minY + yShoulderNorm * H;
-  const shoulderR = new THREE.Vector3(-waistMaxX * 0.96, shoulderY, chestPivot.z * 0.7);
-  const shoulderL = new THREE.Vector3(waistMaxX * 0.96, shoulderY, chestPivot.z * 0.7);
+  const shoulderX = chestHalfWidth * 0.94;
+  const shoulderR = new THREE.Vector3(-shoulderX, shoulderY, chestPivot.z * 0.7);
+  const shoulderL = new THREE.Vector3(shoulderX, shoulderY, chestPivot.z * 0.7);
 
-  // 4. Isola cadeia dos Braços e Mãos (Direito x < 0, Esquerdo x > 0)
   function isArmCandidate(x, yNorm) {
     const ax = Math.abs(x);
-    if (yNorm < (isFullBody ? 0.34 : 0.02) || yNorm > yNeckNorm + 0.01) return false;
-    const trunkLimit = yNorm < yWaistNorm
-      ? THREE.MathUtils.lerp(hipMaxX * 1.08, waistMaxX * 1.03, clamp((yNorm - (yHipNorm - 0.05)) / 0.16, 0, 1))
-      : THREE.MathUtils.lerp(waistMaxX * 1.03, waistMaxX * 1.16, clamp((yNorm - yWaistNorm) / 0.20, 0, 1));
-    return ax > trunkLimit;
+    if (yNorm < sliceYMin || yNorm > yNeckNorm + 0.012) return false;
+    if (yNorm <= sliceYMax) {
+      const s = clamp(
+        Math.floor(((yNorm - sliceYMin) / (sliceYMax - sliceYMin)) * SLICE_COUNT),
+        0,
+        SLICE_COUNT - 1
+      );
+      return ax > sliceTrunkLimit[s];
+    }
+    // Acima da axila até a base do pescoço: plano inclinado do deltoide
+    const tSh = clamp((yNorm - sliceYMax) / (yNeckNorm - sliceYMax), 0, 1);
+    const upperLimit = THREE.MathUtils.lerp(chestHalfWidth * 1.02, waistMaxX * 0.78, tSh);
+    return ax > upperLimit;
   }
 
   const tipR = shoulderR.clone().add(new THREE.Vector3(-0.28, -0.35, 0.06));
@@ -429,12 +493,14 @@ function analyzeAndRigMannequin(geometry) {
   const armLenR = Math.max(0.18, tipR.distanceTo(shoulderR));
   const armLenL = Math.max(0.18, tipL.distanceTo(shoulderL));
 
-  // Refina Cotovelo (46% do caminho ombro->ponta) e Pulso/Mão (últimos 22% = luva couture)
-  const elbowR = new THREE.Vector3(), elbowL = new THREE.Vector3();
-  const handCenterR = new THREE.Vector3(), handNormR = new THREE.Vector3();
-  let eCountR = 0, eCountL = 0, hCountR = 0;
+  // Mede o ângulo nativo do braço no FBX (se vier em T-pose, abaixa suavemente para postura editorial)
+  const armRestAngleR = Math.atan2(tipR.y - shoulderR.y, Math.max(0.01, -(tipR.x - shoulderR.x)));
+  const naturalArmDropZ = armRestAngleR > -0.60 ? clamp(0.82 + armRestAngleR, 0.0, 0.88) : 0.0;
 
-  const gloveReach = H * 0.215; // Cobre dedos, mão, pulso e meio antebraço
+  const elbowR = new THREE.Vector3(), elbowL = new THREE.Vector3();
+  const handCenterR = new THREE.Vector3();
+  let eCountR = 0, eCountL = 0, hCountR = 0;
+  const gloveReach = H * 0.215;
 
   for (let i = 0; i < vCount; i++) {
     const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
@@ -448,9 +514,6 @@ function analyzeAndRigMannequin(geometry) {
       if (dS > 0.38 && dS < 0.56) { elbowR.add(tmpV); eCountR++; }
       if (dTip <= gloveReach * 0.82) {
         handCenterR.add(tmpV);
-        handNormR.x += normAttr.getX(i);
-        handNormR.y += normAttr.getY(i);
-        handNormR.z += normAttr.getZ(i);
         hCountR++;
       }
     } else {
@@ -465,17 +528,9 @@ function analyzeAndRigMannequin(geometry) {
   if (eCountL > 0) elbowL.divideScalar(eCountL);
   else elbowL.lerpVectors(shoulderL, tipL, 0.47);
 
-  if (hCountR > 0) {
-    handCenterR.divideScalar(hCountR);
-    if (handNormR.lengthSq() > 1e-5) handNormR.normalize();
-    else handNormR.set(-0.3, 0.25, 0.92).normalize();
-  } else {
-    handCenterR.lerpVectors(elbowR, tipR, 0.68);
-    handNormR.set(-0.3, 0.25, 0.92).normalize();
-  }
+  if (hCountR > 0) handCenterR.divideScalar(hCountR);
+  else handCenterR.lerpVectors(elbowR, tipR, 0.68);
 
-  // 5. Hierarquia dos 9 Ossos:
-  // 0: Pelvis, 1: Waist, 2: Chest, 3: Neck, 4: Head, 5: ShoulderR, 6: ForearmR, 7: ShoulderL, 8: ForearmL
   const boneRestPivots = [
     pelvisPivot,
     waistPivot,
@@ -489,8 +544,6 @@ function analyzeAndRigMannequin(geometry) {
   ];
   const boneParents = [-1, 0, 1, 2, 3, 2, 5, 2, 7];
 
-  // 6. Calcula pesos suaves (aSkin = vec4(idx0, w0, idx1, w1)) e zona por vértice
-  // vertexZone: 0 = Torso, 1 = Mãos (Luva), 2 = Cabeça, -1 = Neutro (pernas/base)
   const aSkin = new Float32Array(vCount * 4);
   const aFaceMask = new Float32Array(vCount);
   const vertexZones = new Int8Array(vCount);
@@ -506,14 +559,12 @@ function analyzeAndRigMannequin(geometry) {
     const yNorm = (y - minY) / H;
     tmpV.set(x, y, z);
 
-    // Máscara protetora suave sobre olhos, ponte nasal e lábios
     const faceEllip = Math.sqrt(
       ((x - headCenter.x) / (H * 0.044)) ** 2 +
       ((y - (headCenter.y - H * 0.008)) / (H * 0.048)) ** 2 +
       ((z - faceFrontZ) / (H * 0.042)) ** 2
     );
-    const crownMask = clamp((faceEllip - 0.76) / 0.38, 0.0, 1.0);
-    aFaceMask[i] = crownMask;
+    aFaceMask[i] = clamp((faceEllip - 0.76) / 0.38, 0.0, 1.0);
 
     let b0 = 0, w0 = 1, b1 = 0, w1 = 0;
     let zone = -1;
@@ -521,7 +572,7 @@ function analyzeAndRigMannequin(geometry) {
     if (isArmCandidate(x, yNorm)) {
       if (x < 0) {
         const tArm = clamp(tmpV.clone().sub(shoulderR).dot(segR) / segLenSqR, 0, 1);
-        const shoulderBlend = 1.0 - smoothstepJS(0.0, 0.22, tArm);
+        const shoulderBlend = 1.0 - smoothstepJS(0.0, 0.24, tArm);
         const forearmBlend = smoothstepJS(0.36, 0.58, tArm);
         if (shoulderBlend > 0.01) {
           b0 = 5; w0 = 1.0 - shoulderBlend; b1 = 2; w1 = shoulderBlend;
@@ -534,7 +585,7 @@ function analyzeAndRigMannequin(geometry) {
         }
       } else {
         const tArm = clamp(tmpV.clone().sub(shoulderL).dot(segL) / segLenSqL, 0, 1);
-        const shoulderBlend = 1.0 - smoothstepJS(0.0, 0.22, tArm);
+        const shoulderBlend = 1.0 - smoothstepJS(0.0, 0.24, tArm);
         const forearmBlend = smoothstepJS(0.36, 0.58, tArm);
         if (shoulderBlend > 0.01) {
           b0 = 7; w0 = 1.0 - shoulderBlend; b1 = 2; w1 = shoulderBlend;
@@ -546,7 +597,6 @@ function analyzeAndRigMannequin(geometry) {
         }
       }
     } else if (yNorm >= yNeckNorm - 0.025) {
-      // Pescoço e Cabeça
       const tNeck = smoothstepJS(yNeckNorm - 0.025, yNeckNorm + 0.015, yNorm);
       const tHead = smoothstepJS(yNeckNorm + 0.005, yNeckNorm + 0.048, yNorm);
       if (tHead > 0.01) {
@@ -556,7 +606,6 @@ function analyzeAndRigMannequin(geometry) {
       }
       zone = 2;
     } else if (yNorm >= (isFullBody ? 0.545 : 0.14)) {
-      // Torso (Cintura -> Costelas -> Clavículas)
       if (yNorm < yWaistNorm) {
         const t = smoothstepJS(yHipNorm, yWaistNorm, yNorm);
         b0 = 0; w0 = 1.0 - t; b1 = 1; w1 = t;
@@ -566,11 +615,8 @@ function analyzeAndRigMannequin(geometry) {
       }
       zone = 0;
     } else {
-      // Quadril e pernas inferiores
-      const t = smoothstepJS(yHipNorm - 0.08, yHipNorm + 0.04, yNorm);
       b0 = 0; w0 = 1.0; b1 = 1; w1 = 0.0;
       if (!isFullBody && yNorm > 0.06) zone = 0;
-      void t;
     }
 
     const sum = w0 + w1 || 1;
@@ -584,7 +630,6 @@ function analyzeAndRigMannequin(geometry) {
   geometry.setAttribute('aSkin', new THREE.Float32BufferAttribute(aSkin, 4));
   geometry.setAttribute('aFaceMask', new THREE.Float32BufferAttribute(aFaceMask, 1));
 
-  // 7. Agrupa triângulos por osso dominante para Raycast em < 0.12 ms + Seleciona 16 Checkpoints por Zona
   const idxAttr = geometry.getIndex();
   const triCount = idxAttr.count / 3;
   const boneTriBuckets = Array.from({ length: BONE_COUNT }, () => []);
@@ -616,7 +661,6 @@ function analyzeAndRigMannequin(geometry) {
     const cz = (vA.z + vB.z + vC.z) / 3;
     const nz = (nA.z + nB.z + nC.z) / 3;
 
-    // Os checkpoints de progresso ficam no hemisfério visível pela câmera daquela etapa
     if (z0 === 0 && nz > 0.18) {
       zoneCandidatePoints[0].push(new THREE.Vector3(cx, cy, cz));
     } else if (z0 === 1 && vertexFeaturedHand[i0] === 1 && nz > -0.35) {
@@ -626,7 +670,6 @@ function analyzeAndRigMannequin(geometry) {
     }
   }
 
-  // Seleciona 16 pontos bem espaçados (Farthest-Point Sampling) em cada uma das 3 áreas
   const checkpoints = [];
   for (let z = 0; z < 3; z++) {
     const pool = zoneCandidatePoints[z];
@@ -664,6 +707,7 @@ function analyzeAndRigMannequin(geometry) {
     H,
     minY,
     isFullBody,
+    naturalArmDropZ,
     boneRestPivots,
     boneParents,
     boneTriBuckets,
@@ -679,7 +723,6 @@ function analyzeAndRigMannequin(geometry) {
       elbowR,
       tipR,
       handCenterR,
-      handNormR,
       gloveReach,
     },
     checkpoints,
@@ -690,7 +733,6 @@ function analyzeAndRigMannequin(geometry) {
 // GEOMETRIAS CONSISTENTES COM O CRISTAL FINAL + ROSETAS FLORAIS MULTIPÉTALAS
 // ============================================================================
 function buildChiseledShardGeometry() {
-  // Prisma assimétrico lapidado com facetas vivas (Non-Indexed) + atributos ópticos do Capítulo 07
   const N = 6;
   const cornerAngles = [0.0, 0.92, 2.08, 3.12, 4.18, 5.32];
   const cornerRadii = [1.14, 0.86, 1.10, 0.92, 1.16, 0.84];
@@ -726,7 +768,7 @@ function buildChiseledShardGeometry() {
 
   const pos = [];
   const norm = [];
-  const optics = []; // (edgeFactor, stemGlow, hNorm)
+  const optics = [];
   const e1 = new THREE.Vector3();
   const e2 = new THREE.Vector3();
   const fn = new THREE.Vector3();
@@ -774,10 +816,9 @@ function buildChiseledShardGeometry() {
 }
 
 function buildCoutureRosetteFlowerGeometry() {
-  // Flor escultórica de 8 pétalas em 2 coroas concêntricas (5 externas + 3 internas) que desabrocham no shader
   const pos = [];
   const uvs = [];
-  const petalMeta = []; // (petalAzimuth, layerRing, uAcross, vAlong)
+  const petalMeta = [];
   const indices = [];
   let vOffset = 0;
 
@@ -806,7 +847,6 @@ function buildCoutureRosetteFlowerGeometry() {
           const pleat = Math.sin(u * 15.0) * 0.016 * v;
           const cup = (1.0 - u * u) * 0.065 * v;
 
-          // Geometria base guardada no espaço da pétala (+Y altura, +Z abertura radial)
           pos.push(u * wProfile, yLocal, zCup - cup + pleat);
           uvs.push(uNorm, v);
           petalMeta.push(azim, lay.openBase, uNorm, v);
@@ -882,7 +922,7 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
   const idxAttr = geometry.getIndex();
   const { vertexZones, vertexFeaturedHand, aSkin, aFaceMask, landmarks } = rigInfo;
 
-  const zoneTris = [[], [], []]; // 0: Torso, 1: Hands (Glove), 2: Head
+  const zoneTris = [[], [], []];
   const zoneCdfs = [[], [], []];
   const zoneTotals = [0, 0, 0];
 
@@ -907,9 +947,7 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
     if (weight < 1e-8) continue;
 
     if (z === 1) {
-      // Concentra 78% da densidade na mão em destaque do close-up e 22% na outra mão
-      const isFeat = vertexFeaturedHand[i0] === 1;
-      weight *= isFeat ? 3.6 : 1.0;
+      weight *= vertexFeaturedHand[i0] === 1 ? 3.8 : 1.0;
     } else if (z === 2) {
       const fm = (aFaceMask[i0] + aFaceMask[i1] + aFaceMask[i2]) / 3;
       if (fm < 0.22) continue;
@@ -970,7 +1008,6 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
     ).normalize();
 
     if (zoneIdx === 1 && outPos.x < 0) {
-      // Na mão em destaque, orienta tangente ao longo do fluxo dedos -> pulso para formar a luva
       outTan.copy(gloveFlowR).addScaledVector(outNorm, -gloveFlowR.dot(outNorm));
       if (outTan.lengthSq() < 1e-5) outTan.crossVectors(upVec, outNorm);
       outTan.normalize();
@@ -982,7 +1019,6 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
       outTan.multiplyScalar(Math.cos(ang) * 0.6).addScaledVector(bitan, Math.sin(ang) * 0.8 + 0.3).normalize();
     }
 
-    // Herda os pesos exatos do osso do vértice mais próximo do triângulo
     const domV = w >= u && w >= v ? i0 : u >= v ? i1 : i2;
     outSkin.set(aSkin[domV * 4], aSkin[domV * 4 + 1], aSkin[domV * 4 + 2], aSkin[domV * 4 + 3]);
 
@@ -1001,8 +1037,8 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
     const aRootNorm = new Float32Array(count * 3);
     const aRootTan = new Float32Array(count * 3);
     const aInstSkin = new Float32Array(count * 4);
-    const aMeta = new Float32Array(count * 4);   // (seed, maxScale, zoneVariant, tiltSweep)
-    const aState = new Float32Array(count * 2);  // (currentReveal 0..1, liveShimmer 0..1)
+    const aMeta = new Float32Array(count * 4);
+    const aState = new Float32Array(count * 2);
 
     const restCoords = new Float32Array(count * 3);
     const targetReveal = new Float32Array(count);
@@ -1051,12 +1087,7 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
   const bitan = new THREE.Vector3();
   const skin = new THREE.Vector4();
 
-  // 1. LISTA DE CRISTAIS:
-  //    - Torso (Zona 0): 34 mini-drusas (136 pontas) de sotaque entre as flores
-  //    - Mãos (Zona 1): 540 lâminas densas formando a Luva de Cristal Safira
-  //    - Cabeça (Zona 2): 58 mini-drusas (232 pontas) delicadas de Ametista & Opala
   const crystalSpecs = [];
-
   const pushCrystalClusters = (zoneIdx, clusters, perCluster, minScale, maxScale, sweepAmt) => {
     for (let c = 0; c < clusters; c++) {
       const mask = sampleInZone(zoneIdx, pos, norm, tan, skin);
@@ -1070,7 +1101,6 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
         const py = pos.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * spreadR;
         const pz = pos.z + (tan.z * Math.cos(ang) + bitan.z * Math.sin(ang)) * spreadR;
 
-        // Inclina as pontas da luva na direção do antebraço para visual de armadura/alta-costura
         const splay = isMain ? 0.08 : 0.34 + Math.random() * 0.28;
         const nx = norm.x + (tan.x * Math.cos(ang) + bitan.x * Math.sin(ang)) * splay + tan.x * sweepAmt;
         const ny = norm.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * splay + tan.y * sweepAmt;
@@ -1086,21 +1116,17 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
           sb0: skin.x, sw0: skin.y, sb1: skin.z, sw1: skin.w,
           seed: Math.random(),
           scale: sc,
-          variant: zoneIdx, // 0 = Prasiolita/Âmbar, 1 = Safira Glacial, 2 = Ametista/Opala
+          variant: zoneIdx,
           sweep: sweepAmt,
         });
       }
     }
   };
 
-  pushCrystalClusters(0, 34, 4, 0.036, 0.078, 0.10);  // Torso: toques minerais pontuais
-  pushCrystalClusters(1, 185, 3, 0.034, 0.076, 0.72); // Mãos: Luva de Cristal densa e direcional
+  pushCrystalClusters(0, 34, 4, 0.036, 0.078, 0.10);  // Torso: toques minerais entre as flores
+  pushCrystalClusters(1, 185, 3, 0.034, 0.076, 0.72); // Mãos: Luva de Cristal Safira densa
   pushCrystalClusters(2, 56, 4, 0.028, 0.064, 0.22);  // Cabeça: Coroa delicada de Ametista
 
-  // 2. LISTA DE FLORES (ROSETAS MULTIPÉTALAS):
-  //    - Torso (Zona 0): 360 flores exuberantes (tema principal do Torso)
-  //    - Mãos (Zona 1): 0 flores (mantém a luva puramente cristalina e metálica)
-  //    - Cabeça (Zona 2): 210 microflores delicadas misturadas aos cristais
   const flowerSpecs = [];
   const pushFlowers = (zoneIdx, count, minSc, maxSc) => {
     for (let i = 0; i < count; i++) {
@@ -1119,13 +1145,9 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
     }
   };
 
-  pushFlowers(0, 360, 0.036, 0.078); // Torso floral
-  pushFlowers(2, 210, 0.022, 0.046); // Cabeça: flores delicadas
+  pushFlowers(0, 360, 0.036, 0.078); // Torso: tema floral principal
+  pushFlowers(2, 210, 0.022, 0.046); // Cabeça: microflores delicadas
 
-  // 3. LISTA DE RAMOS BOTÂNICOS & FILIGRANA DE CROMO LÍQUIDO:
-  //    - Torso: 220 ramos botânicos verde-jade/coral
-  //    - Mãos: 220 filigranas de cromo líquido envolvendo dedos e pulso
-  //    - Cabeça: 110 filigranas finas douradas/botânicas
   const tendrilSpecs = [];
   const pushTendrils = (zoneIdx, count, minSc, maxSc, metallicFlag) => {
     for (let i = 0; i < count; i++) {
@@ -1138,15 +1160,15 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
         sb0: skin.x, sw0: skin.y, sb1: skin.z, sw1: skin.w,
         seed: Math.random(),
         scale: (minSc + Math.random() * (maxSc - minSc)) * (0.6 + 0.4 * mask),
-        variant: metallicFlag, // < 0.5 = Cromo Líquido, >= 0.5 = Ramo Botânico
+        variant: metallicFlag,
         sweep: 0,
       });
     }
   };
 
   pushTendrils(0, 220, 0.08, 0.15, 0.85); // Torso: caules botânicos
-  pushTendrils(1, 220, 0.06, 0.12, 0.15); // Mãos: malha de cromo líquido sob os cristais
-  pushTendrils(2, 110, 0.05, 0.09, 0.45); // Cabeça: ramos mistos sutis
+  pushTendrils(1, 220, 0.06, 0.12, 0.15); // Mãos: filigrana de cromo líquido
+  pushTendrils(2, 110, 0.05, 0.09, 0.45); // Cabeça: ramos finos mistos
 
   return {
     crystals: buildTrackableInstancedMesh(buildChiseledShardGeometry(), crystalSpecs, materials.crystal),
@@ -1266,8 +1288,7 @@ function createSensoryAudio() {
 // ESTILOS ESCOPADOS DO HUD DE 3 ÁREAS + BARRA DE PROGRESSO
 // ============================================================================
 function injectConceptHudStyles() {
-  const existing = document.getElementById('ojo-aug-senses-v2-style');
-  if (existing) return;
+  if (document.getElementById('ojo-aug-senses-v2-style')) return;
   const st = document.createElement('style');
   st.id = 'ojo-aug-senses-v2-style';
   st.textContent = `
@@ -1290,7 +1311,7 @@ function injectConceptHudStyles() {
       font-size: 8.5px;
       letter-spacing: 0.22em;
       text-transform: uppercase;
-      color: rgba(243, 240, 234, 0.72);
+      color: rgba(243, 240, 234, 0.74);
       background: rgba(8, 10, 15, 0.58);
       border: 1px solid rgba(243, 240, 234, 0.12);
       padding: 4px 12px;
@@ -1450,8 +1471,6 @@ function injectConceptHudStyles() {
 // ============================================================================
 // MONTAGEM DA EXPERIÊNCIA CAPÍTULO 02 (AUGMENTED SENSES)
 // ============================================================================
-let mountedController = null;
-
 function resolveMountArgs(arg1, arg2) {
   if (typeof HTMLElement !== 'undefined' && arg1 instanceof HTMLElement) {
     return { container: arg1, ...(arg2 || {}) };
@@ -1471,15 +1490,17 @@ function resolveMountArgs(arg1, arg2) {
   };
 }
 
-export function initConceptSection(arg1, arg2) {
-  if (mountedController) return mountedController;
-
+export function createConceptExperience(arg1, arg2) {
   const resolved = resolveMountArgs(arg1, arg2);
   const container = resolved.container;
   const bus = resolved.eventBus || globalEventBus;
+  const activeTelemetry = resolved.telemetry || telemetry;
   if (!container) return null;
 
   injectConceptHudStyles();
+
+  // Remove eventual HUD antigo caso o container seja remontado
+  container.querySelectorAll('.aug-hud-wrap').forEach((n) => n.remove());
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x06080d);
@@ -1510,7 +1531,6 @@ export function initConceptSection(arg1, arg2) {
 
   const audio = createSensoryAudio();
 
-  // Matrizes de Skinning dos 9 ossos + 48 Checkpoints de Pintura Persistente
   const boneMatrices = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
   const paintCheckpointsUniform = Array.from(
     { length: TOTAL_CHECKPOINTS },
@@ -1521,12 +1541,12 @@ export function initConceptSection(arg1, arg2) {
     uTime: { value: 0 },
     uBoneMatrices: { value: boneMatrices },
     uPaintNodes: { value: paintCheckpointsUniform },
-    uLiveCursor: { value: new THREE.Vector4(0, 0, 0, 0) }, // xyz = restPos, w = intensidade instantânea
+    uLiveCursor: { value: new THREE.Vector4(0, 0, 0, 0) },
     uHaloCol: { value: new THREE.Color(FOCUS_STAGES[0].haloCol) },
     uAccentCol: { value: new THREE.Color(FOCUS_STAGES[0].accentCol) },
   };
 
-  // 1. Ciclorama Chiaroscuro de Estúdio (mesma atmosfera de joalheria do Capítulo 07)
+  // 1. Ciclorama Chiaroscuro de Estúdio
   const backdropMat = new THREE.ShaderMaterial({
     depthWrite: false,
     uniforms: {
@@ -1577,7 +1597,7 @@ export function initConceptSection(arg1, arg2) {
   rigGroup.position.set(0.11, 0.0, 0.0);
   scene.add(rigGroup);
 
-  // 2. Shader da Pele Escultural (Obsidiana Acetinada Fosca -> Revela Nervuras & Topografia só onde pintada)
+  // 2. Shader da Pele Escultural (Derivadas dFdx/dFdy fora de branches para D3D11/ANGLE)
   const skinMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
@@ -1604,7 +1624,6 @@ export function initConceptSection(arg1, arg2) {
         vRestPos = position;
         vFaceMask = aFaceMask;
 
-        // Soma pintura persistente acumulada nos checkpoints próximos
         float painted = 0.0;
         for (int i = 0; i < ${TOTAL_CHECKPOINTS}; i++) {
           vec4 cp = uPaintNodes[i];
@@ -1617,7 +1636,6 @@ export function initConceptSection(arg1, arg2) {
         float liveD = length(position - uLiveCursor.xyz);
         vHotCursor = (1.0 - smoothstep(0.0, 0.09, liveD)) * uLiveCursor.w;
 
-        // Microvibração sutil apenas onde o cursor toca ativamente
         vec3 localPos = position + normal * (sin(uTime * 38.0 + position.y * 40.0) * 0.0014 * vHotCursor);
 
         mat4 skinMat = evalSkinMatrix(aSkin);
@@ -1643,7 +1661,6 @@ export function initConceptSection(arg1, arg2) {
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 N = normalize(vWorldNorm);
 
-        // Em repouso: porcelana obsidiana fosca de alta-costura (sem brilho plástico borrachudo)
         float n1 = vnoise(vRestPos * 12.0);
         float n2 = vnoise(vRestPos * 25.0 - vec3(n1 * 1.3));
         float veinRaw = 1.0 - abs(n2 * 2.0 - 1.0);
@@ -1654,16 +1671,16 @@ export function initConceptSection(arg1, arg2) {
 
         float reveal = smoothstep(0.02, 0.85, vPaintEnergy) * (0.35 + 0.65 * vFaceMask);
 
-        if (reveal > 0.005) {
-          float bump = (veins * 0.65 + topoLine * 0.30) * reveal;
-          vec3 dPdx = dFdx(vWorldPos);
-          vec3 dPdy = dFdy(vWorldPos);
-          vec3 c1 = cross(dPdy, N);
-          vec3 c2 = cross(N, dPdx);
-          vec3 grad = (length(c1) > 1e-6 ? normalize(c1) : vec3(0.0)) * dFdx(bump)
-                    + (length(c2) > 1e-6 ? normalize(c2) : vec3(0.0)) * dFdy(bump);
-          N = normalize(N - grad * 0.48);
-        }
+        float bump = (veins * 0.65 + topoLine * 0.30) * reveal;
+        vec3 dPdx = dFdx(vWorldPos);
+        vec3 dPdy = dFdy(vWorldPos);
+        float dBdx = dFdx(bump);
+        float dBdy = dFdy(bump);
+        vec3 c1 = cross(dPdy, N);
+        vec3 c2 = cross(N, dPdx);
+        vec3 grad = (length(c1) > 1e-6 ? normalize(c1) : vec3(0.0)) * dBdx
+                  + (length(c2) > 1e-6 ? normalize(c2) : vec3(0.0)) * dBdy;
+        N = normalize(N - grad * 0.48);
 
         vec3 matteObsidian = vec3(0.052, 0.059, 0.074);
         vec3 warmMineral = mix(vec3(0.18, 0.48, 0.54), vec3(0.68, 0.42, 0.38), smoothstep(0.2, 0.8, n1));
@@ -1671,7 +1688,6 @@ export function initConceptSection(arg1, arg2) {
 
         vec3 albedo = mix(matteObsidian, warmMineral * 0.46, reveal);
 
-        // Iluminação fotográfica de moda com rim light fino e elegante
         vec3 L_key = normalize(vec3(0.64, 0.68, 0.54));
         vec3 L_rimCool = normalize(vec3(-0.84, 0.38, -0.45));
         vec3 L_rimWarm = normalize(vec3(0.55, -0.35, -0.75));
@@ -1687,11 +1703,9 @@ export function initConceptSection(arg1, arg2) {
         col += albedo * diffCool * vec3(0.45, 0.82, 0.96) * 0.55;
         col += vec3(0.98, 0.92, 0.85) * satinSpec;
 
-        // Rim light escultural fino nas bordas da silhueta
         vec3 rimTint = mix(vec3(0.32, 0.66, 0.84), vec3(0.82, 0.62, 0.48), max(dot(N, L_rimWarm), 0.0));
         col += rimTint * fresnel * 0.36;
 
-        // Luminescência subdérmica revelada pelo toque + anel sutil sob a ponta do cursor
         vec3 veinCol = mix(vec3(0.22, 0.88, 0.96), vec3(0.95, 0.65, 0.44), n1);
         col += veinCol * veins * reveal * 0.72;
         col += vec3(0.75, 0.94, 1.0) * vHotCursor * (0.20 + fresnel * 0.45);
@@ -1701,7 +1715,7 @@ export function initConceptSection(arg1, arg2) {
     `,
   });
 
-  // 3. Shader dos Cristais Lapidados (Consistência direta com o Cristal Final do Capítulo 07)
+  // 3. Shader dos Cristais Lapidados (Índices constantes no Fragment Shader para 100% compatibilidade GLSL)
   const crystalMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
@@ -1715,13 +1729,13 @@ export function initConceptSection(arg1, arg2) {
     },
     vertexShader: /* glsl */ `
       ${GLSL_SKIN_AND_NOISE}
-      attribute vec3 aOptics; // (edgeFactor, stemGlow, hNorm)
+      attribute vec3 aOptics;
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
       attribute vec4 aInstSkin;
-      attribute vec4 aMeta;   // (seed, maxScale, zoneVariant, sweep)
-      attribute vec2 aState;  // (reveal 0..1, shimmer 0..1)
+      attribute vec4 aMeta;
+      attribute vec2 aState;
 
       varying vec3 vWorldPos;
       varying vec3 vWorldNorm;
@@ -1794,22 +1808,22 @@ export function initConceptSection(arg1, arg2) {
         vec3 N = normalize(vWorldNorm);
         vec3 V = normalize(cameraPosition - vWorldPos);
 
-        int pal = clamp(int(vVariant + 0.5), 0, 2);
-        vec3 deepCol = uDeepCols[pal];
-        vec3 bodyCol = uBodyCols[pal];
-        vec3 coreCol = uCoreCols[pal];
-        vec3 edgeCol = uEdgeCols[pal];
-        vec3 rimCol = uRimCols[pal];
-        vec3 pyriteCol = uPyriteCols[pal];
+        vec3 deepCol   = vVariant < 0.5 ? uDeepCols[0]   : (vVariant < 1.5 ? uDeepCols[1]   : uDeepCols[2]);
+        vec3 bodyCol   = vVariant < 0.5 ? uBodyCols[0]   : (vVariant < 1.5 ? uBodyCols[1]   : uBodyCols[2]);
+        vec3 coreCol   = vVariant < 0.5 ? uCoreCols[0]   : (vVariant < 1.5 ? uCoreCols[1]   : uCoreCols[2]);
+        vec3 edgeCol   = vVariant < 0.5 ? uEdgeCols[0]   : (vVariant < 1.5 ? uEdgeCols[1]   : uEdgeCols[2]);
+        vec3 rimCol    = vVariant < 0.5 ? uRimCols[0]    : (vVariant < 1.5 ? uRimCols[1]    : uRimCols[2]);
+        vec3 pyriteCol = vVariant < 0.5 ? uPyriteCols[0] : (vVariant < 1.5 ? uPyriteCols[1] : uPyriteCols[2]);
+        float pyriteWeight = vVariant < 0.5 ? 0.75 : 0.25;
 
         float edgeFactor = vOptics.x;
         float stemGlow = vOptics.y;
         float hNorm = vOptics.z;
 
-        // Estrias longitudinais de quartzo + nuvem interna de refração falsa
         float nCoarse = vnoise(vLocalPos * 8.0);
         float striation = sin(hNorm * 95.0 + nCoarse * 8.0) * 0.5 + 0.5;
-        vec3 tang = normalize(cross(N, vec3(0.0, 1.0, 0.1)));
+        vec3 tangCross = cross(N, vec3(0.0, 1.0, 0.1));
+        vec3 tang = length(tangCross) > 1e-5 ? normalize(tangCross) : vec3(1.0, 0.0, 0.0);
         N = normalize(N + tang * ((striation - 0.5) * 0.055));
 
         vec3 refr = refract(-V, N, 0.66);
@@ -1833,25 +1847,23 @@ export function initConceptSection(arg1, arg2) {
         col += rimCol * (dCool * 0.32 + specCool);
         col += vec3(1.0, 0.98, 0.96) * specKey;
 
-        // Subsurface glow aprisionado na raiz do cristal (Stem)
         float rootEnergy = clamp(stemGlow * 1.18 + vShimmer * 0.35, 0.0, 1.35);
         col = mix(col, coreCol, clamp(rootEnergy * 0.64, 0.0, 0.84));
         col += coreCol * (vein * 0.52 + pow(rootEnergy, 2.0) * 0.35);
 
-        // Quinas lapidadas brilhantes + inclusões sutis de pirita na base
         float chipped = smoothstep(0.66, 0.99, edgeFactor + (nCoarse - 0.5) * 0.16);
         col += edgeCol * chipped * (0.45 + fresnel * 0.75);
         col += mix(edgeCol, rimCol, 0.5) * fresnel * 0.36;
 
         float pyriteMask = smoothstep(0.76, 0.90, vnoise(vLocalPos * 20.0)) * stemGlow;
-        col = mix(col, pyriteCol * 1.3, clamp(pyriteMask * (pal == 0 ? 0.75 : 0.25), 0.0, 0.8));
+        col = mix(col, pyriteCol * 1.3, clamp(pyriteMask * pyriteWeight, 0.0, 0.8));
 
         gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
 
-  // 4. Shader das Rosetas Florais Multipétalas (Desabrochar radial suave de botão -> flor aberta)
+  // 4. Shader das Rosetas Florais Multipétalas
   const flowerMaterial = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
@@ -1860,13 +1872,13 @@ export function initConceptSection(arg1, arg2) {
     },
     vertexShader: /* glsl */ `
       ${GLSL_SKIN_AND_NOISE}
-      attribute vec4 aPetal; // (azimuth, openBase, uNorm, vAlong)
+      attribute vec4 aPetal;
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
       attribute vec4 aInstSkin;
-      attribute vec4 aMeta;  // (seed, maxScale, colorVariant, 0)
-      attribute vec2 aState; // (reveal, shimmer)
+      attribute vec4 aMeta;
+      attribute vec2 aState;
 
       varying vec3 vWorldNorm;
       varying vec3 vWorldPos;
@@ -1896,7 +1908,6 @@ export function initConceptSection(arg1, arg2) {
         vec3 T = normalize(aRootTan - N * dot(aRootTan, N));
         vec3 B = cross(N, T);
 
-        // Gira cada pétala ao redor do eixo da flor e abre do botão fechado conforme g -> 1
         float petalAzim = aPetal.x + seed * 6.28318;
         vec3 P_dir = T * cos(petalAzim) + B * sin(petalAzim);
         vec3 P_side = -T * sin(petalAzim) + B * cos(petalAzim);
@@ -1908,7 +1919,6 @@ export function initConceptSection(arg1, arg2) {
         float sa = sin(tiltAngle);
 
         vec3 lp = position * (maxScale * (0.25 + 0.75 * g));
-        // Em tiltAngle pequeno, a pétala aponta para +N (botão fechado); ao abrir, inclina para P_dir
         vec3 flowerVec = P_side * lp.x + (N * ca + P_dir * sa) * lp.y + (P_dir * ca - N * sa) * lp.z;
         vec3 flowerNorm = normalize(
           P_side * normal.x + (N * ca + P_dir * sa) * normal.y + (P_dir * ca - N * sa) * normal.z
@@ -1955,7 +1965,6 @@ export function initConceptSection(arg1, arg2) {
         vec3 col = petalAlbedo * (0.28 + wrap1 * 0.74 + wrap2 * 0.36);
         col *= 0.88 + 0.18 * pleatRibs;
         col += mix(porcelainIvory, tipCol, 0.4) * fresnel * 0.48;
-        // Coração cálido luminoso no cálice da flor
         col += warmNectar * (1.0 - smoothstep(0.0, 0.35, vPetalUv.y)) * 0.35 * vBloom;
 
         gl_FragColor = vec4(col, 1.0);
@@ -1963,7 +1972,7 @@ export function initConceptSection(arg1, arg2) {
     `,
   });
 
-  // 5. Shader dos Ramos Botânicos & Filigrana de Cromo Líquido (Luva Metálica + Caules)
+  // 5. Shader dos Ramos Botânicos & Filigrana de Cromo Líquido
   const tendrilMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
@@ -2031,13 +2040,11 @@ export function initConceptSection(arg1, arg2) {
         vec3 R = reflect(-V, N);
 
         if (vVariant < 0.5) {
-          // Filigrana de Cromo / Prata Líquida para a Luva das Mãos e Coroa
           float band = smoothstep(-0.22, 0.55, sin(R.y * 8.0 + R.x * 3.5));
           vec3 col = mix(vec3(0.08, 0.11, 0.16), vec3(0.94, 0.97, 1.0), band);
           col += vec3(0.45, 0.92, 1.0) * pow(1.0 - max(dot(N, V), 0.0), 2.8) * 0.55;
           gl_FragColor = vec4(col, 1.0);
         } else {
-          // Ramos Botânicos Sálvia & Broto Dourado para o Torso
           vec3 L = normalize(vec3(0.6, 0.75, 0.5));
           float diff = max(dot(N, L), 0.0) * 0.75 + 0.28;
           vec3 stem = mix(vec3(0.22, 0.44, 0.32), vec3(0.88, 0.64, 0.46), smoothstep(0.65, 1.0, vAlong));
@@ -2062,7 +2069,6 @@ export function initConceptSection(arg1, arg2) {
   let gentleStrokeAccum = 0;
   let strokeSamples = 0;
 
-  // Estado cinemático interpolado dos 9 ossos (rotações Euler locais suaves)
   const currentBoneEulers = Array.from({ length: BONE_COUNT }, () => new THREE.Vector3());
   const targetBoneEulers = Array.from({ length: BONE_COUNT }, () => new THREE.Vector3());
   const boneWorldMatrices = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
@@ -2089,8 +2095,6 @@ export function initConceptSection(arg1, arg2) {
   function updateBoneMatricesFromEulers(eulers, elapsedSec) {
     if (!rigData) return;
     const { boneRestPivots, boneParents } = rigData;
-
-    // Respiração orgânica sutil no tórax e ombros
     const breath = Math.sin(elapsedSec * 1.45);
 
     for (let b = 0; b < BONE_COUNT; b++) {
@@ -2104,9 +2108,9 @@ export function initConceptSection(arg1, arg2) {
       let ry = eulers[b].y;
       let rz = eulers[b].z;
 
-      if (b === 2) rx += breath * 0.014;
-      if (b === 4) rx += Math.sin(elapsedSec * 1.1) * 0.012;
-      if (b === 6) rz += breath * 0.012;
+      if (b === 2) rx += breath * 0.013;
+      if (b === 4) rx += Math.sin(elapsedSec * 1.1) * 0.011;
+      if (b === 6) rz += breath * 0.010;
 
       tmpEuler.set(rx, ry, rz, 'YXZ');
       tmpQuat.setFromEuler(tmpEuler);
@@ -2134,36 +2138,36 @@ export function initConceptSection(arg1, arg2) {
     for (let b = 0; b < BONE_COUNT; b++) targetBoneEulers[b].set(0, 0, 0);
 
     if (!rigData) return;
-    const { landmarks, H } = rigData;
+    const { landmarks, H, naturalArmDropZ } = rigData;
 
     if (activeStageIdx === 0) {
-      // 01 · TORSO: Contrapposto sereno de editorial de moda
-      targetBoneEulers[1].set(-0.02, 0.07, -0.025);  // Cintura
-      targetBoneEulers[2].set(-0.03, 0.08, 0.02);    // Tórax aberto
-      targetBoneEulers[3].set(0.03, -0.08, 0.03);    // Pescoço
-      targetBoneEulers[4].set(0.06, -0.14, 0.04);    // Cabeça serena
-      targetBoneEulers[5].set(-0.08, 0.0, 0.06);     // Braço direito relaxado
-      targetBoneEulers[6].set(-0.14, 0.0, 0.08);
-      targetBoneEulers[7].set(0.04, 0.0, -0.05);
+      // 01 · TORSO: Postura editorial serena
+      targetBoneEulers[1].set(-0.02, 0.07, -0.025);
+      targetBoneEulers[2].set(-0.03, 0.08, 0.02);
+      targetBoneEulers[3].set(0.03, -0.08, 0.03);
+      targetBoneEulers[4].set(0.05, -0.14, 0.04);
+      targetBoneEulers[5].set(-0.08, 0.0, naturalArmDropZ + 0.05);
+      targetBoneEulers[6].set(-0.14, 0.0, 0.06);
+      targetBoneEulers[7].set(0.04, 0.0, -(naturalArmDropZ + 0.05));
     } else if (activeStageIdx === 1) {
-      // 02 · MÃOS: Ergue elegantemente o antebraço e mão direita para a luz frontal
+      // 02 · MÃOS: Ergue antebraço e mão direita para a luz frontal (close-up Luva de Cristal)
       targetBoneEulers[1].set(0.0, -0.06, 0.015);
       targetBoneEulers[2].set(0.02, -0.10, 0.0);
       targetBoneEulers[3].set(0.08, 0.12, -0.03);
-      targetBoneEulers[4].set(0.14, 0.16, -0.04);    // Olhar voltado sutilmente para a mão
-      targetBoneEulers[5].set(-0.22, 0.08, 0.11);    // Ombro traz o braço levemente à frente
-      targetBoneEulers[6].set(-0.28, 0.14, 0.14);    // Antebraço/mão em destaque
+      targetBoneEulers[4].set(0.14, 0.16, -0.04);
+      targetBoneEulers[5].set(-0.28, 0.08, naturalArmDropZ * 0.65 + 0.12);
+      targetBoneEulers[6].set(-0.42, 0.16, 0.18);
+      targetBoneEulers[7].set(0.04, 0.0, -(naturalArmDropZ + 0.06));
     } else {
-      // 03 · CABEÇA: Perfil 3/4 de alta-costura valorizando têmporas, maçã do rosto e coroa
+      // 03 · CABEÇA: Retrato 3/4 de moda valorizando face, têmporas e coroa
       targetBoneEulers[1].set(-0.02, 0.05, 0.0);
       targetBoneEulers[2].set(-0.04, 0.12, -0.02);
       targetBoneEulers[3].set(-0.03, -0.14, 0.04);
       targetBoneEulers[4].set(-0.05, -0.22, 0.065);
-      targetBoneEulers[5].set(-0.05, 0.0, 0.04);
-      targetBoneEulers[7].set(-0.04, 0.0, -0.04);
+      targetBoneEulers[5].set(-0.05, 0.0, naturalArmDropZ + 0.04);
+      targetBoneEulers[7].set(-0.04, 0.0, -(naturalArmDropZ + 0.04));
     }
 
-    // Simula imediatamente as matrizes-alvo para posicionar a câmera no milímetro exato do modelo posado
     const previewWorld = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
     const previewSkin = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
     for (let b = 0; b < BONE_COUNT; b++) {
@@ -2188,16 +2192,15 @@ export function initConceptSection(arg1, arg2) {
       camRig.goalPos.set(gx + chestPosed.x + 0.24, gy + chestPosed.y + H * 0.04, gz + chestPosed.z + H * 0.74);
       camRig.goalFov = 26;
     } else if (activeStageIdx === 1) {
-      // Zoom macro cravado na mão e pulso posados
       const handPosed = landmarks.handCenterR.clone().applyMatrix4(previewSkin[6]);
       const tipPosed = landmarks.tipR.clone().applyMatrix4(previewSkin[6]);
       const focusPt = handPosed.clone().lerp(tipPosed, 0.18);
       const handSpan = Math.max(0.16, landmarks.gloveReach);
       const dist = clamp(handSpan * 2.15, 0.56, 0.84);
 
-      camRig.goalTarget.set(gx + focusPt.x - 0.035, gy + focusPt.y, gz + focusPt.z);
+      camRig.goalTarget.set(gx + focusPt.x - 0.045, gy + focusPt.y, gz + focusPt.z);
       camRig.goalPos.set(
-        gx + focusPt.x - dist * 0.28,
+        gx + focusPt.x - dist * 0.26,
         gy + focusPt.y + dist * 0.18,
         gz + focusPt.z + dist * 0.94
       );
@@ -2205,7 +2208,7 @@ export function initConceptSection(arg1, arg2) {
     } else {
       const headPosed = landmarks.headCenter.clone().applyMatrix4(previewSkin[4]);
       const dist = clamp(H * 0.41, 0.64, 0.84);
-      camRig.goalTarget.set(gx + headPosed.x - 0.04, gy + headPosed.y - H * 0.008, gz + headPosed.z);
+      camRig.goalTarget.set(gx + headPosed.x - 0.045, gy + headPosed.y - H * 0.008, gz + headPosed.z);
       camRig.goalPos.set(
         gx + headPosed.x + dist * 0.30,
         gy + headPosed.y + dist * 0.06,
@@ -2235,7 +2238,6 @@ export function initConceptSection(arg1, arg2) {
       boneBindInverse[b].makeTranslation(-p.x, -p.y, -p.z);
     }
 
-    // Sincroniza posições de repouso dos 48 checkpoints no uniform da pele (todos iniciando em 0.0!)
     for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
       const cp = rigData.checkpoints[i];
       cp.energy = 0;
@@ -2255,7 +2257,6 @@ export function initConceptSection(arg1, arg2) {
     rigGroup.add(instLayers.tendrils.mesh, instLayers.flowers.mesh, instLayers.crystals.mesh);
 
     applyPoseAndCameraForStage(activeStageIdx);
-    // Na montagem inicial, posiciona câmera e ossos sem salto
     for (let b = 0; b < BONE_COUNT; b++) currentBoneEulers[b].copy(targetBoneEulers[b]);
     camRig.pos.copy(camRig.goalPos);
     camRig.target.copy(camRig.goalTarget);
@@ -2263,31 +2264,12 @@ export function initConceptSection(arg1, arg2) {
     camera.fov = camRig.fov;
     camera.updateProjectionMatrix();
     updateBoneMatricesFromEulers(currentBoneEulers, 0);
+
+    // Atualiza imediatamente o buffer FBO para a transição óptica encontrar a personagem pronta
+    stepScene(performance.now(), true);
   }
 
-  // Carrega o modelo externo ./assets/3D_Objects/female_mannequin.fbx
-  const fbxLoader = new FBXLoader();
-  fbxLoader.load(
-    CONCEPT_SENSES_CONFIG.externalFbxUrl,
-    (fbxGroup) => {
-      if (destroyed) return;
-      try {
-        const cleanGeo = extractAndNormalizeFBXGeometry(fbxGroup);
-        mountMannequinGeometry(cleanGeo);
-      } catch (err) {
-        console.warn('[OJO Concept 02] Erro ao processar FBX, ativando escultura fallback:', err);
-        mountMannequinGeometry(buildFallbackMannequinGeometry());
-      }
-    },
-    undefined,
-    (err) => {
-      if (destroyed) return;
-      console.warn('[OJO Concept 02] Falha ao carregar female_mannequin.fbx, ativando fallback:', err);
-      mountMannequinGeometry(buildFallbackMannequinGeometry());
-    }
-  );
-
-  // Poeira atmosférica sutil de estúdio
+  // Poeira atmosférica sutil
   const dustCount = 72;
   const dustGeo = new THREE.BufferGeometry();
   const dustPos = new Float32Array(dustCount * 3);
@@ -2414,13 +2396,9 @@ export function initConceptSection(arg1, arg2) {
 
     const hintEl = hudWrap.querySelector('#augHintCaption');
     if (hintEl) {
-      if (allDone) {
-        hintEl.textContent = pt
-          ? '3/3 SENTIDOS DESPERTOS · ESCULTURA COMPLETA'
-          : '3/3 SENSES AWAKENED · SCULPTURE COMPLETE';
-      } else {
-        hintEl.textContent = pt ? st.hintPt : st.hintEn;
-      }
+      hintEl.textContent = allDone
+        ? (pt ? '3/3 SENTIDOS DESPERTOS · ESCULTURA COMPLETA' : '3/3 SENSES AWAKENED · SCULPTURE COMPLETE')
+        : (pt ? st.hintPt : st.hintEn);
     }
 
     hudWrap.querySelectorAll('.aug-stage-btn').forEach((btn, idx) => {
@@ -2498,7 +2476,6 @@ export function initConceptSection(arg1, arg2) {
       const bucket = boneTriBuckets[b];
       if (!bucket.length) continue;
 
-      // Bounding sphere rápida do osso posado para descartar 80% da malha
       boneSphere.center.copy(boneRestPivots[b]).applyMatrix4(boneMatrices[b]);
       boneSphere.center.x += gx;
       boneSphere.center.y += gy;
@@ -2509,7 +2486,6 @@ export function initConceptSection(arg1, arg2) {
       for (let i = 0; i < bucket.length; i += 3) {
         const i0 = bucket[i], i1 = bucket[i + 1], i2 = bucket[i + 2];
 
-        // Transforma os 3 vértices do triângulo pelos seus ossos
         const transformVert = (vi, out) => {
           out.fromBufferAttribute(posAttr, vi);
           const b0 = aSkin[vi * 4], w0 = aSkin[vi * 4 + 1];
@@ -2561,7 +2537,6 @@ export function initConceptSection(arg1, arg2) {
     strokeSamples++;
     gentleStrokeAccum += 1.0 - clamp(velocityNorm, 0, 1);
 
-    // 1. Revela instâncias (Cristais, Flores e Filigranas) exatamente sob o pincel
     const layers = [instLayers.crystals, instLayers.flowers, instLayers.tendrils];
     for (let l = 0; l < layers.length; l++) {
       const lay = layers[l];
@@ -2580,12 +2555,10 @@ export function initConceptSection(arg1, arg2) {
         const falloff = 1.0 - Math.sqrt(dSq) / brushR;
         const nextVal = clamp(targets[i] + falloff * 0.62, 0, 1);
         if (nextVal > targets[i]) targets[i] = nextVal;
-        // Arrepio tátil imediato mesmo em cristais/flores já abertos
         state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.95);
       }
     }
 
-    // 2. Atualiza os Checkpoints de Progresso e Pele Subdérmica
     const cps = rigData.checkpoints;
     const cpRadius = brushR * 1.28;
     let activeZoneChanged = false;
@@ -2594,7 +2567,7 @@ export function initConceptSection(arg1, arg2) {
       const cp = cps[i];
       const d = cp.restPos.distanceTo(restPt);
       if (d < cpRadius) {
-        const gain = (1.0 - d / cpRadius) * 0.52;
+        const gain = (1.0 - d / cpRadius) * 0.54;
         const prev = cp.energy;
         cp.energy = clamp(prev + gain, 0, 1);
         paintCheckpointsUniform[i].w = cp.energy;
@@ -2604,7 +2577,6 @@ export function initConceptSection(arg1, arg2) {
       }
     }
 
-    // Recalcula progresso das 3 áreas
     for (let z = 0; z < 3; z++) {
       let sum = 0;
       const base = z * CHECKPOINTS_PER_ZONE;
@@ -2621,22 +2593,19 @@ export function initConceptSection(arg1, arg2) {
       updateHudDOM();
     }
 
-    // 3. Verifica conclusão de 100% da área atual e pula automaticamente para a próxima câmera!
     if (!zoneCompleted[activeStageIdx] && zoneProgress[activeStageIdx] >= 0.999) {
       zoneCompleted[activeStageIdx] = true;
       zoneProgress[activeStageIdx] = 1.0;
       audio.playStageCompleteChord();
       updateHudDOM();
 
-      // Alimenta telemetria emocional para o Cristal de Memória final
-      if (typeof telemetry?.updateMetrics === 'function') {
-        telemetry.updateMetrics({
+      if (typeof activeTelemetry?.updateMetrics === 'function') {
+        activeTelemetry.updateMetrics({
           conceptTouches: telemetryTouches,
           conceptGentleRatio: strokeSamples > 0 ? gentleStrokeAccum / strokeSamples : 0.6,
         });
       }
 
-      // Encontra a próxima área ainda não concluída (Torso -> Mãos -> Cabeça)
       let nextIncomplete = -1;
       for (let step = 1; step <= 3; step++) {
         const cand = (activeStageIdx + step) % 3;
@@ -2659,7 +2628,7 @@ export function initConceptSection(arg1, arg2) {
   }
 
   // ==========================================================================
-  // EVENTOS DE MOUSE / ÓRBITA SUAVE & TRANSIÇÕES DE PALCO
+  // EVENTOS DE MOUSE / ÓRBITA SUAVE & CICLO DE VIDA DO PALCO
   // ==========================================================================
   let pointerNdcX = 0;
   let pointerNdcY = 0;
@@ -2668,21 +2637,22 @@ export function initConceptSection(arg1, arg2) {
   let isDraggingOrbit = false;
   let lastDragX = 0;
   let lastDragY = 0;
-  let managerActive = false;
+  let running = false;
   let transitioningIn = false;
 
   const offTransStart = bus?.on?.('transition:start', ({ from, to } = {}) => {
     transitioningIn =
       to?.id === 'concept' || to?.index === 1 || from?.id === 'concept' || from?.index === 1;
+    if (transitioningIn) ensureLoopRunning();
   });
 
   const offStageActive = bus?.on?.('stage:active', ({ index, id } = {}) => {
     transitioningIn = false;
-    managerActive = index === 1 || id === 'concept';
+    if (index === 1 || id === 'concept') ensureLoopRunning();
   });
 
   function isStageVisible() {
-    if (transitioningIn || managerActive) return true;
+    if (running || transitioningIn) return true;
     if (
       !document.body.classList.contains('is-experience-route') &&
       !document.body.classList.contains('is-route-transitioning')
@@ -2699,7 +2669,7 @@ export function initConceptSection(arg1, arg2) {
     return (
       document.body.classList.contains('is-experience-route') &&
       !document.body.classList.contains('ojo-debug-open') &&
-      container.classList.contains('is-active')
+      (running || container.classList.contains('is-active'))
     );
   }
 
@@ -2751,8 +2721,8 @@ export function initConceptSection(arg1, arg2) {
   };
 
   const onResize = () => {
-    const w = Math.max(1, window.innerWidth);
-    const h = Math.max(1, window.innerHeight);
+    const w = Math.max(1, container.clientWidth || window.innerWidth);
+    const h = Math.max(1, container.clientHeight || window.innerHeight);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, lowPowerTier ? 1.0 : 1.5));
@@ -2766,9 +2736,10 @@ export function initConceptSection(arg1, arg2) {
   window.addEventListener('resize', onResize);
 
   // ==========================================================================
-  // LOOP DE ANIMAÇÃO (60 FPS + SPRING INSTANCES + AUTO-TIERING GPU)
+  // LOOP DE ANIMAÇÃO (60 FPS + CARREGAMENTO DO FBX + AUTO-TIERING GPU)
   // ==========================================================================
   let destroyed = false;
+  let rafScheduled = false;
   let lowPowerTier = false;
   let fpsSampleCount = 0;
   let fpsAccumDt = 0;
@@ -2797,7 +2768,6 @@ export function initConceptSection(arg1, arg2) {
     const poseDamp = 1.0 - Math.exp(-rawDt * 4.8);
     const camDamp = 1.0 - Math.exp(-rawDt * 5.2);
 
-    // 1. Interpola suavemente o Rig de 9 Ossos conforme a câmera muda de área
     if (rigData) {
       for (let b = 0; b < BONE_COUNT; b++) {
         currentBoneEulers[b].lerp(targetBoneEulers[b], poseDamp);
@@ -2805,7 +2775,6 @@ export function initConceptSection(arg1, arg2) {
       updateBoneMatricesFromEulers(currentBoneEulers, elapsed);
     }
 
-    // 2. Interpola Câmera Editorial + Órbita e Micro-Paralaxe
     camRig.pos.lerp(camRig.goalPos, camDamp);
     camRig.target.lerp(camRig.goalTarget, camDamp);
     camRig.fov += (camRig.goalFov - camRig.fov) * camDamp;
@@ -2828,7 +2797,7 @@ export function initConceptSection(arg1, arg2) {
     camera.up.set(0, 1, 0);
     camera.lookAt(camRig.target);
 
-    // 3. Raycast Tátil (SOMENTE quando o usuário move o mouse — zero disparo automático!)
+    // Surpresa real: zero pulso automático — só pinta quando o mouse realmente toca a figura!
     if (!forceWarmupFrame && pointerDirty && rigData) {
       pointerDirty = false;
       if (raycastPosedMannequin(hitRestPoint)) {
@@ -2837,10 +2806,8 @@ export function initConceptSection(arg1, arg2) {
       }
     }
 
-    // Decai o brilho instantâneo sob a ponta do cursor mantendo toda a pintura acumulada intacta
     sharedUniforms.uLiveCursor.value.w *= Math.exp(-rawDt * 7.5);
 
-    // 4. Anima o desabrochar suave das instâncias reveladas (apenas as que estão crescendo/vibrando)
     if (instLayers) {
       const growLerp = 1.0 - Math.exp(-rawDt * 7.2);
       const shimmerDecay = Math.exp(-rawDt * 5.5);
@@ -2877,24 +2844,54 @@ export function initConceptSection(arg1, arg2) {
       }
     }
 
-    // Registra tempo ativo na telemetria para o Cristal Final
-    if (!forceWarmupFrame && container.classList.contains('is-active')) {
-      telemetry?.addStageTime?.('concept', rawDt);
+    if (!forceWarmupFrame && running) {
+      activeTelemetry?.addStageTime?.('concept', rawDt);
     }
 
     renderer.render(scene, camera);
   }
 
-  function animate(nowMs) {
+  function tickLoop(nowMs) {
+    rafScheduled = false;
     if (destroyed) return;
-    requestAnimationFrame(animate);
+    if (!isStageVisible()) return;
     stepScene(nowMs, false);
+    rafScheduled = true;
+    requestAnimationFrame(tickLoop);
   }
 
-  stepScene(performance.now(), true);
-  requestAnimationFrame(animate);
+  function ensureLoopRunning() {
+    if (destroyed || rafScheduled) return;
+    lastTimeMs = performance.now();
+    rafScheduled = true;
+    requestAnimationFrame(tickLoop);
+  }
 
-  mountedController = {
+  // Monta primeiro o fallback instantâneo para não haver frame vazio e substitui assim que o FBX carrega
+  mountMannequinGeometry(buildFallbackMannequinGeometry());
+
+  const fbxLoader = new FBXLoader();
+  fbxLoader.load(
+    CONCEPT_SENSES_CONFIG.externalFbxUrl,
+    (fbxGroup) => {
+      if (destroyed) return;
+      try {
+        const cleanGeo = extractAndNormalizeFBXGeometry(fbxGroup);
+        mountMannequinGeometry(cleanGeo);
+      } catch (err) {
+        console.warn('[OJO Concept 02] Mantendo escultura base (erro ao normalizar FBX):', err);
+      }
+    },
+    undefined,
+    (err) => {
+      console.warn('[OJO Concept 02] Mantendo escultura base (FBX não encontrado):', err);
+    }
+  );
+
+  onResize();
+  stepScene(performance.now(), true);
+
+  return {
     id: 'concept',
     index: 1,
     scene,
@@ -2908,44 +2905,46 @@ export function initConceptSection(arg1, arg2) {
     onResize,
     update: () => stepScene(performance.now(), true),
     render: () => renderer.render(scene, camera),
-    setActive(active) {
-      managerActive = Boolean(active);
-      if (managerActive) stepScene(performance.now(), true);
-    },
-    activate() {
-      managerActive = true;
-      stepScene(performance.now(), true);
-    },
-    deactivate() {
-      managerActive = false;
-    },
-    onEnter() {
-      managerActive = true;
-      stepScene(performance.now(), true);
-    },
-    onLeave() {
-      managerActive = false;
-    },
-    enter() {
-      this.onEnter();
-    },
-    leave() {
-      this.onLeave();
-    },
     resume() {
-      managerActive = true;
+      running = true;
+      onResize();
+      ensureLoopRunning();
     },
     pause() {
-      managerActive = false;
+      running = false;
+      transitioningIn = false;
+    },
+    setActive(active) {
+      if (active) this.resume();
+      else this.pause();
+    },
+    activate() {
+      this.resume();
+    },
+    deactivate() {
+      this.pause();
+    },
+    onEnter() {
+      this.resume();
+    },
+    onLeave() {
+      this.pause();
+    },
+    enter() {
+      this.resume();
+    },
+    leave() {
+      this.pause();
     },
     start() {
-      managerActive = true;
+      this.resume();
     },
     stop() {
-      managerActive = false;
+      this.pause();
     },
     destroy() {
       destroyed = true;
+      running = false;
       clearTimeout(autoAdvanceTimer);
       offTransStart?.();
       offStageActive?.();
@@ -2956,7 +2955,6 @@ export function initConceptSection(arg1, arg2) {
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', onResize);
       hudWrap.remove();
-      mountedController = null;
     },
     dispose() {
       this.destroy();
@@ -2965,41 +2963,69 @@ export function initConceptSection(arg1, arg2) {
       this.destroy();
     },
   };
-
-  return mountedController;
 }
 
 // ============================================================================
-// CONTRATO UNIVERSAL DE EXPORTAÇÃO PARA O EXPERIENCE MANAGER (bundle.factory)
+// CONTRATO COMPLETO DE EXPORTAÇÃO PARA O EXPERIENCE MANAGER
 // ============================================================================
-export const factory = initConceptSection;
+export const initConceptSection = createConceptExperience;
+export const factory = createConceptExperience;
 
 const conceptStageBundle = {
   id: 'concept',
   index: 1,
-  factory: initConceptSection,
-  init: initConceptSection,
-  mount: initConceptSection,
-  create: initConceptSection,
-  render: initConceptSection,
+  factory: createConceptExperience,
+  createConceptExperience,
+  init: createConceptExperience,
+  mount: createConceptExperience,
+  create: createConceptExperience,
+  render: createConceptExperience,
 };
 
 export {
   conceptStageBundle as bundle,
-  initConceptSection as initConcept,
-  initConceptSection as mountConceptSection,
-  initConceptSection as mountConcept,
-  initConceptSection as createConceptSection,
-  initConceptSection as createConcept,
-  initConceptSection as renderConceptSection,
-  initConceptSection as renderConcept,
-  initConceptSection as setupConceptSection,
-  initConceptSection as setupConcept,
-  initConceptSection as initStage,
-  initConceptSection as mountStage,
-  initConceptSection as createStage,
-  initConceptSection as mount,
-  initConceptSection as init,
+  createConceptExperience as createConceptSectionExperience,
+  createConceptExperience as initConceptExperience,
+  createConceptExperience as mountConceptExperience,
+  createConceptExperience as renderConceptExperience,
+  createConceptExperience as initConcept,
+  createConceptExperience as mountConceptSection,
+  createConceptExperience as mountConcept,
+  createConceptExperience as createConceptSection,
+  createConceptExperience as createConcept,
+  createConceptExperience as renderConceptSection,
+  createConceptExperience as renderConcept,
+  createConceptExperience as setupConceptSection,
+  createConceptExperience as setupConcept,
+  createConceptExperience as buildConceptSection,
+  createConceptExperience as buildConcept,
+  createConceptExperience as initConceptStage,
+  createConceptExperience as mountConceptStage,
+  createConceptExperience as createConceptStage,
+  createConceptExperience as renderConceptStage,
+  createConceptExperience as initConceptScene,
+  createConceptExperience as mountConceptScene,
+  createConceptExperience as createConceptScene,
+  createConceptExperience as renderConceptScene,
+  createConceptExperience as initSection,
+  createConceptExperience as mountSection,
+  createConceptExperience as createSection,
+  createConceptExperience as renderSection,
+  createConceptExperience as initStage,
+  createConceptExperience as mountStage,
+  createConceptExperience as createStage,
+  createConceptExperience as renderStage,
+  createConceptExperience as initScene,
+  createConceptExperience as mountScene,
+  createConceptExperience as createScene,
+  createConceptExperience as initExperience,
+  createConceptExperience as mountExperience,
+  createConceptExperience as createExperience,
+  createConceptExperience as mount,
+  createConceptExperience as init,
+  createConceptExperience as create,
+  createConceptExperience as render,
+  createConceptExperience as setup,
 };
 
 export default conceptStageBundle;
