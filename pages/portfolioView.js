@@ -3,7 +3,11 @@ import {
   DEFAULT_PORTFOLIO_SLUG,
   getEnabledCases,
   findCaseIndexBySlug,
+  hydrateCasesFromFolders,
+  onCasesHydrated,
 } from './casesCatalog.js';
+import { eventBus } from '../core/eventBus.js';
+import { sliderToPerceptualGain } from '../ui/globalTopbar.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 export const SCROLL_DETENT_CONFIG = {
@@ -17,7 +21,7 @@ export const SCROLL_DETENT_CONFIG = {
 };
 
 export const VIDEO_AUDIO_CONFIG = {
-  targetVolume: 0.85,
+  defaultSlider: 0.85,
   fadeInSec: 0.65,
   fadeOutSec: 0.52,
 };
@@ -28,20 +32,26 @@ export const SLIDE_SWOOSH_CONFIG = {
     './assets/audio/slidesSwoosh.wav',
     './assets/audio/slidesSwoosh.ogg',
   ],
-  volume: 0.12,            // Volume agradável e discreto (0.0 a 1.0)
-  forwardRate: 0.85,        // Tom natural ao avançar cards
-  backwardRate: 0.63,      // Tom sutilmente mais grave ao retroceder cards
-  onlyGalleryCards: false, // false = toca em todas as quebras de limiar do case; true = apenas nos cards 01..N
+  volume: 0.50,
+  forwardRate: 1.0,
+  backwardRate: 1.0,
+  onlyGalleryCards: false,
 };
 
-// ============================================================================
-// MOTOR WEB AUDIO DE BAIXA LATÊNCIA PARA O SWOOSH DOS CARDS
-// ============================================================================
+let sessionMasterSlider = VIDEO_AUDIO_CONFIG.defaultSlider;
+let sessionLastNonZeroSlider = VIDEO_AUDIO_CONFIG.defaultSlider;
+let sessionExplicitMuted = false;
+
 let swooshAudioCtx = null;
 let swooshBuffer = null;
 let swooshLoadPromise = null;
 let swooshResolvedUrl = null;
+let activeSwooshNode = null;
 const swooshHtmlPool = [];
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
 
 function getSwooshContext() {
   if (!swooshAudioCtx) {
@@ -54,6 +64,7 @@ function getSwooshContext() {
 }
 
 function unlockSwooshContext() {
+  ensureSwooshLoaded();
   if (swooshAudioCtx && swooshAudioCtx.state === 'suspended') {
     swooshAudioCtx.resume().catch(() => {});
   }
@@ -80,7 +91,6 @@ function ensureSwooshLoaded() {
         const res = await fetch(src);
         if (!res.ok) continue;
 
-        // Ignora fallback HTML de rotas SPA (ex: Vercel rewrite quando a extensão não existe)
         const contentType = (res.headers.get('content-type') || '').toLowerCase();
         if (contentType.includes('text/html')) continue;
 
@@ -94,9 +104,7 @@ function ensureSwooshLoaded() {
           initHtmlAudioPool(src);
         }
         return;
-      } catch {
-        // Tenta a próxima extensão da lista (.mp3 -> .wav -> .ogg)
-      }
+      } catch {}
     }
   })();
 
@@ -104,34 +112,50 @@ function ensureSwooshLoaded() {
 }
 
 let htmlPoolIdx = 0;
-function playSlideSwoosh(direction = 1, isMuted = false) {
-  if (isMuted) return;
+function playSlideSwoosh(direction = 1, isMuted = false, masterSlider = sessionMasterSlider) {
+  const perceptualMaster = sliderToPerceptualGain(masterSlider);
+  if (isMuted || perceptualMaster <= 0.001) return;
 
   const ctx = getSwooshContext();
   if (ctx && ctx.state === 'suspended') {
     ctx.resume().catch(() => {});
   }
 
-  const baseRate =
-    direction >= 0 ? SLIDE_SWOOSH_CONFIG.forwardRate : SLIDE_SWOOSH_CONFIG.backwardRate;
-  const organicRate = baseRate + (Math.random() * 0.03 - 0.015);
+  const rate = direction >= 0 ? SLIDE_SWOOSH_CONFIG.forwardRate : SLIDE_SWOOSH_CONFIG.backwardRate;
+  const effectiveGain = clamp(SLIDE_SWOOSH_CONFIG.volume * perceptualMaster, 0, 1);
 
   if (ctx && swooshBuffer) {
     try {
+      if (activeSwooshNode) {
+        const prev = activeSwooshNode;
+        activeSwooshNode = null;
+        try {
+          const now = ctx.currentTime;
+          prev.gain.gain.cancelScheduledValues(now);
+          prev.gain.gain.setValueAtTime(prev.gain.gain.value, now);
+          prev.gain.gain.linearRampToValueAtTime(0, now + 0.035);
+          prev.source.stop(now + 0.04);
+        } catch {}
+      }
+
       const source = ctx.createBufferSource();
       source.buffer = swooshBuffer;
-      source.playbackRate.value = organicRate;
+      source.playbackRate.value = rate;
 
       const gain = ctx.createGain();
-      gain.gain.value = clamp(SLIDE_SWOOSH_CONFIG.volume, 0, 1);
+      gain.gain.value = effectiveGain;
 
       source.connect(gain);
       gain.connect(ctx.destination);
       source.start(0);
+
+      const entry = { source, gain };
+      activeSwooshNode = entry;
+      source.onended = () => {
+        if (activeSwooshNode === entry) activeSwooshNode = null;
+      };
       return;
-    } catch {
-      // Fallback caso o contexto ainda esteja bloqueado
-    }
+    } catch {}
   }
 
   if (swooshResolvedUrl) {
@@ -141,15 +165,11 @@ function playSlideSwoosh(direction = 1, isMuted = false) {
     if (voice) {
       voice.pause();
       voice.currentTime = 0;
-      voice.volume = clamp(SLIDE_SWOOSH_CONFIG.volume, 0, 1);
-      voice.playbackRate = organicRate;
+      voice.volume = effectiveGain;
+      voice.playbackRate = rate;
       voice.play().catch(() => {});
     }
   }
-}
-
-function clamp(v, min, max) {
-  return Math.max(min, Math.min(max, v));
 }
 
 function slingshotSnapEase(t) {
@@ -393,10 +413,16 @@ export function renderPortfolioView({
   experienceReturn = null,
   onReturnToExperience = null,
 }) {
-  // Pré-carrega o buffer de slidesSwoosh em RAM assim que o Portfólio monta
-  ensureSwooshLoaded();
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(() => ensureSwooshLoaded(), { timeout: 2000 });
+  } else {
+    setTimeout(ensureSwooshLoaded, 1200);
+  }
 
-  const projects = getEnabledCases();
+  // Dispara a leitura automática de cases.txt + case.txt + heroVideo + 001..N em paralelo
+  hydrateCasesFromFolders();
+
+  let projects = getEnabledCases();
   const defaultIdx = Math.max(0, findCaseIndexBySlug(DEFAULT_PORTFOLIO_SLUG, projects));
   const requestedIdx = findCaseIndexBySlug(initialSlug, projects);
   const startIndex = requestedIdx >= 0 ? requestedIdx : defaultIdx;
@@ -456,7 +482,6 @@ export function renderPortfolioView({
       <div class="pview-case-cover" id="pviewCaseCover">
         <div class="pview-cover-anchor">
           <div class="pview-cover-content">
-            <!-- Bloco Superior Alinhado ao Título: Botão de Retorno (2u mais alto) + Eyebrow -->
             <div class="pview-cover-above">
               <button type="button" class="pview-back-btn pview-cover-back-btn" id="pviewBtnCoverBack">
                 <span class="pview-back-circle">${backArrowSvg}</span>
@@ -467,7 +492,6 @@ export function renderPortfolioView({
 
             <h1 class="pview-cover-title" id="pviewCoverTitle"></h1>
 
-            <!-- Bloco Inferior Alinhado ao Título: Descritivo + Scroll to Explore -->
             <div class="pview-cover-below">
               <p class="pview-cover-short" id="pviewCoverShort"></p>
               <button type="button" class="pview-scroll-cta" id="pviewScrollHint">
@@ -557,14 +581,21 @@ export function renderPortfolioView({
   let mode = 'selector'; // 'selector' | 'case' | 'reversing'
   let activeIndex = startIndex;
   let nextExitProjectIndex = 0;
-  let userMuted = false;
-  let explicitUserMuted = false;
+
+  let masterSlider = sessionMasterSlider;
+  let userMuted = sessionExplicitMuted || masterSlider <= 0.005;
+  let explicitUserMuted = sessionExplicitMuted;
 
   let heroSlides = [];
   let wheelItemEls = [];
   let tunnelItemsDOM = [];
   const allVideoControllers = new Set();
+
   let lastRenderedCasePos = -999;
+  let lastRenderedWheelPos = -999;
+  let lastRenderedWheelSnapping = null;
+  let lastRenderedTension = -999;
+
   let reversePhaseTimer1 = null;
   let reversePhaseTimer2 = null;
   let openWheelFadeTimer = null;
@@ -573,6 +604,10 @@ export function renderPortfolioView({
     clearTimeout(reversePhaseTimer1);
     clearTimeout(reversePhaseTimer2);
     clearTimeout(openWheelFadeTimer);
+  }
+
+  function getTargetVideoGain() {
+    return sliderToPerceptualGain(masterSlider);
   }
 
   function setInkTheme(isWhiteScreenDominant) {
@@ -631,24 +666,81 @@ export function renderPortfolioView({
     });
     topbar?.setAudioControl({
       visible: true,
-      unmuted: !userMuted,
+      unmuted: !userMuted && masterSlider > 0.005,
       playing: anyInEvidence,
+      volume: userMuted ? 0 : masterSlider,
       onToggle: togglePortfolioMute,
+      onVolumeChange: setPortfolioVolume,
     });
   }
 
-  function togglePortfolioMute() {
-    userMuted = !userMuted;
-    explicitUserMuted = userMuted;
+  function setPortfolioVolume(nextSliderVal) {
+    if (destroyed) return;
     unlockSwooshContext();
 
+    const clampedSlider = clamp(nextSliderVal, 0, 1);
+    const perceptualGain = sliderToPerceptualGain(clampedSlider);
+    masterSlider = clampedSlider;
+    sessionMasterSlider = clampedSlider;
+
+    if (clampedSlider <= 0.005 || perceptualGain <= 0.0005) {
+      userMuted = true;
+      explicitUserMuted = true;
+      sessionExplicitMuted = true;
+
+      allVideoControllers.forEach((vc) => {
+        vc.fadeTween?.kill();
+        vc.gainProxy.vol = 0;
+        vc.el.volume = 0;
+        vc.el.muted = true;
+      });
+      syncTopbarAudioState();
+      return;
+    }
+
+    sessionLastNonZeroSlider = clampedSlider;
+    userMuted = false;
+    explicitUserMuted = false;
+    sessionExplicitMuted = false;
+
     allVideoControllers.forEach((vc) => {
+      if (!vc.inEvidence) return;
       vc.fadeTween?.kill();
-      if (userMuted) {
-        if (!vc.el.paused && !vc.el.muted && vc.gainProxy.vol > 0.01) {
+      vc.gainProxy.vol = perceptualGain;
+      vc.el.muted = false;
+      vc.el.volume = perceptualGain;
+      if (vc.el.paused) {
+        vc.el.play().catch(() => {});
+      }
+    });
+
+    syncTopbarAudioState();
+  }
+
+  const offMasterVolBus = eventBus.on('audio:master-volume', ({ slider }) => {
+    if (typeof slider === 'number' && Math.abs(slider - masterSlider) > 0.001) {
+      setPortfolioVolume(slider);
+    }
+  });
+
+  function togglePortfolioMute() {
+    unlockSwooshContext();
+    const currentlyUnmuted = !userMuted && masterSlider > 0.005;
+
+    if (currentlyUnmuted) {
+      if (masterSlider > 0.05) {
+        sessionLastNonZeroSlider = masterSlider;
+      }
+      userMuted = true;
+      explicitUserMuted = true;
+      sessionExplicitMuted = true;
+
+      allVideoControllers.forEach((vc) => {
+        vc.fadeTween?.kill();
+        if (!vc.el.paused && !vc.el.muted && vc.gainProxy.vol > 0.005) {
           vc.fadeTween = gsap.to(vc.gainProxy, {
             vol: 0,
-            duration: 0.38,
+            duration: 0.34,
             ease: 'sine.inOut',
             onUpdate: () => {
               vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
@@ -663,20 +755,36 @@ export function renderPortfolioView({
           vc.el.muted = true;
           vc.el.volume = 0;
         }
-      } else if (vc.inEvidence) {
-        vc.el.muted = false;
-        vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
-        vc.el.play().catch(() => {});
-        vc.fadeTween = gsap.to(vc.gainProxy, {
-          vol: VIDEO_AUDIO_CONFIG.targetVolume,
-          duration: 0.55,
-          ease: 'sine.out',
-          onUpdate: () => {
-            if (!userMuted) vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
-          },
-        });
-      }
-    });
+      });
+    } else {
+      const restoredSlider =
+        sessionLastNonZeroSlider > 0.05
+          ? sessionLastNonZeroSlider
+          : VIDEO_AUDIO_CONFIG.defaultSlider;
+      masterSlider = restoredSlider;
+      sessionMasterSlider = restoredSlider;
+      userMuted = false;
+      explicitUserMuted = false;
+      sessionExplicitMuted = false;
+
+      allVideoControllers.forEach((vc) => {
+        vc.fadeTween?.kill();
+        if (vc.inEvidence) {
+          vc.el.muted = false;
+          vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+          vc.el.play().catch(() => {});
+          vc.fadeTween = gsap.to(vc.gainProxy, {
+            vol: getTargetVideoGain(),
+            duration: 0.48,
+            ease: 'sine.out',
+            onUpdate: () => {
+              if (!userMuted) vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+            },
+          });
+        }
+      });
+    }
+
     syncTopbarAudioState();
   }
 
@@ -685,12 +793,16 @@ export function renderPortfolioView({
     const vid = mediaObj.el;
 
     if (shouldBeInEvidence) {
+      if (vid.preload === 'none') vid.preload = 'auto';
+
       const wasInEvidence = mediaObj.inEvidence;
       mediaObj.inEvidence = !silentVideoOnly;
       mediaObj.fadeTween?.kill();
       clearTimeout(mediaObj.pauseTimer);
 
-      if (silentVideoOnly || userMuted) {
+      const targetGain = getTargetVideoGain();
+
+      if (silentVideoOnly || userMuted || targetGain <= 0.0005) {
         vid.muted = true;
         vid.volume = 0;
         mediaObj.gainProxy.vol = 0;
@@ -699,7 +811,8 @@ export function renderPortfolioView({
         return;
       }
 
-      if (wasInEvidence && !vid.paused && !vid.muted && mediaObj.gainProxy.vol >= VIDEO_AUDIO_CONFIG.targetVolume - 0.02) {
+      if (wasInEvidence && !vid.paused && !vid.muted && Math.abs(mediaObj.gainProxy.vol - targetGain) <= 0.015) {
+        vid.volume = targetGain;
         syncTopbarAudioState();
         return;
       }
@@ -711,10 +824,17 @@ export function renderPortfolioView({
       if (playPromise !== undefined) {
         playPromise
           .then(() => {
-            if (destroyed) return;
+            if (destroyed || !mediaObj.inEvidence) return;
+            if (userMuted || getTargetVideoGain() <= 0.0005) {
+              vid.muted = true;
+              vid.volume = 0;
+              mediaObj.gainProxy.vol = 0;
+              syncTopbarAudioState();
+              return;
+            }
             mediaObj.fadeTween?.kill();
             mediaObj.fadeTween = gsap.to(mediaObj.gainProxy, {
-              vol: VIDEO_AUDIO_CONFIG.targetVolume,
+              vol: getTargetVideoGain(),
               duration: VIDEO_AUDIO_CONFIG.fadeInSec,
               ease: 'sine.out',
               onUpdate: () => {
@@ -726,7 +846,6 @@ export function renderPortfolioView({
             syncTopbarAudioState();
           })
           .catch(() => {
-            // Bloqueio de autoplay frio pelo navegador (sem clique prévio)
             userMuted = true;
             vid.muted = true;
             vid.volume = 0;
@@ -750,7 +869,7 @@ export function renderPortfolioView({
       return;
     }
 
-    if (!vid.muted && mediaObj.gainProxy.vol > 0.01) {
+    if (!vid.muted && mediaObj.gainProxy.vol > 0.005) {
       mediaObj.fadeTween = gsap.to(mediaObj.gainProxy, {
         vol: 0,
         duration: VIDEO_AUDIO_CONFIG.fadeOutSec,
@@ -814,6 +933,13 @@ export function renderPortfolioView({
     }
   }
 
+  function ensureTunnelLoadedUpTo(maxGalleryIndex) {
+    const limit = clamp(maxGalleryIndex, 0, tunnelItemsDOM.length - 1);
+    for (let i = 0; i <= limit; i++) {
+      tunnelItemsDOM[i]?.ensureLoaded?.();
+    }
+  }
+
   const wheelStepper = createDetentController({
     initialIndex: startIndex,
     maxIndex: Math.max(0, projects.length - 1),
@@ -834,14 +960,15 @@ export function renderPortfolioView({
     maxIndex: 5,
     snapDurationSec: SCROLL_DETENT_CONFIG.snapDurationSec,
     onCommitTarget: (nextStop, prevStop) => {
-      // Assim que o card rompe o limiar magnético, dispara o slidesSwoosh discreto
+      ensureTunnelLoadedUpTo(nextStop + 2);
+
       if (mode === 'case') {
         const shouldPlaySwoosh = SLIDE_SWOOSH_CONFIG.onlyGalleryCards
           ? nextStop >= 2 || prevStop >= 2
           : true;
         if (shouldPlaySwoosh) {
           const dir = nextStop >= prevStop ? 1 : -1;
-          playSlideSwoosh(dir, explicitUserMuted);
+          playSlideSwoosh(dir, explicitUserMuted || userMuted, masterSlider);
         }
       }
 
@@ -858,7 +985,17 @@ export function renderPortfolioView({
     },
   });
 
-  function createMediaWrapper(mediaSpec) {
+  function disposeMediaController(mediaObj) {
+    if (!mediaObj?.isVideo) return;
+    mediaObj.fadeTween?.kill();
+    clearTimeout(mediaObj.pauseTimer);
+    mediaObj.el.pause();
+    mediaObj.el.removeAttribute('src');
+    mediaObj.el.load();
+    allVideoControllers.delete(mediaObj);
+  }
+
+  function createMediaWrapper(mediaSpec, { preloadMode = 'auto' } = {}) {
     if (!mediaSpec || mediaSpec.type === 'none' || !mediaSpec.src) return null;
 
     if (mediaSpec.type === 'video') {
@@ -867,9 +1004,11 @@ export function renderPortfolioView({
       vid.defaultMuted = true;
       vid.loop = true;
       vid.playsInline = true;
-      vid.preload = 'auto';
+      vid.preload = preloadMode;
       vid.volume = 0;
-      if (mediaSpec.poster) vid.poster = mediaSpec.poster;
+      if (mediaSpec.poster && preloadMode !== 'none') {
+        vid.poster = mediaSpec.poster;
+      }
       vid.src = mediaSpec.src;
 
       vid.addEventListener(
@@ -897,7 +1036,6 @@ export function renderPortfolioView({
 
     const img = document.createElement('img');
     img.decoding = 'async';
-    img.loading = 'eager';
     img.src = mediaSpec.src;
     img.alt = '';
     img.addEventListener('error', () => {
@@ -912,6 +1050,7 @@ export function renderPortfolioView({
   function updateWheelLabels() {
     wheelItemEls.forEach((btn, idx) => {
       const proj = projects[idx];
+      if (!proj) return;
       const titleSpan = btn.querySelector('.pview-wheel-title');
       const badgeSpan = btn.querySelector('.pview-wheel-badge');
       if (titleSpan) titleSpan.textContent = i18n.resolve(proj.title);
@@ -924,6 +1063,8 @@ export function renderPortfolioView({
   }
 
   function updateSelectorCopyAndButtons(idx) {
+    const proj = projects[idx];
+    if (!proj) return;
     const totalStr = String(projects.length).padStart(2, '0');
     const curStr = String(idx + 1).padStart(2, '0');
     selectorCounterEl.textContent = i18n.t('portfolio.projectsCounter', {
@@ -931,7 +1072,6 @@ export function renderPortfolioView({
       total: totalStr,
     });
 
-    const proj = projects[idx];
     selectorDescEl.textContent = i18n.resolve(proj.selectorBrief);
 
     if (proj.hasCase) {
@@ -944,6 +1084,9 @@ export function renderPortfolioView({
   }
 
   function renderWheelGeometry(wheelPos, isSnapping = false) {
+    lastRenderedWheelPos = wheelPos;
+    lastRenderedWheelSnapping = isSnapping;
+
     const baseStep = Math.min(64, window.innerHeight * 0.068);
     wheelItemEls.forEach((el, idx) => {
       const d = idx - wheelPos;
@@ -967,6 +1110,7 @@ export function renderPortfolioView({
   }
 
   function buildSelectorAndHeroes() {
+    heroSlides.forEach(({ mediaObj }) => disposeMediaController(mediaObj));
     heroBgEl.innerHTML = '';
     wheelListEl.innerHTML = '';
 
@@ -975,11 +1119,18 @@ export function renderPortfolioView({
       slide.className = 'pview-hero-slide';
       slide.style.background = proj.hero?.fallbackGradient || '#0c1017';
 
-      const mediaObj = createMediaWrapper(proj.hero);
+      const mediaObj = createMediaWrapper(proj.hero, {
+        preloadMode: idx === activeIndex ? 'auto' : 'none',
+      });
       if (mediaObj) slide.appendChild(mediaObj.el);
       heroBgEl.appendChild(slide);
 
-      return { slide, mediaObj, idx };
+      return {
+        slide,
+        mediaObj,
+        idx,
+        mediaSig: `${proj.hero?.type || 'none'}:${proj.hero?.src || ''}:${proj.hero?.poster || ''}`,
+      };
     });
 
     wheelItemEls = projects.map((proj, idx) => {
@@ -991,8 +1142,9 @@ export function renderPortfolioView({
       btn.addEventListener('click', () => {
         unlockSwooshContext();
         if (mode !== 'selector') return;
+        const currentProj = projects[idx];
         if (idx === wheelStepper.state.anchor && !wheelStepper.state.isSnapping) {
-          if (proj.hasCase) enterCaseSeamless({ pushUrl: true, fromRoulette: true });
+          if (currentProj?.hasCase) enterCaseSeamless({ pushUrl: true, fromRoulette: true });
         } else {
           wheelStepper.commitTo(idx, { fromWheel: false, durationOverride: 0.68 });
         }
@@ -1004,7 +1156,64 @@ export function renderPortfolioView({
 
     updateWheelLabels();
     applyActiveProjectHero(activeIndex, true);
-    renderWheelGeometry(startIndex, false);
+    renderWheelGeometry(activeIndex, false);
+  }
+
+  // Sincroniza novos textos e mídias sem interromper vídeos já carregados
+  function syncCatalogUpdates(nextProjects) {
+    if (destroyed) return;
+    const currentFolder = projects[activeIndex]?.folder;
+    projects = nextProjects;
+
+    if (currentFolder) {
+      const sameFolderIdx = projects.findIndex((p) => p.folder === currentFolder);
+      if (sameFolderIdx >= 0) activeIndex = sameFolderIdx;
+    }
+    activeIndex = clamp(activeIndex, 0, Math.max(0, projects.length - 1));
+
+    if (heroSlides.length !== projects.length) {
+      wheelStepper.resetTo(activeIndex, Math.max(0, projects.length - 1));
+      buildSelectorAndHeroes();
+    } else {
+      projects.forEach((proj, idx) => {
+        const entry = heroSlides[idx];
+        if (!entry) return;
+        entry.slide.style.background = proj.hero?.fallbackGradient || '#0c1017';
+        const nextSig = `${proj.hero?.type || 'none'}:${proj.hero?.src || ''}:${proj.hero?.poster || ''}`;
+        if (entry.mediaSig !== nextSig) {
+          disposeMediaController(entry.mediaObj);
+          entry.slide.innerHTML = '';
+          entry.mediaObj = createMediaWrapper(proj.hero, {
+            preloadMode: idx === activeIndex ? 'auto' : 'none',
+          });
+          if (entry.mediaObj) entry.slide.appendChild(entry.mediaObj.el);
+          entry.mediaSig = nextSig;
+        }
+      });
+
+      wheelStepper.state.maxIndex = Math.max(0, projects.length - 1);
+      updateWheelLabels();
+      updateSelectorCopyAndButtons(activeIndex);
+      renderWheelGeometry(wheelStepper.state.pos, wheelStepper.state.isSnapping);
+    }
+
+    const activeProj = projects[activeIndex];
+    if (mode === 'case' && activeProj?.hasCase) {
+      const exitProj = projects[nextExitProjectIndex] || activeProj;
+      if (caseStepper.state.anchor === 0) {
+        populateCaseDOM(activeProj, exitProj, { deferOffscreenGallery: false });
+        renderCaseFrame(0);
+      } else {
+        updateCaseCopyOnly(activeProj);
+      }
+    } else if (mode === 'selector' && initialSlug && activeProj?.hasCase) {
+      const requestedMatch = findCaseIndexBySlug(initialSlug, projects);
+      if (requestedMatch === activeIndex) {
+        enterCaseSeamless({ pushUrl: false, fromRoulette: false, immediate: true });
+      }
+    }
+
+    syncAllVideoEvidence();
   }
 
   function applyActiveProjectHero(nextIdx, force = false) {
@@ -1014,16 +1223,24 @@ export function renderPortfolioView({
       try { playSliderHoverSound(); } catch {}
     }
 
-    heroSlides.forEach(({ slide }, i) => {
-      slide.classList.toggle('is-active', i === activeIndex);
+    heroSlides.forEach(({ slide, mediaObj }, i) => {
+      const isCurrent = i === activeIndex;
+      slide.classList.toggle('is-active', isCurrent);
+      if (isCurrent && mediaObj?.isVideo && mediaObj.el.preload === 'none') {
+        mediaObj.el.preload = 'metadata';
+      }
     });
 
     updateSelectorCopyAndButtons(activeIndex);
   }
 
   function prepareBackgroundHeroForExit(exitIdx) {
-    heroSlides.forEach(({ slide }, i) => {
-      slide.classList.toggle('is-active', i === exitIdx);
+    heroSlides.forEach(({ slide, mediaObj }, i) => {
+      const isTarget = i === exitIdx;
+      slide.classList.toggle('is-active', isTarget);
+      if (isTarget && mediaObj?.isVideo && mediaObj.el.preload === 'none') {
+        mediaObj.el.preload = 'auto';
+      }
     });
     updateSelectorCopyAndButtons(exitIdx);
   }
@@ -1069,50 +1286,79 @@ export function renderPortfolioView({
     });
   }
 
-  function populateCaseDOM(proj, exitProj) {
+  function populateCaseDOM(proj, exitProj, { deferOffscreenGallery = false } = {}) {
     cleanupTunnelVideos();
     updateCaseCopyOnly(proj);
 
     tunnelStageEl.innerHTML = '';
     const galleryItems = proj.gallery || [];
 
-    tunnelItemsDOM = galleryItems.map((item, i) => {
+    tunnelItemsDOM = galleryItems.map((itemSpec, i) => {
       const wrap = document.createElement('div');
       wrap.className = 'pview-tunnel-item';
       wrap.style.zIndex = String(10 + i);
 
-      const mediaObj = createMediaWrapper(item);
       const dimEl = document.createElement('div');
       dimEl.className = 'pview-tunnel-dim';
       const borderEl = document.createElement('div');
       borderEl.className = 'pview-tunnel-border';
-
-      if (mediaObj) wrap.appendChild(mediaObj.el);
       wrap.append(dimEl, borderEl);
       tunnelStageEl.appendChild(wrap);
-      return { wrap, mediaObj, dimEl, borderEl, rawCaption: item.caption || '' };
+
+      const entry = {
+        wrap,
+        mediaObj: null,
+        dimEl,
+        borderEl,
+        rawCaption: itemSpec.caption || '',
+        loaded: false,
+        ensureLoaded() {
+          if (entry.loaded || destroyed) return;
+          entry.loaded = true;
+          const mObj = createMediaWrapper(itemSpec, { preloadMode: 'metadata' });
+          if (mObj) {
+            entry.mediaObj = mObj;
+            wrap.insertBefore(mObj.el, dimEl);
+          }
+        },
+      };
+
+      if (!deferOffscreenGallery && i < 2) {
+        entry.ensureLoaded();
+      }
+      return entry;
     });
 
     const returnWrap = document.createElement('div');
     returnWrap.className = 'pview-tunnel-item';
     returnWrap.style.zIndex = String(15 + galleryItems.length);
     returnWrap.style.background = exitProj.hero?.fallbackGradient || '#090c12';
-    const returnMediaObj = createMediaWrapper(exitProj.hero);
     const returnVignette = document.createElement('div');
     returnVignette.style.cssText =
       'position:absolute;inset:0;background:radial-gradient(circle at 68% 48%,rgba(8,10,15,0.14) 0%,rgba(8,10,15,0.54) 65%,rgba(8,10,15,0.78) 100%);pointer-events:none;';
-    if (returnMediaObj) returnWrap.appendChild(returnMediaObj.el);
     returnWrap.appendChild(returnVignette);
     tunnelStageEl.appendChild(returnWrap);
 
-    tunnelItemsDOM.push({
+    const portalEntry = {
       wrap: returnWrap,
-      mediaObj: returnMediaObj,
+      mediaObj: null,
       dimEl: null,
       borderEl: null,
       isReturnPortal: true,
       rawCaption: '',
-    });
+      loaded: false,
+      ensureLoaded() {
+        if (portalEntry.loaded || destroyed) return;
+        portalEntry.loaded = true;
+        const mObj = createMediaWrapper(exitProj.hero, { preloadMode: 'metadata' });
+        if (mObj) {
+          portalEntry.mediaObj = mObj;
+          returnWrap.insertBefore(mObj.el, returnVignette);
+        }
+      },
+    };
+
+    tunnelItemsDOM.push(portalEntry);
 
     const maxStop = galleryItems.length + 2;
     caseStepper.resetTo(0, maxStop);
@@ -1140,8 +1386,7 @@ export function renderPortfolioView({
     if (fromRoulette) {
       directCaseFromExperience = false;
       unlockSwooshContext();
-      // Se o áudio estava bloqueado apenas por carregamento frio (sem mute manual), destrava no clique
-      if (userMuted && !explicitUserMuted) {
+      if (userMuted && !explicitUserMuted && masterSlider > 0.005) {
         userMuted = false;
       }
       try { playSliderClickSound(); } catch {}
@@ -1156,7 +1401,7 @@ export function renderPortfolioView({
     nextExitProjectIndex = pickRandomOtherProjectIndex(activeIndex);
     const exitProj = projects[nextExitProjectIndex];
 
-    populateCaseDOM(proj, exitProj);
+    populateCaseDOM(proj, exitProj, { deferOffscreenGallery: immediate });
     mode = 'case';
     caseWrapEl.setAttribute('aria-hidden', 'false');
     setInkTheme(false);
@@ -1227,6 +1472,7 @@ export function renderPortfolioView({
         tunnelItemsDOM = [];
         caseStepper.resetTo(0, 5);
         lastRenderedCasePos = -999;
+        lastRenderedWheelPos = -999;
         root.classList.remove('is-cover-closing', 'is-wheel-fading');
         mode = 'selector';
         syncBackButtons(0);
@@ -1250,6 +1496,7 @@ export function renderPortfolioView({
       tunnelItemsDOM = [];
       caseStepper.resetTo(0, 5);
       lastRenderedCasePos = -999;
+      lastRenderedWheelPos = -999;
       caseWrapEl.setAttribute('aria-hidden', 'true');
       root.classList.remove('is-wheel-fading', 'is-case-dissolving', 'is-cover-closing');
       mode = 'selector';
@@ -1283,6 +1530,7 @@ export function renderPortfolioView({
     mode = 'selector';
     caseStepper.resetTo(0, 5);
     lastRenderedCasePos = -999;
+    lastRenderedWheelPos = -999;
     setInkTheme(false);
     clearCaseSelectionClasses();
     caseWrapEl.setAttribute('aria-hidden', 'true');
@@ -1320,10 +1568,14 @@ export function renderPortfolioView({
   });
   btnOpenCase.addEventListener('click', () => enterCaseSeamless({ pushUrl: true, fromRoulette: true }));
 
-  scrollHintBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+  scrollHintBtn.addEventListener('pointerenter', () => {
+    playSliderHoverSound();
+    if (mode === 'case') ensureTunnelLoadedUpTo(2);
+  });
   scrollHintBtn.addEventListener('click', () => {
     unlockSwooshContext();
     if (mode === 'case' && caseStepper.state.anchor === 0) {
+      ensureTunnelLoadedUpTo(2);
       caseStepper.commitTo(1);
     }
   });
@@ -1373,6 +1625,7 @@ export function renderPortfolioView({
           wrap.style.opacity = '0';
           return;
         }
+        item.ensureLoaded?.();
         const u = clamp(g - M, 0, 1);
         const scale = 0.20 + 0.80 * u;
         const alpha = clamp(u * 3.4, 0, 1);
@@ -1391,6 +1644,7 @@ export function renderPortfolioView({
           wrap.style.opacity = '0';
           return;
         }
+        item.ensureLoaded?.();
 
         let scale = 1;
         let alpha = 1;
@@ -1426,6 +1680,7 @@ export function renderPortfolioView({
         wrap.style.opacity = '0';
         return;
       }
+      item.ensureLoaded?.();
 
       let scale = FRAME_SCALE;
       let alpha = 1;
@@ -1463,14 +1718,19 @@ export function renderPortfolioView({
 
   const onWheel = (e) => {
     if (document.body.classList.contains('ojo-debug-open')) return;
+    if (e.target?.closest?.('.ojo-gnav__audio-group')) return;
     e.preventDefault();
     if (mode === 'reversing') return;
 
     const rawPx = e.deltaMode === 1 ? e.deltaY * 38 : clamp(e.deltaY, -135, 135);
     if (Math.abs(rawPx) < 0.5) return;
 
-    if (mode === 'selector') wheelStepper.feedDelta(rawPx);
-    else if (mode === 'case') caseStepper.feedDelta(rawPx);
+    if (mode === 'selector') {
+      wheelStepper.feedDelta(rawPx);
+    } else if (mode === 'case') {
+      ensureTunnelLoadedUpTo(caseStepper.state.anchor + 2);
+      caseStepper.feedDelta(rawPx);
+    }
   };
 
   let lastDragY = null;
@@ -1479,9 +1739,10 @@ export function renderPortfolioView({
   const onPointerDown = (e) => {
     unlockSwooshContext();
     if (document.body.classList.contains('ojo-debug-open')) return;
-    if (e.target.closest('button, a')) return;
+    if (e.target.closest('button, a, input, #global-header-slot')) return;
     lastDragY = e.clientY;
     dragMult = e.pointerType === 'touch' ? 1.65 : 1.15;
+    if (mode === 'case') ensureTunnelLoadedUpTo(caseStepper.state.anchor + 2);
   };
 
   const onPointerMove = (e) => {
@@ -1504,6 +1765,7 @@ export function renderPortfolioView({
   const onKeyDown = (e) => {
     unlockSwooshContext();
     if (document.body.classList.contains('ojo-debug-open') || mode === 'reversing') return;
+    if (e.target?.closest?.('input')) return;
 
     if (mode === 'selector') {
       if (e.key === 'ArrowDown') {
@@ -1520,6 +1782,7 @@ export function renderPortfolioView({
     } else if (mode === 'case') {
       if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') {
         e.preventDefault();
+        ensureTunnelLoadedUpTo(caseStepper.state.anchor + 3);
         caseStepper.commitTo(caseStepper.state.anchor + 1);
       } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
         e.preventDefault();
@@ -1538,6 +1801,10 @@ export function renderPortfolioView({
   window.addEventListener('keydown', onKeyDown);
   document.addEventListener('visibilitychange', syncAllVideoEvidence);
 
+  const offCatalogHydrate = onCasesHydrated((updatedList) => {
+    syncCatalogUpdates(updatedList);
+  });
+
   const offLang = i18n.onChange(() => {
     updateWheelLabels();
     updateSelectorCopyAndButtons(activeIndex);
@@ -1555,15 +1822,19 @@ export function renderPortfolioView({
     if (mode === 'selector') {
       const wheelPos = wheelStepper.updateFrame();
       const isSnapping = wheelStepper.state.isSnapping;
+      const pullRatio = isSnapping ? -1 : Math.abs(wheelStepper.state.smoothTension);
 
-      if (!isSnapping) {
-        const pullRatio = Math.abs(wheelStepper.state.smoothTension);
-        selectorDetailsEl.style.opacity = (1 - pullRatio * 0.45).toFixed(3);
-      } else {
-        selectorDetailsEl.style.opacity = '';
+      if (Math.abs(pullRatio - lastRenderedTension) > 0.001) {
+        lastRenderedTension = pullRatio;
+        selectorDetailsEl.style.opacity = isSnapping ? '' : (1 - pullRatio * 0.45).toFixed(3);
       }
 
-      renderWheelGeometry(wheelPos, isSnapping);
+      if (
+        Math.abs(wheelPos - lastRenderedWheelPos) > 0.0001 ||
+        isSnapping !== lastRenderedWheelSnapping
+      ) {
+        renderWheelGeometry(wheelPos, isSnapping);
+      }
     } else if (mode === 'case') {
       const casePos = caseStepper.updateFrame();
       if (Math.abs(casePos - lastRenderedCasePos) > 0.0001) {
@@ -1605,8 +1876,10 @@ export function renderPortfolioView({
 
   const cleanup = () => {
     destroyed = true;
+    offMasterVolBus();
+    offCatalogHydrate();
     clearTransitionTimers();
-    topbar?.setAudioControl({ visible: false, onToggle: null });
+    topbar?.setAudioControl({ visible: false, onToggle: null, onVolumeChange: null });
     offLang();
     wheelStepper.destroy();
     caseStepper.destroy();

@@ -1,0 +1,23 @@
+# ==============================================================================
+# OJO STUDIO · ORDEM DOS PROJETOS NA ROLETA
+# Coloque um nome de pasta por linha (exatamente como está em assets/Cases/).
+# ==============================================================================
+
+IM
+BMW
+BMWAPP
+BMWCONFIGURATOR
+CANNYON
+DEECEE
+DENTSU
+DEVENIR
+FERRERO
+HUBLOT
+MERKLE-AR
+MERKLEEXP
+MONTBLANC
+NESPRESSO
+PLANEAVIATION
+SCHOTT
+SIEMENS
+SUBWAY
