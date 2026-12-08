@@ -38,7 +38,6 @@ body > [class*="debug" i]:not(#ojoDevGrid) {
   z-index: 9995 !important;
 }
 
-/* Restaura o cursor nativo do sistema quando o painel de Debug está aberto */
 body.ojo-debug-open,
 body.ojo-debug-open button,
 body.ojo-debug-open a,
@@ -936,30 +935,57 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   text-align: right;
 }
 
+/* Grade de Logos de Clientes (Dimensão 1:1 uniforme controlada por --client-logo-size) */
 .inst-clients-grid {
+  --client-logo-size: clamp(86px, calc(6.4 * var(--u)), 114px);
   width: 100%;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 1px;
-  background: var(--ds-border-subtle);
-  border: 1px solid var(--ds-border-subtle);
+  border-top: 1px solid var(--ds-border-subtle);
+  border-left: 1px solid var(--ds-border-subtle);
+  background: transparent;
 }
 
 .inst-client-cell {
   background: var(--ds-bg-page);
-  height: 92px;
+  height: clamp(118px, calc(8.6 * var(--u)), 152px);
+  padding: 14px 20px;
+  border-right: 1px solid var(--ds-border-subtle);
+  border-bottom: 1px solid var(--ds-border-subtle);
   display: grid;
   place-items: center;
   font-family: var(--ds-font-mono);
   font-size: var(--ds-size-mono-sm);
   letter-spacing: 0.22em;
   color: var(--ds-text-muted);
-  transition: color 0.25s ease, background-color 0.25s ease;
+  overflow: hidden;
+  transition: color 0.28s ease, background-color 0.28s ease;
 }
 
 .inst-client-cell:hover {
   color: var(--ds-text-primary);
-  background: rgba(255, 255, 255, 0.02);
+  background: #0d1017;
+}
+
+.inst-client-logo {
+  --logo-item-scale: 1;
+  width: var(--client-logo-size);
+  height: var(--client-logo-size);
+  object-fit: contain;
+  display: block;
+  mix-blend-mode: screen;
+  opacity: 0.64;
+  transform: scale(var(--logo-item-scale));
+  user-select: none;
+  pointer-events: none;
+  transition:
+    opacity 0.32s ease,
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.inst-client-cell:hover .inst-client-logo {
+  opacity: 1;
+  transform: scale(calc(var(--logo-item-scale) * 1.05));
 }
 
 .inst-contact-layout { grid-template-columns: 1.05fr 0.95fr; }
@@ -1129,6 +1155,9 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   }
   .inst-method-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .inst-clients-grid {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 

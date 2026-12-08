@@ -95,7 +95,7 @@ window.addEventListener(
 );
 
 // ============================================================================
-// CODE-SPLITTING DINÂMICO POR ROTA (Evita baixar JS de outras páginas no boot)
+// CODE-SPLITTING DINÂMICO POR ROTA
 // ============================================================================
 const lazyModules = {
   welcome: null,
@@ -452,14 +452,16 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       const expCaseCard = document.getElementById('ojoCaseCard');
       const expFooterWrap = document.querySelector('#sec-footer .ojo-footer-wrap');
 
-      gsap.to(outTargets, {
-        z: zDist * 0.74,
-        opacity: 0,
-        filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
-        duration: tSwap,
-        stagger: 0.015,
-        ease: 'power2.in',
-      });
+      if (outTargets.length > 0) {
+        gsap.to(outTargets, {
+          z: zDist * 0.74,
+          opacity: 0,
+          filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+          duration: tSwap,
+          stagger: 0.015,
+          ease: 'power2.in',
+        });
+      }
 
       opticalEngine.transitionTextureToStage(
         fromTex,
@@ -474,19 +476,20 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
           const isFooter = document.getElementById('ojoUiShell')?.classList.contains('is-footer-view');
           if (!isFooter) {
-            gsap.set(expTextItems, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
-            if (expCaseCard) gsap.set(expCaseCard, { z: -zDist * 0.85, opacity: 0 });
-
-            gsap.to(expTextItems, {
-              z: 0,
-              opacity: 1,
-              filter: 'blur(0px)',
-              duration: entryDur,
-              stagger: 0.024,
-              ease: 'expo.out',
-              clearProps: 'filter',
-            });
+            if (expTextItems.length > 0) {
+              gsap.set(expTextItems, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
+              gsap.to(expTextItems, {
+                z: 0,
+                opacity: 1,
+                filter: 'blur(0px)',
+                duration: entryDur,
+                stagger: 0.024,
+                ease: 'expo.out',
+                clearProps: 'filter',
+              });
+            }
             if (expCaseCard) {
+              gsap.set(expCaseCard, { z: -zDist * 0.85, opacity: 0 });
               gsap.to(expCaseCard, { z: 0, opacity: 1, duration: entryDur, ease: 'expo.out' });
             }
           } else if (expFooterWrap) {
@@ -517,9 +520,13 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
       mountInstitutionalRouteDOM(route);
       const inTargets = getInstitutionalZTargets();
-      gsap.set(inTargets, { opacity: 1, z: 0, clearProps: 'filter' });
+      if (inTargets.length > 0) {
+        gsap.set(inTargets, { opacity: 1, z: 0, clearProps: 'filter' });
+      }
       const toTex = captureElementToTexture(viewSlot);
-      gsap.set(inTargets, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
+      if (inTargets.length > 0) {
+        gsap.set(inTargets, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
+      }
 
       const expTextItems = Array.from(document.querySelectorAll('#ui-root .ojo-z-item'));
       const expCaseCard = document.getElementById('ojoCaseCard');
@@ -528,14 +535,16 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       playTransitionSound();
       document.body.classList.add('is-route-transitioning');
 
-      gsap.to(expTextItems, {
-        z: zDist * 0.76,
-        opacity: 0,
-        filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
-        duration: tSwap,
-        stagger: 0.015,
-        ease: 'power2.in',
-      });
+      if (expTextItems.length > 0) {
+        gsap.to(expTextItems, {
+          z: zDist * 0.76,
+          opacity: 0,
+          filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+          duration: tSwap,
+          stagger: 0.015,
+          ease: 'power2.in',
+        });
+      }
       if (expCaseCard) {
         gsap.to(expCaseCard, { z: zDist * 0.62, opacity: 0, duration: tSwap, ease: 'power2.in' });
       }
@@ -553,19 +562,24 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
           experienceLayer.setAttribute('aria-hidden', 'true');
           globalTopbar.setTheme('dark');
 
-          gsap.set([expTextItems, expCaseCard, expFooterWrap].filter(Boolean), {
-            clearProps: 'transform,opacity,filter',
-          });
+          const cleanupExpNodes = [...expTextItems, expCaseCard, expFooterWrap].filter(Boolean);
+          if (cleanupExpNodes.length > 0) {
+            gsap.set(cleanupExpNodes, {
+              clearProps: 'transform,opacity,filter',
+            });
+          }
 
-          gsap.to(inTargets, {
-            z: 0,
-            opacity: 1,
-            filter: 'blur(0px)',
-            duration: entryDur,
-            stagger: 0.022,
-            ease: 'expo.out',
-            clearProps: 'filter',
-          });
+          if (inTargets.length > 0) {
+            gsap.to(inTargets, {
+              z: 0,
+              opacity: 1,
+              filter: 'blur(0px)',
+              duration: entryDur,
+              stagger: 0.022,
+              ease: 'expo.out',
+              clearProps: 'filter',
+            });
+          }
         },
         () => {
           toTex.dispose();
@@ -596,14 +610,16 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     opticalEngine.onResize();
     opticalEngine.setActive(true);
 
-    gsap.to(outTargets, {
-      z: zDist * 0.72,
-      opacity: 0,
-      filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
-      duration: tSwap,
-      stagger: 0.015,
-      ease: 'power2.in',
-    });
+    if (outTargets.length > 0) {
+      gsap.to(outTargets, {
+        z: zDist * 0.72,
+        opacity: 0,
+        filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+        duration: tSwap,
+        stagger: 0.015,
+        ease: 'power2.in',
+      });
+    }
 
     let activeToTex = null;
 
@@ -614,25 +630,29 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       () => {
         mountInstitutionalRouteDOM(route);
         const inTargets = getInstitutionalZTargets();
-        gsap.set(inTargets, { opacity: 1, z: 0, clearProps: 'filter' });
+        if (inTargets.length > 0) {
+          gsap.set(inTargets, { opacity: 1, z: 0, clearProps: 'filter' });
+        }
         activeToTex = captureElementToTexture(viewSlot);
         opticalEngine.setTargetTexture(activeToTex);
 
-        gsap.set(inTargets, {
-          z: -zDist,
-          opacity: 0,
-          filter: fallback ? 'blur(0px)' : 'blur(4.5px)',
-        });
+        if (inTargets.length > 0) {
+          gsap.set(inTargets, {
+            z: -zDist,
+            opacity: 0,
+            filter: fallback ? 'blur(0px)' : 'blur(4.5px)',
+          });
 
-        gsap.to(inTargets, {
-          z: 0,
-          opacity: 1,
-          filter: 'blur(0px)',
-          duration: entryDur,
-          stagger: 0.022,
-          ease: 'expo.out',
-          clearProps: 'filter',
-        });
+          gsap.to(inTargets, {
+            z: 0,
+            opacity: 1,
+            filter: 'blur(0px)',
+            duration: entryDur,
+            stagger: 0.022,
+            ease: 'expo.out',
+            clearProps: 'filter',
+          });
+        }
       },
       () => {
         fromTex.dispose();

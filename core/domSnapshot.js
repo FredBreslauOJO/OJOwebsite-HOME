@@ -104,6 +104,9 @@ export function captureElementToTexture(rootEl) {
     if (el.tagName === 'VIDEO' && el.readyState >= 2 && el.videoWidth > 0) {
       drawCoverMedia(ctx, el, el.videoWidth, el.videoHeight, rect.left, rect.top, rect.width, rect.height);
     } else if (el.tagName === 'IMG' && el.complete && el.naturalWidth > 0) {
+      if (el.classList.contains('inst-client-logo')) {
+        ctx.globalCompositeOperation = 'screen';
+      }
       drawCoverMedia(ctx, el, el.naturalWidth, el.naturalHeight, rect.left, rect.top, rect.width, rect.height);
     } else if (el.classList.contains('ojo-welcome__fallback')) {
       const style = getComputedStyle(el);
@@ -157,14 +160,19 @@ export function captureElementToTexture(rootEl) {
     ctx.globalAlpha = vis.alpha;
     traceRoundedRect(ctx, rect.left, rect.top, rect.width, rect.height, r);
 
-    if (style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent') {
+    if (
+      !el.classList.contains('inst-client-cell') &&
+      style.backgroundColor &&
+      style.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+      style.backgroundColor !== 'transparent'
+    ) {
       ctx.fillStyle = style.backgroundColor;
       ctx.fill();
     }
 
-    const bw = parseFloat(style.borderTopWidth) || parseFloat(style.borderLeftWidth) || 0;
+    const bw = parseFloat(style.borderRightWidth) || parseFloat(style.borderTopWidth) || 0;
     if (bw > 0) {
-      ctx.strokeStyle = style.borderTopColor || style.borderLeftColor || 'rgba(243,240,234,0.3)';
+      ctx.strokeStyle = style.borderRightColor || style.borderTopColor || 'rgba(243,240,234,0.3)';
       ctx.lineWidth = bw;
       ctx.stroke();
     }

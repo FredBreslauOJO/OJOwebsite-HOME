@@ -17,11 +17,45 @@ export const OJO_STUDIO_INFO = {
     { label: 'LinkedIn', href: 'https://linkedin.com' },
     { label: 'YouTube', href: 'https://youtube.com' },
   ],
+  // Logos em proporção 1:1 uniforme (opcional: adicione scale: 1.1 em um item específico se quiser ajuste fino)
   selectedClients: [
-    'IM MOTORS', 'BMW', 'HUBLOT', 'MONTBLANC',
-    'NESPRESSO', 'FERRERO', 'DENTSU', 'MERKLE',
+    { name: 'BMW', logo: './assets/client_logos/bmw.png' },
+    { name: 'MINI', logo: './assets/client_logos/mini.png' },
+    { name: 'Hublot', logo: './assets/client_logos/hublot.png' },
+    { name: 'Montblanc', logo: './assets/client_logos/montblanc.png' },
+    { name: 'Nespresso', logo: './assets/client_logos/nespresso.png' },
+    { name: 'Canyon', logo: './assets/client_logos/cannyon.png' },
+    { name: 'Siemens', logo: './assets/client_logos/siemens.png' },
+    { name: 'Henkel', logo: './assets/client_logos/henkel.png' },
+    { name: 'SCHOTT Pharma', logo: './assets/client_logos/schott.png' },
+    { name: 'dentsu', logo: './assets/client_logos/dentsu.png' },
+    { name: 'Subway', logo: './assets/client_logos/subway.png' },
   ],
 };
+
+function renderClientCellsHTML(clients) {
+  return clients
+    .map((item) => {
+      if (typeof item === 'string') {
+        return `<div class="inst-client-cell"><span>${item}</span></div>`;
+      }
+      const customScale = item.scale ? ` style="--logo-item-scale: ${item.scale};"` : '';
+      return `
+        <div class="inst-client-cell" title="${item.name}">
+          <img
+            src="${item.logo}"
+            alt="${item.name}"
+            width="120"
+            height="120"
+            loading="lazy"
+            decoding="async"
+            class="inst-client-logo"${customScale}
+          />
+        </div>
+      `;
+    })
+    .join('');
+}
 
 function renderInstitutionalFooterHTML(i18n, router, { isImpressumPage = false } = {}) {
   const socialLinksHtml = OJO_STUDIO_INFO.socials
@@ -194,11 +228,11 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
-      <!-- CLIENTES SELECIONADOS -->
+      <!-- CLIENTES SELECIONADOS (LOGOS OFICIAIS) -->
       <section class="inst-block inst-clients-section">
         <span class="ds-body-mono inst-kicker">${i18n.t('about.clientsTitle')}</span>
         <div class="inst-clients-grid">
-          ${OJO_STUDIO_INFO.selectedClients.map((c) => `<div class="inst-client-cell">${c}</div>`).join('')}
+          ${renderClientCellsHTML(OJO_STUDIO_INFO.selectedClients)}
         </div>
       </section>
 

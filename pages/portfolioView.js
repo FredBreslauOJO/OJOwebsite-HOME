@@ -7,7 +7,6 @@ import {
   onCasesHydrated,
 } from './casesCatalog.js';
 import { eventBus } from '../core/eventBus.js';
-import { sliderToPerceptualGain } from '../ui/globalTopbar.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 export const SCROLL_DETENT_CONFIG = {
@@ -38,6 +37,16 @@ export const SLIDE_SWOOSH_CONFIG = {
   onlyGalleryCards: false,
 };
 
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function sliderToPerceptualGain(sliderVal) {
+  const s = clamp(Number.isFinite(sliderVal) ? sliderVal : 0.85, 0, 1);
+  if (s <= 0.005) return 0;
+  return clamp(Math.pow(s, 2.2), 0, 1);
+}
+
 let sessionMasterSlider = VIDEO_AUDIO_CONFIG.defaultSlider;
 let sessionLastNonZeroSlider = VIDEO_AUDIO_CONFIG.defaultSlider;
 let sessionExplicitMuted = false;
@@ -48,10 +57,6 @@ let swooshLoadPromise = null;
 let swooshResolvedUrl = null;
 let activeSwooshNode = null;
 const swooshHtmlPool = [];
-
-function clamp(v, min, max) {
-  return Math.max(min, Math.min(max, v));
-}
 
 function getSwooshContext() {
   if (!swooshAudioCtx) {
@@ -419,7 +424,6 @@ export function renderPortfolioView({
     setTimeout(ensureSwooshLoaded, 1200);
   }
 
-  // Dispara a leitura automática de cases.txt + case.txt + heroVideo + 001..N em paralelo
   hydrateCasesFromFolders();
 
   let projects = getEnabledCases();
@@ -446,7 +450,6 @@ export function renderPortfolioView({
   root.innerHTML = `
     <div class="pview-hero-bg"></div>
 
-    <!-- Sub-barra Superior (Contador da Galeria + Botão de Retorno durante a rolagem interna ou na Roleta) -->
     <div class="pview-case-subbar" id="pviewSubbar">
       <button type="button" class="pview-back-btn" id="pviewBtnBackProjects">
         <span class="pview-back-circle">${backArrowSvg}</span>
@@ -459,7 +462,6 @@ export function renderPortfolioView({
       </div>
     </div>
 
-    <!-- ESTADO 1: SELETOR EM ROLETA -->
     <div class="pview-selector" id="pviewSelector">
       <div class="pview-proj-counter" id="pviewSelectorCounter"></div>
 
@@ -477,7 +479,6 @@ export function renderPortfolioView({
       </div>
     </div>
 
-    <!-- ESTADO 2: INTERIOR DO CASE -->
     <div class="pview-case" id="pviewCase" aria-hidden="true">
       <div class="pview-case-cover" id="pviewCaseCover">
         <div class="pview-cover-anchor">
@@ -578,7 +579,7 @@ export function renderPortfolioView({
   const galleryCounterEl = root.querySelector('#pviewGalleryCounter');
 
   let destroyed = false;
-  let mode = 'selector'; // 'selector' | 'case' | 'reversing'
+  let mode = 'selector';
   let activeIndex = startIndex;
   let nextExitProjectIndex = 0;
 
@@ -1159,7 +1160,6 @@ export function renderPortfolioView({
     renderWheelGeometry(activeIndex, false);
   }
 
-  // Sincroniza novos textos e mídias sem interromper vídeos já carregados
   function syncCatalogUpdates(nextProjects) {
     if (destroyed) return;
     const currentFolder = projects[activeIndex]?.folder;
@@ -1894,13 +1894,17 @@ export function renderPortfolioView({
 
     allVideoControllers.forEach((vc) => {
       vc.fadeTween?.kill();
-      clearTimeout(vc.pauseTimer);
+      clearTimeout(mediaObjPauseTimerSafe(vc));
       vc.el.pause();
       vc.el.removeAttribute('src');
       vc.el.load();
     });
     allVideoControllers.clear();
   };
+
+  function mediaObjPauseTimerSafe(vc) {
+    return vc?.pauseTimer ?? null;
+  }
 
   cleanup.isPortfolioController = true;
   cleanup.syncSlugFromBrowser = syncSlugFromBrowser;

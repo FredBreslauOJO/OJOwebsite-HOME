@@ -12,6 +12,12 @@ function clamp01(v) {
   return Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.85));
 }
 
+export function sliderToPerceptualGain(sliderVal) {
+  const s = clamp01(sliderVal);
+  if (s <= 0.005) return 0;
+  return Math.max(0, Math.min(1, Math.pow(s, 2.2)));
+}
+
 export function createGlobalTopbar({ router, i18n, eventBus }) {
   const header = document.createElement('header');
   header.className = 'ojo-global-topbar';
@@ -42,7 +48,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       <div class="ojo-gnav__right">
         <div class="ojo-gnav__audio-group" id="ojoGlobalAudioGroup" aria-hidden="true">
           <div class="ojo-gnav__volume-drawer" id="ojoGlobalVolumeDrawer">
-            <div class="ojo-gnav__volume-track" aria-hidden="true">
+            <div class="ojo-gnav__volume-track" id="ojoGlobalVolumeTrack" aria-hidden="true">
               <span class="ojo-gnav__volume-fill" id="ojoGlobalVolumeFill"></span>
               <span class="ojo-gnav__volume-thumb" id="ojoGlobalVolumeThumb"></span>
             </div>
@@ -94,6 +100,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   const linkEls = Array.from(header.querySelectorAll('.ojo-gnav__link'));
   const audioGroup = header.querySelector('#ojoGlobalAudioGroup');
   const volumeDrawer = header.querySelector('#ojoGlobalVolumeDrawer');
+  const volumeTrack = header.querySelector('#ojoGlobalVolumeTrack');
   const volumeInput = header.querySelector('#ojoGlobalVolumeInput');
   const audioBtn = header.querySelector('#ojoGlobalAudioBtn');
   const audioLbl = header.querySelector('#ojoGlobalAudioLabel');
@@ -195,7 +202,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
     audioBtn.setAttribute('aria-pressed', String(isActuallyUnmuted));
     audioBtn.classList.toggle('is-playing-sound', Boolean(isActuallyUnmuted && audioState.playing));
-    audioBtn.classList.toggle('is-low-volume', Boolean(isActuallyUnmuted && effectiveVol < 0.45));
+    audioBtn.classList.toggle('is-low-volume', Boolean(isActuallyUnmuted && effectiveVol < 0.48));
 
     audioLbl.textContent = isActuallyUnmuted
       ? i18n.t('portfolio.soundOn')
@@ -203,49 +210,87 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
     const pct = `${(effectiveVol * 100).toFixed(1)}%`;
     volumeDrawer.style.setProperty('--vol-pct', pct);
-    if (!isDraggingVolume) {
-      volumeInput.value = String(effectiveVol.toFixed(2));
-    }
+    volumeInput.value = String(effectiveVol.toFixed(2));
   }
 
-  volumeInput.addEventListener('pointerdown', () => {
+  function dispatchUserVolume(rawSliderVal) {
+    const nextVol = clamp01(rawSliderVal);
+    const gain = sliderToPerceptualGain(nextVol);
+    const isUnmuted = nextVol > 0.005;
+
+    audioState.volume = nextVol;
+    audioState.unmuted = isUnmuted;
+    renderAudioState();
+
+    if (volumeChangeHandler) {
+      volumeChangeHandler(nextVol);
+    }
+    eventBus?.emit('audio:master-volume', {
+      slider: nextVol,
+      gain,
+      muted: !isUnmuted,
+    });
+  }
+
+  function computeSliderFromClientX(clientX) {
+    const rect = volumeTrack.getBoundingClientRect();
+    if (!rect.width) return audioState.volume;
+    return clamp01((clientX - rect.left) / rect.width);
+  }
+
+  volumeDrawer.addEventListener('pointerdown', (e) => {
+    if (!audioState.visible) return;
+    e.preventDefault();
+    e.stopPropagation();
+
     isDraggingVolume = true;
     audioGroup.classList.add('is-dragging');
     openVolumeDrawer();
+
+    try {
+      volumeDrawer.setPointerCapture(e.pointerId);
+    } catch {}
+
+    dispatchUserVolume(computeSliderFromClientX(e.clientX));
   });
 
-  window.addEventListener('pointerup', () => {
+  volumeDrawer.addEventListener('pointermove', (e) => {
+    if (!isDraggingVolume) return;
+    e.preventDefault();
+    dispatchUserVolume(computeSliderFromClientX(e.clientX));
+  });
+
+  function endVolumeDrag(e) {
     if (!isDraggingVolume) return;
     isDraggingVolume = false;
     audioGroup.classList.remove('is-dragging');
+    if (e?.pointerId !== undefined) {
+      try {
+        volumeDrawer.releasePointerCapture(e.pointerId);
+      } catch {}
+    }
     if (!isPointerInsideGroup) {
       scheduleCloseVolumeDrawer(240);
     }
-  });
+  }
+
+  volumeDrawer.addEventListener('pointerup', endVolumeDrag);
+  volumeDrawer.addEventListener('pointercancel', endVolumeDrag);
 
   volumeInput.addEventListener('input', () => {
-    const nextVol = clamp01(parseFloat(volumeInput.value));
-    audioState.volume = nextVol;
-    audioState.unmuted = nextVol > 0.005;
-    renderAudioState();
-    volumeChangeHandler?.(nextVol);
+    if (isDraggingVolume) return;
+    dispatchUserVolume(parseFloat(volumeInput.value));
   });
 
-  // Permite ajuste fino com a roda do mouse sobre o slider sem rolar a página/roleta atrás
   volumeDrawer.addEventListener(
     'wheel',
     (e) => {
       if (!audioState.visible) return;
       e.preventDefault();
       e.stopPropagation();
-      const step = e.deltaY < 0 ? 0.05 : -0.05;
+      const step = e.deltaY < 0 ? 0.06 : -0.06;
       const baseVol = audioState.unmuted ? audioState.volume : 0;
-      const nextVol = clamp01(baseVol + step);
-      audioState.volume = nextVol;
-      audioState.unmuted = nextVol > 0.005;
-      volumeInput.value = String(nextVol.toFixed(2));
-      renderAudioState();
-      volumeChangeHandler?.(nextVol);
+      dispatchUserVolume(baseVol + step);
     },
     { passive: false }
   );
@@ -289,7 +334,9 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       if (typeof visible === 'boolean') audioState.visible = visible;
       if (typeof unmuted === 'boolean') audioState.unmuted = unmuted;
       if (typeof playing === 'boolean') audioState.playing = playing;
-      if (typeof volume === 'number') audioState.volume = clamp01(volume);
+      if (typeof volume === 'number' && !isDraggingVolume) {
+        audioState.volume = clamp01(volume);
+      }
       if (onToggle !== undefined) {
         audioToggleHandler = onToggle;
         if (onToggle === null && onVolumeChange === undefined) {
