@@ -30,6 +30,96 @@ function injectPracticeLPStyles() {
       grid-template-columns: repeat(3, 1fr);
     }
 
+    .services-hub-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1px;
+      background: var(--ds-border-subtle);
+      border: 1px solid var(--ds-border-subtle);
+    }
+
+    .services-hub-card {
+      background: var(--ds-bg-page);
+      padding: clamp(28px, calc(2.8 * var(--u)), 48px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+      text-decoration: none;
+      color: var(--ds-text-primary);
+      transition: background-color 0.32s ease;
+    }
+
+    .services-hub-card:hover {
+      background: rgba(255, 255, 255, 0.028);
+    }
+
+    .services-hub-top {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .services-hub-num {
+      font-family: var(--ds-font-mono);
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ds-accent-primary);
+    }
+
+    .services-hub-title {
+      margin: 0;
+      font-family: var(--ds-font-display);
+      font-weight: 400;
+      font-size: clamp(24px, calc(1.9 * var(--u)), 34px);
+      line-height: 1.15;
+      color: var(--ds-text-primary);
+    }
+
+    .services-hub-desc {
+      margin: 4px 0 0;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ds-text-muted);
+    }
+
+    .services-hub-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .services-hub-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 240, 234, 0.14);
+      font-family: var(--ds-font-mono);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.72);
+    }
+
+    .services-hub-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--ds-font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ds-text-primary);
+      transition: color 0.24s ease, transform 0.28s ease;
+    }
+
+    .services-hub-card:hover .services-hub-cta {
+      color: var(--ds-accent-primary);
+      transform: translateX(5px);
+    }
+
     .lp-cases-grid {
       width: 100%;
       display: grid;
@@ -171,12 +261,180 @@ function injectPracticeLPStyles() {
       .inst-capabilities-grid--3col,
       .inst-method-grid--3col,
       .lp-cases-grid,
-      .lp-other-grid {
+      .lp-other-grid,
+      .services-hub-grid {
         grid-template-columns: 1fr;
       }
     }
   `;
   document.head.appendChild(st);
+}
+
+const SERVICES_HUB_COPY = {
+  'pt-BR': {
+    docTitle: 'OJO STUDIO — Serviços & Frentes de Atuação',
+    eyebrow: 'SERVIÇOS · O QUE CRIAMOS',
+    title: 'Quatro frentes especializadas. Uma mesma direção criativa.',
+    lead: 'Escolha a frente mais alinhada ao momento da sua marca ou produto para ver entregáveis concretos, referências e solicitar uma proposta sob medida.',
+    gridKicker: 'ESCOLHA UMA FRENTE PARA EXPLORAR',
+    cards: [
+      {
+        num: 'FRENTE 01',
+        title: 'Experiências Imersivas & Cross-Media',
+        desc: 'Instalações interativas, jornadas WebGL/3D em tempo real, visão computacional e ativações em AR/XR para lançamentos, feiras e flagship stores.',
+        tags: ['Instalações Interativas', 'WebGL 3D', 'AR / XR', 'Ativações Phygital'],
+        cta: 'EXPLORAR EXPERIÊNCIAS →',
+        route: '/experiential',
+      },
+      {
+        num: 'FRENTE 02',
+        title: 'CGI, IA & Mídias Mistas',
+        desc: 'Filmes de lançamento, animação 3D hiper-realista de produto, IA generativa controlada e obras em mídias mistas com estética memorável.',
+        tags: ['Filmes Hero CGI', 'IA Generativa', 'Mídias Mistas', 'Key Visuals'],
+        cta: 'EXPLORAR CGI & MÍDIAS MISTAS →',
+        route: '/cgi',
+      },
+      {
+        num: 'FRENTE 03',
+        title: 'Websites & Landing Pages',
+        desc: 'Websites institucionais flagship, landing pages de campanha orientadas à conversão, showcases interativos e configuradores 3D no navegador.',
+        tags: ['Sites Flagship', 'Landing Pages', 'Configuradores 3D', 'Design Systems'],
+        cta: 'EXPLORAR WEBSITES & LPS →',
+        route: '/digital-products',
+      },
+      {
+        num: 'FRENTE 04',
+        title: 'Living Branding & Estratégia',
+        desc: 'Consultoria, posicionamento e sistemas de identidade visual dinâmicos, reativos e procedurais construídos nativamente para o digital.',
+        tags: ['Estratégia & Naming', 'Identidade Dinâmica', 'Motion Branding', 'Brandbook Vivo'],
+        cta: 'EXPLORAR LIVING BRANDING →',
+        route: '/branding',
+      },
+    ],
+    directCta: 'NÃO SABE QUAL ESCOLHER? FALE CONOSCO',
+    workCta: 'VER PORTFÓLIO',
+  },
+  en: {
+    docTitle: 'OJO STUDIO — Services & Practices',
+    eyebrow: 'SERVICES · WHAT WE BUILD',
+    title: 'Four specialized practices. One unified creative direction.',
+    lead: 'Select the practice closest to your brand or product challenge to explore tangible deliverables, relevant case studies, and direct project scoping.',
+    gridKicker: 'CHOOSE A PRACTICE TO EXPLORE',
+    cards: [
+      {
+        num: 'PRACTICE 01',
+        title: 'Immersive & Cross-Media Experiences',
+        desc: 'Interactive installations, real-time WebGL/3D journeys, computer vision, and AR/XR activations for launches, trade shows, and flagship stores.',
+        tags: ['Interactive Installations', 'WebGL 3D', 'AR / XR', 'Phygital Retail'],
+        cta: 'EXPLORE EXPERIENTIAL →',
+        route: '/experiential',
+      },
+      {
+        num: 'PRACTICE 02',
+        title: 'CGI, AI & Mixed Media',
+        desc: 'Launch films, photorealistic 3D product animation, controlled generative AI workflows, and mixed-media works crafted for lasting impact.',
+        tags: ['Full-CGI Films', 'Generative AI', 'Mixed Media', 'Key Visuals'],
+        cta: 'EXPLORE CGI & MIXED MEDIA →',
+        route: '/cgi',
+      },
+      {
+        num: 'PRACTICE 03',
+        title: 'Websites & Landing Pages',
+        desc: 'Flagship corporate websites, conversion-driven campaign landing pages, interactive product showcases, and browser-based 3D configurators.',
+        tags: ['Flagship Websites', 'Campaign LPs', '3D Configurators', 'Design Systems'],
+        cta: 'EXPLORE WEBSITES & LPS →',
+        route: '/digital-products',
+      },
+      {
+        num: 'PRACTICE 04',
+        title: 'Living Branding & Strategy',
+        desc: 'Brand strategy, positioning, and dynamic, reactive, procedural visual identity systems built natively for screens, motion, and space.',
+        tags: ['Strategy & Naming', 'Dynamic Identity', 'Motion Branding', 'Living Brandbook'],
+        cta: 'EXPLORE LIVING BRANDING →',
+        route: '/branding',
+      },
+    ],
+    directCta: 'NOT SURE WHERE TO START? CONTACT US',
+    workCta: 'VIEW PORTFOLIO',
+  },
+};
+
+export function renderServicesPage({ container, router, i18n }) {
+  injectPracticeLPStyles();
+
+  const wrap = document.createElement('div');
+  wrap.className = 'inst-page inst-page--services';
+
+  function buildContent() {
+    const lang = getLang(i18n);
+    const copy = SERVICES_HUB_COPY[lang];
+    document.title = copy.docTitle;
+
+    const cardsHtml = copy.cards
+      .map(
+        (card) => `
+          <a href="${router.resolveHref(card.route)}" class="services-hub-card" data-srv-route="${card.route}">
+            <div class="services-hub-top">
+              <span class="services-hub-num">${card.num}</span>
+              <h2 class="services-hub-title">${card.title}</h2>
+              <p class="services-hub-desc">${card.desc}</p>
+              <div class="services-hub-tags">
+                ${card.tags.map((t) => `<span class="services-hub-tag">${t}</span>`).join('')}
+              </div>
+            </div>
+            <span class="services-hub-cta">${card.cta}</span>
+          </a>
+        `
+      )
+      .join('');
+
+    wrap.innerHTML = `
+      <div class="inst-hero inst-hero--wide">
+        <span class="ds-eyebrow">${copy.eyebrow}</span>
+        <h1 class="ds-display-xl inst-title">${copy.title}</h1>
+        <p class="ds-body-editorial inst-lead">${copy.lead}</p>
+      </div>
+
+      <section class="inst-clients-section">
+        <span class="ds-body-mono inst-kicker" style="display:block;">${copy.gridKicker}</span>
+        <div class="services-hub-grid">
+          ${cardsHtml}
+        </div>
+      </section>
+
+      <div class="inst-bottom-ctas" id="servicesBottomCtas"></div>
+
+      ${renderInstitutionalFooterHTML(i18n, router)}
+    `;
+
+    wrap.querySelectorAll('[data-srv-route]').forEach((card) => {
+      card.addEventListener('pointerenter', () => playSliderHoverSound());
+      card.addEventListener('click', (e) => {
+        e.preventDefault();
+        playSliderClickSound();
+        router.navigate(card.dataset.srvRoute);
+      });
+    });
+
+    const bottomCtas = wrap.querySelector('#servicesBottomCtas');
+    bottomCtas?.append(
+      createCircleCTA({
+        label: copy.directCta,
+        onClick: () => router.navigate('/contact'),
+      }),
+      createCircleCTA({
+        label: copy.workCta,
+        onClick: () => router.navigate('/work'),
+      })
+    );
+
+    bindInstitutionalFooter(wrap, router);
+  }
+
+  buildContent();
+  container.appendChild(wrap);
+  const offLang = i18n.onChange(buildContent);
+  return () => offLang();
 }
 
 const LP_SHARED = {
@@ -355,7 +613,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       .join('');
 
     wrap.innerHTML = `
-      <!-- HERO DA CAMPANHA -->
       <div class="inst-hero inst-hero--wide">
         <span class="ds-eyebrow">${copy.eyebrow}</span>
         <h1 class="ds-display-xl inst-title">${copy.title}</h1>
@@ -363,7 +620,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         <div class="inst-hero-actions" id="lpHeroActions"></div>
       </div>
 
-      <!-- 01 · DIFERENCIAL OJO NESTA FRENTE -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${shared.whyKicker}</span>
@@ -374,7 +630,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <!-- 02 · ENTREGÁVEIS PALPÁVEIS -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${shared.deliverablesKicker}</span>
@@ -385,7 +640,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <!-- 03 · CASES & CLIENTES GLOBAIS -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${shared.casesKicker}</span>
@@ -402,7 +656,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <!-- 04 · COMO OPERAMOS -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${shared.processKicker}</span>
@@ -413,7 +666,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <!-- 05 · CONVERSÃO / BRIEFING DIRETO -->
       <section class="inst-grid-2col inst-contact-layout" id="lpBriefingSection">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${shared.formKicker}</span>
@@ -461,7 +713,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </form>
       </section>
 
-      <!-- OUTRAS FRENTES DA OJO -->
       <section class="inst-clients-section">
         <span class="ds-body-mono inst-kicker" style="display:block;">${shared.otherKicker}</span>
         <div class="lp-other-grid">

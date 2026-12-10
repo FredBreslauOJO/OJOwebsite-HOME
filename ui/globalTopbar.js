@@ -5,8 +5,78 @@ const NAV_ITEMS = [
   { name: 'experience', path: '/experience', i18nKey: 'nav.experience', desktopOnly: true },
   { name: 'work', path: '/work', i18nKey: 'nav.work', desktopOnly: false },
   { name: 'about', path: '/about', i18nKey: 'nav.about', desktopOnly: false },
+  { name: 'services', path: '/services', i18nKey: 'nav.services', desktopOnly: false, hasServicesMenu: true },
   { name: 'contact', path: '/contact', i18nKey: 'nav.contact', desktopOnly: false },
 ];
+
+const SERVICES_MENU_ITEMS = [
+  {
+    num: '01',
+    path: '/experiential',
+    title: {
+      'pt-BR': 'Experiências Imersivas & Cross-Media',
+      en: 'Immersive & Cross-Media Experiences',
+    },
+    sub: {
+      'pt-BR': 'Instalações interativas, WebGL 3D, AR/XR e ativações ao vivo',
+      en: 'Interactive installations, WebGL 3D, AR/XR & live activations',
+    },
+  },
+  {
+    num: '02',
+    path: '/cgi',
+    title: {
+      'pt-BR': 'CGI, IA & Mídias Mistas',
+      en: 'CGI, AI & Mixed Media',
+    },
+    sub: {
+      'pt-BR': 'Filmes de lançamento, animação 3D e obras visuais híbridas',
+      en: 'Launch films, 3D product animation & hybrid visual works',
+    },
+  },
+  {
+    num: '03',
+    path: '/digital-products',
+    title: {
+      'pt-BR': 'Websites & Landing Pages',
+      en: 'Websites & Landing Pages',
+    },
+    sub: {
+      'pt-BR': 'Sites flagship, páginas de campanha e configuradores 3D',
+      en: 'Flagship websites, campaign landing pages & 3D configurators',
+    },
+  },
+  {
+    num: '04',
+    path: '/branding',
+    title: {
+      'pt-BR': 'Living Branding & Estratégia',
+      en: 'Living Branding & Strategy',
+    },
+    sub: {
+      'pt-BR': 'Posicionamento, identidade visual dinâmica e sistemas vivos',
+      en: 'Positioning, kinetic visual identity & procedural brand systems',
+    },
+  },
+];
+
+const SERVICE_ROUTE_NAMES = new Set([
+  'services',
+  'experiential',
+  'cgi',
+  'digital-products',
+  'websites',
+  'branding',
+]);
+
+const SERVICE_ROUTE_PATHS = new Set([
+  '/services',
+  '/experiential',
+  '/cgi',
+  '/digital-products',
+  '/websites',
+  '/branding',
+]);
 
 function clamp01(v) {
   return Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.85));
@@ -18,22 +88,83 @@ export function sliderToPerceptualGain(sliderVal) {
   return Math.max(0, Math.min(1, Math.pow(s, 2.2)));
 }
 
+function resolveLangKey(i18n) {
+  const raw = String(i18n?.locale || i18n?.current || document.documentElement.lang || 'pt-BR').toLowerCase();
+  return raw.startsWith('pt') ? 'pt-BR' : 'en';
+}
+
+function resolveNavLabel(i18n, item) {
+  const translated = i18n.t(item.i18nKey);
+  if (translated && translated !== item.i18nKey) return translated;
+  if (item.name === 'services') {
+    return resolveLangKey(i18n) === 'pt-BR' ? 'Serviços' : 'Services';
+  }
+  return item.name;
+}
+
 export function createGlobalTopbar({ router, i18n, eventBus }) {
   const header = document.createElement('header');
   header.className = 'ojo-global-topbar';
   header.dataset.topbarTheme = 'dark';
 
-  const linksHtml = NAV_ITEMS.map(
-    (item) => `
+  const buildDropdownItemsHTML = () => {
+    const langKey = resolveLangKey(i18n);
+    const currentPath = router.current?.path || window.location.pathname || '';
+    return SERVICES_MENU_ITEMS.map((srv) => {
+      const isCurrent = currentPath === srv.path;
+      return `
+        <a
+          href="${router.resolveHref(srv.path)}"
+          class="ojo-gnav__drop-item ${isCurrent ? 'is-current' : ''}"
+          data-drop-path="${srv.path}"
+          ${isCurrent ? 'aria-current="page"' : ''}
+        >
+          <span class="ojo-gnav__drop-num">${srv.num}</span>
+          <span class="ojo-gnav__drop-body">
+            <strong class="ojo-gnav__drop-title">${srv.title[langKey]}</strong>
+            <span class="ojo-gnav__drop-sub">${srv.sub[langKey]}</span>
+          </span>
+          <span class="ojo-gnav__drop-arrow" aria-hidden="true">↗</span>
+        </a>
+      `;
+    }).join('');
+  };
+
+  const linksHtml = NAV_ITEMS.map((item) => {
+    const label = resolveNavLabel(i18n, item);
+    if (item.hasServicesMenu) {
+      return `
+        <div class="ojo-gnav__item ojo-gnav__item--has-menu" id="ojoServicesNavGroup">
+          <a
+            href="${router.resolveHref(item.path)}"
+            class="ojo-gnav__link ojo-gnav__link--has-caret"
+            data-nav-name="${item.name}"
+            data-nav-path="${item.path}"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            <span class="ojo-gnav__link-text">${label}</span>
+            <span class="ojo-gnav__caret" aria-hidden="true">▾</span>
+          </a>
+          <div class="ojo-gnav__dropdown" id="ojoServicesDropdown" role="menu">
+            <div class="ojo-gnav__dropdown-list" id="ojoServicesDropdownList">
+              ${buildDropdownItemsHTML()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
       <a
         href="${router.resolveHref(item.path)}"
         class="ojo-gnav__link ${item.desktopOnly ? 'ojo-gnav__link--desktop' : ''}"
         data-nav-name="${item.name}"
         data-nav-path="${item.path}"
         data-i18n="${item.i18nKey}"
-      >${i18n.t(item.i18nKey)}</a>
-    `
-  ).join('');
+      >${label}</a>
+    `;
+  }).join('');
 
   header.innerHTML = `
     <div class="ojo-gnav__inner">
@@ -98,6 +229,10 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   const brandEl = header.querySelector('#ojoGlobalBrand');
   const linkEls = Array.from(header.querySelectorAll('.ojo-gnav__link'));
+  const servicesGroup = header.querySelector('#ojoServicesNavGroup');
+  const servicesTrigger = servicesGroup?.querySelector('.ojo-gnav__link');
+  const servicesDropdownList = header.querySelector('#ojoServicesDropdownList');
+
   const audioGroup = header.querySelector('#ojoGlobalAudioGroup');
   const volumeDrawer = header.querySelector('#ojoGlobalVolumeDrawer');
   const volumeTrack = header.querySelector('#ojoGlobalVolumeTrack');
@@ -107,6 +242,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   let brandClickTimer = null;
   let hoverCloseTimer = null;
+  let servicesCloseTimer = null;
   let isDraggingVolume = false;
   let isPointerInsideGroup = false;
 
@@ -119,9 +255,57 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     volume: 0.85,
   };
 
+  function openServicesMenu() {
+    if (!servicesGroup) return;
+    clearTimeout(servicesCloseTimer);
+    servicesGroup.classList.add('is-open');
+    servicesTrigger?.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeServicesMenu(delayMs = 150) {
+    if (!servicesGroup) return;
+    clearTimeout(servicesCloseTimer);
+    servicesCloseTimer = setTimeout(() => {
+      servicesGroup.classList.remove('is-open');
+      servicesTrigger?.setAttribute('aria-expanded', 'false');
+    }, delayMs);
+  }
+
+  function bindDropdownLinks() {
+    if (!servicesDropdownList) return;
+    servicesDropdownList.querySelectorAll('[data-drop-path]').forEach((itemLink) => {
+      itemLink.addEventListener('pointerenter', () => playSliderHoverSound());
+      itemLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        playSliderClickSound();
+        closeServicesMenu(0);
+        router.navigate(itemLink.dataset.dropPath);
+      });
+    });
+  }
+  bindDropdownLinks();
+
+  if (servicesGroup) {
+    servicesGroup.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      openServicesMenu();
+    });
+    servicesGroup.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'touch') return;
+      closeServicesMenu(170);
+    });
+    servicesGroup.addEventListener('focusin', () => openServicesMenu());
+    servicesGroup.addEventListener('focusout', (e) => {
+      if (!servicesGroup.contains(e.relatedTarget)) {
+        closeServicesMenu(100);
+      }
+    });
+  }
+
   brandEl.addEventListener('pointerenter', () => playSliderHoverSound());
   brandEl.addEventListener('click', (e) => {
     e.preventDefault();
+    closeServicesMenu(0);
     brandEl.classList.add('is-clicked');
     clearTimeout(brandClickTimer);
     brandClickTimer = setTimeout(() => brandEl.classList.remove('is-clicked'), 850);
@@ -132,6 +316,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     link.addEventListener('pointerenter', () => playSliderHoverSound());
     link.addEventListener('click', (e) => {
       e.preventDefault();
+      closeServicesMenu(0);
       const targetPath = link.dataset.navPath;
       if (targetPath === '/experience' && router.current?.name === 'experience') {
         eventBus?.emit('ui:navigate', { index: 0 });
@@ -302,6 +487,15 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   i18n.onChange(() => {
     i18n.translateDOM(header);
+    const srvTxt = servicesTrigger?.querySelector('.ojo-gnav__link-text');
+    if (srvTxt) {
+      const srvDef = NAV_ITEMS.find((n) => n.name === 'services');
+      srvTxt.textContent = resolveNavLabel(i18n, srvDef);
+    }
+    if (servicesDropdownList) {
+      servicesDropdownList.innerHTML = buildDropdownItemsHTML();
+      bindDropdownLinks();
+    }
     renderAudioState();
   });
 
@@ -319,13 +513,23 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       header.dataset.topbarTheme = theme === 'light' ? 'light' : 'dark';
     },
     setActiveRoute(routeName) {
-      const normalized = routeName === 'case-detail' ? 'work' : routeName;
+      const currentPath = router.current?.path || window.location.pathname || '';
+      let normalized = routeName === 'case-detail' ? 'work' : routeName;
+      if (SERVICE_ROUTE_NAMES.has(routeName) || SERVICE_ROUTE_PATHS.has(currentPath)) {
+        normalized = 'services';
+      }
+
       linkEls.forEach((lnk) => {
         const active = lnk.dataset.navName === normalized;
         lnk.classList.toggle('is-active', active);
         if (active) lnk.setAttribute('aria-current', 'page');
         else lnk.removeAttribute('aria-current');
       });
+
+      if (servicesDropdownList) {
+        servicesDropdownList.innerHTML = buildDropdownItemsHTML();
+        bindDropdownLinks();
+      }
     },
     setScrolled(scrolled) {
       header.classList.toggle('is-scrolled', Boolean(scrolled));

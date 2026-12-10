@@ -5,9 +5,6 @@ import { telemetry } from '../core/telemetry.js';
 import { router as globalRouter } from '../core/router.js';
 import { i18n as globalI18n } from '../i18n/index.js';
 
-/**
- * Configuração centralizada de canais, presença institucional e dados legais OJO Studio
- */
 export const OJO_STUDIO_INFO = {
   email: 'hello@ojo-studio.com',
   formEndpoint: '',
@@ -40,25 +37,37 @@ export const OJO_PRACTICE_LINKS = [
     key: 'experiential',
     num: '01',
     route: '/experiential',
-    label: { 'pt-BR': 'Experiências & Cross-Media', en: 'Experiential & Cross-Media' },
+    label: {
+      'pt-BR': 'Experiências Imersivas & Cross-Media',
+      en: 'Immersive & Cross-Media Experiences',
+    },
   },
   {
     key: 'cgi',
     num: '02',
     route: '/cgi',
-    label: { 'pt-BR': 'CGI, Motion & Filmes 3D', en: '3D Animation, CGI & Film' },
+    label: {
+      'pt-BR': 'CGI, IA & Mídias Mistas',
+      en: 'CGI, AI & Mixed Media',
+    },
   },
   {
     key: 'digital',
     num: '03',
     route: '/digital-products',
-    label: { 'pt-BR': 'Websites & Landing Pages', en: 'Websites & Landing Pages' },
+    label: {
+      'pt-BR': 'Websites & Landing Pages',
+      en: 'Websites & Landing Pages',
+    },
   },
   {
     key: 'branding',
     num: '04',
     route: '/branding',
-    label: { 'pt-BR': 'Living Branding', en: 'Living Branding' },
+    label: {
+      'pt-BR': 'Living Branding & Estratégia',
+      en: 'Living Branding & Strategy',
+    },
   },
 ];
 
@@ -111,6 +120,7 @@ export function renderInstitutionalFooterHTML(
     { label: i18n.t('nav.experience'), route: '/experience', desktopOnly: true },
     { label: i18n.t('nav.work'), route: '/work' },
     { label: i18n.t('nav.about'), route: '/about' },
+    { label: isPt ? 'Serviços' : 'Services', route: '/services' },
     { label: i18n.t('nav.contact'), route: '/contact' },
   ].filter((item) => !(item.desktopOnly && isMobileExperienceBypass()));
 
@@ -201,7 +211,7 @@ export function renderInstitutionalFooterHTML(
         </div>
 
         <div class="ojo-ft-col">
-          <span class="ojo-ft-col-title">${isPt ? 'FRENTES & SOLUÇÕES' : 'PRACTICES'}</span>
+          <span class="ojo-ft-col-title">${isPt ? 'SERVIÇOS' : 'SERVICES'}</span>
           <ul class="ojo-ft-list">
             ${renderRouteList(practiceLinks)}
           </ul>
@@ -322,7 +332,7 @@ function installLegacyColophonUpgrader() {
 installLegacyColophonUpgrader();
 
 /**
- * ROTA: /about (Home Institucional)
+ * ROTA: /about
  */
 export function renderAboutPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
