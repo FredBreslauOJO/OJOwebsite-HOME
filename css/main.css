@@ -609,7 +609,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 /* ==========================================================================
-   WELCOME INDEX (Rota Principal / — Clean & Editorial)
+   WELCOME INDEX (Rota Principal /)
    ========================================================================== */
 .ojo-welcome {
   position: relative;
@@ -663,7 +663,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(18px, var(--ds-space-md), 28px);
+  gap: clamp(20px, var(--ds-space-md), 34px);
   transform-style: preserve-3d;
 }
 
@@ -672,42 +672,28 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   transform-style: preserve-3d;
 }
 
-.ojo-welcome__headline {
-  margin: 0;
-  white-space: pre-line;
-}
-
-.ojo-welcome__intro {
-  margin: 0;
-  max-width: 600px;
-}
-
-.ojo-welcome__intro strong {
-  font-weight: 400;
-  color: #ffffff;
-}
-
-.ojo-welcome__subintro {
-  margin: -6px 0 0;
-  max-width: 580px;
-  font-size: clamp(13.5px, calc(0.92 * var(--u)), 15.5px);
-  line-height: 1.65;
-  color: rgba(243, 240, 234, 0.66);
-}
+.ojo-welcome__headline { white-space: pre-line; }
+.ojo-welcome__intro { max-width: 580px; }
 
 .ojo-welcome__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  gap: 28px;
   margin-top: 8px;
+}
+
+.ojo-welcome__secondary-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .ojo-welcome__status {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: 12px;
   font-family: var(--ds-font-mono);
   font-size: var(--ds-size-mono-xs);
   letter-spacing: 0.18em;
@@ -730,7 +716,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 /* ==========================================================================
-   PÁGINAS INSTITUCIONAIS MESTRAS (/about, /contact, /impressum e 4 LPs)
+   PÁGINAS INSTITUCIONAIS MESTRAS (/about, /contact, /impressum e Landings)
    ========================================================================== */
 .inst-page {
   width: 100%;
@@ -758,15 +744,14 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   transform-style: preserve-3d;
 }
 
-.inst-hero--wide { max-width: 960px; }
-.inst-lead { max-width: 700px; }
+.inst-hero--wide { max-width: 920px; }
+.inst-lead { max-width: 680px; }
 
 .inst-hero-actions {
   margin-top: 8px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 18px;
+  gap: 12px;
 }
 
 .inst-mobile-banner {
@@ -837,10 +822,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   border: 1px solid var(--ds-border-subtle);
 }
 
-.inst-capabilities-grid--3col {
-  grid-template-columns: repeat(3, 1fr);
-}
-
 .inst-cap-card {
   background: var(--ds-bg-page);
   padding: clamp(24px, calc(2.2 * var(--u)), 38px);
@@ -880,10 +861,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: clamp(20px, calc(2 * var(--u)), 32px);
-}
-
-.inst-method-grid--3col {
-  grid-template-columns: repeat(3, 1fr);
 }
 
 .inst-method-card {
@@ -958,7 +935,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   text-align: right;
 }
 
-/* Grade de Logos de Clientes */
+/* Grade de Logos de Clientes (Dimensão 1:1 uniforme controlada por --client-logo-size) */
 .inst-clients-grid {
   --client-logo-size: clamp(86px, calc(6.4 * var(--u)), 114px);
   width: 100%;
@@ -1112,249 +1089,258 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 /* ==========================================================================
-   LANDING PAGES DE CAMPANHA (/experiential, /cgi, /digital-products, /branding)
+   RODAPÉ UNIFICADO (Padrão Editorial da Experiência em Todo o Site)
    ========================================================================== */
-.lp-timeline-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.lp-timeline-pill {
-  background: transparent;
-  border: 1px solid var(--ds-border-subtle);
-  color: var(--ds-text-muted);
-  padding: 8px 14px;
-  border-radius: 999px;
-  font-family: var(--ds-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  transition: border-color 0.22s ease, color 0.22s ease, background-color 0.22s ease;
-}
-
-.lp-timeline-pill:hover {
-  border-color: rgba(243, 240, 234, 0.45);
-  color: var(--ds-text-primary);
-}
-
-.lp-timeline-pill.is-selected {
-  border-color: var(--ds-accent-primary);
-  background: rgba(229, 169, 112, 0.12);
-  color: var(--ds-text-primary);
-}
-
-.lp-cases-grid {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--ds-border-subtle);
-  border: 1px solid var(--ds-border-subtle);
-}
-
-.lp-case-card {
-  background: var(--ds-bg-page);
-  padding: clamp(22px, calc(2 * var(--u)), 32px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 16px;
-  text-decoration: none;
-  color: inherit;
-  transition: background-color 0.28s ease;
-}
-
-.lp-case-card:hover {
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.lp-case-meta {
-  font-family: var(--ds-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ds-accent-primary);
-}
-
-.lp-case-title {
-  margin: 6px 0 8px;
-  font-family: var(--ds-font-display);
-  font-weight: 400;
-  font-size: clamp(20px, calc(1.4 * var(--u)), 25px);
-  color: var(--ds-text-primary);
-}
-
-.lp-case-desc {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--ds-text-muted);
-}
-
-.lp-case-cta {
-  font-family: var(--ds-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ds-text-primary);
-}
-
-.lp-other-grid {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.lp-other-card {
-  padding: 20px 22px;
-  border: 1px solid var(--ds-border-subtle);
-  background: rgba(255, 255, 255, 0.01);
-  text-decoration: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: border-color 0.25s ease, background-color 0.25s ease;
-}
-
-.lp-other-card:hover {
-  border-color: rgba(229, 169, 112, 0.55);
-  background: rgba(229, 169, 112, 0.04);
-}
-
-.lp-other-num {
-  font-family: var(--ds-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.18em;
-  color: var(--ds-accent-primary);
-}
-
-.lp-other-title {
-  font-family: var(--ds-font-display);
-  font-size: 19px;
-  color: var(--ds-text-primary);
-}
-
-/* ==========================================================================
-   RODAPÉ INSTITUCIONAL + FAIXA EXCLUSIVA DAS 4 LANDING PAGES
-   ========================================================================== */
-.inst-colophon {
+.ojo-site-footer {
   width: 100%;
   border-top: 1px solid var(--ds-border-subtle);
-  padding-top: 32px;
+  padding-top: clamp(44px, calc(4.2 * var(--u)), 78px);
   display: flex;
   flex-direction: column;
-  gap: 28px;
 }
 
-.inst-colophon__top {
+.ojo-site-footer .ojo-ft-top {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 20px;
+  gap: clamp(28px, calc(3 * var(--u)), 56px);
+  padding-bottom: clamp(36px, calc(3.2 * var(--u)), 58px);
+  border-bottom: 1px solid var(--ds-border-subtle);
 }
 
-.inst-colophon__mail {
-  font-family: var(--ds-font-display);
-  font-size: clamp(18px, calc(1.3 * var(--u)), 24px);
-  color: var(--ds-text-primary);
-  text-decoration: none;
-  transition: color 0.25s ease;
-}
-
-.inst-colophon__mail:hover { color: var(--ds-accent-primary); }
-
-.inst-colophon__socials {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-}
-
-.inst-colophon__practices {
-  padding-top: 22px;
-  border-top: 1px solid rgba(243, 240, 234, 0.08);
+.ojo-site-footer .ojo-ft-cta-block {
+  max-width: 640px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 16px;
 }
 
-.inst-colophon__practices-label {
+.ojo-site-footer .ojo-ft-kicker {
+  font-family: var(--ds-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ds-accent-primary);
+}
+
+.ojo-site-footer .ojo-ft-headline {
+  margin: 0;
+  font-family: var(--ds-font-display);
+  font-weight: 400;
+  font-size: clamp(28px, calc(2.65 * var(--u)), 48px);
+  line-height: 1.08;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  color: var(--ds-text-primary);
+}
+
+.ojo-site-footer .ojo-ft-mail {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  font-family: var(--ds-font-display);
+  font-size: clamp(19px, calc(1.4 * var(--u)), 25px);
+  letter-spacing: 0.02em;
+  color: var(--ds-text-primary);
+  transition: color 0.28s ease;
+}
+
+.ojo-site-footer .ojo-ft-mail .ojo-circle-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 240, 234, 0.34);
+  display: grid;
+  place-items: center;
+  font-family: var(--ds-font-mono);
+  font-size: 13px;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ojo-site-footer .ojo-ft-mail:hover {
+  color: var(--ds-accent-primary);
+}
+
+.ojo-site-footer .ojo-ft-mail:hover .ojo-circle-icon {
+  background: #f3f0ea;
+  border-color: #f3f0ea;
+  color: #0b0d12;
+  transform: rotate(45deg);
+}
+
+.ojo-site-footer .ojo-ft-session-badge {
+  min-width: 248px;
+  padding: 20px 22px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.024);
+  border: 1px solid rgba(243, 240, 234, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ojo-site-footer .ojo-ft-col-title {
   font-family: var(--ds-font-mono);
   font-size: 9.5px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: rgba(243, 240, 234, 0.46);
+  color: var(--ds-accent-primary);
 }
 
-.inst-colophon__practices-list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px 20px;
+.ojo-site-footer .ojo-ft-hash {
+  font-family: var(--ds-font-display);
+  font-size: clamp(23px, calc(1.7 * var(--u)), 30px);
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  color: var(--ds-text-primary);
 }
 
-.inst-footer-practice-link {
+.ojo-site-footer .ojo-ft-meta {
   font-family: var(--ds-font-mono);
-  font-size: 10px;
-  letter-spacing: 0.15em;
+  font-size: 9px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ds-text-muted);
+}
+
+.ojo-site-footer .ojo-pill-btn {
+  margin-top: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 240, 234, 0.28);
+  background: transparent;
+  color: var(--ds-text-primary);
   text-decoration: none;
-  padding: 6px 0;
-  border-bottom: 1px solid rgba(243, 240, 234, 0.08);
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  transition: color 0.22s ease, border-color 0.22s ease;
-}
-
-.inst-footer-practice-link:hover,
-.inst-footer-practice-link.is-active {
-  color: var(--ds-accent-primary);
-  border-bottom-color: rgba(229, 169, 112, 0.48);
-}
-
-.inst-footer-link {
   font-family: var(--ds-font-mono);
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: 9px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ds-text-muted);
-  text-decoration: none;
-  transition: color 0.22s ease;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
-.inst-footer-link:hover { color: var(--ds-text-primary); }
+.ojo-site-footer .ojo-pill-btn:hover {
+  background: #f3f0ea;
+  border-color: #f3f0ea;
+  color: #0b0d12;
+}
 
-.inst-colophon__bottom {
+.ojo-site-footer .ojo-ft-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(24px, calc(2.6 * var(--u)), 48px);
+  padding: clamp(34px, calc(2.8 * var(--u)), 52px) 0;
+}
+
+.ojo-site-footer .ojo-ft-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.ojo-site-footer .ojo-ft-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ojo-site-footer .ojo-ft-link {
+  display: inline-block;
+  font-family: var(--ds-font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(243, 240, 234, 0.72);
+  text-decoration: none;
+  transition: color 0.22s ease, transform 0.22s ease;
+}
+
+.ojo-site-footer .ojo-ft-link:hover {
+  color: #ffffff;
+  transform: translateX(3px);
+}
+
+.ojo-site-footer .ojo-ft-link.is-current {
+  color: var(--ds-accent-primary);
+}
+
+.ojo-site-footer .ojo-ft-item {
+  font-family: var(--ds-font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(243, 240, 234, 0.56);
+}
+
+.ojo-site-footer .ojo-ft-bottom {
+  padding-top: 22px;
+  border-top: 1px solid rgba(243, 240, 234, 0.10);
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(243, 240, 234, 0.08);
+  gap: 14px;
   font-family: var(--ds-font-mono);
   font-size: 9.5px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--ds-text-muted);
+}
+
+.ojo-site-footer .ojo-circle-cta--sm {
+  background: none;
+  border: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ds-text-primary);
+  font-family: var(--ds-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ojo-site-footer .ojo-circle-cta--sm .ojo-circle-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 240, 234, 0.30);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  transition: background-color 0.28s ease, border-color 0.28s ease, color 0.28s ease, transform 0.28s ease;
+}
+
+.ojo-site-footer .ojo-circle-cta--sm:hover .ojo-circle-icon {
+  background: #f3f0ea;
+  border-color: #f3f0ea;
+  color: #0b0d12;
+  transform: translateY(-2px);
 }
 
 @media (max-width: 960px) {
   .inst-grid-2col,
   .inst-contact-layout,
-  .inst-capabilities-grid,
-  .inst-capabilities-grid--3col,
-  .lp-cases-grid,
-  .lp-other-grid {
+  .inst-capabilities-grid {
     grid-template-columns: 1fr;
   }
   .inst-method-grid,
-  .inst-method-grid--3col,
-  .inst-colophon__practices-list {
+  .ojo-site-footer .ojo-ft-grid {
     grid-template-columns: repeat(2, 1fr);
   }
   .inst-clients-grid {
@@ -1364,12 +1350,12 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 
 @media (max-width: 640px) {
   .inst-method-grid,
-  .inst-method-grid--3col,
-  .inst-colophon__practices-list { grid-template-columns: 1fr; }
+  .ojo-site-footer .ojo-ft-grid { grid-template-columns: 1fr; }
   .inst-clients-grid { grid-template-columns: repeat(2, 1fr); }
   .inst-award-row { grid-template-columns: 1fr; gap: 4px; }
   .inst-award-cat { text-align: left; }
   .inst-location-item { flex-direction: column; gap: 6px; }
+  .ojo-site-footer .ojo-ft-session-badge { width: 100%; }
 }
 
 /* ==========================================================================

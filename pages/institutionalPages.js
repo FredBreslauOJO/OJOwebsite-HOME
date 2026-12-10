@@ -1,6 +1,9 @@
 import { createCircleCTA } from '../design-system/components.js';
 import { isMobileExperienceBypass } from '../design-system/tokens.js';
-import { playSliderHoverSound } from '../ui/uiAudio.js';
+import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
+import { telemetry } from '../core/telemetry.js';
+import { router as globalRouter } from '../core/router.js';
+import { i18n as globalI18n } from '../i18n/index.js';
 
 /**
  * Configuração centralizada de canais, presença institucional e dados legais OJO Studio
@@ -9,8 +12,8 @@ export const OJO_STUDIO_INFO = {
   email: 'hello@ojo-studio.com',
   formEndpoint: '', // Opcional: URL de webhook/API. Vazio = abre cliente de e-mail pré-preenchido (zero banco de dados)
   legal: {
-    legalEntityName: '',
-    representativeName: '',
+    legalEntityName: '', // Opcional para o lançamento oficial: ex. 'OJO Studio Design Ltda.'
+    representativeName: '', // Opcional para § 5 DDG (Alemanha): nome da direção responsável
   },
   socials: [
     { label: 'Instagram', href: 'https://instagram.com' },
@@ -32,37 +35,7 @@ export const OJO_STUDIO_INFO = {
   ],
 };
 
-/**
- * 4 Landing Pages de Campanha (exibidas apenas nos rodapés, fora do menu superior)
- */
-export const OJO_PRACTICE_LINKS = [
-  {
-    key: 'experiential',
-    num: '01',
-    route: '/experiential',
-    label: { 'pt-BR': 'Experiências & Cross-Media', en: 'Experiential & Cross-Media' },
-  },
-  {
-    key: 'cgi',
-    num: '02',
-    route: '/cgi',
-    label: { 'pt-BR': 'CGI, Motion & Filmes 3D', en: '3D Animation, CGI & Film' },
-  },
-  {
-    key: 'digital',
-    num: '03',
-    route: '/digital-products',
-    label: { 'pt-BR': 'Websites & Landing Pages', en: 'Websites & Landing Pages' },
-  },
-  {
-    key: 'branding',
-    num: '04',
-    route: '/branding',
-    label: { 'pt-BR': 'Living Branding', en: 'Living Branding' },
-  },
-];
-
-export function renderClientCellsHTML(clients) {
+function renderClientCellsHTML(clients) {
   return clients
     .map((item) => {
       if (typeof item === 'string') {
@@ -86,101 +59,242 @@ export function renderClientCellsHTML(clients) {
     .join('');
 }
 
-export function renderInstitutionalFooterHTML(
-  i18n,
-  router,
-  { isImpressumPage = false, activePractice = null } = {}
-) {
-  const isPt = String(i18n?.locale || i18n?.current || 'pt-BR').toLowerCase().startsWith('pt');
-  const langKey = isPt ? 'pt-BR' : 'en';
-  const practicesHeading = isPt ? 'FRENTES & SOLUÇÕES DEDICADAS' : 'DEDICATED PRACTICES & SOLUTIONS';
+function isPortugueseLocale(i18nObj) {
+  const lang = String(i18nObj?.locale || i18nObj?.current || document.documentElement.lang || 'pt-BR');
+  return lang.toLowerCase().startsWith('pt');
+}
 
-  const socialLinksHtml = OJO_STUDIO_INFO.socials
+/**
+ * Rodapé unificado no padrão visual da Experiência (CTA monumental + Assinatura de Sessão + Grade 4 Colunas + Topo ↑)
+ */
+export function renderInstitutionalFooterHTML(i18n = globalI18n, router = globalRouter, { isImpressumPage = false } = {}) {
+  const isPt = isPortugueseLocale(i18n);
+  const activeRouter = router || globalRouter;
+  const currentPath = activeRouter?.current?.path || window.location.pathname || '';
+  const dna = telemetry.computeCrystalDNA();
+  const hasRecordedSession = (dna.totalActiveSec || 0) > 3;
+
+  const headlineText = isPt
+    ? 'PRONTO PARA CRIAR ALGO INESQUECÍVEL?'
+    : 'READY TO BUILD SOMETHING UNFORGETTABLE?';
+
+  const navLinks = [
+    { label: i18n.t('nav.experience'), route: '/experience', desktopOnly: true },
+    { label: i18n.t('nav.work'), route: '/work' },
+    { label: i18n.t('nav.about'), route: '/about' },
+    { label: i18n.t('nav.contact'), route: '/contact' },
+  ].filter((item) => !(item.desktopOnly && isMobileExperienceBypass()));
+
+  const practiceLinks = [
+    { label: isPt ? 'Experiências & Cross-Media' : 'Experiential & Cross-Media', route: '/experiential' },
+    { label: isPt ? 'CGI, Motion & Filmes 3D' : '3D Animation, CGI & Film', route: '/cgi' },
+    { label: isPt ? 'Websites & Landing Pages' : 'Websites & Landing Pages', route: '/digital-products' },
+    { label: isPt ? 'Living Branding' : 'Living Branding', route: '/branding' },
+  ];
+
+  const renderRouteList = (items) =>
+    items
+      .map((item) => {
+        const href = activeRouter?.resolveHref ? activeRouter.resolveHref(item.route) : item.route;
+        const isCurrent = currentPath === item.route;
+        return `
+          <li>
+            <a
+              href="${href}"
+              class="ojo-ft-link ${isCurrent ? 'is-current' : ''}"
+              data-ft-route="${item.route}"
+              ${isCurrent ? 'aria-current="page"' : ''}
+            >${item.label}</a>
+          </li>
+        `;
+      })
+      .join('');
+
+  const socialsHtml = OJO_STUDIO_INFO.socials
     .map(
       (s) =>
-        `<a href="${s.href}" target="_blank" rel="noopener noreferrer" class="inst-footer-link">${s.label} ↗</a>`
+        `<li><a class="ojo-ft-link" href="${s.href}" target="_blank" rel="noopener noreferrer">${s.label} ↗</a></li>`
     )
     .join('');
 
-  const practicesHtml = OJO_PRACTICE_LINKS.map((item) => {
-    const href = router ? router.resolveHref(item.route) : item.route;
-    const isActive = activePractice === item.key;
-    return `
-      <a
-        href="${href}"
-        class="inst-footer-practice-link ${isActive ? 'is-active' : ''}"
-        data-practice-route="${item.route}"
-        ${isActive ? 'aria-current="page"' : ''}
-      >
-        <span>${item.num} · ${item.label[langKey]}</span>
-        <span aria-hidden="true">↗</span>
-      </a>
-    `;
-  }).join('');
+  const impressumHref = activeRouter?.resolveHref ? activeRouter.resolveHref('/impressum') : '/impressum';
+  const expHref = activeRouter?.resolveHref ? activeRouter.resolveHref('/experience') : '/experience';
+  const spiresCount = dna.pointCount || dna.facets || 1;
 
-  const impressumHref = router ? router.resolveHref('/impressum') : '/impressum';
-  const activeStyle = isImpressumPage ? 'style="color:var(--ds-accent-primary);"' : '';
+  const badgeTitle = hasRecordedSession
+    ? 'SESSION SIGNATURE'
+    : (isPt ? 'LABORATÓRIO INTERATIVO' : 'INTERACTIVE LAB');
+
+  const badgeHash = hasRecordedSession ? `#${dna.tokenCode}` : 'OJO · 01—07';
+
+  const badgeMeta = hasRecordedSession
+    ? (isPt
+        ? `${dna.totalActiveSec}S REGISTRADOS · ${spiresCount} PONTAS`
+        : `${dna.totalActiveSec}S RECORDED · ${spiresCount} SPIRES`)
+    : (isPt
+        ? 'DESIGN ESPACIAL & CRISTAL DE MEMÓRIA'
+        : 'SPATIAL DESIGN & MEMORY CRYSTAL');
+
+  const badgeCtaLabel = hasRecordedSession
+    ? (isPt ? 'VER MEU CRISTAL ↗' : 'VIEW CRYSTAL ↗')
+    : (isPt ? 'INICIAR EXPERIÊNCIA ↗' : 'ENTER EXPERIENCE ↗');
 
   return `
-    <footer class="inst-colophon">
-      <div class="inst-colophon__top">
-        <div class="inst-colophon__brand">
-          <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
-          <a href="mailto:${OJO_STUDIO_INFO.email}" class="inst-colophon__mail">${OJO_STUDIO_INFO.email} ↗</a>
+    <footer class="ojo-site-footer" data-ojo-unified-footer="true">
+      <div class="ojo-ft-top">
+        <div class="ojo-ft-cta-block">
+          <span class="ojo-ft-kicker">— ${i18n.t('contact.eyebrow')}</span>
+          <h2 class="ojo-ft-headline">${headlineText}</h2>
+          <a href="mailto:${OJO_STUDIO_INFO.email}" class="ojo-ft-mail">
+            <span class="ojo-circle-icon">↗</span>
+            <span>${OJO_STUDIO_INFO.email}</span>
+          </a>
         </div>
-        <div class="inst-colophon__socials">
-          ${socialLinksHtml}
+
+        <div class="ojo-ft-session-badge">
+          <span class="ojo-ft-col-title">${badgeTitle}</span>
+          <div class="ojo-ft-hash">${badgeHash}</div>
+          <div class="ojo-ft-meta">${badgeMeta}</div>
+          ${
+            isMobileExperienceBypass()
+              ? ''
+              : `<a href="${expHref}" class="ojo-pill-btn" data-ft-route="/experience">${badgeCtaLabel}</a>`
+          }
         </div>
       </div>
 
-      <div class="inst-colophon__practices">
-        <span class="inst-colophon__practices-label">${practicesHeading}</span>
-        <nav class="inst-colophon__practices-list" aria-label="${practicesHeading}">
-          ${practicesHtml}
-        </nav>
+      <div class="ojo-ft-grid ojo-ft-grid--4col">
+        <div class="ojo-ft-col">
+          <span class="ojo-ft-col-title">${isPt ? 'NAVEGAÇÃO' : 'NAVIGATION'}</span>
+          <ul class="ojo-ft-list">
+            ${renderRouteList(navLinks)}
+          </ul>
+        </div>
+
+        <div class="ojo-ft-col">
+          <span class="ojo-ft-col-title">${isPt ? 'FRENTES & SOLUÇÕES' : 'PRACTICES'}</span>
+          <ul class="ojo-ft-list">
+            ${renderRouteList(practiceLinks)}
+          </ul>
+        </div>
+
+        <div class="ojo-ft-col">
+          <span class="ojo-ft-col-title">${isPt ? 'CONECTAR' : 'CONNECT'}</span>
+          <ul class="ojo-ft-list">
+            ${socialsHtml}
+          </ul>
+        </div>
+
+        <div class="ojo-ft-col">
+          <span class="ojo-ft-col-title">${isPt ? 'ESTÚDIOS & LEGAL' : 'STUDIOS & LEGAL'}</span>
+          <ul class="ojo-ft-list">
+            <li class="ojo-ft-item">Zürich · Switzerland</li>
+            <li class="ojo-ft-item">Berlin · Germany</li>
+            <li class="ojo-ft-item">São Paulo · Brazil</li>
+            <li>
+              <a
+                href="${impressumHref}"
+                class="ojo-ft-link ${isImpressumPage ? 'is-current' : ''}"
+                data-ft-route="/impressum"
+                ${isImpressumPage ? 'aria-current="page"' : ''}
+              >${i18n.t('legal.footerLink')}</a>
+            </li>
+          </ul>
+        </div>
       </div>
 
-      <div class="inst-colophon__bottom">
+      <div class="ojo-ft-bottom">
         <span>© 2026 OJO STUDIO</span>
         <span>${i18n.t('contact.locationValue')}</span>
-        <a
-          href="${impressumHref}"
-          class="inst-footer-link"
-          data-impressum-link
-          ${isImpressumPage ? 'aria-current="page"' : ''}
-          ${activeStyle}
-        >${i18n.t('legal.footerLink')}</a>
+        <button type="button" class="ojo-circle-cta ojo-circle-cta--sm" data-ft-top>
+          <span class="ojo-cta-label">${isPt ? 'TOPO' : 'TOP'}</span>
+          <span class="ojo-circle-icon">↑</span>
+        </button>
       </div>
     </footer>
   `;
 }
 
-export function bindInstitutionalFooter(wrap, router) {
-  wrap
-    .querySelectorAll('.inst-footer-link, .inst-footer-practice-link, .inst-colophon__mail')
-    .forEach((el) => {
-      el.addEventListener('pointerenter', () => playSliderHoverSound());
-    });
+export function bindInstitutionalFooter(wrap, router = globalRouter) {
+  if (!wrap) return;
+  const activeRouter = router || globalRouter;
 
-  wrap.querySelectorAll('[data-practice-route]').forEach((link) => {
+  wrap.querySelectorAll('.ojo-site-footer a, .ojo-site-footer button').forEach((el) => {
+    if (el.dataset.ftBound) return;
+    el.dataset.ftBound = '1';
+    el.addEventListener('pointerenter', () => playSliderHoverSound());
+  });
+
+  wrap.querySelectorAll('[data-ft-route]').forEach((link) => {
+    if (link.dataset.ftRouteBound) return;
+    link.dataset.ftRouteBound = '1';
     link.addEventListener('click', (e) => {
-      if (!router) return;
       e.preventDefault();
-      router.navigate(link.dataset.practiceRoute);
+      playSliderClickSound();
+      const target = link.getAttribute('data-ft-route');
+      if (target && activeRouter) activeRouter.navigate(target);
     });
   });
 
-  const legalLink = wrap.querySelector('[data-impressum-link]');
-  if (legalLink && router) {
-    legalLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      router.navigate('/impressum');
+  wrap.querySelectorAll('[data-ft-top]').forEach((btn) => {
+    if (btn.dataset.ftTopBound) return;
+    btn.dataset.ftTopBound = '1';
+    btn.addEventListener('click', () => {
+      playSliderClickSound();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
-  }
+  });
 }
 
+// Substitui automaticamente qualquer rodapé legado (.inst-colophon) em outras páginas institucionais (ex: practiceLandings.js)
+function installLegacyColophonUpgrader() {
+  if (typeof document === 'undefined' || window.__ojoColophonUpgraderInstalled) return;
+  window.__ojoColophonUpgraderInstalled = true;
+
+  const upgrade = () => {
+    const viewSlot = document.getElementById('institutional-view');
+    if (!viewSlot) return;
+    const legacyFooters = viewSlot.querySelectorAll('footer.inst-colophon');
+    if (!legacyFooters.length) return;
+
+    legacyFooters.forEach((oldFooter) => {
+      const host = oldFooter.parentElement;
+      if (!host) return;
+      oldFooter.outerHTML = renderInstitutionalFooterHTML(globalI18n, globalRouter);
+      bindInstitutionalFooter(host, globalRouter);
+    });
+  };
+
+  const obs = new MutationObserver(upgrade);
+  const startObserve = () => {
+    const viewSlot = document.getElementById('institutional-view');
+    if (viewSlot) {
+      obs.observe(viewSlot, { childList: true, subtree: true });
+      upgrade();
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startObserve, { once: true });
+  } else {
+    startObserve();
+  }
+
+  globalI18n?.onChange?.(() => {
+    const viewSlot = document.getElementById('institutional-view');
+    if (!viewSlot) return;
+    viewSlot.querySelectorAll('footer.ojo-site-footer').forEach((ft) => {
+      const host = ft.parentElement;
+      if (!host) return;
+      ft.outerHTML = renderInstitutionalFooterHTML(globalI18n, globalRouter);
+      bindInstitutionalFooter(host, globalRouter);
+    });
+  });
+}
+installLegacyColophonUpgrader();
+
 /**
- * ROTA: /about (Home Institucional — segunda porta oficial de entrada do site)
+ * ROTA: /about (Home Institucional — destino ao pular /experience e entrada padrão no Mobile)
  */
 export function renderAboutPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
@@ -245,6 +359,7 @@ export function renderAboutPage({ container, router, i18n }) {
       `;
 
     wrap.innerHTML = `
+      <!-- ABERTURA / MANIFESTO -->
       <div class="inst-hero inst-hero--wide">
         <span class="ds-eyebrow">${i18n.t('about.eyebrow')}</span>
         <h1 class="ds-display-xl inst-title">${i18n.t('about.title')}</h1>
@@ -252,6 +367,7 @@ export function renderAboutPage({ container, router, i18n }) {
         ${heroSubActionHtml}
       </div>
 
+      <!-- 01 · NOSSO CONCEITO -->
       <section class="inst-grid-2col">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${i18n.t('about.conceptKicker')}</span>
@@ -263,6 +379,7 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
+      <!-- 02 · O QUE FAZEMOS -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${i18n.t('about.whatWeDoKicker')}</span>
@@ -273,6 +390,7 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
+      <!-- 03 · MÉTODO DE TRABALHO -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${i18n.t('about.methodKicker')}</span>
@@ -283,6 +401,7 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
+      <!-- 04 · PRÊMIOS & RECONHECIMENTO -->
       <section class="inst-grid-2col">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${i18n.t('about.awardsKicker')}</span>
@@ -294,6 +413,7 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
+      <!-- CLIENTES SELECIONADOS (LOGOS OFICIAIS) -->
       <section class="inst-block inst-clients-section">
         <span class="ds-body-mono inst-kicker">${i18n.t('about.clientsTitle')}</span>
         <div class="inst-clients-grid">
@@ -301,6 +421,7 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
+      <!-- TRANSIÇÃO PARA PORTFÓLIO OU CONTATO -->
       <div class="inst-bottom-ctas" id="aboutBottomCtas"></div>
 
       ${renderInstitutionalFooterHTML(i18n, router)}
@@ -334,7 +455,7 @@ export function renderAboutPage({ container, router, i18n }) {
 }
 
 /**
- * ROTA: /contact
+ * ROTA: /contact (Formulário Simples + hello@ojo-studio.com + 3 Localidades + Redes)
  */
 export function renderContactPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
@@ -375,6 +496,7 @@ export function renderContactPage({ container, router, i18n }) {
       </div>
 
       <div class="inst-grid-2col inst-contact-layout">
+        <!-- COLUNA ESQUERDA: FORMULÁRIO SIMPLES -->
         <form class="ds-form inst-contact-form" id="ojoContactForm">
           <label class="ds-field">
             <span class="ds-field__label">${i18n.t('contact.nameLabel')}</span>
@@ -395,6 +517,7 @@ export function renderContactPage({ container, router, i18n }) {
           <p class="ds-body-mono inst-form-feedback" id="contactFeedback" hidden></p>
         </form>
 
+        <!-- COLUNA DIREITA: E-MAIL DIRETO, 3 LOCALIDADES E REDES -->
         <div class="inst-block inst-contact-info">
           <div class="inst-info-group">
             <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
@@ -513,7 +636,7 @@ export function renderContactPage({ container, router, i18n }) {
 }
 
 /**
- * ROTA: /impressum
+ * ROTA: /impressum (Acessível discretamente apenas pelos rodapés do site)
  */
 export function renderImpressumPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
@@ -565,12 +688,14 @@ export function renderImpressumPage({ container, router, i18n }) {
       : '';
 
     wrap.innerHTML = `
+      <!-- ABERTURA / MANIFESTO ZERO-DADOS -->
       <div class="inst-hero inst-hero--wide">
         <span class="ds-eyebrow">${i18n.t('legal.eyebrow')}</span>
         <h1 class="ds-display-xl inst-title">${i18n.t('legal.title')}</h1>
         <p class="ds-body-editorial inst-lead">${i18n.t('legal.lead')}</p>
       </div>
 
+      <!-- 01 · IMPRESSUM & IDENTIFICAÇÃO LEGAL -->
       <section class="inst-grid-2col">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${i18n.t('legal.impressumKicker')}</span>
@@ -584,6 +709,7 @@ export function renderImpressumPage({ container, router, i18n }) {
         </div>
       </section>
 
+      <!-- 02 · ARQUITETURA ZERO-DADOS & PRIVACIDADE -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${i18n.t('legal.privacyKicker')}</span>
@@ -594,6 +720,7 @@ export function renderImpressumPage({ container, router, i18n }) {
         </div>
       </section>
 
+      <!-- 03 · PROPRIEDADE INTELECTUAL & DIREITOS AUTORAIS -->
       <section class="inst-grid-2col">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${i18n.t('legal.ipKicker')}</span>
