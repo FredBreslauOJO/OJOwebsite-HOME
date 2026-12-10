@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OJO Studio · EXR & Reflection Sandbox</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07090d;
+      color: #f3f0ea;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .sb-topbar {
+      position: fixed;
+      top: 16px;
+      left: 20px;
+      right: 344px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .sb-badge {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(10, 12, 18, 0.80);
+      border: 1px solid rgba(243, 240, 234, 0.16);
+      backdrop-filter: blur(14px);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .sb-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.8);
+      flex-shrink: 0;
+    }
+
+    .sb-dot.is-ok {
+      background: #84cc16;
+      box-shadow: 0 0 10px rgba(132, 204, 22, 0.8);
+    }
+
+    .sb-panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      bottom: 16px;
+      width: 314px;
+      z-index: 30;
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(10, 12, 18, 0.88);
+      border: 1px solid rgba(243, 240, 234, 0.16);
+      backdrop-filter: blur(18px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 12px;
+    }
+
+    .sb-panel::-webkit-scrollbar { width: 4px; }
+    .sb-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 99px; }
+
+    .sb-section {
+      padding-top: 12px;
+      border-top: 1px solid rgba(243, 240, 234, 0.11);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .sb-section:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .sb-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #e5a970;
+      margin: 0;
+    }
+
+    .sb-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sb-row-head {
+      display: flex;
+      justify-content: space-between;
+      color: rgba(243, 240, 234, 0.78);
+      font-size: 11px;
+    }
+
+    .sb-row-head span:last-child {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #f3f0ea;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #e5a970;
+      cursor: pointer;
+    }
+
+    .sb-check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: rgba(243, 240, 234, 0.85);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sb-check input {
+      accent-color: #e5a970;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .sb-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .sb-btn-grid--3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .sb-btn {
+      padding: 8px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(243, 240, 234, 0.2);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f3f0ea;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .sb-btn:hover,
+    .sb-btn.is-active {
+      background: rgba(229, 169, 112, 0.22);
+      border-color: #e5a970;
+      color: #ffffff;
+    }
+
+    .sb-btn--primary {
+      background: #f3f0ea;
+      color: #090b10;
+      border-color: #f3f0ea;
+      font-weight: 600;
+    }
+
+    .sb-btn--primary:hover {
+      background: #e5a970;
+      border-color: #e5a970;
+      color: #090b10;
+    }
+
+    .sb-btn--full {
+      grid-column: 1 / -1;
+    }
+
+    .sb-dropzone {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(7, 9, 13, 0.84);
+      border: 2px dashed #e5a970;
+      display: none;
+      place-items: center;
+      pointer-events: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #f3f0ea;
+    }
+
+    .sb-dropzone.is-active {
+      display: grid;
+    }
+
+    .sb-hint {
+      font-size: 11px;
+      line-height: 1.45;
+      color: rgba(243, 240, 234, 0.54);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <div class="sb-topbar">
+    <div class="sb-badge">
+      <span class="sb-dot" id="hdrDot"></span>
+      <span id="hdrStatusText">CARREGANDO ../assets/sandbox/hero_env.exr...</span>
+    </div>
+  </div>
+
+  <aside class="sb-panel">
+    <div class="sb-section">
+      <h2 class="sb-title">01 · EXR & Arquivos</h2>
+      <p class="sb-hint">Arraste qualquer <strong>.exr</strong>, <strong>.hdr</strong>, <strong>.glb</strong>, <strong>.fbx</strong> ou <strong>.spz / .ply</strong> na tela.</p>
+      <div class="sb-btn-grid">
+        <button type="button" class="sb-btn" id="btnPickHdri">Abrir EXR / HDR</button>
+        <button type="button" class="sb-btn" id="btnReloadDefaultHdri">Recarregar EXR</button>
+        <button type="button" class="sb-btn" id="btnPickModel">Abrir GLB / FBX</button>
+        <button type="button" class="sb-btn" id="btnLoadMannequin">FBX Manequim</button>
+        <button type="button" class="sb-btn sb-btn--full" id="btnPickSplat">Abrir Gaussian Splat (.spz / .ply)</button>
+      </div>
+      <input type="file" id="fileInput" hidden accept=".exr,.hdr,.glb,.gltf,.fbx,.spz,.ply,.splat" />
+    </div>
+
+    <div class="sb-section">
+      <h2 class="sb-title">02 · Esfera Central de Reflexo</h2>
+      <label class="sb-check">
+        <span>Mostrar Esfera Central</span>
+        <input type="checkbox" id="chkCenterSphere" checked />
+      </label>
+      <div class="sb-btn-grid sb-btn-grid--3">
+        <button type="button" class="sb-btn is-active" id="presetChrome">Espelho</button>
+        <button type="button" class="sb-btn" id="presetBronze">Bronze</button>
+        <button type="button" class="sb-btn" id="presetObsidian">Obsidiana</button>
+      </div>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Rugosidade (Roughness)</span><span id="valSphereRough">0.02</span></div>
+        <input type="range" id="rngSphereRough" min="0" max="1" step="0.01" value="0.02" />
+      </div>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Metalicidade (Metalness)</span><span id="valSphereMetal">1.00</span></div>
+        <input type="range" id="rngSphereMetal" min="0" max="1" step="0.01" value="1.0" />
+      </div>
+      <label class="sb-check">
+        <span>Cilindro Lateral & Chão de Apoio</span>
+        <input type="checkbox" id="chkStageProps" />
+      </label>
+    </div>
+
+    <div class="sb-section">
+      <h2 class="sb-title">03 · Ambiente EXR / HDRI</h2>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Intensidade Ambiente</span><span id="valEnvInt">1.00</span></div>
+        <input type="range" id="rngEnvInt" min="0" max="3" step="0.05" value="1.0" />
+      </div>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Rotação Y (Alinhamento C4D)</span><span id="valEnvRot">180°</span></div>
+        <input type="range" id="rngEnvRot" min="0" max="360" step="1" value="180" />
+      </div>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Exposição ACES</span><span id="valExposure">1.10</span></div>
+        <input type="range" id="rngExposure" min="0.4" max="2.4" step="0.05" value="1.1" />
+      </div>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Blur do Fundo</span><span id="valBgBlur">0.04</span></div>
+        <input type="range" id="rngBgBlur" min="0" max="1" step="0.02" value="0.04" />
+      </div>
+      <label class="sb-check">
+        <span>Mostrar EXR no Fundo</span>
+        <input type="checkbox" id="chkShowBg" checked />
+      </label>
+      <label class="sb-check">
+        <span>Girar Câmera Automaticamente</span>
+        <input type="checkbox" id="chkAutoOrbit" />
+      </label>
+    </div>
+
+    <div class="sb-section">
+      <h2 class="sb-title">04 · Luz Chave & Ajustes Extras</h2>
+      <label class="sb-check">
+        <span>1 Luz Direcional (Sombra)</span>
+        <input type="checkbox" id="chkKeyLight" checked />
+      </label>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Intensidade Luz</span><span id="valKeyInt">1.80</span></div>
+        <input type="range" id="rngKeyInt" min="0" max="6" step="0.1" value="1.8" />
+      </div>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Ângulo Horizontal</span><span id="valKeyAzim">38°</span></div>
+        <input type="range" id="rngKeyAzim" min="0" max="360" step="1" value="38" />
+      </div>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Altura da Luz</span><span id="valKeyElev">52°</span></div>
+        <input type="range" id="rngKeyElev" min="5" max="88" step="1" value="52" />
+      </div>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Escala Modelo Importado</span><span id="valModelScale">1.00x</span></div>
+        <input type="range" id="rngModelScale" min="0.2" max="3" step="0.05" value="1.0" />
+      </div>
+      <div class="sb-row">
+        <div class="sb-row-head"><span>Altura Y do Gaussian Splat</span><span id="valSplatY">0.00</span></div>
+        <input type="range" id="rngSplatY" min="-3" max="3" step="0.02" value="0" />
+      </div>
+      <button type="button" class="sb-btn sb-btn--primary sb-btn--full" id="btnCopyConfig">
+        Copiar Valores JS
+      </button>
+    </div>
+  </aside>
+
+  <div class="sb-dropzone" id="dropzone">
+    Solte aqui seu .EXR, .HDR, .GLB, .FBX ou .SPZ / .PLY
+  </div>
+
+  <script type="module" src="./sandbox.js"></script>
+</body>
+</html>
