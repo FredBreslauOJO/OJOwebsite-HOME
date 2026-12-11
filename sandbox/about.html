@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <base href="/" />
+
   <title>OJO STUDIO · Sobre (Protótipo Espacial Z-Axis)</title>
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
 
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,16 +17,15 @@
   <link rel="stylesheet" href="https://use.typekit.net/twr4ruc.css" />
 
   <!-- Mesmos estilos e tokens do site oficial -->
-  <link rel="stylesheet" href="../design-system/tokens.css" />
-  <link rel="stylesheet" href="../design-system/components.css" />
-  <link rel="stylesheet" href="../css/main.css" />
-  <link rel="stylesheet" href="../css/ui.css" />
+  <link rel="stylesheet" href="./design-system/tokens.css" />
+  <link rel="stylesheet" href="./design-system/components.css" />
+  <link rel="stylesheet" href="./css/main.css" />
+  <link rel="stylesheet" href="./css/ui.css" />
 
   <script type="importmap">
     {
       "imports": {
-        "three": "../core/threeBridge.js",
-        "three-raw": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.min.js",
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.min.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/",
         "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm"
       }
@@ -59,7 +60,6 @@
       background: radial-gradient(circle at 50% 48%, rgba(8, 10, 15, 0.08) 0%, rgba(8, 10, 15, 0.72) 100%);
     }
 
-    /* Hospeda o curvedScrollbar oficial com o mesmo tema e escala do Experience */
     .az-scrollbar-layer {
       position: fixed;
       inset: 0;
@@ -199,7 +199,6 @@
       border-color: #f3f0ea;
     }
 
-    /* Controle discreto de distorção óptica no rodapé central */
     .az-bottom-hud {
       position: fixed;
       bottom: calc(2.2 * var(--u));
@@ -244,9 +243,7 @@
       cursor: pointer;
     }
 
-    /* =========================================================================
-       CARTÃO CONVENCIONAL ASCENDENTE NO FINAL (USA CLASSES OFICIAIS DO SITE)
-       ========================================================================= */
+    /* Cartão convencional ascendente no final */
     .az-sheet-overlay {
       position: fixed;
       inset: 0;
@@ -316,6 +313,6 @@
     <div class="inst-page inst-page--about az-sheet-page" id="azSheetInner"></div>
   </section>
 
-  <script type="module" src="./about.js"></script>
+  <script type="module" src="./sandbox/about.js"></script>
 </body>
 </html>
