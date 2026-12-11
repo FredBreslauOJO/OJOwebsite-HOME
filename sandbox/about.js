@@ -1,10 +1,54 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { gsap } from 'gsap';
+import { syncMasterGridVars } from '../design-system/tokens.js';
+import { createCircleCTA } from '../design-system/components.js';
+import { i18n } from '../i18n/index.js';
+import { LOCALES } from '../i18n/locales.js';
+import { eventBus } from '../core/eventBus.js';
+import { initUIAudio, playSliderHoverSound, playSliderClickSound, playTransitionSound } from '../ui/uiAudio.js';
+import { initCursorController } from '../ui/cursorController.js';
+import { createGlobalTopbar } from '../ui/globalTopbar.js';
+import { mountCurvedScrollbar } from '../ui/curvedScrollbar.js';
+import {
+  OJO_STUDIO_INFO,
+  renderClientCellsHTML,
+  renderInstitutionalFooterHTML,
+  bindInstitutionalFooter,
+} from '../pages/institutionalPages.js';
+
+syncMasterGridVars();
+window.addEventListener('resize', syncMasterGridVars);
+
+initUIAudio({ eventBus });
+initCursorController();
+
+// Roteador compatível com o sandbox (redireciona para as rotas reais do site ao clicar)
+const sandboxRouter = {
+  current: { name: 'about', path: '/about', params: {} },
+  resolveHref(targetPath = '/') {
+    return targetPath;
+  },
+  navigate(targetPath = '/') {
+    playSliderClickSound();
+    if (targetPath === '/about') {
+      goToStop(0);
+      return;
+    }
+    window.location.href = targetPath;
+  },
+};
+
+// Monta a mesma Topbar global do site
+const headerSlot = document.getElementById('global-header-slot');
+const globalTopbar = createGlobalTopbar({ router: sandboxRouter, i18n, eventBus });
+globalTopbar.setTheme('dark');
+globalTopbar.setActiveRoute('about');
+headerSlot.appendChild(globalTopbar.el);
 
 /**
  * HOOK PARA OS MODELOS 3D DOS PRÊMIOS:
- * Quando tiver os arquivos .glb dos troféus, basta preencher `glbUrl` abaixo
- * (ex: '../assets/3D_Objects/red_dot_trophy.glb') que eles substituem as esculturas procedurais.
+ * Preencha `glbUrl` com o caminho do arquivo .glb de cada prêmio quando estiver pronto.
  */
 const AWARD_3D_SLOTS = {
   'red-dot-siemens': { glbUrl: null, scale: 1.0, accentColor: 0xe6c39c },
@@ -13,214 +57,238 @@ const AWARD_3D_SLOTS = {
   'w3-devenir': { glbUrl: null, scale: 1.0, accentColor: 0x9fd3c7 },
 };
 
-const SELECTED_CLIENTS = [
-  { name: 'BMW', logo: '../assets/client_logos/bmw.png' },
-  { name: 'MINI', logo: '../assets/client_logos/mini.png' },
-  { name: 'Hublot', logo: '../assets/client_logos/hublot.png' },
-  { name: 'Montblanc', logo: '../assets/client_logos/montblanc.png' },
-  { name: 'Nespresso', logo: '../assets/client_logos/nespresso.png' },
-  { name: 'Canyon', logo: '../assets/client_logos/cannyon.png' },
-  { name: 'Siemens', logo: '../assets/client_logos/siemens.png' },
-  { name: 'Henkel', logo: '../assets/client_logos/henkel.png' },
-  { name: 'SCHOTT Pharma', logo: '../assets/client_logos/schott.png' },
-  { name: 'dentsu', logo: '../assets/client_logos/dentsu.png' },
-  { name: 'Subway', logo: '../assets/client_logos/subway.png' },
-];
+const STATION_SPACING = 16;
+const CAMERA_START_Z = 10;
 
 const STATIONS = [
   {
     id: 'intro',
-    z: 0,
+    num: '01',
     awardSlot: null,
-    navLabel: { pt: '01 · Estúdio', en: '01 · Studio' },
-    kicker: { pt: 'OJO STUDIO · DESIGN & DIREÇÃO CRIATIVA', en: 'OJO STUDIO · DESIGN & CREATIVE DIRECTION' },
-    title: { pt: 'Marcas para um mundo que se move.', en: 'Brands for a world in motion.' },
-    meta: { pt: 'EXPERIÊNCIAS · MOTION & CGI · WEB · BRANDING', en: 'EXPERIENCES · MOTION & CGI · WEB · BRANDING' },
+    navLabel: { 'pt-BR': '01 · ESTÚDIO', en: '01 · STUDIO' },
+    kicker: { 'pt-BR': 'OJO STUDIO · DESIGN & DIREÇÃO CRIATIVA', en: 'OJO STUDIO · DESIGN & CREATIVE DIRECTION' },
+    title: { 'pt-BR': 'Marcas para um mundo que se move.', en: 'Brands for a world in motion.' },
+    meta: { 'pt-BR': 'EXPERIÊNCIAS · MOTION & CGI · WEB · BRANDING', en: 'EXPERIENCES · MOTION & CGI · WEB · BRANDING' },
     subtitle: {
-      tag: { pt: 'QUEM SOMOS', en: 'WHO WE ARE' },
+      tag: { 'pt-BR': 'QUEM SOMOS', en: 'WHO WE ARE' },
       text: {
-        pt: 'A OJO é um estúdio de design e direção criativa. Criamos experiências que respondem ao público, filmes que dão vida a produtos, sites que convidam à exploração e marcas que se adaptam do espaço físico à tela.',
+        'pt-BR': 'A OJO é um estúdio de design e direção criativa. Criamos experiências que respondem ao público, filmes que dão vida a produtos, sites que convidam à exploração e marcas que se adaptam do espaço físico à tela.',
         en: 'OJO is a design and creative direction studio. We create experiences that respond to audiences, films that bring products to life, websites worth exploring, and brands that adapt from physical spaces to screens.',
       },
       credit: {
-        pt: 'Role para atravessar os prêmios e as quatro frentes do estúdio.',
-        en: 'Scroll forward to move through our awards and four core practices.',
+        'pt-BR': 'Role ou use o arco à direita para avançar pelos prêmios e frentes.',
+        en: 'Scroll or use the right arc to step through awards and practices.',
       },
     },
   },
   {
     id: 'award-siemens',
-    z: -14,
+    num: '02',
     awardSlot: 'red-dot-siemens',
-    navLabel: { pt: '02 · Red Dot 26', en: '02 · Red Dot 26' },
-    kicker: { pt: 'RECONHECIMENTO · RED DOT AWARD 2026', en: 'RECOGNITION · RED DOT AWARD 2026' },
-    title: { pt: 'Siemens Experience Room', en: 'Siemens Experience Room' },
-    meta: { pt: 'ZUG · ESPAÇO IMERSIVO GUIADO POR VOZ E IA', en: 'ZUG · VOICE & AI-DRIVEN IMMERSIVE SPACE' },
+    navLabel: { 'pt-BR': '02 · RED DOT 26', en: '02 · RED DOT 26' },
+    kicker: { 'pt-BR': 'RECONHECIMENTO · RED DOT AWARD 2026', en: 'RECOGNITION · RED DOT AWARD 2026' },
+    title: { 'pt-BR': 'Siemens Experience Room', en: 'Siemens Experience Room' },
+    meta: { 'pt-BR': 'ZUG · ESPAÇO IMERSIVO GUIADO POR VOZ E IA', en: 'ZUG · VOICE & AI-DRIVEN IMMERSIVE SPACE' },
     subtitle: {
-      tag: { pt: 'RED DOT AWARD · 2026', en: 'RED DOT AWARD · 2026' },
+      tag: { 'pt-BR': 'RED DOT AWARD · 2026', en: 'RED DOT AWARD · 2026' },
       text: {
-        pt: 'Ambiente imersivo e adaptativo em Zug onde a voz e as escolhas do visitante transformam o espaço e revelam o portfólio tecnológico da Siemens.',
+        'pt-BR': 'Ambiente imersivo e adaptativo em Zug onde a voz e as escolhas do visitante transformam o espaço e revelam o portfólio tecnológico da Siemens.',
         en: 'Adaptive, voice- and AI-driven immersive brand space in Zug where visitor choices shape the room and reveal Siemens’ technology portfolio.',
       },
       credit: {
-        pt: 'Siemens · Merkle DACH · Participação criativa de Fred Breslau',
+        'pt-BR': 'Siemens · Merkle DACH · Participação criativa de Fred Breslau',
         en: 'Siemens · Merkle DACH · Creative contribution by Fred Breslau',
       },
-      link: { label: { pt: 'Ver projeto', en: 'See project' }, href: '/work/siemens-experience-room' },
+      link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/siemens-experience-room' },
     },
   },
   {
     id: 'award-bmw',
-    z: -28,
+    num: '03',
     awardSlot: 'red-dot-bmw',
-    navLabel: { pt: '03 · Red Dot BMW', en: '03 · Red Dot BMW' },
-    kicker: { pt: 'RECONHECIMENTO · RED DOT AWARD', en: 'RECOGNITION · RED DOT AWARD' },
-    title: { pt: 'BMW Global Brand Identity', en: 'BMW Global Brand Identity' },
-    meta: { pt: 'SISTEMA VISUAL GLOBAL · BMW · BMW M · BMW I', en: 'GLOBAL VISUAL SYSTEM · BMW · BMW M · BMW I' },
+    navLabel: { 'pt-BR': '03 · RED DOT BMW', en: '03 · RED DOT BMW' },
+    kicker: { 'pt-BR': 'RECONHECIMENTO · RED DOT AWARD', en: 'RECOGNITION · RED DOT AWARD' },
+    title: { 'pt-BR': 'BMW Global Brand Identity', en: 'BMW Global Brand Identity' },
+    meta: { 'pt-BR': 'SISTEMA VISUAL GLOBAL · BMW · BMW M · BMW I', en: 'GLOBAL VISUAL SYSTEM · BMW · BMW M · BMW I' },
     subtitle: {
-      tag: { pt: 'RED DOT AWARD · IDENTIDADE GLOBAL', en: 'RED DOT AWARD · GLOBAL IDENTITY' },
+      tag: { 'pt-BR': 'RED DOT AWARD · IDENTIDADE GLOBAL', en: 'RED DOT AWARD · GLOBAL IDENTITY' },
       text: {
-        pt: 'Redesenho do sistema visual global unificando BMW, BMW M e BMW i com diretrizes claras de abertura e legibilidade entre meios digitais e físicos.',
+        'pt-BR': 'Redesenho do sistema visual global unificando BMW, BMW M e BMW i com diretrizes claras de abertura e legibilidade entre meios digitais e físicos.',
         en: 'Global visual identity redesign unifying BMW, BMW M, and BMW i with clear principles for openness and legibility across digital and physical media.',
       },
       credit: {
-        pt: 'BMW Group · Participação de Fred Breslau no redesenho global',
+        'pt-BR': 'BMW Group · Participação de Fred Breslau no redesenho global',
         en: 'BMW Group · Contribution by Fred Breslau to the global redesign',
       },
-      link: { label: { pt: 'Ver projeto', en: 'See project' }, href: '/work/bmw-brand-identity' },
+      link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/bmw-brand-identity' },
     },
   },
   {
     id: 'award-webby',
-    z: -42,
+    num: '04',
     awardSlot: 'webby-devenir',
-    navLabel: { pt: '04 · Webby Award', en: '04 · Webby Award' },
-    kicker: { pt: 'THE WEBBY AWARDS · PEOPLE’S VOICE WINNER', en: 'THE WEBBY AWARDS · PEOPLE’S VOICE WINNER' },
-    title: { pt: 'Devenir', en: 'Devenir' },
-    meta: { pt: 'INTERFACE CÉREBRO-COMPUTADOR (EEG) · 2023', en: 'BRAIN-COMPUTER INTERFACE (EEG) · 2023' },
+    navLabel: { 'pt-BR': '04 · WEBBY AWARD', en: '04 · WEBBY AWARD' },
+    kicker: { 'pt-BR': 'THE WEBBY AWARDS · PEOPLE’S VOICE WINNER', en: 'THE WEBBY AWARDS · PEOPLE’S VOICE WINNER' },
+    title: { 'pt-BR': 'Devenir', en: 'Devenir' },
+    meta: { 'pt-BR': 'INTERFACE CÉREBRO-COMPUTADOR (EEG) · 2023', en: 'BRAIN-COMPUTER INTERFACE (EEG) · 2023' },
     subtitle: {
-      tag: { pt: 'THE WEBBY AWARDS · 2023', en: 'THE WEBBY AWARDS · 2023' },
+      tag: { 'pt-BR': 'THE WEBBY AWARDS · 2023', en: 'THE WEBBY AWARDS · 2023' },
       text: {
-        pt: 'Instalação interativa em que sinais mentais captados por um headset EEG transformam uma paisagem digital e sonora em tempo real.',
+        'pt-BR': 'Instalação interativa em que sinais mentais captados por um headset EEG transformam uma paisagem digital e sonora em tempo real.',
         en: 'Interactive installation where neural signals captured by an EEG headset transform a digital and sonic landscape in real time.',
       },
       credit: {
-        pt: 'Merkle Switzerland AG / Merkle DACH · Direção criativa / equipe de Fred Breslau',
+        'pt-BR': 'Merkle Switzerland AG / Merkle DACH · Direção criativa / equipe de Fred Breslau',
         en: 'Merkle Switzerland AG / Merkle DACH · Creative direction / team including Fred Breslau',
       },
-      link: { label: { pt: 'Ver projeto', en: 'See project' }, href: '/work/devenir' },
+      link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/devenir' },
     },
   },
   {
     id: 'award-w3',
-    z: -56,
+    num: '05',
     awardSlot: 'w3-devenir',
-    navLabel: { pt: '05 · w3 Best in Show', en: '05 · w3 Best in Show' },
-    kicker: { pt: 'W3 AWARDS · BEST IN SHOW', en: 'W3 AWARDS · BEST IN SHOW' },
-    title: { pt: 'Devenir · Best in Show', en: 'Devenir · Best in Show' },
-    meta: { pt: 'DISTINÇÃO MÁXIMA EM TECNOLOGIAS EMERGENTES · 2023', en: 'TOP HONOR IN EMERGING TECHNOLOGIES · 2023' },
+    navLabel: { 'pt-BR': '05 · W3 BEST IN SHOW', en: '05 · W3 BEST IN SHOW' },
+    kicker: { 'pt-BR': 'W3 AWARDS · BEST IN SHOW', en: 'W3 AWARDS · BEST IN SHOW' },
+    title: { 'pt-BR': 'Devenir · Best in Show', en: 'Devenir · Best in Show' },
+    meta: { 'pt-BR': 'DISTINÇÃO MÁXIMA EM TECNOLOGIAS EMERGENTES · 2023', en: 'TOP HONOR IN EMERGING TECHNOLOGIES · 2023' },
     subtitle: {
-      tag: { pt: 'W3 AWARDS · BEST IN SHOW · 2023', en: 'W3 AWARDS · BEST IN SHOW · 2023' },
+      tag: { 'pt-BR': 'W3 AWARDS · BEST IN SHOW · 2023', en: 'W3 AWARDS · BEST IN SHOW · 2023' },
       text: {
-        pt: 'Reconhecimento máximo na categoria de tecnologias emergentes pela instalação interativa Devenir — A Forma Mais Pura de Interação.',
+        'pt-BR': 'Reconhecimento máximo na categoria de tecnologias emergentes pela instalação interativa Devenir — A Forma Mais Pura de Interação.',
         en: 'Highest Best in Show distinction in emerging technologies for the interactive installation Devenir — The Purest Form of Interaction.',
       },
       credit: {
-        pt: 'Merkle Switzerland AG / Merkle DACH · Direção criativa / equipe de Fred Breslau',
+        'pt-BR': 'Merkle Switzerland AG / Merkle DACH · Direção criativa / equipe de Fred Breslau',
         en: 'Merkle Switzerland AG / Merkle DACH · Creative direction / team including Fred Breslau',
       },
-      link: { label: { pt: 'Ver projeto', en: 'See project' }, href: '/work/devenir' },
+      link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/devenir' },
     },
   },
   {
     id: 'pillar-experiential',
-    z: -70,
+    num: '06',
     awardSlot: null,
-    navLabel: { pt: '06 · Imersivas', en: '06 · Immersive' },
-    kicker: { pt: 'FRENTE 01 · EXPERIÊNCIAS IMERSIVAS', en: 'PRACTICE 01 · IMMERSIVE EXPERIENCES' },
-    title: { pt: 'O público participa e a experiência responde.', en: 'The audience takes part, and the experience responds.' },
-    meta: { pt: 'ESPAÇOS FÍSICOS · INSTALAÇÕES · WEB INTERATIVA', en: 'PHYSICAL SPACES · INSTALLATIONS · INTERACTIVE WEB' },
+    navLabel: { 'pt-BR': '06 · IMERSIVAS', en: '06 · IMMERSIVE' },
+    kicker: { 'pt-BR': 'FRENTE 01 · EXPERIÊNCIAS IMERSIVAS', en: 'PRACTICE 01 · IMMERSIVE EXPERIENCES' },
+    title: { 'pt-BR': 'O público participa e a experiência responde.', en: 'The audience takes part, and the experience responds.' },
+    meta: { 'pt-BR': 'ESPAÇOS FÍSICOS · INSTALAÇÕES · WEB INTERATIVA', en: 'PHYSICAL SPACES · INSTALLATIONS · INTERACTIVE WEB' },
     subtitle: {
-      tag: { pt: '01 · EXPERIÊNCIAS IMERSIVAS', en: '01 · IMMERSIVE EXPERIENCES' },
+      tag: { 'pt-BR': '01 · EXPERIÊNCIAS IMERSIVAS', en: '01 · IMMERSIVE EXPERIENCES' },
       text: {
-        pt: 'Instalações, ativações e experiências digitais em que o público participa e o ambiente responde.',
+        'pt-BR': 'Instalações, ativações e experiências digitais em que o público participa e o ambiente responde.',
         en: 'Installations, activations, and digital experiences where the audience takes part and the environment responds.',
       },
-      link: { label: { pt: 'Explorar frente', en: 'Explore practice' }, href: '/experiential' },
+      link: { label: { 'pt-BR': 'Ver Experiências Imersivas', en: 'See Immersive Experiences' }, href: '/experiential' },
     },
   },
   {
     id: 'pillar-cgi',
-    z: -84,
+    num: '07',
     awardSlot: null,
-    navLabel: { pt: '07 · Motion & CGI', en: '07 · Motion & CGI' },
-    kicker: { pt: 'FRENTE 02 · MOTION & CGI', en: 'PRACTICE 02 · MOTION & CGI' },
-    title: { pt: 'Damos movimento a produtos, histórias e marcas.', en: 'We bring products, stories, and brands into motion.' },
-    meta: { pt: 'DIREÇÃO DE ARTE · ANIMAÇÃO 3D · FILMES', en: 'ART DIRECTION · 3D ANIMATION · FILMS' },
+    navLabel: { 'pt-BR': '07 · MOTION & CGI', en: '07 · MOTION & CGI' },
+    kicker: { 'pt-BR': 'FRENTE 02 · MOTION & CGI', en: 'PRACTICE 02 · MOTION & CGI' },
+    title: { 'pt-BR': 'Damos movimento a produtos, histórias e marcas.', en: 'We bring products, stories, and brands into motion.' },
+    meta: { 'pt-BR': 'DIREÇÃO DE ARTE · ANIMAÇÃO 3D · FILMES', en: 'ART DIRECTION · 3D ANIMATION · FILMS' },
     subtitle: {
-      tag: { pt: '02 · MOTION & CGI', en: '02 · MOTION & CGI' },
+      tag: { 'pt-BR': '02 · MOTION & CGI', en: '02 · MOTION & CGI' },
       text: {
-        pt: 'Direção de arte, animação e filmes para lançar produtos, explicar ideias e dar movimento a uma marca.',
+        'pt-BR': 'Direção de arte, animação e filmes para lançar produtos, explicar ideias e dar movimento a uma marca.',
         en: 'Art direction, animation, and films that launch products, explain ideas, and bring brands into motion.',
       },
-      link: { label: { pt: 'Explorar frente', en: 'Explore practice' }, href: '/cgi' },
+      link: { label: { 'pt-BR': 'Ver Motion & CGI', en: 'See Motion & CGI' }, href: '/cgi' },
     },
   },
   {
     id: 'pillar-web',
-    z: -98,
+    num: '08',
     awardSlot: null,
-    navLabel: { pt: '08 · Web', en: '08 · Web' },
-    kicker: { pt: 'FRENTE 03 · WEB', en: 'PRACTICE 03 · WEB' },
-    title: { pt: 'Criamos sites que convidam à exploração.', en: 'We create websites worth exploring.' },
-    meta: { pt: 'SITES DE MARCA · LANDING PAGES · 3D NO NAVEGADOR', en: 'BRAND SITES · LANDING PAGES · IN-BROWSER 3D' },
+    navLabel: { 'pt-BR': '08 · WEB', en: '08 · WEB' },
+    kicker: { 'pt-BR': 'FRENTE 03 · WEB', en: 'PRACTICE 03 · WEB' },
+    title: { 'pt-BR': 'Criamos sites que convidam à exploração.', en: 'We create websites worth exploring.' },
+    meta: { 'pt-BR': 'SITES DE MARCA · LANDING PAGES · 3D NO NAVEGADOR', en: 'BRAND SITES · LANDING PAGES · IN-BROWSER 3D' },
     subtitle: {
-      tag: { pt: '03 · WEB', en: '03 · WEB' },
+      tag: { 'pt-BR': '03 · WEB', en: '03 · WEB' },
       text: {
-        pt: 'Websites, landing pages e experiências 3D no navegador que combinam clareza de navegação com identidade própria.',
+        'pt-BR': 'Websites, landing pages e experiências 3D no navegador que combinam clareza de navegação com identidade própria.',
         en: 'Websites, landing pages, and in-browser 3D experiences that pair clear navigation with a distinctive identity.',
       },
-      link: { label: { pt: 'Explorar frente', en: 'Explore practice' }, href: '/digital-products' },
+      link: { label: { 'pt-BR': 'Ver Web', en: 'See Web' }, href: '/digital-products' },
     },
   },
   {
     id: 'pillar-branding',
-    z: -112,
+    num: '09',
     awardSlot: null,
-    navLabel: { pt: '09 · Branding', en: '09 · Branding' },
-    kicker: { pt: 'FRENTE 04 · BRANDING', en: 'PRACTICE 04 · BRANDING' },
-    title: { pt: 'Criamos marcas que se adaptam e continuam reconhecíveis.', en: 'We create brands that adapt and stay recognizable.' },
-    meta: { pt: 'ESTRATÉGIA · IDENTIDADES DINÂMICAS · SISTEMAS', en: 'STRATEGY · DYNAMIC IDENTITIES · SYSTEMS' },
+    navLabel: { 'pt-BR': '09 · BRANDING', en: '09 · BRANDING' },
+    kicker: { 'pt-BR': 'FRENTE 04 · BRANDING', en: 'PRACTICE 04 · BRANDING' },
+    title: { 'pt-BR': 'Criamos marcas que se adaptam e continuam reconhecíveis.', en: 'We create brands that adapt and stay recognizable.' },
+    meta: { 'pt-BR': 'ESTRATÉGIA · IDENTIDADES DINÂMICAS · SISTEMAS', en: 'STRATEGY · DYNAMIC IDENTITIES · SYSTEMS' },
     subtitle: {
-      tag: { pt: '04 · BRANDING', en: '04 · BRANDING' },
+      tag: { 'pt-BR': '04 · BRANDING', en: '04 · BRANDING' },
       text: {
-        pt: 'Estratégia e identidades dinâmicas. Definimos o que torna a marca reconhecível e como ela muda de ritmo, comportamento e expressão em diferentes contextos.',
+        'pt-BR': 'Estratégia e identidades dinâmicas. Definimos o que torna a marca reconhecível e como ela muda de ritmo, comportamento e expressão em diferentes contextos.',
         en: 'Strategy and dynamic identities. We define what makes a brand recognizable and how its rhythm, behavior, and expression adapt across contexts.',
       },
-      link: { label: { pt: 'Explorar frente', en: 'Explore practice' }, href: '/branding' },
+      link: { label: { 'pt-BR': 'Ver Branding', en: 'See Branding' }, href: '/branding' },
     },
   },
   {
     id: 'method',
-    z: -126,
+    num: '10',
     awardSlot: null,
-    navLabel: { pt: '10 · Método', en: '10 · Method' },
-    kicker: { pt: 'COMO TRABALHAMOS', en: 'HOW WE WORK' },
-    title: { pt: 'Testamos cedo a linguagem visual e o comportamento.', en: 'We test visual language and behavior early.' },
-    meta: { pt: 'OBJETIVO · PROTÓTIPO · PRODUÇÃO · CONTEXTO REAL', en: 'GOAL · PROTOTYPE · PRODUCTION · REAL CONTEXT' },
+    navLabel: { 'pt-BR': '10 · MÉTODO', en: '10 · METHOD' },
+    kicker: { 'pt-BR': 'COMO TRABALHAMOS', en: 'HOW WE WORK' },
+    title: { 'pt-BR': 'Testamos cedo a linguagem visual e o comportamento.', en: 'We test visual language and behavior early.' },
+    meta: { 'pt-BR': 'OBJETIVO · PROTÓTIPO · PRODUÇÃO · CONTEXTO REAL', en: 'GOAL · PROTOTYPE · PRODUCTION · REAL CONTEXT' },
     subtitle: {
-      tag: { pt: 'COMO TRABALHAMOS', en: 'HOW WE WORK' },
+      tag: { 'pt-BR': 'COMO TRABALHAMOS', en: 'HOW WE WORK' },
       text: {
-        pt: 'Começamos pelo objetivo do projeto e pela percepção que a marca precisa construir. Testamos cedo a linguagem visual e, quando há interação, o comportamento da experiência. Depois produzimos e preparamos a entrega para o contexto em que ela vai funcionar.',
+        'pt-BR': 'Começamos pelo objetivo do projeto e pela percepção que a marca precisa construir. Testamos cedo a linguagem visual e, quando há interação, o comportamento da experiência. Depois produzimos e preparamos a entrega para o contexto em que ela vai funcionar.',
         en: 'We start with the project’s goal and how the brand needs to be perceived. We test the visual language early, including how the experience behaves if it’s interactive. Then we produce and prepare the work for the context it will live in.',
       },
       credit: {
-        pt: 'Continue rolando para subir o painel de clientes e contato ↑',
-        en: 'Keep scrolling to raise the clients & contact sheet ↑',
+        'pt-BR': 'Role mais uma vez para subir o painel de clientes e contato ↑',
+        en: 'Scroll once more to raise the clients & contact panel ↑',
       },
     },
   },
 ];
+
+// Registra os rótulos das 11 paradas (10 estações 3D + 11º passo do painel de clientes) no i18n
+// para que o mountCurvedScrollbar oficial traduza automaticamente em PT / EN
+LOCALES['pt-BR'].aboutZ = {};
+LOCALES.en.aboutZ = {};
+STATIONS.forEach((st, idx) => {
+  const key = `s${String(idx + 1).padStart(2, '0')}`;
+  LOCALES['pt-BR'].aboutZ[key] = { hoverLabel: st.navLabel['pt-BR'], title: st.title['pt-BR'] };
+  LOCALES.en.aboutZ[key] = { hoverLabel: st.navLabel.en, title: st.title.en };
+});
+LOCALES['pt-BR'].aboutZ.s11 = { hoverLabel: '11 · CLIENTES', title: 'Clientes' };
+LOCALES.en.aboutZ.s11 = { hoverLabel: '11 · CLIENTS', title: 'Clients' };
+
+const SCROLLBAR_CHAPTERS = [
+  ...STATIONS.map((st, idx) => ({
+    index: idx,
+    num: st.num,
+    id: st.id,
+    i18nPrefix: `aboutZ.s${String(idx + 1).padStart(2, '0')}`,
+  })),
+  {
+    index: STATIONS.length,
+    num: '11',
+    id: 'clients-sheet',
+    i18nPrefix: 'aboutZ.s11',
+  },
+];
+
+const SHEET_STOP_INDEX = STATIONS.length; // 10 (11º item)
+const MAX_STOP_INDEX = SHEET_STOP_INDEX;
+
+function resolveLangKey() {
+  const raw = String(i18n?.lang || i18n?.locale || 'pt-BR').toLowerCase();
+  return raw.startsWith('pt') ? 'pt-BR' : 'en';
+}
 
 // ============================================================================
 // 1. CENA THREE.JS + POST-PROCESSING ÓPTICO (DISTORÇÃO + ABERRAÇÃO CROMÁTICA)
@@ -232,15 +300,12 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080a0f);
-scene.fog = new THREE.FogExp2(0x080a0f, 0.022);
+scene.fog = new THREE.FogExp2(0x080a0f, 0.02);
 
-const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 160);
-const CAMERA_START_Z = 10;
-const CAMERA_END_Z = -126;
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 180);
 camera.position.set(0, 0, CAMERA_START_Z);
 
-// Iluminação para os troféus/artefatos 3D
-const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.75);
+const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.78);
 scene.add(ambientLight);
 
 const keyLight = new THREE.DirectionalLight(0xffe6c7, 2.4);
@@ -251,7 +316,7 @@ const rimLight = new THREE.DirectionalLight(0x7aa2f7, 1.5);
 rimLight.position.set(-6, -3, -4);
 scene.add(rimLight);
 
-// Corredor espacial sutil (anéis guia + campo de partículas de profundidade)
+// Anéis espaciais e partículas de profundidade
 const corridorGroup = new THREE.Group();
 scene.add(corridorGroup);
 
@@ -259,24 +324,24 @@ const ringGeo = new THREE.RingGeometry(4.4, 4.43, 72);
 const ringMat = new THREE.MeshBasicMaterial({
   color: 0xf3f0ea,
   transparent: true,
-  opacity: 0.06,
+  opacity: 0.055,
   side: THREE.DoubleSide,
 });
 
-for (let z = 6; z >= -138; z -= 7) {
+for (let z = 6; z >= -165; z -= 8) {
   const ring = new THREE.Mesh(ringGeo, ringMat);
   ring.position.z = z;
   corridorGroup.add(ring);
 }
 
-const particleCount = 420;
+const particleCount = 460;
 const pPositions = new Float32Array(particleCount * 3);
 for (let i = 0; i < particleCount; i++) {
   const angle = Math.random() * Math.PI * 2;
-  const radius = 2.2 + Math.random() * 8.5;
+  const radius = 2.3 + Math.random() * 8.5;
   pPositions[i * 3] = Math.cos(angle) * radius;
   pPositions[i * 3 + 1] = Math.sin(angle) * radius;
-  pPositions[i * 3 + 2] = 12 - Math.random() * 152;
+  pPositions[i * 3 + 2] = 12 - Math.random() * 178;
 }
 const pGeo = new THREE.BufferGeometry();
 pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
@@ -284,7 +349,7 @@ const pMat = new THREE.PointsMaterial({
   color: 0xd6b48c,
   size: 0.055,
   transparent: true,
-  opacity: 0.48,
+  opacity: 0.45,
 });
 scene.add(new THREE.Points(pGeo, pMat));
 
@@ -305,8 +370,7 @@ function createProceduralAwardMesh(accentHex) {
     ior: 1.48,
     clearcoat: 1.0,
   });
-  const core = new THREE.Mesh(coreGeo, coreMat);
-  group.add(core);
+  group.add(new THREE.Mesh(coreGeo, coreMat));
 
   const haloGeo = new THREE.TorusGeometry(1.42, 0.022, 16, 84);
   const haloMat = new THREE.MeshStandardMaterial({
@@ -322,11 +386,12 @@ function createProceduralAwardMesh(accentHex) {
 }
 
 STATIONS.forEach((st, idx) => {
+  const stationZ = -idx * STATION_SPACING;
   if (!st.awardSlot) return;
   const spec = AWARD_3D_SLOTS[st.awardSlot] || { glbUrl: null, scale: 1, accentColor: 0xd6b48c };
   const holder = new THREE.Group();
   const side = idx % 2 === 0 ? 1 : -1;
-  holder.position.set(side * 2.15, 0.15, st.z - 1.2);
+  holder.position.set(side * 2.2, 0.15, stationZ - 1.2);
   scene.add(holder);
 
   const fallbackObj = createProceduralAwardMesh(spec.accentColor);
@@ -342,22 +407,20 @@ STATIONS.forEach((st, idx) => {
         holder.add(model);
       },
       undefined,
-      () => {
-        // Mantém escultura procedural caso o .glb ainda não exista na pasta
-      }
+      () => {}
     );
   }
 
-  awardMeshes.push({ holder, baseX: side * 2.15, baseZ: st.z - 1.2, phase: idx * 1.3 });
+  awardMeshes.push({ holder, phase: idx * 1.3 });
 });
 
-// RenderTarget + Shader de Distorção Óptica e Aberração Cromática
-let rtWidth = Math.floor(window.innerWidth * Math.min(window.devicePixelRatio, 2));
-let rtHeight = Math.floor(window.innerHeight * Math.min(window.devicePixelRatio, 2));
-const renderTarget = new THREE.WebGLRenderTarget(rtWidth, rtHeight, {
-  minFilter: THREE.LinearFilter,
-  magFilter: THREE.LinearFilter,
-});
+// Post-processing óptico (Barrel Distortion + Aberração Cromática)
+const dprInit = Math.min(window.devicePixelRatio, 2);
+const renderTarget = new THREE.WebGLRenderTarget(
+  Math.floor(window.innerWidth * dprInit),
+  Math.floor(window.innerHeight * dprInit),
+  { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }
+);
 
 const postScene = new THREE.Scene();
 const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -366,7 +429,7 @@ const postMaterial = new THREE.ShaderMaterial({
   uniforms: {
     tDiffuse: { value: renderTarget.texture },
     uTime: { value: 0 },
-    uDistortion: { value: 0.14 },
+    uDistortion: { value: 0.12 },
     uChromatic: { value: 0.004 },
     uPointer: { value: new THREE.Vector2(0, 0) },
   },
@@ -410,9 +473,7 @@ const postMaterial = new THREE.ShaderMaterial({
       float b = texture2D(tDiffuse, clamp(uvB, 0.001, 0.999)).b;
 
       vec3 col = vec3(r, g, b);
-
-      // Grão cinematográfico fino
-      float grain = (hash12(vUv * vec2(1280.0, 720.0) + fract(uTime * 17.0)) - 0.5) * 0.028;
+      float grain = (hash12(vUv * vec2(1280.0, 720.0) + fract(uTime * 17.0)) - 0.5) * 0.026;
       col += grain * (0.4 + radial);
 
       gl_FragColor = vec4(col, 1.0);
@@ -423,12 +484,11 @@ const postMaterial = new THREE.ShaderMaterial({
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial));
 
 // ============================================================================
-// 2. DOM DE TÍTULOS NO EIXO Z, LEGENDAS LATERAIS E CARTÃO FINAL
+// 2. DOM DE TÍTULOS NO EIXO Z, LEGENDAS LATERAIS E CARTÃO OFICIAL FINAL
 // ============================================================================
-let currentLang = 'pt';
 const zStageEl = document.getElementById('azZStage');
 const subtitleDockEl = document.getElementById('azSubtitleDock');
-const navDotsEl = document.getElementById('azNavDots');
+const scrollbarHostEl = document.getElementById('azScrollbarHost');
 const sheetOverlayEl = document.getElementById('azSheetOverlay');
 const sheetInnerEl = document.getElementById('azSheetInner');
 const scrollCueEl = document.getElementById('azScrollCue');
@@ -436,185 +496,278 @@ const opticsSlider = document.getElementById('azOpticsSlider');
 
 let zNodeEls = [];
 let subtitleCardEls = [];
-let navDotEls = [];
 
 function renderDOMLayers() {
+  const lang = resolveLangKey();
+  const isPt = lang === 'pt-BR';
+
   zStageEl.innerHTML = STATIONS.map(
     (st, i) => `
       <article class="az-z-node" data-station-idx="${i}">
-        <span class="az-z-kicker">${st.kicker[currentLang]}</span>
-        <h2 class="az-z-title">${st.title[currentLang]}</h2>
-        <span class="az-z-meta">${st.meta[currentLang]}</span>
+        <span class="az-z-kicker">${st.kicker[lang]}</span>
+        <h2 class="az-z-title">${st.title[lang]}</h2>
+        <span class="az-z-meta">${st.meta[lang]}</span>
       </article>
     `
   ).join('');
 
   subtitleDockEl.innerHTML = STATIONS.map((st, i) => {
     const sub = st.subtitle;
-    const creditHtml = sub.credit ? `<p class="az-sub-credit">${sub.credit[currentLang]}</p>` : '';
+    const creditHtml = sub.credit ? `<p class="az-sub-credit">${sub.credit[lang]}</p>` : '';
     const linkHtml = sub.link
-      ? `<a href="${sub.link.href}" class="az-sub-link">${sub.link.label[currentLang]} ↗</a>`
+      ? `<a href="${sub.link.href}" class="az-sub-link">${sub.link.label[lang]} ↗</a>`
       : '';
     return `
       <div class="az-subtitle-card" data-sub-idx="${i}">
-        <span class="az-sub-tag">${sub.tag[currentLang]}</span>
-        <p class="az-sub-text">${sub.text[currentLang]}</p>
+        <span class="az-sub-tag">${sub.tag[lang]}</span>
+        <p class="az-sub-text">${sub.text[lang]}</p>
         ${creditHtml}
         ${linkHtml}
       </div>
     `;
   }).join('');
 
-  navDotsEl.innerHTML = [
-    ...STATIONS.map(
-      (st, i) =>
-        `<button type="button" class="az-dot-btn" data-jump-idx="${i}">${st.navLabel[currentLang]}</button>`
-    ),
-    `<button type="button" class="az-dot-btn" data-jump-sheet="1">${
-      currentLang === 'pt' ? '11 · Clientes' : '11 · Clients'
-    }</button>`,
-  ].join('');
-
-  const clientsGridHtml = SELECTED_CLIENTS.map(
-    (c) => `
-      <div class="az-client-cell" title="${c.name}">
-        <img src="${c.logo}" alt="${c.name}" loading="lazy" />
-      </div>
-    `
-  ).join('');
-
+  // Cartão final usa exatamente os componentes e o rodapé unificado do site
   sheetInnerEl.innerHTML = `
-    <div class="az-sheet-handle-bar">
-      <span class="az-sheet-kicker">${
-        currentLang === 'pt' ? 'MARCAS & PARCEIROS SELECIONADOS' : 'SELECTED BRANDS & PARTNERS'
-      }</span>
-      <button type="button" class="az-pill" id="btnBackToTunnel">${
-        currentLang === 'pt' ? '↑ Voltar ao espaço 3D' : '↑ Back to 3D space'
-      }</button>
+    <div class="az-sheet-top-bar">
+      <span class="ds-body-mono inst-kicker">${i18n.t('about.clientsTitle')}</span>
+      <button type="button" class="ds-btn-pill" id="btnBackToTunnel">
+        ${isPt ? '↑ Voltar ao espaço 3D' : '↑ Back to 3D space'}
+      </button>
     </div>
 
-    <h2 class="az-sheet-heading">${
-      currentLang === 'pt'
-        ? 'Projetos desenvolvidos para marcas e espaços ao redor do mundo.'
-        : 'Projects created for brands and spaces around the world.'
-    }</h2>
-
-    <div class="az-clients-grid">${clientsGridHtml}</div>
-
-    <div class="az-sheet-ctas">
-      <h3 class="az-sheet-cta-title">${
-        currentLang === 'pt' ? 'Vamos conversar sobre seu projeto.' : 'Let’s talk about your project.'
-      }</h3>
-      <div class="az-sheet-cta-buttons">
-        <a href="/work" class="az-cta-primary">${
-          currentLang === 'pt' ? 'Ver portfólio ↗' : 'See work ↗'
-        }</a>
-        <a href="/contact" class="az-pill" style="padding:14px 24px;">${
-          currentLang === 'pt' ? 'Conversar sobre um projeto ↗' : 'Discuss a project ↗'
-        }</a>
+    <section class="inst-block inst-clients-section" style="margin-top:0;">
+      <div class="inst-clients-grid">
+        ${renderClientCellsHTML(OJO_STUDIO_INFO.selectedClients)}
       </div>
-    </div>
+    </section>
 
-    <footer class="az-sheet-footer">
-      <div>
-        <span class="az-ft-col-title">${currentLang === 'pt' ? 'NAVEGAÇÃO' : 'NAVIGATION'}</span>
-        <ul class="az-ft-list">
-          <li><a href="/experience">${currentLang === 'pt' ? 'Experiência' : 'Experience'}</a></li>
-          <li><a href="/about">${currentLang === 'pt' ? 'Sobre' : 'About'}</a></li>
-          <li><a href="/work">${currentLang === 'pt' ? 'Portfólio' : 'Work'}</a></li>
-          <li><a href="/services">${currentLang === 'pt' ? 'Serviços' : 'Services'}</a></li>
-          <li><a href="/contact">${currentLang === 'pt' ? 'Contato' : 'Contact'}</a></li>
-        </ul>
-      </div>
+    <div class="inst-bottom-ctas" id="azSheetBottomCtas"></div>
 
-      <div>
-        <span class="az-ft-col-title">${currentLang === 'pt' ? 'SERVIÇOS' : 'SERVICES'}</span>
-        <ul class="az-ft-list">
-          <li><a href="/experiential">${
-            currentLang === 'pt' ? 'Experiências Imersivas' : 'Immersive Experiences'
-          }</a></li>
-          <li><a href="/cgi">Motion & CGI</a></li>
-          <li><a href="/digital-products">Web</a></li>
-          <li><a href="/branding">Branding</a></li>
-        </ul>
-      </div>
-
-      <div>
-        <span class="az-ft-col-title">${currentLang === 'pt' ? 'REDES' : 'SOCIAL'}</span>
-        <ul class="az-ft-list">
-          <li><a href="https://www.instagram.com/ojostudio/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></li>
-          <li><a href="https://www.linkedin.com/company/ojo-studio/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>
-        </ul>
-      </div>
-
-      <div>
-        <span class="az-ft-col-title">${currentLang === 'pt' ? 'ESTÚDIO' : 'STUDIO'}</span>
-        <ul class="az-ft-list">
-          <li>${currentLang === 'pt' ? 'Atuação internacional' : 'Working internationally'}</li>
-          <li><a href="mailto:hello@ojo-studio.com">hello@ojo-studio.com</a></li>
-          <li><a href="/impressum">Impressum & Privacy</a></li>
-        </ul>
-      </div>
-    </footer>
-
-    <div class="az-sheet-bottom-bar">
-      <span>© 2026 OJO STUDIO</span>
-      <span>${currentLang === 'pt' ? 'ATUAÇÃO INTERNACIONAL' : 'WORKING INTERNATIONALLY'}</span>
-    </div>
+    ${renderInstitutionalFooterHTML(i18n, sandboxRouter)}
   `;
 
-  zNodeEls = Array.from(zStageEl.querySelectorAll('.az-z-node'));
-  subtitleCardEls = Array.from(subtitleDockEl.querySelectorAll('.az-subtitle-card'));
-  navDotEls = Array.from(navDotsEl.querySelectorAll('.az-dot-btn'));
+  const ctasHost = sheetInnerEl.querySelector('#azSheetBottomCtas');
+  ctasHost?.append(
+    createCircleCTA({
+      label: i18n.t('about.workCta'),
+      onClick: () => sandboxRouter.navigate('/work'),
+    }),
+    createCircleCTA({
+      label: i18n.t('about.contactCta'),
+      onClick: () => sandboxRouter.navigate('/contact'),
+    })
+  );
 
-  navDotsEl.querySelectorAll('[data-jump-idx]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.jumpIdx);
-      targetSheet = 0;
-      targetTravel = idx / (STATIONS.length - 1);
+  bindInstitutionalFooter(sheetInnerEl, sandboxRouter);
+
+  // Intercepta o botão TOPO do rodapé para recolher o cartão se já estiver no topo da rolagem
+  sheetInnerEl.querySelectorAll('[data-ft-top]').forEach((topBtn) => {
+    topBtn.addEventListener('click', (e) => {
+      if (sheetOverlayEl.scrollTop <= 24) {
+        e.stopImmediatePropagation();
+        goToStop(0);
+      }
     });
   });
 
-  navDotsEl.querySelector('[data-jump-sheet]')?.addEventListener('click', () => {
-    targetTravel = 1;
-    targetSheet = 1;
-  });
-
   document.getElementById('btnBackToTunnel')?.addEventListener('click', () => {
-    sheetOverlayEl.scrollTop = 0;
-    targetSheet = 0;
+    playSliderClickSound();
+    sheetOverlayEl.scrollTo({ top: 0, behavior: 'smooth' });
+    goToStop(SHEET_STOP_INDEX - 1);
   });
 
-  scrollCueEl.textContent =
-    currentLang === 'pt' ? 'ROLE PARA AVANÇAR NO ESPAÇO ↓' : 'SCROLL TO MOVE FORWARD IN SPACE ↓';
+  zNodeEls = Array.from(zStageEl.querySelectorAll('.az-z-node'));
+  subtitleCardEls = Array.from(subtitleDockEl.querySelectorAll('.az-subtitle-card'));
+  scrollCueEl.textContent = isPt ? 'ROLE PARA AVANÇAR ↓' : 'SCROLL TO MOVE FORWARD ↓';
 }
 
 renderDOMLayers();
+i18n.onChange(() => renderDOMLayers());
 
-// Alternância de idioma PT / EN
-const btnLangPt = document.getElementById('btnLangPt');
-const btnLangEn = document.getElementById('btnLangEn');
-
-function setLanguage(lang) {
-  currentLang = lang;
-  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
-  btnLangPt.classList.toggle('is-active', lang === 'pt');
-  btnLangEn.classList.toggle('is-active', lang === 'en');
-  renderDOMLayers();
+// ============================================================================
+// 3. CONTROLE DE SNAP COM RESISTÊNCIA ELÁSTICA + CURVED SCROLLBAR OFICIAL
+// ============================================================================
+function slingshotSnapEase(t) {
+  const t0 = 0.24;
+  const p = 3.6;
+  const k = (p * t0) / (2 * (1 - t0));
+  const y0 = k / (1 + k);
+  if (t <= t0) {
+    const u = t / t0;
+    return y0 * u * u;
+  }
+  const u = (t - t0) / (1 - t0);
+  return 1 - (1 - y0) * Math.pow(1 - u, p);
 }
 
-btnLangPt.addEventListener('click', () => setLanguage('pt'));
-btnLangEn.addEventListener('click', () => setLanguage('en'));
+const DETENT_CFG = {
+  breakThresholdPx: 95,
+  maxResistancePull: 0.24,
+  resistanceExponent: 1.4,
+  reboundDelayMs: 175,
+  reboundDurationSec: 0.36,
+  snapDurationSec: 0.72,
+  lockCooldownMs: 420,
+};
 
-// ============================================================================
-// 3. CONTROLE DE NAVEGAÇÃO CONTÍNUA (EIXO Z -> CARTÃO CONVENCIONAL NO FINAL)
-// ============================================================================
-let targetTravel = 0; // 0.0 -> 1.0 ao longo das 10 estações no eixo Z
-let currentTravel = 0;
-let targetSheet = 0;  // 0.0 -> 1.0 subida do cartão convencional de clientes
-let currentSheet = 0;
+const navState = {
+  anchor: 0,
+  pos: 0,
+  rawAccum: 0,
+  smoothTension: 0,
+  isSnapping: false,
+  isRebounding: false,
+  gestureLocked: false,
+  lockReleaseTime: 0,
+  lastWheelTime: 0,
+  lastAbsDelta: 0,
+  reboundTimer: null,
+  tween: null,
+  warpPulse: 0,
+};
+
+function goToStop(targetIdx, { fromWheel = false } = {}) {
+  const clamped = Math.max(0, Math.min(MAX_STOP_INDEX, targetIdx));
+  if (clamped === navState.anchor && !navState.isSnapping) {
+    triggerRebound();
+    return;
+  }
+
+  clearTimeout(navState.reboundTimer);
+  navState.tween?.kill();
+
+  const prevAnchor = navState.anchor;
+  navState.anchor = clamped;
+  navState.rawAccum = 0;
+  navState.smoothTension = 0;
+  navState.isRebounding = false;
+  navState.isSnapping = true;
+
+  if (fromWheel) {
+    navState.gestureLocked = true;
+    navState.lockReleaseTime = performance.now() + DETENT_CFG.lockCooldownMs;
+  }
+
+  if (clamped === SHEET_STOP_INDEX || prevAnchor === SHEET_STOP_INDEX) {
+    playTransitionSound();
+  } else {
+    playSliderHoverSound();
+  }
+
+  // Sincroniza a barra lateral curva oficial
+  eventBus.emit('transition:start', { to: { index: clamped } });
+  eventBus.emit('stage:active', { index: clamped });
+
+  // Pulso óptico durante o salto entre estações
+  gsap.fromTo(
+    navState,
+    { warpPulse: 0.85 },
+    { warpPulse: 0, duration: DETENT_CFG.snapDurationSec, ease: 'power2.out' }
+  );
+
+  const dist = Math.abs(clamped - navState.pos);
+  const dur = Math.max(0.48, Math.min(0.95, DETENT_CFG.snapDurationSec * (0.85 + Math.min(2, dist) * 0.14)));
+
+  navState.tween = gsap.to(navState, {
+    pos: clamped,
+    duration: dur,
+    ease: slingshotSnapEase,
+    onComplete: () => {
+      navState.pos = clamped;
+      navState.isSnapping = false;
+      eventBus.emit('stage:active', { index: clamped });
+    },
+  });
+}
+
+function triggerRebound() {
+  clearTimeout(navState.reboundTimer);
+  if (navState.isSnapping) return;
+  navState.rawAccum = 0;
+  navState.smoothTension = 0;
+  navState.isRebounding = true;
+  navState.tween?.kill();
+  navState.tween = gsap.to(navState, {
+    pos: navState.anchor,
+    duration: DETENT_CFG.reboundDurationSec,
+    ease: 'power3.out',
+    onComplete: () => {
+      navState.pos = navState.anchor;
+      navState.isRebounding = false;
+    },
+  });
+}
+
+function feedScrollDelta(rawDeltaPx) {
+  const now = performance.now();
+  const absD = Math.abs(rawDeltaPx);
+  const dtWheel = now - navState.lastWheelTime;
+
+  if (navState.gestureLocked) {
+    if (now < navState.lockReleaseTime) {
+      navState.lastWheelTime = now;
+      navState.lastAbsDelta = absD;
+      return;
+    }
+    const isFreshFlick = dtWheel > 115 || absD > navState.lastAbsDelta * 1.35 + 8;
+    navState.lastWheelTime = now;
+    navState.lastAbsDelta = absD;
+    if (!isFreshFlick) return;
+    navState.gestureLocked = false;
+  }
+
+  navState.lastWheelTime = now;
+  navState.lastAbsDelta = absD;
+
+  if (navState.isSnapping) return;
+
+  if (navState.isRebounding) {
+    navState.tween?.kill();
+    navState.isRebounding = false;
+  }
+
+  if (navState.rawAccum !== 0 && Math.sign(rawDeltaPx) !== Math.sign(navState.rawAccum)) {
+    navState.rawAccum = 0;
+  }
+
+  navState.rawAccum += rawDeltaPx;
+  const dir = Math.sign(navState.rawAccum);
+  const candidate = navState.anchor + dir;
+
+  if (candidate < 0 || candidate > MAX_STOP_INDEX) {
+    navState.rawAccum = Math.max(
+      -DETENT_CFG.breakThresholdPx * 0.5,
+      Math.min(DETENT_CFG.breakThresholdPx * 0.5, navState.rawAccum)
+    );
+    clearTimeout(navState.reboundTimer);
+    navState.reboundTimer = setTimeout(triggerRebound, DETENT_CFG.reboundDelayMs);
+    return;
+  }
+
+  if (Math.abs(navState.rawAccum) >= DETENT_CFG.breakThresholdPx) {
+    goToStop(candidate, { fromWheel: true });
+    return;
+  }
+
+  clearTimeout(navState.reboundTimer);
+  navState.reboundTimer = setTimeout(triggerRebound, DETENT_CFG.reboundDelayMs);
+}
+
+// Monta a barra lateral curva oficial do Experience
+mountCurvedScrollbar({
+  host: scrollbarHostEl,
+  chapters: SCROLLBAR_CHAPTERS,
+  eventBus,
+  onSelectIndex: (index) => {
+    if (index < SHEET_STOP_INDEX) {
+      sheetOverlayEl.scrollTop = 0;
+    }
+    goToStop(index);
+  },
+});
+
 let baseOptics = parseFloat(opticsSlider.value);
-
 opticsSlider.addEventListener('input', () => {
   baseOptics = parseFloat(opticsSlider.value);
 });
@@ -629,35 +782,23 @@ window.addEventListener(
   { passive: true }
 );
 
-function applyScrollDelta(deltaY) {
-  // Se o cartão final já subiu por completo, deixa a rolagem nativa do cartão funcionar
-  if (currentSheet > 0.96 && targetSheet >= 1) {
-    if (deltaY < 0 && sheetOverlayEl.scrollTop <= 2) {
-      targetSheet = Math.max(0, targetSheet + deltaY * 0.0014);
-    }
-    return;
-  }
-
-  if (targetTravel < 1 || (deltaY < 0 && targetSheet <= 0.01)) {
-    targetSheet = 0;
-    targetTravel = Math.max(0, Math.min(1, targetTravel + deltaY * 0.00052));
-  } else {
-    targetSheet = Math.max(0, Math.min(1, targetSheet + deltaY * 0.0013));
-  }
-}
-
 window.addEventListener(
   'wheel',
   (e) => {
-    if (currentSheet > 0.96 && targetSheet >= 1) {
+    // Quando o cartão de clientes/rodapé está aberto, permite rolagem normal nele;
+    // ao rolar para cima no topo do cartão, recolhe de volta para a estação 10.
+    if (navState.anchor === SHEET_STOP_INDEX && !navState.isSnapping) {
       if (e.deltaY < 0 && sheetOverlayEl.scrollTop <= 2) {
         e.preventDefault();
-        applyScrollDelta(e.deltaY);
+        feedScrollDelta(e.deltaY);
       }
       return;
     }
     e.preventDefault();
-    applyScrollDelta(e.deltaY);
+    const rawPx = e.deltaMode === 1 ? e.deltaY * 38 : Math.max(-135, Math.min(135, e.deltaY));
+    if (Math.abs(rawPx) >= 0.5) {
+      feedScrollDelta(rawPx);
+    }
   },
   { passive: false }
 );
@@ -676,20 +817,36 @@ window.addEventListener(
   (e) => {
     if (touchLastY === null) return;
     const y = e.touches?.[0]?.clientY ?? touchLastY;
-    const dy = (touchLastY - y) * 1.6;
+    const dy = (touchLastY - y) * 1.55;
     touchLastY = y;
-    applyScrollDelta(dy);
+
+    if (navState.anchor === SHEET_STOP_INDEX && !navState.isSnapping) {
+      if (dy < 0 && sheetOverlayEl.scrollTop <= 2) {
+        feedScrollDelta(dy);
+      }
+      return;
+    }
+    feedScrollDelta(dy);
   },
   { passive: true }
 );
 
 window.addEventListener('keydown', (e) => {
+  if (e.target?.closest?.('input, textarea')) return;
+  if (navState.anchor === SHEET_STOP_INDEX && sheetOverlayEl.scrollTop > 10 && e.key !== 'Escape') {
+    return;
+  }
+
   if (e.key === 'ArrowDown' || e.key === 'PageDown') {
     e.preventDefault();
-    applyScrollDelta(140);
+    goToStop(navState.anchor + 1);
   } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
     e.preventDefault();
-    applyScrollDelta(-140);
+    goToStop(navState.anchor - 1);
+  } else if (e.key === 'Escape' && navState.anchor === SHEET_STOP_INDEX) {
+    e.preventDefault();
+    sheetOverlayEl.scrollTop = 0;
+    goToStop(SHEET_STOP_INDEX - 1);
   }
 });
 
@@ -711,60 +868,68 @@ function animate() {
   requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
 
-  const prevTravel = currentTravel;
-  currentTravel += (targetTravel - currentTravel) * 0.075;
-  currentSheet += (targetSheet - currentSheet) * 0.09;
+  // Atualiza resistência elástica antes do snap
+  if (!navState.isSnapping && !navState.isRebounding) {
+    const targetTension = Math.max(-1, Math.min(1, navState.rawAccum / DETENT_CFG.breakThresholdPx));
+    navState.smoothTension += (targetTension - navState.smoothTension) * 0.28;
 
-  const velocity = Math.abs(currentTravel - prevTravel) * 60;
+    if (Math.abs(navState.smoothTension) < 0.0005 && navState.rawAccum === 0) {
+      navState.smoothTension = 0;
+      navState.pos = navState.anchor;
+    } else {
+      const dir = Math.sign(navState.smoothTension);
+      const candidate = navState.anchor + dir;
+      const atBoundary = candidate < 0 || candidate > MAX_STOP_INDEX;
+      const pullMax = atBoundary ? 0.06 : DETENT_CFG.maxResistancePull;
+      const mag = Math.pow(Math.abs(navState.smoothTension), DETENT_CFG.resistanceExponent);
+      navState.pos = navState.anchor + dir * pullMax * mag;
+    }
+  }
 
   pointer.x += (pointer.tx - pointer.x) * 0.06;
   pointer.y += (pointer.ty - pointer.y) * 0.06;
 
-  // Posição da câmera avançando no corredor Z
-  const camZ = CAMERA_START_Z + currentTravel * (CAMERA_END_Z - CAMERA_START_Z);
+  // Separa progresso no corredor 3D (0..9) da subida do cartão final (9..10)
+  const tunnelPos = Math.min(SHEET_STOP_INDEX - 1, navState.pos);
+  const sheetProgress = Math.max(0, Math.min(1, navState.pos - (SHEET_STOP_INDEX - 1)));
+
+  const camZ = CAMERA_START_Z - tunnelPos * STATION_SPACING;
   camera.position.z = camZ;
   camera.position.x = pointer.x * 0.55;
   camera.position.y = pointer.y * 0.35;
   camera.lookAt(pointer.x * 0.15, pointer.y * 0.1, camZ - 14);
 
-  // Animação dos troféus/artefatos 3D passando pela câmera
   awardMeshes.forEach((item) => {
     item.holder.rotation.y = t * 0.55 + item.phase;
     item.holder.rotation.x = Math.sin(t * 0.4 + item.phase) * 0.22;
     item.holder.position.y = 0.15 + Math.sin(t * 1.1 + item.phase) * 0.18;
   });
 
-  // Atualiza distorção óptica reativa à velocidade do movimento Z
-  const dynamicWarp = baseOptics * 0.28 + Math.min(0.45, velocity * 0.22);
-  const dynamicChroma = baseOptics * 0.008 + Math.min(0.018, velocity * 0.01);
+  // Distorção óptica reativa ao pulso do snap + tensão da rolagem
+  const tensionBoost = Math.abs(navState.smoothTension) * 0.12;
+  const dynamicWarp = baseOptics * 0.24 + navState.warpPulse * 0.34 + tensionBoost;
+  const dynamicChroma = baseOptics * 0.007 + navState.warpPulse * 0.015 + tensionBoost * 0.03;
+
   postMaterial.uniforms.uTime.value = t;
   postMaterial.uniforms.uDistortion.value = dynamicWarp;
   postMaterial.uniforms.uChromatic.value = dynamicChroma;
   postMaterial.uniforms.uPointer.value.set(pointer.x, pointer.y);
 
-  // Renderiza cena 3D no RenderTarget e aplica shader óptico na tela
   renderer.setRenderTarget(renderTarget);
   renderer.render(scene, camera);
   renderer.setRenderTarget(null);
   renderer.render(postScene, postCamera);
 
-  // Atualiza títulos no eixo Z e identifica estação mais próxima do foco
-  const focusZ = camZ - 9.5;
-  let closestIdx = 0;
-  let closestDist = Infinity;
-
-  STATIONS.forEach((st, idx) => {
-    const dz = st.z - focusZ; // 0 = no ponto ideal de leitura; >0 = atrás da câmera; <0 = vindo do fundo
-    const absDz = Math.abs(dz);
-    if (absDz < closestDist) {
-      closestDist = absDz;
-      closestIdx = idx;
-    }
-
+  // Atualiza títulos no eixo Z
+  const focusZ = camZ - 10;
+  STATIONS.forEach((_, idx) => {
     const nodeEl = zNodeEls[idx];
     if (!nodeEl) return;
 
-    if (dz < -22 || dz > 9.5 || currentSheet > 0.72) {
+    const stationZ = -idx * STATION_SPACING;
+    const dz = stationZ - focusZ; // 0 = travado no centro focal
+
+    if (dz < -24 || dz > 11 || sheetProgress > 0.78) {
       nodeEl.style.opacity = '0';
       return;
     }
@@ -774,48 +939,38 @@ function animate() {
     let blur = 0;
 
     if (dz <= 0) {
-      // Vindo do fundo do monitor em direção ao foco
-      const u = Math.max(0, 1 - Math.abs(dz) / 22);
-      alpha = Math.pow(u, 1.65);
-      scale = 0.62 + 0.38 * u;
-      blur = (1 - u) * 6;
+      const u = Math.max(0, 1 - Math.abs(dz) / 24);
+      alpha = Math.pow(u, 1.8);
+      scale = 0.58 + 0.42 * u;
+      blur = (1 - u) * 7;
     } else {
-      // Passando pela câmera e desaparecendo em fade
-      const u = Math.max(0, 1 - dz / 9.5);
-      alpha = Math.pow(u, 1.4);
-      scale = 1.0 + (1 - u) * 0.36;
-      blur = (1 - u) * 8;
+      const u = Math.max(0, 1 - dz / 11);
+      alpha = Math.pow(u, 1.5);
+      scale = 1.0 + (1 - u) * 0.42;
+      blur = (1 - u) * 9;
     }
 
-    alpha *= 1 - currentSheet;
+    alpha *= 1 - sheetProgress;
     nodeEl.style.opacity = alpha.toFixed(3);
     nodeEl.style.transform = `translate3d(${(-pointer.x * 14).toFixed(1)}px, ${(pointer.y * 10).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-    nodeEl.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : 'none';
+    nodeEl.style.filter = blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : 'none';
   });
 
-  // Atualiza legendas laterais (slide + fade fora do mundo 3D)
-  const showSubtitles = currentSheet < 0.35 && closestDist < 8.5;
+  // Legendas laterais aparecem apenas quando estabilizado próximo à estação ativa
+  const distToAnchor = Math.abs(tunnelPos - navState.anchor);
+  const showSubtitles =
+    navState.anchor < SHEET_STOP_INDEX && sheetProgress < 0.25 && distToAnchor < 0.28;
+
   subtitleCardEls.forEach((card, idx) => {
-    card.classList.toggle('is-visible', showSubtitles && idx === closestIdx);
+    card.classList.toggle('is-visible', showSubtitles && idx === navState.anchor);
   });
 
-  // Atualiza pontos de navegação lateral
-  const sheetActive = currentSheet > 0.45;
-  navDotEls.forEach((btn, idx) => {
-    const isSheetBtn = btn.hasAttribute('data-jump-sheet');
-    if (isSheetBtn) {
-      btn.classList.toggle('is-active', sheetActive);
-    } else {
-      btn.classList.toggle('is-active', !sheetActive && idx === closestIdx);
-    }
-  });
+  scrollCueEl.style.opacity = navState.pos < 0.15 ? '1' : '0';
 
-  scrollCueEl.style.opacity = currentTravel < 0.04 && currentSheet < 0.05 ? '1' : '0';
-
-  // Sobe o cartão convencional no final
-  const sheetTranslatePct = (1 - currentSheet) * 100;
+  // Sobe o cartão convencional de clientes + rodapé no passo 11
+  const sheetTranslatePct = (1 - sheetProgress) * 100;
   sheetOverlayEl.style.transform = `translate3d(0, ${sheetTranslatePct.toFixed(2)}%, 0)`;
-  sheetOverlayEl.setAttribute('aria-hidden', String(currentSheet < 0.5));
+  sheetOverlayEl.setAttribute('aria-hidden', String(sheetProgress < 0.5));
 }
 
 animate();
