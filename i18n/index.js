@@ -19,13 +19,23 @@ class I18nService {
   }
 
   detectInitialLanguage() {
-    // 1. Preferência previamente salva pelo usuário
+    // 1. Parâmetro explícito na URL (?lang=pt ou ?lang=en)
+    try {
+      const urlLang = new URLSearchParams(window.location.search).get('lang');
+      if (urlLang) {
+        const norm = urlLang.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en';
+        localStorage.setItem(STORAGE_KEY, norm);
+        return norm;
+      }
+    } catch {}
+
+    // 2. Preferência salva pelo visitante
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved && SUPPORTED.includes(saved)) return saved;
     } catch {}
 
-    // 2. Idioma preferencial do navegador
+    // 3. Idioma preferencial do navegador
     const navLangs = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
     for (const raw of navLangs) {
       const lower = String(raw).toLowerCase();
@@ -33,7 +43,7 @@ class I18nService {
       if (lower.startsWith('en')) return 'en';
     }
 
-    // 3. Critério complementar regional (Timezone)
+    // 4. Critério regional complementar (Timezone)
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
       if (PT_TIMEZONES.includes(tz) || tz.startsWith('Brazil/')) {
@@ -41,7 +51,6 @@ class I18nService {
       }
     } catch {}
 
-    // 4. Fallback padrão para idiomas não suportados
     return 'en';
   }
 
@@ -68,9 +77,6 @@ class I18nService {
     this.setLanguage(this.lang === 'pt-BR' ? 'en' : 'pt-BR');
   }
 
-  /**
-   * Busca chave pontuada (ex: 'welcome.headline') com interpolação opcional {val}
-   */
   t(keyPath, vars = null) {
     const dict = LOCALES[this.lang] || LOCALES.en;
     const fallbackDict = LOCALES.en;
@@ -92,9 +98,6 @@ class I18nService {
     return result;
   }
 
-  /**
-   * Preparado para Cases e futuro CMS: aceita tanto uma string/chave quanto { 'pt-BR': '...', 'en': '...' }
-   */
   resolve(contentOrKey) {
     if (!contentOrKey) return '';
     if (typeof contentOrKey === 'object') {
@@ -107,9 +110,6 @@ class I18nService {
     return String(contentOrKey);
   }
 
-  /**
-   * Atualiza automaticamente qualquer elemento no DOM marcado com [data-i18n]
-   */
   translateDOM(root = document) {
     if (!root) return;
     root.querySelectorAll('[data-i18n]').forEach((el) => {

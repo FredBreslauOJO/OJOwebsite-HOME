@@ -10,7 +10,7 @@ export const UI_CHAPTERS = [
     ctaAction: 'next',
     ringScale: 1.0,
     featuredCase: {
-      slug: 'im-motors',
+      slug: 'merkle-experience',
       thumbVideo: './assets/videos/thumbsHome/thumbDevenir.webm',
       thumbImage: null,
     },
@@ -39,7 +39,7 @@ export const UI_CHAPTERS = [
     liveMetricSelector: '#handAlignedCount',
     liveMetricKey: 'chapters.c03.metric',
     ringScale: 1.08,
-    featuredCase: { slug: 'configurators', thumbVideo: null, thumbImage: null },
+    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
   },
   {
     index: 3,
@@ -55,7 +55,7 @@ export const UI_CHAPTERS = [
     liveMetricSelector: '#faceSyncPct',
     liveMetricKey: 'chapters.c04.metric',
     ringScale: 0.94,
-    featuredCase: { slug: 'dentsu', thumbVideo: null, thumbImage: null },
+    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
   },
   {
     index: 4,
@@ -71,7 +71,7 @@ export const UI_CHAPTERS = [
     liveMetricSelector: '#marRuptureNum',
     liveMetricKey: 'chapters.c05.metric',
     ringScale: 1.04,
-    featuredCase: { slug: 'im-motors', thumbVideo: null, thumbImage: null },
+    featuredCase: { slug: 'bmw-configurator', thumbVideo: null, thumbImage: null },
   },
   {
     index: 5,
@@ -81,7 +81,7 @@ export const UI_CHAPTERS = [
     theme: 'dark',
     ctaAction: 'next',
     ringScale: 0.8,
-    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
+    featuredCase: { slug: 'siemens-experience-room', thumbVideo: null, thumbImage: null },
   },
   {
     index: 6,
@@ -97,7 +97,7 @@ export const UI_CHAPTERS = [
     liveMetricSelector: '#uiTokenCode',
     liveMetricKey: 'chapters.c07.metric',
     ringScale: 0.96,
-    featuredCase: { slug: 'im-motors', thumbVideo: null, thumbImage: null },
+    featuredCase: null,
   },
   {
     index: 7,
@@ -138,37 +138,39 @@ export function resolveLocalizedChapter(rawCh) {
 }
 
 export const UI_FOOTER_CONFIG = {
-  headline: 'DESIGNING INTERFACES FOR AUGMENTED SENSES.',
+  headline: 'DESIGN & CREATIVE DIRECTION FOR A WORLD IN MOTION.',
   email: 'hello@ojo-studio.com',
   columns: [
     {
-      title: 'HYPERBODY CHAPTERS',
+      title: 'HYPERBODY · ACTS',
       links: [
-        { label: '01 · A Hyper Body', navIndex: 0 },
-        { label: '03 · Spatial Touch', navIndex: 2 },
-        { label: '04 · Neural Mirror', navIndex: 3 },
-        { label: '05 · Autonomy', navIndex: 4 },
-        { label: '07 · Memory Crystal', navIndex: 6 },
+        { label: '01 · Encounter', navIndex: 0 },
+        { label: '02 · Expanded Senses', navIndex: 2 },
+        { label: '03 · Resistance', navIndex: 4 },
+        { label: '04 · Becoming', navIndex: 5 },
+        { label: 'Memory Crystal', navIndex: 6 },
       ],
     },
     {
       title: 'OJO STUDIO',
       links: [
         { route: '/', i18nKey: 'nav.home' },
-        { route: '/work', i18nKey: 'nav.work' },
         { route: '/about', i18nKey: 'nav.about' },
+        { route: '/work', i18nKey: 'nav.work' },
+        { route: '/services', i18nKey: 'nav.services' },
         { route: '/contact', i18nKey: 'nav.contact' },
         { route: '/impressum', i18nKey: 'nav.impressum' },
       ],
     },
     {
-      title: 'CONNECT',
+      title: 'SERVICES',
       links: [
-        { label: 'Instagram ↗', href: 'https://instagram.com' },
-        { label: 'LinkedIn ↗', href: 'https://linkedin.com' },
-        { label: 'YouTube ↗', href: 'https://youtube.com' },
+        { route: '/experiential', i18nKey: 'nav.lpExperiential' },
+        { route: '/cgi', i18nKey: 'nav.lpCgi' },
+        { route: '/digital-products', i18nKey: 'nav.lpDigital' },
+        { route: '/branding', i18nKey: 'nav.lpBranding' },
       ],
     },
   ],
-  copyright: '© 2026 OJO STUDIO · ALL RIGHTS RESERVED',
+  copyright: '© 2026 OJO STUDIO · WORKING INTERNATIONALLY',
 };

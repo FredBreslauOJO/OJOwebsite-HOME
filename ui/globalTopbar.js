@@ -1,10 +1,12 @@
 import { createLanguageSelector } from '../design-system/components.js';
 import { playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
 
+// Ordem editorial definida no briefing:
+// 1. Experiência | 2. Sobre | 3. Portfólio | 4. Serviços (submenu) | 5. Contato
 const NAV_ITEMS = [
-  { name: 'experience', path: '/experience', i18nKey: 'nav.experience', desktopOnly: true },
-  { name: 'work', path: '/work', i18nKey: 'nav.work', desktopOnly: false },
+  { name: 'experience', path: '/experience', i18nKey: 'nav.experience', desktopOnly: false },
   { name: 'about', path: '/about', i18nKey: 'nav.about', desktopOnly: false },
+  { name: 'work', path: '/work', i18nKey: 'nav.work', desktopOnly: false },
   { name: 'services', path: '/services', i18nKey: 'nav.services', desktopOnly: false, hasServicesMenu: true },
   { name: 'contact', path: '/contact', i18nKey: 'nav.contact', desktopOnly: false },
 ];
@@ -14,59 +16,58 @@ const SERVICES_MENU_ITEMS = [
     num: '01',
     path: '/experiential',
     title: {
-      'pt-BR': 'Experiências Imersivas & Cross-Media',
-      en: 'Immersive & Cross-Media Experiences',
+      'pt-BR': 'Experiências Imersivas',
+      en: 'Immersive Experiences',
     },
     sub: {
-      'pt-BR': 'Instalações interativas, WebGL 3D, AR/XR e ativações ao vivo',
-      en: 'Interactive installations, WebGL 3D, AR/XR & live activations',
+      'pt-BR': 'O público participa e a experiência responde.',
+      en: 'The audience takes part, and the experience responds.',
     },
   },
   {
     num: '02',
     path: '/cgi',
     title: {
-      'pt-BR': 'CGI, IA & Mídias Mistas',
-      en: 'CGI, AI & Mixed Media',
+      'pt-BR': 'Motion & CGI',
+      en: 'Motion & CGI',
     },
     sub: {
-      'pt-BR': 'Filmes de lançamento, animação 3D e obras visuais híbridas',
-      en: 'Launch films, 3D product animation & hybrid visual works',
+      'pt-BR': 'Damos movimento a produtos, histórias e marcas.',
+      en: 'We bring products, stories, and brands into motion.',
     },
   },
   {
     num: '03',
     path: '/digital-products',
     title: {
-      'pt-BR': 'Websites & Landing Pages',
-      en: 'Websites & Landing Pages',
+      'pt-BR': 'Web',
+      en: 'Web',
     },
     sub: {
-      'pt-BR': 'Sites flagship, páginas de campanha e configuradores 3D',
-      en: 'Flagship websites, campaign landing pages & 3D configurators',
+      'pt-BR': 'Criamos sites que convidam à exploração.',
+      en: 'We create websites worth exploring.',
     },
   },
   {
     num: '04',
     path: '/branding',
     title: {
-      'pt-BR': 'Living Branding & Estratégia',
-      en: 'Living Branding & Strategy',
+      'pt-BR': 'Branding',
+      en: 'Branding',
     },
     sub: {
-      'pt-BR': 'Posicionamento, identidade visual dinâmica e sistemas vivos',
-      en: 'Positioning, kinetic visual identity & procedural brand systems',
+      'pt-BR': 'Criamos marcas que se adaptam e continuam reconhecíveis.',
+      en: 'We create brands that adapt and stay recognizable.',
     },
   },
 ];
 
 const SERVICE_ROUTE_NAMES = new Set([
   'services',
-  'experiential',
-  'cgi',
-  'digital-products',
-  'websites',
-  'branding',
+  'lp-experiential',
+  'lp-cgi',
+  'lp-digital',
+  'lp-branding',
 ]);
 
 const SERVICE_ROUTE_PATHS = new Set([
@@ -110,13 +111,17 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   const buildDropdownItemsHTML = () => {
     const langKey = resolveLangKey(i18n);
     const currentPath = router.current?.path || window.location.pathname || '';
-    return SERVICES_MENU_ITEMS.map((srv) => {
+    const overviewLabel = langKey === 'pt-BR' ? 'Ver todas as frentes' : 'All practices overview';
+    const isOverviewCurrent = currentPath === '/services';
+
+    const itemsHtml = SERVICES_MENU_ITEMS.map((srv) => {
       const isCurrent = currentPath === srv.path;
       return `
         <a
           href="${router.resolveHref(srv.path)}"
           class="ojo-gnav__drop-item ${isCurrent ? 'is-current' : ''}"
           data-drop-path="${srv.path}"
+          role="menuitem"
           ${isCurrent ? 'aria-current="page"' : ''}
         >
           <span class="ojo-gnav__drop-num">${srv.num}</span>
@@ -128,6 +133,22 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
         </a>
       `;
     }).join('');
+
+    return `
+      ${itemsHtml}
+      <a
+        href="${router.resolveHref('/services')}"
+        class="ojo-gnav__drop-item ojo-gnav__drop-item--all ${isOverviewCurrent ? 'is-current' : ''}"
+        data-drop-path="/services"
+        role="menuitem"
+        ${isOverviewCurrent ? 'aria-current="page"' : ''}
+      >
+        <span class="ojo-gnav__drop-num">→</span>
+        <span class="ojo-gnav__drop-body">
+          <strong class="ojo-gnav__drop-title">${overviewLabel}</strong>
+        </span>
+      </a>
+    `;
   };
 
   const linksHtml = NAV_ITEMS.map((item) => {
@@ -135,18 +156,20 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     if (item.hasServicesMenu) {
       return `
         <div class="ojo-gnav__item ojo-gnav__item--has-menu" id="ojoServicesNavGroup">
-          <a
-            href="${router.resolveHref(item.path)}"
+          <button
+            type="button"
             class="ojo-gnav__link ojo-gnav__link--has-caret"
+            id="ojoServicesTrigger"
             data-nav-name="${item.name}"
-            data-nav-path="${item.path}"
             aria-haspopup="true"
             aria-expanded="false"
+            aria-controls="ojoServicesDropdown"
+            aria-label="${i18n.t('nav.openServicesMenu')}"
           >
             <span class="ojo-gnav__link-text">${label}</span>
             <span class="ojo-gnav__caret" aria-hidden="true">▾</span>
-          </a>
-          <div class="ojo-gnav__dropdown" id="ojoServicesDropdown" role="menu">
+          </button>
+          <div class="ojo-gnav__dropdown" id="ojoServicesDropdown" role="menu" aria-label="${label}">
             <div class="ojo-gnav__dropdown-list" id="ojoServicesDropdownList">
               ${buildDropdownItemsHTML()}
             </div>
@@ -158,7 +181,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     return `
       <a
         href="${router.resolveHref(item.path)}"
-        class="ojo-gnav__link ${item.desktopOnly ? 'ojo-gnav__link--desktop' : ''}"
+        class="ojo-gnav__link"
         data-nav-name="${item.name}"
         data-nav-path="${item.path}"
         data-i18n="${item.i18nKey}"
@@ -228,9 +251,10 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   langSlot.appendChild(createLanguageSelector({ i18n }));
 
   const brandEl = header.querySelector('#ojoGlobalBrand');
-  const linkEls = Array.from(header.querySelectorAll('.ojo-gnav__link'));
+  const linkEls = Array.from(header.querySelectorAll('a.ojo-gnav__link'));
   const servicesGroup = header.querySelector('#ojoServicesNavGroup');
-  const servicesTrigger = servicesGroup?.querySelector('.ojo-gnav__link');
+  const servicesTrigger = header.querySelector('#ojoServicesTrigger');
+  const servicesDropdown = header.querySelector('#ojoServicesDropdown');
   const servicesDropdownList = header.querySelector('#ojoServicesDropdownList');
 
   const audioGroup = header.querySelector('#ojoGlobalAudioGroup');
@@ -260,6 +284,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     clearTimeout(servicesCloseTimer);
     servicesGroup.classList.add('is-open');
     servicesTrigger?.setAttribute('aria-expanded', 'true');
+    servicesTrigger?.setAttribute('aria-label', i18n.t('nav.closeServicesMenu'));
   }
 
   function closeServicesMenu(delayMs = 150) {
@@ -268,7 +293,17 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     servicesCloseTimer = setTimeout(() => {
       servicesGroup.classList.remove('is-open');
       servicesTrigger?.setAttribute('aria-expanded', 'false');
+      servicesTrigger?.setAttribute('aria-label', i18n.t('nav.openServicesMenu'));
     }, delayMs);
+  }
+
+  function toggleServicesMenu() {
+    if (!servicesGroup) return;
+    if (servicesGroup.classList.contains('is-open')) {
+      closeServicesMenu(0);
+    } else {
+      openServicesMenu();
+    }
   }
 
   function bindDropdownLinks() {
@@ -285,7 +320,34 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   }
   bindDropdownLinks();
 
-  if (servicesGroup) {
+  if (servicesGroup && servicesTrigger) {
+    servicesTrigger.addEventListener('pointerenter', () => playSliderHoverSound());
+    servicesTrigger.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      playSliderClickSound();
+      toggleServicesMenu();
+    });
+
+    servicesTrigger.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        openServicesMenu();
+        servicesDropdownList?.querySelector('[data-drop-path]')?.focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeServicesMenu(0);
+      }
+    });
+
+    servicesDropdown?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeServicesMenu(0);
+        servicesTrigger.focus();
+      }
+    });
+
     servicesGroup.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'touch') return;
       openServicesMenu();
@@ -294,10 +356,15 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       if (e.pointerType === 'touch') return;
       closeServicesMenu(170);
     });
-    servicesGroup.addEventListener('focusin', () => openServicesMenu());
     servicesGroup.addEventListener('focusout', (e) => {
       if (!servicesGroup.contains(e.relatedTarget)) {
         closeServicesMenu(100);
+      }
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (!servicesGroup.contains(e.target)) {
+        closeServicesMenu(0);
       }
     });
   }
@@ -492,6 +559,10 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       const srvDef = NAV_ITEMS.find((n) => n.name === 'services');
       srvTxt.textContent = resolveNavLabel(i18n, srvDef);
     }
+    if (servicesDropdown) {
+      const srvDef = NAV_ITEMS.find((n) => n.name === 'services');
+      servicesDropdown.setAttribute('aria-label', resolveNavLabel(i18n, srvDef));
+    }
     if (servicesDropdownList) {
       servicesDropdownList.innerHTML = buildDropdownItemsHTML();
       bindDropdownLinks();
@@ -519,7 +590,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
         normalized = 'services';
       }
 
-      linkEls.forEach((lnk) => {
+      header.querySelectorAll('.ojo-gnav__link').forEach((lnk) => {
         const active = lnk.dataset.navName === normalized;
         lnk.classList.toggle('is-active', active);
         if (active) lnk.setAttribute('aria-current', 'page');

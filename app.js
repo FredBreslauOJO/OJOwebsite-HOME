@@ -13,7 +13,7 @@ syncMasterGridVars();
 window.addEventListener('resize', syncMasterGridVars);
 
 function syncDocumentLang() {
-  const activeLang = i18n.locale || i18n.current || 'en';
+  const activeLang = i18n.lang || i18n.locale || 'en';
   document.documentElement.lang = activeLang;
 }
 syncDocumentLang();
@@ -112,12 +112,22 @@ function isPracticeLandingRoute(routeName) {
   );
 }
 
+function isInstitutionalRouteName(routeName) {
+  return (
+    routeName === 'about' ||
+    routeName === 'services' ||
+    routeName === 'contact' ||
+    routeName === 'impressum' ||
+    routeName === 'experience-fallback'
+  );
+}
+
 async function ensureRouteModule(routeName) {
   if (routeName === 'index') {
     lazyModules.welcome ||= await import('./pages/indexWelcome.js');
   } else if (routeName === 'work' || routeName === 'case-detail') {
     lazyModules.portfolio ||= await import('./pages/portfolioView.js');
-  } else if (routeName === 'about' || routeName === 'contact' || routeName === 'impressum') {
+  } else if (isInstitutionalRouteName(routeName)) {
     lazyModules.institutional ||= await import('./pages/institutionalPages.js');
   } else if (isPracticeLandingRoute(routeName)) {
     lazyModules.landings ||= await import('./pages/practiceLandings.js');
@@ -206,7 +216,7 @@ function mountInstitutionalRouteDOM(route) {
   }
 
   if (isWelcome && lazyModules.welcome) {
-    document.title = 'OJO STUDIO — Spatial & Interactive Design';
+    document.title = 'OJO STUDIO — Design & Creative Direction';
     currentViewCleanup = lazyModules.welcome.renderWelcomeIndex({
       container: viewSlot,
       router,
@@ -252,6 +262,16 @@ function mountInstitutionalRouteDOM(route) {
   } else if (route.name === 'about' && lazyModules.institutional) {
     document.title = `OJO STUDIO — ${i18n.t('nav.about').toUpperCase()}`;
     currentViewCleanup = lazyModules.institutional.renderAboutPage({ container: viewSlot, router, i18n });
+  } else if (route.name === 'services' && lazyModules.institutional) {
+    document.title = `OJO STUDIO — ${i18n.t('nav.services').toUpperCase()}`;
+    currentViewCleanup = lazyModules.institutional.renderServicesPage({ container: viewSlot, router, i18n });
+  } else if (route.name === 'experience-fallback' && lazyModules.institutional) {
+    document.title = 'OJO STUDIO — HYPERBODY';
+    currentViewCleanup = lazyModules.institutional.renderExperienceFallbackPage({
+      container: viewSlot,
+      router,
+      i18n,
+    });
   } else if (route.name === 'contact' && lazyModules.institutional) {
     document.title = `OJO STUDIO — ${i18n.t('nav.contact').toUpperCase()}`;
     currentViewCleanup = lazyModules.institutional.renderContactPage({ container: viewSlot, router, i18n });
@@ -322,11 +342,16 @@ function schedulePriority1Scene01Warmup() {
 }
 
 async function handleRoute(route, { isInitial = false, forceRetry = false } = {}) {
+  // No celular, exibe a entrada leve do HYPERBODY com prévia e links institucionais
   if (route.name === 'experience' && isMobileExperienceBypass()) {
-    router.writeUrl('/about', true);
-    const redirectedRoute = { name: 'about', path: '/about', params: {} };
-    router.current = redirectedRoute;
-    return handleRoute(redirectedRoute, { isInitial, forceRetry: false });
+    const fallbackRoute = { name: 'experience-fallback', path: '/experience', params: {} };
+    globalTopbar.setActiveRoute('experience');
+    document.body.classList.remove('is-experience-route');
+    document.body.classList.add('is-institutional-route');
+    experienceLayer.setAttribute('aria-hidden', 'true');
+    await ensureRouteModule('experience-fallback');
+    mountInstitutionalRouteDOM(fallbackRoute);
+    return;
   }
 
   const goingToExp = route.name === 'experience';
@@ -383,8 +408,12 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         loadingScreen.hide();
       } catch (err) {
         console.error('[OJO App] Falha ao iniciar HYPERBODY:', err);
-        globalTopbar.setTheme('dark');
-        loadingScreen.showError();
+        document.body.classList.remove('is-experience-route');
+        document.body.classList.add('is-institutional-route');
+        experienceLayer.setAttribute('aria-hidden', 'true');
+        loadingScreen.hide();
+        await ensureRouteModule('experience-fallback');
+        mountInstitutionalRouteDOM({ name: 'experience-fallback', path: '/experience', params: {} });
       }
     } else {
       document.body.classList.remove('is-experience-route');
@@ -410,11 +439,13 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     const { captureElementToTexture } = snapMod;
 
     if (!checkWebGLSupport() || !opticalEngine.masterRenderer) {
+      document.body.classList.remove('is-experience-route');
+      document.body.classList.add('is-institutional-route');
+      experienceLayer.setAttribute('aria-hidden', 'true');
       if (goingToExp) {
-        loadingScreen.showError();
+        await ensureRouteModule('experience-fallback');
+        mountInstitutionalRouteDOM({ name: 'experience-fallback', path: '/experience', params: {} });
       } else {
-        document.body.classList.remove('is-experience-route');
-        document.body.classList.add('is-institutional-route');
         mountInstitutionalRouteDOM(route);
       }
       routeTransitionLock = false;
@@ -441,7 +472,9 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
           await manager.prepareScene01({ forceRetry });
         } catch (err) {
           console.error('[OJO App] Falha ao preparar Scene 01:', err);
-          loadingScreen.showError();
+          loadingScreen.hide();
+          await ensureRouteModule('experience-fallback');
+          mountInstitutionalRouteDOM({ name: 'experience-fallback', path: '/experience', params: {} });
           routeTransitionLock = false;
           return;
         }
@@ -686,11 +719,12 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
   } catch (err) {
     console.error('[OJO Route Transition] Erro inesperado:', err);
     document.body.classList.remove('is-route-transitioning');
+    document.body.classList.remove('is-experience-route');
+    document.body.classList.add('is-institutional-route');
     if (goingToExp) {
-      loadingScreen.showError();
+      await ensureRouteModule('experience-fallback');
+      mountInstitutionalRouteDOM({ name: 'experience-fallback', path: '/experience', params: {} });
     } else {
-      document.body.classList.remove('is-experience-route');
-      document.body.classList.add('is-institutional-route');
       await ensureRouteModule(route.name);
       mountInstitutionalRouteDOM(route);
     }

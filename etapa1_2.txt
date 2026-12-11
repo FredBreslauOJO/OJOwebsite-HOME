@@ -1,0 +1,3470 @@
+﻿
+==================== index.html ====================
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <base href="/" />
+
+  <title>OJO STUDIO · Spatial & Interactive Design</title>
+  <meta
+    name="description"
+    content="Independent creative studio operating at the intersection of art direction, spatial computing, CGI, computer vision, and immersive installations."
+  />
+  <meta name="theme-color" content="#080a0f" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="robots" content="index, follow" />
+
+  <!-- Favicon Vetorial OJO -->
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+
+  <!-- Open Graph / Preview de Link Público (Requer URL absoluta https://) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://website27home.vercel.app/" />
+  <meta property="og:site_name" content="OJO STUDIO" />
+  <meta property="og:title" content="OJO STUDIO · Augmented Senses & Spatial Design" />
+  <meta
+    property="og:description"
+    content="Creative direction and real-time engineering for immersive experiences, CGI campaigns, and physical-digital installations."
+  />
+  <meta property="og:image" content="https://website27home.vercel.app/assets/publicThumbNail.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="OJO STUDIO · Augmented Senses & Spatial Design" />
+  <meta
+    name="twitter:description"
+    content="Creative direction and real-time engineering for immersive experiences, CGI campaigns, and physical-digital installations."
+  />
+  <meta name="twitter:image" content="https://website27home.vercel.app/assets/publicThumbNail.png" />
+
+  <!-- Preconnects calibrados para Fontes e CDN de Módulos -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://use.typekit.net" />
+
+  <!-- Preload de Ativos Críticos da Primeira Dobra -->
+  <link rel="preload" as="image" href="./assets/logoOJO.svg" />
+
+  <!-- Google Fonts: Gloock -->
+  <link href="https://fonts.googleapis.com/css2?family=Gloock&display=swap" rel="stylesheet" />
+
+  <!-- Adobe Typekit: Azo Mono -->
+  <link rel="stylesheet" href="https://use.typekit.net/twr4ruc.css" />
+
+  <!-- Design System Centralizado -->
+  <link rel="stylesheet" href="./design-system/tokens.css" />
+  <link rel="stylesheet" href="./design-system/components.css" />
+
+  <!-- Estilos do App Shell, Experiência HYPERBODY e Portfólio -->
+  <link rel="stylesheet" href="./css/main.css" />
+  <link rel="stylesheet" href="./css/ui.css" />
+  <link rel="stylesheet" href="./css/portfolio.css" />
+
+  <!-- Builds ESM Minificados para Produção -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./core/threeBridge.js",
+        "three-raw": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/",
+        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm"
+      }
+    }
+  </script>
+</head>
+<body class="is-institutional-route" data-cursor-theme="dark">
+  <noscript>
+    <div style="padding:32px;font-family:monospace;color:#f3f0ea;background:#080a0f;">
+      OJO STUDIO — Please enable JavaScript to explore our interactive portfolio. Contact: hello@ojo-studio.com
+    </div>
+  </noscript>
+
+  <!-- Cursor Discreto Customizado Global -->
+  <div class="ojo-cursor-dot" id="ojoCursorDot" aria-hidden="true"></div>
+
+  <!-- GRID MESTRE DE DEBUG 80u GLOBAL (Sempre acima de todas as páginas e cenas — Atalho F9) -->
+  <div class="ojo-dev-grid" id="ojoDevGrid" aria-hidden="true"></div>
+
+  <!-- NAVEGAÇÃO GLOBAL HÍBRIDA & PERSISTENTE (Presente em 100% do site sem pop) -->
+  <div id="global-header-slot"></div>
+
+  <!-- NÍVEL A: CAMADA INSTITUCIONAL, WELCOME INDEX & PORTFÓLIO -->
+  <div id="app-shell">
+    <main id="institutional-view" aria-live="polite"></main>
+  </div>
+
+  <!-- NÍVEL B: COMPOSITOR ÓPTICO & PALCO HYPERBODY -->
+  <div id="experience-layer" aria-hidden="true">
+    <canvas id="ojo-webgl-canvas"></canvas>
+    <div id="ui-root"></div>
+
+    <div class="shared-cam-pip" id="sharedCamBox">
+      <div class="shared-cam-backdrop" aria-hidden="true">
+        <div class="shared-cam-blur"></div>
+        <div class="shared-cam-grid"></div>
+      </div>
+      <div class="shared-cam-frame">
+        <video id="sharedWebcam" playsinline muted autoplay></video>
+        <canvas id="sharedOverlay"></canvas>
+        <span class="cam-tag" id="camOwnerBadge">INPUT · CAM</span>
+      </div>
+    </div>
+
+    <div class="journey-container" id="journeyContainer">
+      <section class="stage-section is-active" id="sec-hero" data-stage="hero" data-index="0"></section>
+      <section class="stage-section" id="sec-concept" data-stage="concept" data-index="1"></section>
+      <section class="stage-section" id="sec-hand" data-stage="hand" data-index="2"></section>
+      <section class="stage-section" id="sec-face" data-stage="face" data-index="3"></section>
+      <section class="stage-section" id="sec-marionette" data-stage="marionette" data-index="4"></section>
+      <section class="stage-section" id="sec-archive" data-stage="archive" data-index="5"></section>
+      <section class="stage-section" id="sec-token" data-stage="token" data-index="6"></section>
+      <footer class="stage-section stage-footer" id="sec-footer" data-stage="footer" data-index="7"></footer>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
+
+==================== app.js ====================
+import { syncMasterGridVars, isMobileExperienceBypass } from './design-system/tokens.js';
+import { createExperienceLoadingScreen } from './design-system/components.js';
+import { i18n } from './i18n/index.js';
+import { router } from './core/router.js';
+import { eventBus } from './core/eventBus.js';
+import { initUIAudio, playTransitionSound } from './ui/uiAudio.js';
+import { initCursorController } from './ui/cursorController.js';
+import { createGlobalTopbar } from './ui/globalTopbar.js';
+import { UI_CHAPTERS } from './ui/uiConfig.js';
+import { mountDebugPanel } from './ui/debugPanel.js';
+
+syncMasterGridVars();
+window.addEventListener('resize', syncMasterGridVars);
+
+function syncDocumentLang() {
+  const activeLang = i18n.locale || i18n.current || 'en';
+  document.documentElement.lang = activeLang;
+}
+syncDocumentLang();
+i18n.onChange(syncDocumentLang);
+
+// ============================================================================
+// REMAPEAMENTO DO ATALHO DE DEBUG: BLOQUEIA [M] E ATIVA NO [F9] EM TODO O SITE
+// ============================================================================
+let allowSyntheticDebugToggle = false;
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if ((e.key === 'm' || e.key === 'M' || e.code === 'KeyM') && !allowSyntheticDebugToggle) {
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    if (e.key === 'F9' || e.code === 'F9') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      allowSyntheticDebugToggle = true;
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'm',
+          code: 'KeyM',
+          keyCode: 77,
+          which: 77,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      allowSyntheticDebugToggle = false;
+
+      document.querySelectorAll('body > [id*="debug" i] *, body > [class*="debug" i] *').forEach((node) => {
+        if (node.children.length === 0 && node.textContent && node.textContent.includes('[M]')) {
+          node.textContent = node.textContent.replace('[M]', '[F9]');
+        }
+      });
+    }
+  },
+  true
+);
+
+initUIAudio({ eventBus });
+initCursorController();
+
+const headerSlot = document.getElementById('global-header-slot');
+const viewSlot = document.getElementById('institutional-view');
+const experienceLayer = document.getElementById('experience-layer');
+
+const globalTopbar = createGlobalTopbar({ router, i18n, eventBus });
+headerSlot.appendChild(globalTopbar.el);
+
+let pendingExpCaseNav = false;
+let experienceReturnContext = null;
+
+eventBus.on('case:open', ({ chapterIndex, chapterId, chapterNum, caseData }) => {
+  pendingExpCaseNav = true;
+  experienceReturnContext = {
+    chapterIndex: chapterIndex ?? 0,
+    chapterId: chapterId || 'hero',
+    chapterNum: chapterNum || String((chapterIndex ?? 0) + 1).padStart(2, '0'),
+    slug: caseData?.slug || null,
+  };
+});
+
+window.addEventListener(
+  'scroll',
+  () => {
+    const isScrollablePage =
+      document.body.classList.contains('is-institutional-route') &&
+      !document.body.classList.contains('is-welcome-route') &&
+      !document.body.classList.contains('is-portfolio-route');
+    globalTopbar.setScrolled(isScrollablePage && window.scrollY > 24);
+  },
+  { passive: true }
+);
+
+// ============================================================================
+// CODE-SPLITTING DINÂMICO POR ROTA
+// ============================================================================
+const lazyModules = {
+  welcome: null,
+  portfolio: null,
+  institutional: null,
+  landings: null,
+  snapshot: null,
+};
+
+function isPracticeLandingRoute(routeName) {
+  return (
+    routeName === 'lp-experiential' ||
+    routeName === 'lp-cgi' ||
+    routeName === 'lp-digital' ||
+    routeName === 'lp-branding'
+  );
+}
+
+async function ensureRouteModule(routeName) {
+  if (routeName === 'index') {
+    lazyModules.welcome ||= await import('./pages/indexWelcome.js');
+  } else if (routeName === 'work' || routeName === 'case-detail') {
+    lazyModules.portfolio ||= await import('./pages/portfolioView.js');
+  } else if (routeName === 'about' || routeName === 'contact' || routeName === 'impressum') {
+    lazyModules.institutional ||= await import('./pages/institutionalPages.js');
+  } else if (isPracticeLandingRoute(routeName)) {
+    lazyModules.landings ||= await import('./pages/practiceLandings.js');
+  }
+}
+
+async function ensureSnapshotModule() {
+  lazyModules.snapshot ||= await import('./core/domSnapshot.js');
+  return lazyModules.snapshot;
+}
+
+let expManagerPromise = null;
+function getExperienceManager() {
+  if (!expManagerPromise) {
+    expManagerPromise = import('./experience/experienceManager.js').then((m) =>
+      m.getOrCreateExperienceManager({ router, i18n, eventBus })
+    );
+  }
+  return expManagerPromise;
+}
+
+mountDebugPanel({
+  eventBus,
+  getCameraManager: async () => {
+    const m = await getExperienceManager();
+    return m.cameraManager;
+  },
+});
+
+let opticalModsPromise = null;
+function getOpticalModules() {
+  if (!opticalModsPromise) {
+    opticalModsPromise = Promise.all([import('./core/opticalPostFX.js'), import('gsap')]).then(
+      ([postFx, gsapMod]) => {
+        if (postFx.checkWebGLSupport() && !postFx.opticalEngine.masterRenderer) {
+          postFx.opticalEngine.init(document.getElementById('ojo-webgl-canvas'), { startPaused: true });
+        }
+        return {
+          opticalEngine: postFx.opticalEngine,
+          OPTICAL_CONFIG: postFx.OPTICAL_CONFIG,
+          checkWebGLSupport: postFx.checkWebGLSupport,
+          gsap: gsapMod.gsap || gsapMod.default,
+        };
+      }
+    );
+  }
+  return opticalModsPromise;
+}
+
+const loadingScreen = createExperienceLoadingScreen({
+  i18n,
+  onRetry: () => handleRoute(router.current, { isInitial: false, forceRetry: true }),
+  onNavigateInstitutional: (path) => router.navigate(path),
+});
+document.body.appendChild(loadingScreen.el);
+
+let currentViewCleanup = null;
+let scene01PreloadState = 'idle';
+let routeTransitionLock = false;
+
+function unmountInstitutionalView() {
+  if (currentViewCleanup) {
+    currentViewCleanup();
+    currentViewCleanup = null;
+  }
+  viewSlot.innerHTML = '';
+}
+
+function mountInstitutionalRouteDOM(route) {
+  unmountInstitutionalView();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  globalTopbar.setScrolled(false);
+
+  const isWelcome = route.name === 'index';
+  const isPortfolio = route.name === 'work' || route.name === 'case-detail';
+
+  document.body.classList.toggle('is-welcome-route', isWelcome);
+  document.body.classList.toggle('is-portfolio-route', isPortfolio);
+
+  if (!isPortfolio) {
+    globalTopbar.setAudioControl({ visible: false, onToggle: null });
+    globalTopbar.setTheme('dark');
+  }
+  if (isWelcome || isPortfolio) {
+    document.body.dataset.cursorTheme = 'dark';
+  }
+
+  if (isWelcome && lazyModules.welcome) {
+    document.title = 'OJO STUDIO — Spatial & Interactive Design';
+    currentViewCleanup = lazyModules.welcome.renderWelcomeIndex({
+      container: viewSlot,
+      router,
+      i18n,
+      eventBus,
+      getPreloadState: () => scene01PreloadState,
+      onVideoSettled: () => schedulePriority1Scene01Warmup(),
+      onAttachAmbientRipple: (sourceConfig) => {
+        let detached = false;
+        getOpticalModules().then(({ opticalEngine, checkWebGLSupport }) => {
+          if (detached || !checkWebGLSupport() || !opticalEngine.masterRenderer) return;
+          if (router.current.name !== 'index') return;
+          opticalEngine.setAmbientSource(sourceConfig);
+          opticalEngine.onResize();
+          opticalEngine.setActive(true);
+          document.body.classList.add('has-ambient-webgl');
+        });
+        return () => {
+          detached = true;
+          document.body.classList.remove('has-ambient-webgl');
+          getOpticalModules().then(({ opticalEngine }) => {
+            opticalEngine.clearAmbientSource();
+          });
+        };
+      },
+    });
+  } else if (isPortfolio && lazyModules.portfolio) {
+    const initialSlug = route.name === 'case-detail' ? route.params.slug : null;
+    document.title = initialSlug
+      ? `OJO STUDIO — ${initialSlug.toUpperCase()}`
+      : `OJO STUDIO — ${i18n.t('nav.work').toUpperCase()}`;
+
+    currentViewCleanup = lazyModules.portfolio.renderPortfolioView({
+      container: viewSlot,
+      router,
+      i18n,
+      initialSlug,
+      getOpticalModules,
+      topbar: globalTopbar,
+      experienceReturn: experienceReturnContext,
+      onReturnToExperience: () => router.navigate('/experience'),
+    });
+  } else if (route.name === 'about' && lazyModules.institutional) {
+    document.title = `OJO STUDIO — ${i18n.t('nav.about').toUpperCase()}`;
+    currentViewCleanup = lazyModules.institutional.renderAboutPage({ container: viewSlot, router, i18n });
+  } else if (route.name === 'contact' && lazyModules.institutional) {
+    document.title = `OJO STUDIO — ${i18n.t('nav.contact').toUpperCase()}`;
+    currentViewCleanup = lazyModules.institutional.renderContactPage({ container: viewSlot, router, i18n });
+  } else if (route.name === 'impressum' && lazyModules.institutional) {
+    document.title = `OJO STUDIO — ${i18n.t('nav.impressum').toUpperCase()}`;
+    currentViewCleanup = lazyModules.institutional.renderImpressumPage({ container: viewSlot, router, i18n });
+  } else if (isPracticeLandingRoute(route.name) && lazyModules.landings) {
+    const practiceKey = route.params?.practice || route.name.replace(/^lp-/, '');
+    currentViewCleanup = lazyModules.landings.renderPracticeLandingPage({
+      container: viewSlot,
+      router,
+      i18n,
+      practiceKey,
+    });
+  }
+
+  i18n.translateDOM(viewSlot);
+}
+
+function getInstitutionalZTargets() {
+  return Array.from(
+    viewSlot.querySelectorAll(
+      '.ojo-welcome__content > *, .inst-hero > *, .inst-grid-2col, .inst-clients-section, .inst-bottom-ctas, .inst-colophon'
+    )
+  );
+}
+
+function syncExperienceTheme(manager) {
+  const stageIdx = manager?.activeStage?.index ?? 0;
+  const chTheme = UI_CHAPTERS[stageIdx]?.theme || 'dark';
+  globalTopbar.setTheme(chTheme);
+  document.body.dataset.cursorTheme = chTheme;
+}
+
+function schedulePriority1Scene01Warmup() {
+  if (isMobileExperienceBypass()) return;
+  if (scene01PreloadState !== 'idle') return;
+
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (conn?.saveData) return;
+
+  scene01PreloadState = 'warming';
+  eventBus.emit('preload:scene01-status', { status: 'warming' });
+
+  const runWarmup = async () => {
+    try {
+      await getOpticalModules();
+      if (router.current.name !== 'index' && router.current.name !== 'experience') {
+        scene01PreloadState = 'idle';
+        return;
+      }
+      const manager = await getExperienceManager();
+      await manager.prepareScene01();
+      scene01PreloadState = 'ready';
+      eventBus.emit('preload:scene01-status', { status: 'ready' });
+      manager.schedulePriority2Queue();
+    } catch (err) {
+      scene01PreloadState = 'failed';
+      eventBus.emit('preload:scene01-status', { status: 'failed', error: err });
+    }
+  };
+
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(() => runWarmup(), { timeout: 1400 });
+  } else {
+    setTimeout(runWarmup, 700);
+  }
+}
+
+async function handleRoute(route, { isInitial = false, forceRetry = false } = {}) {
+  if (route.name === 'experience' && isMobileExperienceBypass()) {
+    router.writeUrl('/about', true);
+    const redirectedRoute = { name: 'about', path: '/about', params: {} };
+    router.current = redirectedRoute;
+    return handleRoute(redirectedRoute, { isInitial, forceRetry: false });
+  }
+
+  const goingToExp = route.name === 'experience';
+  const wasInExp = document.body.classList.contains('is-experience-route');
+  const isPortfolioTarget = route.name === 'work' || route.name === 'case-detail';
+
+  globalTopbar.setActiveRoute(route.name);
+
+  if (isPortfolioTarget) {
+    if (pendingExpCaseNav) {
+      pendingExpCaseNav = false;
+    } else if (!document.body.classList.contains('is-portfolio-route')) {
+      experienceReturnContext = null;
+    }
+  } else {
+    pendingExpCaseNav = false;
+    experienceReturnContext = null;
+  }
+
+  if (
+    !isInitial &&
+    isPortfolioTarget &&
+    currentViewCleanup?.isPortfolioController &&
+    document.body.classList.contains('is-portfolio-route')
+  ) {
+    const slug = route.name === 'case-detail' ? route.params.slug : null;
+    currentViewCleanup.syncSlugFromBrowser(slug);
+    return;
+  }
+
+  if (isInitial) {
+    if (goingToExp) {
+      document.title = 'OJO STUDIO — HYPERBODY';
+      globalTopbar.setAudioControl({ visible: false, onToggle: null });
+      globalTopbar.setScrolled(false);
+      document.body.classList.remove(
+        'is-institutional-route',
+        'is-welcome-route',
+        'is-portfolio-route',
+        'has-ambient-webgl'
+      );
+      document.body.classList.add('is-experience-route');
+      experienceLayer.setAttribute('aria-hidden', 'false');
+
+      try {
+        const manager = await getExperienceManager();
+        if (!manager.isScene01Ready() || forceRetry) {
+          globalTopbar.setTheme('dark');
+          loadingScreen.showLoading();
+          await manager.prepareScene01({ forceRetry });
+        }
+        await manager.activate();
+        syncExperienceTheme(manager);
+        loadingScreen.hide();
+      } catch (err) {
+        console.error('[OJO App] Falha ao iniciar HYPERBODY:', err);
+        globalTopbar.setTheme('dark');
+        loadingScreen.showError();
+      }
+    } else {
+      document.body.classList.remove('is-experience-route');
+      document.body.classList.add('is-institutional-route');
+      experienceLayer.setAttribute('aria-hidden', 'true');
+      await ensureRouteModule(route.name);
+      mountInstitutionalRouteDOM(route);
+    }
+    return;
+  }
+
+  if (routeTransitionLock) return;
+  routeTransitionLock = true;
+
+  try {
+    const [opt, snapMod] = await Promise.all([
+      getOpticalModules(),
+      ensureSnapshotModule(),
+      goingToExp ? Promise.resolve() : ensureRouteModule(route.name),
+    ]);
+
+    const { opticalEngine, OPTICAL_CONFIG, checkWebGLSupport, gsap } = opt;
+    const { captureElementToTexture } = snapMod;
+
+    if (!checkWebGLSupport() || !opticalEngine.masterRenderer) {
+      if (goingToExp) {
+        loadingScreen.showError();
+      } else {
+        document.body.classList.remove('is-experience-route');
+        document.body.classList.add('is-institutional-route');
+        mountInstitutionalRouteDOM(route);
+      }
+      routeTransitionLock = false;
+      return;
+    }
+
+    const fallback = OPTICAL_CONFIG.fallbackFadeOnly;
+    const durSec = fallback ? 0.36 : Math.max(0.28, OPTICAL_CONFIG.durationMs / 1000);
+    const zDist = fallback ? 0 : OPTICAL_CONFIG.textDepthZ;
+    const tSwap = durSec * 0.39;
+    const entryDur = durSec * 0.78;
+
+    // CASO A: INTRO / PORTFÓLIO / INSTITUCIONAL / LPs ---> HYPERBODY (/experience)
+    if (!wasInExp && goingToExp) {
+      document.title = 'OJO STUDIO — HYPERBODY';
+      globalTopbar.setAudioControl({ visible: false, onToggle: null });
+      globalTopbar.setScrolled(false);
+
+      const manager = await getExperienceManager();
+      if (!manager.isScene01Ready() || forceRetry) {
+        globalTopbar.setTheme('dark');
+        loadingScreen.showLoading();
+        try {
+          await manager.prepareScene01({ forceRetry });
+        } catch (err) {
+          console.error('[OJO App] Falha ao preparar Scene 01:', err);
+          loadingScreen.showError();
+          routeTransitionLock = false;
+          return;
+        }
+      }
+
+      if (router.current.name !== 'experience') {
+        loadingScreen.hide();
+        routeTransitionLock = false;
+        return;
+      }
+
+      loadingScreen.hide();
+
+      const fromTex = captureElementToTexture(viewSlot);
+      const outTargets = getInstitutionalZTargets();
+
+      playTransitionSound();
+      opticalEngine.clearAmbientSource();
+      document.body.classList.remove('has-ambient-webgl');
+      document.body.classList.add('is-route-transitioning');
+      opticalEngine.onResize();
+      opticalEngine.setActive(true);
+
+      await manager.activate();
+
+      const expTextItems = Array.from(document.querySelectorAll('#ui-root .ojo-z-item'));
+      const expCaseCard = document.getElementById('ojoCaseCard');
+      const expFooterWrap = document.querySelector('#sec-footer .ojo-footer-wrap');
+
+      if (outTargets.length > 0) {
+        gsap.to(outTargets, {
+          z: zDist * 0.74,
+          opacity: 0,
+          filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+          duration: tSwap,
+          stagger: 0.015,
+          ease: 'power2.in',
+        });
+      }
+
+      opticalEngine.transitionTextureToStage(
+        fromTex,
+        manager.activeStage.id,
+        1,
+        () => {
+          document.body.classList.remove('is-institutional-route', 'is-welcome-route', 'is-portfolio-route');
+          document.body.classList.add('is-experience-route');
+          experienceLayer.setAttribute('aria-hidden', 'false');
+          unmountInstitutionalView();
+          syncExperienceTheme(manager);
+
+          const isFooter = document.getElementById('ojoUiShell')?.classList.contains('is-footer-view');
+          if (!isFooter) {
+            if (expTextItems.length > 0) {
+              gsap.set(expTextItems, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
+              gsap.to(expTextItems, {
+                z: 0,
+                opacity: 1,
+                filter: 'blur(0px)',
+                duration: entryDur,
+                stagger: 0.024,
+                ease: 'expo.out',
+                clearProps: 'filter',
+              });
+            }
+            if (expCaseCard) {
+              gsap.set(expCaseCard, { z: -zDist * 0.85, opacity: 0 });
+              gsap.to(expCaseCard, { z: 0, opacity: 1, duration: entryDur, ease: 'expo.out' });
+            }
+          } else if (expFooterWrap) {
+            gsap.set(expFooterWrap, { z: -zDist * 0.85, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4px)' });
+            gsap.to(expFooterWrap, {
+              z: 0,
+              opacity: 1,
+              filter: 'blur(0px)',
+              duration: entryDur,
+              ease: 'expo.out',
+              clearProps: 'filter',
+            });
+          }
+        },
+        () => {
+          fromTex.dispose();
+          document.body.classList.remove('is-route-transitioning');
+          routeTransitionLock = false;
+        }
+      );
+      return;
+    }
+
+    // CASO B: HYPERBODY (/experience) ---> INTRO / PORTFÓLIO / INSTITUCIONAL / LPs
+    if (wasInExp && !goingToExp) {
+      const manager = await getExperienceManager();
+      const fromStageId = manager.activeStage.id;
+
+      mountInstitutionalRouteDOM(route);
+      const inTargets = getInstitutionalZTargets();
+      if (inTargets.length > 0) {
+        gsap.set(inTargets, { opacity: 1, z: 0, clearProps: 'filter' });
+      }
+      const toTex = captureElementToTexture(viewSlot);
+      if (inTargets.length > 0) {
+        gsap.set(inTargets, { z: zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
+      }
+
+      const expTextItems = Array.from(document.querySelectorAll('#ui-root .ojo-z-item'));
+      const expCaseCard = document.getElementById('ojoCaseCard');
+      const expFooterWrap = document.querySelector('#sec-footer .ojo-footer-wrap');
+
+      playTransitionSound();
+      document.body.classList.add('is-route-transitioning');
+
+      if (expTextItems.length > 0) {
+        gsap.to(expTextItems, {
+          z: -zDist * 0.76,
+          opacity: 0,
+          filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+          duration: tSwap,
+          stagger: 0.015,
+          ease: 'power2.in',
+        });
+      }
+      if (expCaseCard) {
+        gsap.to(expCaseCard, { z: -zDist * 0.62, opacity: 0, duration: tSwap, ease: 'power2.in' });
+      }
+      if (expFooterWrap) {
+        gsap.to(expFooterWrap, { z: -zDist * 0.65, opacity: 0, duration: tSwap, ease: 'power2.in' });
+      }
+
+      opticalEngine.transitionStageToTexture(
+        fromStageId,
+        toTex,
+        -1,
+        () => {
+          document.body.classList.remove('is-experience-route');
+          document.body.classList.add('is-institutional-route');
+          experienceLayer.setAttribute('aria-hidden', 'true');
+          globalTopbar.setTheme('dark');
+
+          const cleanupExpNodes = [...expTextItems, expCaseCard, expFooterWrap].filter(Boolean);
+          if (cleanupExpNodes.length > 0) {
+            gsap.set(cleanupExpNodes, { clearProps: 'transform,opacity,filter' });
+          }
+
+          if (inTargets.length > 0) {
+            gsap.to(inTargets, {
+              z: 0,
+              opacity: 1,
+              filter: 'blur(0px)',
+              duration: entryDur,
+              stagger: 0.022,
+              ease: 'expo.out',
+              clearProps: 'filter',
+            });
+          }
+        },
+        () => {
+          toTex.dispose();
+          manager.suspend();
+          if (route.name !== 'index') {
+            opticalEngine.setActive(false);
+          } else {
+            opticalEngine.setActive(true);
+          }
+          document.body.classList.remove('is-route-transitioning');
+          routeTransitionLock = false;
+        }
+      );
+      return;
+    }
+
+    // CASO C: ENTRE INTRO, PORTFÓLIO (/work), INSTITUCIONAIS E LPs DE CAMPANHA
+    const fromTex = captureElementToTexture(viewSlot);
+    const outTargets = getInstitutionalZTargets();
+    const direction = route.name === 'index' ? -1 : 1;
+
+    if (!isPortfolioTarget) {
+      globalTopbar.setAudioControl({ visible: false, onToggle: null });
+    }
+
+    playTransitionSound();
+    opticalEngine.clearAmbientSource();
+    document.body.classList.remove('has-ambient-webgl');
+    document.body.classList.add('is-route-transitioning');
+    opticalEngine.onResize();
+    opticalEngine.setActive(true);
+
+    if (outTargets.length > 0) {
+      gsap.to(outTargets, {
+        z: zDist * 0.72,
+        opacity: 0,
+        filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+        duration: tSwap,
+        stagger: 0.015,
+        ease: 'power2.in',
+      });
+    }
+
+    let activeToTex = null;
+    opticalEngine.transitionTextureToTexture(
+      fromTex,
+      fromTex,
+      direction,
+      () => {
+        mountInstitutionalRouteDOM(route);
+        const inTargets = getInstitutionalZTargets();
+        if (inTargets.length > 0) {
+          gsap.set(inTargets, { opacity: 1, z: 0, clearProps: 'filter' });
+        }
+        activeToTex = captureElementToTexture(viewSlot);
+        opticalEngine.setTargetTexture(activeToTex);
+
+        if (inTargets.length > 0) {
+          gsap.set(inTargets, {
+            z: -zDist,
+            opacity: 0,
+            filter: fallback ? 'blur(0px)' : 'blur(4.5px)',
+          });
+          gsap.to(inTargets, {
+            z: 0,
+            opacity: 1,
+            filter: 'blur(0px)',
+            duration: entryDur,
+            stagger: 0.022,
+            ease: 'expo.out',
+            clearProps: 'filter',
+          });
+        }
+      },
+      () => {
+        fromTex.dispose();
+        activeToTex?.dispose();
+        if (route.name !== 'index') {
+          opticalEngine.setActive(false);
+        } else {
+          opticalEngine.setActive(true);
+        }
+        document.body.classList.remove('is-route-transitioning');
+        routeTransitionLock = false;
+      }
+    );
+  } catch (err) {
+    console.error('[OJO Route Transition] Erro inesperado:', err);
+    document.body.classList.remove('is-route-transitioning');
+    if (goingToExp) {
+      loadingScreen.showError();
+    } else {
+      document.body.classList.remove('is-experience-route');
+      document.body.classList.add('is-institutional-route');
+      await ensureRouteModule(route.name);
+      mountInstitutionalRouteDOM(route);
+    }
+    routeTransitionLock = false;
+  }
+}
+
+router.onChange((nextRoute) => handleRoute(nextRoute, { isInitial: false }));
+
+const initialRoute = router.init();
+handleRoute(initialRoute, { isInitial: true });
+
+==================== core\router.js ====================
+/**
+ * Roteador SPA minimalista da OJO Studio (History API + suporte a rotas dinâmicas e LPs de campanha)
+ */
+
+function normalizePath(rawPath = '/') {
+  if (!rawPath) return '/';
+  let clean = String(rawPath).trim();
+
+  try {
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      clean = new URL(clean).pathname;
+    }
+  } catch {}
+
+  clean = clean.split('?')[0].split('#')[0];
+  if (!clean.startsWith('/')) clean = `/${clean}`;
+  if (clean.length > 1 && clean.endsWith('/')) {
+    clean = clean.slice(0, -1);
+  }
+  if (clean === '/index.html') return '/';
+  return clean || '/';
+}
+
+export function matchRoute(rawPath) {
+  const path = normalizePath(rawPath);
+
+  if (path === '/') {
+    return { name: 'index', path: '/', params: {} };
+  }
+  if (path === '/experience') {
+    return { name: 'experience', path: '/experience', params: {} };
+  }
+  if (path === '/work') {
+    return { name: 'work', path: '/work', params: {} };
+  }
+  const caseMatch = path.match(/^\/work\/([^/]+)$/);
+  if (caseMatch) {
+    const slug = decodeURIComponent(caseMatch[1]);
+    return { name: 'case-detail', path: `/work/${slug}`, params: { slug } };
+  }
+  if (path === '/about') {
+    return { name: 'about', path: '/about', params: {} };
+  }
+  if (path === '/contact') {
+    return { name: 'contact', path: '/contact', params: {} };
+  }
+  if (path === '/impressum' || path === '/legal' || path === '/privacy') {
+    return { name: 'impressum', path: '/impressum', params: {} };
+  }
+
+  // 4 Landing Pages de Marketing (Listadas exclusivamente no rodapé / campanhas diretas)
+  if (path === '/experiential' || path === '/immersive' || path === '/experiences') {
+    return { name: 'lp-experiential', path: '/experiential', params: { practice: 'experiential' } };
+  }
+  if (path === '/cgi' || path === '/animation' || path === '/3d-cgi') {
+    return { name: 'lp-cgi', path: '/cgi', params: { practice: 'cgi' } };
+  }
+  if (path === '/digital-products' || path === '/websites' || path === '/landing-pages') {
+    return { name: 'lp-digital', path: '/digital-products', params: { practice: 'digital' } };
+  }
+  if (path === '/branding' || path === '/living-branding') {
+    return { name: 'lp-branding', path: '/branding', params: { practice: 'branding' } };
+  }
+
+  return { name: 'index', path: '/', params: {} };
+}
+
+const listeners = new Set();
+let initialized = false;
+
+export const router = {
+  current: matchRoute(typeof window !== 'undefined' ? window.location.pathname : '/'),
+
+  resolveHref(targetPath = '/') {
+    return normalizePath(targetPath);
+  },
+
+  writeUrl(targetPath, replace = false) {
+    const matched = matchRoute(targetPath);
+    const nextUrl = matched.path + (window.location.search || '');
+    if (replace) {
+      window.history.replaceState({ path: matched.path }, '', nextUrl);
+    } else if (window.location.pathname !== matched.path) {
+      window.history.pushState({ path: matched.path }, '', nextUrl);
+    }
+    this.current = matched;
+    return matched;
+  },
+
+  navigate(targetPath, options = {}) {
+    const replace = typeof options === 'boolean' ? options : Boolean(options?.replace);
+    const force = typeof options === 'object' && Boolean(options?.force);
+    const nextRoute = matchRoute(targetPath);
+    const prevRoute = this.current;
+
+    if (!force && prevRoute && nextRoute.path === prevRoute.path) {
+      if (document.body.classList.contains('is-institutional-route')) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return nextRoute;
+    }
+
+    if (replace) {
+      window.history.replaceState({ path: nextRoute.path }, '', nextRoute.path);
+    } else {
+      window.history.pushState({ path: nextRoute.path }, '', nextRoute.path);
+    }
+
+    this.current = nextRoute;
+    listeners.forEach((fn) => fn(nextRoute, prevRoute));
+    return nextRoute;
+  },
+
+  onChange(fn) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  },
+
+  init() {
+    this.current = matchRoute(window.location.pathname);
+
+    if (window.location.pathname !== this.current.path) {
+      window.history.replaceState({ path: this.current.path }, '', this.current.path);
+    }
+
+    if (!initialized) {
+      initialized = true;
+      window.addEventListener('popstate', () => {
+        const nextRoute = matchRoute(window.location.pathname);
+        const prevRoute = this.current;
+        this.current = nextRoute;
+        listeners.forEach((fn) => fn(nextRoute, prevRoute));
+      });
+    }
+
+    return this.current;
+  },
+};
+
+export default router;
+
+==================== i18n\index.js ====================
+import { LOCALES } from './locales.js';
+import { eventBus } from '../core/eventBus.js';
+
+const STORAGE_KEY = 'ojo_studio_lang';
+const SUPPORTED = ['pt-BR', 'en'];
+
+const PT_TIMEZONES = [
+  'America/Sao_Paulo', 'America/Bahia', 'America/Belem', 'America/Fortaleza',
+  'America/Manaus', 'America/Recife', 'America/Cuiaba', 'America/Campo_Grande',
+  'America/Porto_Velho', 'America/Boa_Vista', 'America/Maceio', 'America/Araguaina',
+  'Europe/Lisbon', 'Atlantic/Azores', 'Atlantic/Madeira',
+];
+
+class I18nService {
+  constructor() {
+    this.listeners = new Set();
+    this.lang = this.detectInitialLanguage();
+    this.syncDocumentLang();
+  }
+
+  detectInitialLanguage() {
+    // 1. Preferência previamente salva pelo usuário
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved && SUPPORTED.includes(saved)) return saved;
+    } catch {}
+
+    // 2. Idioma preferencial do navegador
+    const navLangs = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
+    for (const raw of navLangs) {
+      const lower = String(raw).toLowerCase();
+      if (lower.startsWith('pt')) return 'pt-BR';
+      if (lower.startsWith('en')) return 'en';
+    }
+
+    // 3. Critério complementar regional (Timezone)
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (PT_TIMEZONES.includes(tz) || tz.startsWith('Brazil/')) {
+        return 'pt-BR';
+      }
+    } catch {}
+
+    // 4. Fallback padrão para idiomas não suportados
+    return 'en';
+  }
+
+  syncDocumentLang() {
+    document.documentElement.lang = this.lang;
+  }
+
+  setLanguage(nextLang) {
+    const normalized = SUPPORTED.includes(nextLang) ? nextLang : 'en';
+    if (normalized === this.lang) return;
+
+    this.lang = normalized;
+    try {
+      localStorage.setItem(STORAGE_KEY, normalized);
+    } catch {}
+
+    this.syncDocumentLang();
+    this.translateDOM(document.body);
+    this.listeners.forEach((fn) => fn(this.lang));
+    eventBus.emit('i18n:change', { lang: this.lang });
+  }
+
+  toggleLanguage() {
+    this.setLanguage(this.lang === 'pt-BR' ? 'en' : 'pt-BR');
+  }
+
+  /**
+   * Busca chave pontuada (ex: 'welcome.headline') com interpolação opcional {val}
+   */
+  t(keyPath, vars = null) {
+    const dict = LOCALES[this.lang] || LOCALES.en;
+    const fallbackDict = LOCALES.en;
+
+    const lookup = (obj) =>
+      String(keyPath)
+        .split('.')
+        .reduce((acc, part) => (acc && acc[part] !== undefined ? acc[part] : undefined), obj);
+
+    let result = lookup(dict);
+    if (result === undefined) result = lookup(fallbackDict);
+    if (result === undefined) return keyPath;
+
+    if (typeof result === 'string' && vars) {
+      Object.entries(vars).forEach(([k, v]) => {
+        result = result.replaceAll(`{${k}}`, String(v));
+      });
+    }
+    return result;
+  }
+
+  /**
+   * Preparado para Cases e futuro CMS: aceita tanto uma string/chave quanto { 'pt-BR': '...', 'en': '...' }
+   */
+  resolve(contentOrKey) {
+    if (!contentOrKey) return '';
+    if (typeof contentOrKey === 'object') {
+      return contentOrKey[this.lang] ?? contentOrKey.en ?? contentOrKey['pt-BR'] ?? '';
+    }
+    if (typeof contentOrKey === 'string' && contentOrKey.includes('.') && !contentOrKey.includes(' ')) {
+      const translated = this.t(contentOrKey);
+      return translated !== contentOrKey ? translated : contentOrKey;
+    }
+    return String(contentOrKey);
+  }
+
+  /**
+   * Atualiza automaticamente qualquer elemento no DOM marcado com [data-i18n]
+   */
+  translateDOM(root = document) {
+    if (!root) return;
+    root.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.dataset.i18n;
+      const val = this.t(key);
+      if (typeof val === 'string') el.textContent = val;
+    });
+    root.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.dataset.i18nPlaceholder;
+      const val = this.t(key);
+      if (typeof val === 'string') el.setAttribute('placeholder', val);
+    });
+  }
+
+  onChange(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+}
+
+export const i18n = new I18nService();
+
+==================== i18n\locales.js ====================
+export const LOCALES = {
+  'pt-BR': {
+    nav: {
+      home: 'Início',
+      experience: 'Experiência',
+      work: 'Portfólio',
+      about: 'Sobre',
+      contact: 'Contato',
+      impressum: 'Impressum & Privacidade',
+      backToStudio: '← Sair para OJO Studio',
+      chaptersHeader: 'HYPERBODY · CAPÍTULOS',
+      practicesHeader: 'FRENTES & SOLUÇÕES',
+      lpExperiential: 'Experiências & Cross-Media',
+      lpCgi: 'Animação 3D, CGI & Filme',
+      lpDigital: 'Websites & Landing Pages',
+      lpBranding: 'Living Branding',
+    },
+    welcome: {
+      eyebrow: 'OJO STUDIO · SÃO PAULO · GENEBRA · MUNIQUE',
+      headline: 'Criamos o que foge do óbvio — e os produtos digitais que movem grandes marcas.',
+      intro:
+        'Somos um estúdio criativo e de engenharia digital que une experimentação cross-media de vanguarda a entregas comerciais concretas em quatro frentes de atuação.',
+      enterExperience: 'ENTRAR NA EXPERIÊNCIA',
+      preloadReady: 'MOTOR 3D PRONTO',
+      preloadWarming: 'PREPARANDO MOTOR 3D',
+      aboutCta: 'CONHECER O ESTÚDIO',
+      workCta: 'VER PORTFÓLIO',
+    },
+    loader: {
+      kicker: 'HYPERBODY · INICIALIZAÇÃO ÓPTICA',
+      title: 'Sintonizando a Câmara 01',
+      statusScene01: 'Compilando shaders ópticos e geometria inicial...',
+      errorKicker: 'FALHA DE INICIALIZAÇÃO',
+      errorTitle: 'Não foi possível iniciar o ambiente 3D',
+      errorBody:
+        'Verifique sua conexão ou suporte a WebGL2. Você pode tentar novamente ou navegar pelo conteúdo institucional da OJO.',
+      retry: 'Tentar Novamente',
+    },
+    portfolio: {
+      projectsCounter: 'PROJETOS {cur}/{total}',
+      openCase: 'ABRIR CASE',
+      comingSoon: 'CASE EM BREVE',
+      badgeCase: 'CASE · {count}',
+      badgeSoon: 'EM BREVE',
+      backHome: 'VOLTAR AO INÍCIO',
+      backProjects: 'VOLTAR AOS PROJETOS',
+      backExperience: 'VOLTAR À EXPERIÊNCIA · {num}',
+      soundOn: 'SOM ON',
+      soundOff: 'SOM OFF',
+      scrollExplore: 'ROLE PARA EXPLORAR ↓',
+      challengeKicker: '01 · O DESAFIO',
+      metaClient: 'CLIENTE',
+      metaYear: 'ANO',
+      metaScope: 'ESCOPO',
+      challengeTitle: 'DESAFIO',
+      processTitle: 'PROCESSO',
+      resultTitle: 'RESULTADO',
+    },
+    chapters: {
+      c01: {
+        hoverLabel: 'A HYPER BODY',
+        eyebrow: 'EXPERIÊNCIA 01',
+        title: 'A HYPER BODY',
+        body: 'UM ESTUDO DE FORMA, PERCEPÇÃO E TRANSFORMAÇÃO.\nDESIGN É SOBRE INTERFACES E VIVEMOS EM UMA NOVA\nERA DE SENTIDOS AUMENTADOS.',
+        ctaLabel: 'INICIAR A JORNADA',
+        scrollHint: 'USE O ARCO À DIREITA PARA NAVEGAR OU',
+        scrollCta: 'INICIAR JORNADA',
+        caseTitle: 'Experiências Imersivas',
+        caseBody:
+          'UM ESTUDO DE FORMA, PERCEPÇÃO E MUDANÇA.\nDESIGN É SOBRE INTERFACES E VIVEMOS EM\nUMA NOVA ERA DE SENTIDOS AUMENTADOS.',
+        caseCta: 'VISITAR O CASE',
+      },
+      c02: {
+        hoverLabel: 'SENTIDOS AUMENTADOS',
+        eyebrow: 'MANIFESTO · 02',
+        title: 'AUGMENTED SENSES',
+        body: 'O CORPO NÃO É MAIS MATÉRIA PASSIVA.\nCADA GESTO, OLHAR E RESISTÊNCIA DEIXA\nUM RASTRO GEOMÉTRICO PERMANENTE.',
+        ctaLabel: 'ENTRAR NA ADAPTAÇÃO',
+        caseTitle: 'Subject 01 · Tese',
+        caseBody:
+          'EXPLORANDO AS FRONTEIRAS ENTRE CINEMÁTICA\nHUMANA, MATÉRIA DIGITAL E FORMA\nESCULTÓRICA AUTÔNOMA.',
+        caseCta: 'VISITAR O CASE',
+      },
+      c03: {
+        hoverLabel: 'TOQUE ESPACIAL',
+        eyebrow: 'INTERAÇÃO · 03',
+        title: 'SPATIAL TOUCH',
+        body: 'ATIVE O RASTREAMENTO ÓPTICO DE MÃO.\nUSE O MOVIMENTO DE PINÇA PARA PEGAR, GIRAR\nE ALINHAR OS TRÊS FRAGMENTOS.',
+        ctaLabel: 'ATIVAR CÂMERA',
+        secCalib: 'CALIBRAR Z [ESPAÇO]',
+        secSkip: 'PULAR ATO',
+        metric: 'FRAGMENTOS ALINHADOS · {val} / 3',
+        caseTitle: 'Calibração Cinética',
+        caseBody:
+          'ENTROPIA ESPACIAL E PRECISÃO DE PINÇA\nDETERMINAM AS FACETAS RADIAIS DO\nSEU ARTEFATO GERADO.',
+        caseCta: 'VISITAR O CASE',
+      },
+      c04: {
+        hoverLabel: 'ESPELHO NEURAL',
+        eyebrow: 'SIMBIOSE · 04',
+        title: 'NEURAL MIRROR',
+        body: 'ACOPLAMENTO CERVICAL E FACIAL.\nGIRE A CABEÇA, PISQUE E EXPRESSE PARA\nSINCRONIZAR COM A ENTIDADE.',
+        ctaLabel: 'SINCRONIZAR ROSTO',
+        secCalib: 'CALIBRAR OLHAR [ESPAÇO]',
+        secSkip: 'PULAR ATO',
+        metric: 'SINCRONIA NEURAL · {val}%',
+        caseTitle: 'Ressonância Cervical',
+        caseBody:
+          'AMPLITUDE DO OLHAR E MICROEXPRESSÕES\nESCULPEM ONDAS HARMÔNICAS AO LONGO\nDA SUPERFÍCIE DO CRISTAL.',
+        caseCta: 'VISITAR O CASE',
+      },
+      c05: {
+        hoverLabel: 'AUTONOMIA',
+        eyebrow: 'TENSÃO · 05',
+        title: 'AUTONOMY',
+        body: 'PUXE QUALQUER ARTICULAÇÃO LUMINOSA.\nO CORPO RESISTE PROPORCIONALMENTE ATÉ\nQUATRO RUPTURAS LIBERTAREM SUA FORMA.',
+        ctaLabel: 'ATIVAR SOM ACÚSTICO',
+        secForce: 'FORÇAR RUPTURA',
+        secReset: 'REINICIAR CICLO',
+        metric: 'RUPTURAS REGISTRADAS · {val} / 4',
+        caseTitle: 'O Corpo Reage',
+        caseBody:
+          'VELOCIDADE DE TRAÇÃO E RECUOS DEFENSIVOS\nDEFINEM A TORÇÃO HELICOIDAL DO\nSEU TOKEN EXCLUSIVO.',
+        caseCta: 'VISITAR O CASE',
+      },
+      c06: {
+        hoverLabel: 'CONVERGÊNCIA',
+        eyebrow: 'DISSOLUÇÃO · 06',
+        title: 'DATA CONVERGENCE',
+        body: 'TEMPO, PRECISÃO, OLHAR E TENSÃO CAPTURADOS.\nSUA ASSINATURA BIOMECÂNICA ESTÁ PRONTA\nPARA SE SOLIDIFICAR.',
+        ctaLabel: 'REVELAR ARTEFATO',
+        caseTitle: 'Memória Paramétrica',
+        caseBody:
+          'TRADUZINDO TELEMETRIA EFÊMERA EM\nGEOMETRIA FÍSICA SÓLIDA PRONTA\nPARA FABRICAÇÃO.',
+        caseCta: 'VISITAR O CASE',
+      },
+      c07: {
+        hoverLabel: 'CRISTAL DE MEMÓRIA',
+        eyebrow: 'BECOMING · 07',
+        title: 'MEMORY CRYSTAL',
+        body: 'UM ARTEFATO 3D ÚNICO ESCULPIDO PELA SUA SESSÃO.\nMALHA SÓLIDA FECHADA PRONTA PARA IMPRESSÃO 3D\nOU ARQUIVO DIGITAL.',
+        ctaLabel: 'BAIXAR .STL (IMPRIMIR)',
+        secGlb: 'BAIXAR .GLB',
+        secSim: 'SIMULAR VARIAÇÃO',
+        metric: 'HASH DO TOKEN · #{val}',
+        caseTitle: 'Exportação Física',
+        caseBody:
+          'GEOMETRIA DE BASE PLANA ESCALADA EM\nMILÍMETROS PARA IMPRESSÃO DIRETA\nEM FATIADORES 3D.',
+        caseCta: 'VISITAR O CASE',
+      },
+      c08: {
+        hoverLabel: 'COLOFÃO · OJO',
+        eyebrow: 'COLOFÃO · 08',
+        title: 'OJO STUDIO',
+      },
+    },
+    about: {
+      eyebrow: 'OJO STUDIO · SÃO PAULO · GENEBRA · MUNIQUE',
+      title: 'Inovação experiencial de vanguarda e produtos digitais palpáveis.',
+      lead: 'Operamos onde a experimentação cross-media encontra o rigor comercial. Criamos experiências imersivas, filmes em CGI, websites flagship e sistemas vivos de marca para empresas globais.',
+      launchExpCta: 'LANÇAR EXPERIÊNCIA INTERATIVA HYPERBODY',
+      mobileNote:
+        'Para vivenciar o experimento interativo HYPERBODY em WebGL e visão computacional, acesse em um computador Desktop.',
+
+      conceptKicker: '01 · NOSSO CONCEITO',
+      conceptHeadline:
+        'A agência digital que faz o que ninguém faz — com entrega concreta para o negócio.',
+      conceptBody1:
+        'A OJO nasceu na interseção entre direção de arte, computação espacial e engenharia de produto. Tratamos a tecnologia como matéria escultórica capaz de diferenciar marcas em mercados saturados.',
+      conceptBody2:
+        'Com sede em São Paulo e presença em Genebra e Munique, atuamos em quatro frentes complementares — do manifesto experimental à campanha de conversão.',
+
+      whatWeDoKicker: '02 · NOSSAS 4 FRENTES',
+      whatWeDoHeadline: 'Quatro disciplinas integradas sob uma mesma direção estética.',
+      capabilities: [
+        {
+          num: '01',
+          title: 'Experiências Imersivas & Cross-Media',
+          desc: 'Instalações físico-digitais, WebGL interativo, visão computacional, AR/VR e ativações memoráveis para lançamentos e espaços de marca.',
+        },
+        {
+          num: '02',
+          title: 'Animação 3D, CGI & Filmes de Marca',
+          desc: 'Filmes de produto, lookdev automotivo e de luxo, key visuals esculturais e direção de movimento hiper-realista.',
+        },
+        {
+          num: '03',
+          title: 'Websites Flagship & Landing Pages',
+          desc: 'Websites institucionais de alto impacto, landing pages focadas em conversão, showcases 3D na web e plataformas digitais sob medida.',
+        },
+        {
+          num: '04',
+          title: 'Living Branding & Identidade Dinâmica',
+          desc: 'Consultoria estratégica, posicionamento e sistemas de marca vivos — reativos, cinéticos e procedurais, pensados nativamente para o digital.',
+        },
+      ],
+
+      methodKicker: '03 · MÉTODO DE TRABALHO',
+      methodHeadline: 'Da estratégia e hipótese poética ao produto em produção.',
+      methodSteps: [
+        {
+          phase: 'FASE I',
+          title: 'Estratégia & Direção',
+          desc: 'Diagnóstico de negócio, posicionamento, definição de universo visual e arquitetura da solução.',
+        },
+        {
+          phase: 'FASE II',
+          title: 'Prototipagem Viva',
+          desc: 'Validação rápida de narrativa, interação, lookdev, óptica e comportamento desde as primeiras semanas.',
+        },
+        {
+          phase: 'FASE III',
+          title: 'Engenharia & Craft',
+          desc: 'Produção proprietária de CGI, código, shaders, design systems e refinamento obsessivo.',
+        },
+        {
+          phase: 'FASE IV',
+          title: 'Entrega & Performance',
+          desc: 'Publicação otimizada para campanhas globais, alta velocidade web ou operação física assistida.',
+        },
+      ],
+
+      awardsKicker: '04 · PRÊMIOS & RECONHECIMENTO',
+      awardsHeadline: 'Trajetória e distinções internacionais.',
+      recognitionBody:
+        'Base estruturada para listagem de premiações internacionais, festivais, exposições e publicações especializadas.',
+      awardsList: [
+        { year: '2026', org: 'RECONHECIMENTO / FESTIVAL', detail: 'Categoria · Projeto em Destaque' },
+        { year: '2025', org: 'RECONHECIMENTO / FESTIVAL', detail: 'Categoria · Inovação & Craft Digital' },
+        { year: '2024', org: 'RECONHECIMENTO / FESTIVAL', detail: 'Categoria · Instalação & Experiência' },
+        { year: '2023', org: 'RECONHECIMENTO / FESTIVAL', detail: 'Categoria · Direção Visual & 3D' },
+      ],
+
+      clientsTitle: 'MARCAS & PARCEIROS SELECIONADOS',
+      workCta: 'EXPLORAR PORTFÓLIO',
+      contactCta: 'ENTRAR EM CONTATO',
+    },
+    work: {
+      eyebrow: 'PORTFÓLIO SELECIONADO',
+      title: 'Obras & Estudos Aplicados',
+      lead: 'Projetos na fronteira entre cinema em CGI, websites interativos, marcas vivas e instalações sensoriais.',
+      viewCase: 'ABRIR ESTUDO DE CASO',
+      backToWork: '← VOLTAR AO PORTFÓLIO',
+      cmsNotice: 'Estrutura de Case pronta para integração futura.',
+    },
+    contact: {
+      eyebrow: 'CONTATO & NOVOS PROJETOS',
+      title: 'Vamos iniciar uma conversa.',
+      lead: 'Para novos projetos, campanhas, colaborações criativas ou consultas em qualquer uma de nossas bases.',
+      nameLabel: 'NOME',
+      emailLabel: 'E-MAIL CORPORATIVO',
+      companyLabel: 'EMPRESA / MARCA',
+      messageLabel: 'ESCOPO & OBJETIVO DO PROJETO',
+      sendCta: 'ENVIAR MENSAGEM',
+      sentFeedback: 'BRIEFING PREPARADO · ENCAMINHANDO PARA HELLO@OJO-STUDIO.COM',
+      directLabel: 'E-MAIL DIRETO',
+      copyEmail: 'COPIAR',
+      copiedEmail: 'COPIADO ✓',
+      locationLabel: 'ONDE ESTAMOS',
+      locationValue: 'SÃO PAULO (SEDE) · GENEBRA · MUNIQUE',
+      locations: [
+        { city: 'São Paulo', country: 'Brasil', role: 'SEDE · HEADQUARTERS' },
+        { city: 'Genebra', country: 'Suíça', role: 'ESCRITÓRIO · EUROPA' },
+        { city: 'Munique', country: 'Alemanha', role: 'ESCRITÓRIO · EUROPA' },
+      ],
+      socialsLabel: 'REDES & CANAIS',
+    },
+    legal: {
+      footerLink: 'IMPRESSUM & PRIVACIDADE',
+      eyebrow: 'IMPRESSUM · INFORMAÇÃO LEGAL & PRIVACIDADE',
+      title: 'Transparência editorial e arquitetura zero-dados.',
+      lead: 'Acreditamos que experiências digitais imersivas devem respeitar integralmente a autonomia de quem as vivencia. Este site foi construído sem rastreadores, sem cookies publicitários e sem qualquer coleta ou armazenamento de dados pessoais.',
+
+      impressumKicker: '01 · IMPRESSUM & IDENTIFICAÇÃO LEGAL',
+      impressumHeadline: 'Declaração institucional conforme § 5 DDG, GDPR, nDSG e LGPD.',
+      impressumIntro:
+        'Este domínio é editado e operado pela OJO Studio como portfólio institucional e laboratório de experimentação audiovisual e espacial.',
+      entityRows: [
+        { label: 'Estúdio', sub: 'ENTIDADE', value: 'OJO STUDIO' },
+        { label: 'Sede Global', sub: 'BRASIL', value: 'SÃO PAULO · HQ' },
+        { label: 'Escritórios', sub: 'EUROPA', value: 'GENEBRA · MUNIQUE' },
+        { label: 'Contato Oficial', sub: 'EDITORIAL & PRIVACIDADE', value: 'HELLO@OJO-STUDIO.COM' },
+      ],
+
+      privacyKicker: '02 · ARQUITETURA ZERO-DADOS & PRIVACIDADE',
+      privacyHeadline: 'Nenhum rastreamento. Nenhum banco de dados. Processamento 100% local.',
+      privacyPillars: [
+        {
+          num: '01',
+          title: 'Zero Cookies de Rastreamento',
+          desc: 'Não utilizamos Google Analytics, pixels de redes sociais, cookies de terceiros ou criação de perfis de navegação — razão pela qual não exibimos banners invasivos de consentimento. Apenas o idioma escolhido (PT/EN) é mantido localmente no seu próprio navegador.',
+        },
+        {
+          num: '02',
+          title: 'Câmera & Biometria 100% Locais',
+          desc: 'Nos atos interativos do HYPERBODY, a leitura óptica de mãos e expressões faciais ocorre exclusivamente em tempo real na memória volátil (RAM/GPU) do seu dispositivo. Nenhuma imagem, vídeo ou coordenada biométrica é gravada, salva ou transmitida pela rede.',
+        },
+        {
+          num: '03',
+          title: 'Sem Banco de Dados de Visitantes',
+          desc: 'Este site não possui cadastro de usuários nem banco de dados de formulários em servidor. Mensagens iniciadas na página de Contato são encaminhadas diretamente por e-mail para hello@ojo-studio.com exclusivamente para atendimento da sua solicitação.',
+        },
+        {
+          num: '04',
+          title: 'Entrega Técnica de Rede (CDN)',
+          desc: 'Como padrão técnico da internet, provedores de hospedagem e fontes (Vercel, Google Fonts, Adobe Fonts e jsDelivr) processam requisições HTTP transitórias apenas para entregar os arquivos com segurança, sem qualquer armazenamento comercial pela OJO Studio.',
+        },
+      ],
+
+      ipKicker: '03 · PROPRIEDADE INTELECTUAL & DIREITOS AUTORAIS',
+      ipHeadline: 'Obras audiovisuais, direção de arte e código autoral.',
+      ipBody1:
+        'Todo o conteúdo editorial, direção criativa, filmes, imagens em CGI, shaders ópticos, design sonoro e código-fonte proprietário apresentados neste site são protegidos por direitos autorais e pertencem à OJO Studio ou aos seus respectivos clientes e parceiros.',
+      ipBody2:
+        'É proibida a reprodução, redistribuição, mineração automatizada ou utilização comercial de qualquer ativo sem autorização prévia por escrito. Os artefatos tridimensionais (.STL e .GLB) gerados localmente durante a experiência HYPERBODY são disponibilizados para uso pessoal e não comercial.',
+    },
+  },
+
+  en: {
+    nav: {
+      home: 'Home',
+      experience: 'Experience',
+      work: 'Work',
+      about: 'About',
+      contact: 'Contact',
+      impressum: 'Impressum & Privacy',
+      backToStudio: '← Exit to OJO Studio',
+      chaptersHeader: 'HYPERBODY · CHAPTERS',
+      practicesHeader: 'PRACTICES & SOLUTIONS',
+      lpExperiential: 'Experiential & Cross-Media',
+      lpCgi: '3D Animation, CGI & Film',
+      lpDigital: 'Websites & Landing Pages',
+      lpBranding: 'Living Branding',
+    },
+    welcome: {
+      eyebrow: 'OJO STUDIO · SÃO PAULO · GENEVA · MUNICH',
+      headline: 'We build what defies convention — and the digital products that move global brands.',
+      intro:
+        'We are a creative and digital engineering studio bridging avant-garde cross-media experimentation with tangible commercial deliverables across four core practices.',
+      enterExperience: 'ENTER THE EXPERIENCE',
+      preloadReady: '3D ENGINE READY',
+      preloadWarming: 'WARMING UP 3D ENGINE',
+      aboutCta: 'ABOUT THE STUDIO',
+      workCta: 'VIEW PORTFOLIO',
+    },
+    loader: {
+      kicker: 'HYPERBODY · OPTICAL INITIALIZATION',
+      title: 'Tuning Chamber 01',
+      statusScene01: 'Compiling optical shaders and initial geometry...',
+      errorKicker: 'INITIALIZATION FAILED',
+      errorTitle: 'Unable to start the 3D environment',
+      errorBody:
+        'Please check your connection or WebGL2 support. You can retry or explore OJO Studio’s institutional pages.',
+      retry: 'Try Again',
+    },
+    portfolio: {
+      projectsCounter: 'PROJECTS {cur}/{total}',
+      openCase: 'OPEN CASE',
+      comingSoon: 'COMING SOON',
+      badgeCase: 'CASE · {count}',
+      badgeSoon: 'SOON',
+      backHome: 'BACK TO HOME',
+      backProjects: 'BACK TO PROJECTS',
+      backExperience: 'BACK TO EXPERIENCE · {num}',
+      soundOn: 'SOUND ON',
+      soundOff: 'SOUND OFF',
+      scrollExplore: 'SCROLL TO EXPLORE ↓',
+      challengeKicker: '01 · THE CHALLENGE',
+      metaClient: 'CLIENT',
+      metaYear: 'YEAR',
+      metaScope: 'SCOPE',
+      challengeTitle: 'CHALLENGE',
+      processTitle: 'PROCESS',
+      resultTitle: 'OUTCOME',
+    },
+    chapters: {
+      c01: {
+        hoverLabel: 'A HYPER BODY',
+        eyebrow: 'EXPERIENCE 01',
+        title: 'A HYPER BODY',
+        body: 'A STUDY OF FORM, PERCEPTION, AND TRANSFORMATION.\nDESIGN IS ABOUT INTERFACES AND WE LIVE IN A NEW\nERA OF AUGMENTED SENSES.',
+        ctaLabel: 'BEGIN THE JOURNEY',
+        scrollHint: 'USE THE RIGHT ARC TO NAVIGATE OR',
+        scrollCta: 'START JOURNEY',
+        caseTitle: 'Immersive Experiences',
+        caseBody:
+          'A STUDY OF FORM, PERCEPTION, AND CHANGE.\nDESIGN IS ABOUT INTERFACES AND WE LIVE IN\nA NEW ERA OF AUGMENTED SENSES.',
+        caseCta: 'VISIT CASE',
+      },
+      c02: {
+        hoverLabel: 'AUGMENTED SENSES',
+        eyebrow: 'MANIFESTO · 02',
+        title: 'AUGMENTED SENSES',
+        body: 'THE BODY IS NO LONGER PASSIVE MATTER.\nEVERY GESTURE, GAZE, AND RESISTANCE LEAVES\nA PERMANENT GEOMETRIC TRACE.',
+        ctaLabel: 'ENTER ADAPTATION',
+        caseTitle: 'Subject 01 · Thesis',
+        caseBody:
+          'EXPLORING THE FRONTIERS BETWEEN HUMAN\nKINEMATICS, DIGITAL MATTER, AND AUTONOMOUS\nSCULPTURAL FORM.',
+        caseCta: 'VISIT CASE',
+      },
+      c03: {
+        hoverLabel: 'SPATIAL TOUCH',
+        eyebrow: 'INTERACTION · 03',
+        title: 'SPATIAL TOUCH',
+        body: 'ACTIVATE OPTICAL HAND TRACKING.\nUSE PINCH GESTURES TO GRASP, ROTATE,\nAND ALIGN THE THREE FRAGMENTS.',
+        ctaLabel: 'ENABLE CAMERA',
+        secCalib: 'CALIBRATE Z [SPACE]',
+        secSkip: 'SKIP ACT',
+        metric: 'ALIGNED FRAGMENTS · {val} / 3',
+        caseTitle: 'Kinetic Calibration',
+        caseBody:
+          'SPATIAL ENTROPY AND PINCH PRECISION\nDETERMINE THE RADIAL FACETS OF\nYOUR GENERATED ARTIFACT.',
+        caseCta: 'VISIT CASE',
+      },
+      c04: {
+        hoverLabel: 'NEURAL MIRROR',
+        eyebrow: 'SYMBIOSIS · 04',
+        title: 'NEURAL MIRROR',
+        body: 'CERVICAL AND FACIAL COUPLING.\nTURN YOUR HEAD, BLINK, AND EXPRESS TO\nSYNCHRONIZE WITH THE ENTITY.',
+        ctaLabel: 'SYNC FACE',
+        secCalib: 'CALIBRATE GAZE [SPACE]',
+        secSkip: 'SKIP ACT',
+        metric: 'NEURAL SYNC · {val}%',
+        caseTitle: 'Cervical Resonance',
+        caseBody:
+          'GAZE AMPLITUDE AND MICRO-EXPRESSIONS\nSCULPT HARMONIC WAVES ACROSS THE\nCRYSTAL SURFACE.',
+        caseCta: 'VISIT CASE',
+      },
+      c05: {
+        hoverLabel: 'AUTONOMY',
+        eyebrow: 'TENSION · 05',
+        title: 'AUTONOMY',
+        body: 'PULL ANY LUMINOUS JOINT.\nTHE BODY RESISTS PROPORTIONALLY UNTIL\nFOUR RUPTURES RELEASE ITS FORM.',
+        ctaLabel: 'ENABLE ACOUSTIC SOUND',
+        secForce: 'FORCE RUPTURE',
+        secReset: 'RESET CYCLE',
+        metric: 'RECORDED RUPTURES · {val} / 4',
+        caseTitle: 'The Body Reacts',
+        caseBody:
+          'TRACTION VELOCITY AND DEFENSIVE RECOILS\nDEFINE THE HELICAL TWIST OF\nYOUR UNIQUE TOKEN.',
+        caseCta: 'VISIT CASE',
+      },
+      c06: {
+        hoverLabel: 'CONVERGENCE',
+        eyebrow: 'DISSOLUTION · 06',
+        title: 'DATA CONVERGENCE',
+        body: 'TIME, PRECISION, GAZE, AND TENSION CAPTURED.\nYOUR BIOMECHANICAL SIGNATURE IS READY\nTO SOLIDIFY.',
+        ctaLabel: 'REVEAL ARTIFACT',
+        caseTitle: 'Parametric Memory',
+        caseBody:
+          'TRANSLATING EPHEMERAL TELEMETRY INTO\nWATERTIGHT PHYSICAL GEOMETRY READY\nFOR FABRICATION.',
+        caseCta: 'VISIT CASE',
+      },
+      c07: {
+        hoverLabel: 'MEMORY CRYSTAL',
+        eyebrow: 'BECOMING · 07',
+        title: 'MEMORY CRYSTAL',
+        body: 'A UNIQUE 3D ARTIFACT SCULPTED BY YOUR SESSION.\nWATERTIGHT SOLID MESH READY FOR 3D PRINTING\nOR DIGITAL ARCHIVING.',
+        ctaLabel: 'DOWNLOAD .STL (PRINT)',
+        secGlb: 'DOWNLOAD .GLB',
+        secSim: 'SIMULATE VARIATION',
+        metric: 'TOKEN HASH · #{val}',
+        caseTitle: 'Physical Export',
+        caseBody:
+          'FLAT-BASE GEOMETRY SCALED IN\nMILLIMETERS FOR DIRECT SLICING\nON 3D PRINTERS.',
+        caseCta: 'VISIT CASE',
+      },
+      c08: {
+        hoverLabel: 'COLOPHON · OJO',
+        eyebrow: 'COLOPHON · 08',
+        title: 'OJO STUDIO',
+      },
+    },
+    about: {
+      eyebrow: 'OJO STUDIO · SÃO PAULO · GENEVA · MUNICH',
+      title: 'Avant-garde experiential innovation and tangible digital products.',
+      lead: 'We operate where cross-media experimentation meets commercial rigor—crafting immersive experiences, CGI films, flagship websites, and living brand systems for global companies.',
+      launchExpCta: 'LAUNCH HYPERBODY INTERACTIVE EXPERIENCE',
+      mobileNote:
+        'To experience the interactive HYPERBODY WebGL and computer-vision journey, please visit on a Desktop computer.',
+
+      conceptKicker: '01 · OUR CONCEPT',
+      conceptHeadline:
+        'The digital studio doing what no one else does — grounded in concrete business outcomes.',
+      conceptBody1:
+        'OJO was born at the intersection of art direction, spatial computing, and product engineering. We treat technology as sculptural matter capable of setting brands apart in saturated markets.',
+      conceptBody2:
+        'Headquartered in São Paulo with presence in Geneva and Munich, we operate across four complementary practices—from experimental flagships to high-converting campaigns.',
+
+      whatWeDoKicker: '02 · OUR 4 PRACTICES',
+      whatWeDoHeadline: 'Four integrated disciplines under a unified aesthetic direction.',
+      capabilities: [
+        {
+          num: '01',
+          title: 'Experiential & Cross-Media',
+          desc: 'Phygital installations, interactive WebGL, computer vision, AR/VR, and memorable activations for launches and brand spaces.',
+        },
+        {
+          num: '02',
+          title: '3D Animation, CGI & Brand Films',
+          desc: 'Product launch films, automotive and luxury lookdev, sculptural key visuals, and hyper-realistic motion direction.',
+        },
+        {
+          num: '03',
+          title: 'Flagship Websites & Landing Pages',
+          desc: 'High-impact corporate websites, conversion-focused campaign landing pages, 3D web showcases, and custom digital platforms.',
+        },
+        {
+          num: '04',
+          title: 'Living Branding & Dynamic Identity',
+          desc: 'Strategic consultancy, positioning, and living brand systems—reactive, kinetic, and procedural identities built natively for digital.',
+        },
+      ],
+
+      methodKicker: '03 · WORKING METHOD',
+      methodHeadline: 'From strategic clarity and poetic hypothesis to shipped product.',
+      methodSteps: [
+        {
+          phase: 'PHASE I',
+          title: 'Strategy & Direction',
+          desc: 'Business diagnosis, positioning, visual territory definition, and technical architecture.',
+        },
+        {
+          phase: 'PHASE II',
+          title: 'Living Prototyping',
+          desc: 'Early validation of narrative, interaction, lookdev, optics, and motion within the first weeks.',
+        },
+        {
+          phase: 'PHASE III',
+          title: 'Engineering & Craft',
+          desc: 'Proprietary CGI pipelines, custom code, shaders, design systems, and obsessive refinement.',
+        },
+        {
+          phase: 'PHASE IV',
+          title: 'Delivery & Performance',
+          desc: 'Optimized rollout for global paid campaigns, high-speed web delivery, or assisted on-site operation.',
+        },
+      ],
+
+      awardsKicker: '04 · AWARDS & RECOGNITION',
+      awardsHeadline: 'International distinctions and trajectory.',
+      recognitionBody:
+        'Structured showcase for international awards, festivals, exhibitions, and industry publications.',
+      awardsList: [
+        { year: '2026', org: 'RECOGNITION / FESTIVAL', detail: 'Category · Featured Project' },
+        { year: '2025', org: 'RECOGNITION / FESTIVAL', detail: 'Category · Digital Craft & Innovation' },
+        { year: '2024', org: 'RECOGNITION / FESTIVAL', detail: 'Category · Spatial & Installation' },
+        { year: '2023', org: 'RECOGNITION / FESTIVAL', detail: 'Category · Visual Direction & 3D' },
+      ],
+
+      clientsTitle: 'SELECTED BRANDS & PARTNERS',
+      workCta: 'EXPLORE PORTFOLIO',
+      contactCta: 'GET IN TOUCH',
+    },
+    work: {
+      eyebrow: 'SELECTED WORK',
+      title: 'Applied Works & Studies',
+      lead: 'Projects at the frontier of CGI cinema, interactive web flagships, living brands, and sensory installations.',
+      viewCase: 'OPEN CASE STUDY',
+      backToWork: '← BACK TO PORTFOLIO',
+      cmsNotice: 'Case architecture ready for future expansion.',
+    },
+    contact: {
+      eyebrow: 'CONTACT & NEW PROJECTS',
+      title: 'Let’s start a conversation.',
+      lead: 'For new projects, campaign inquiries, creative partnerships, or consultations across any of our hubs.',
+      nameLabel: 'NAME',
+      emailLabel: 'WORK EMAIL',
+      companyLabel: 'COMPANY / BRAND',
+      messageLabel: 'PROJECT SCOPE & GOALS',
+      sendCta: 'SEND MESSAGE',
+      sentFeedback: 'BRIEFING PREPARED · ROUTING TO HELLO@OJO-STUDIO.COM',
+      directLabel: 'DIRECT EMAIL',
+      copyEmail: 'COPY',
+      copiedEmail: 'COPIED ✓',
+      locationLabel: 'WHERE WE ARE',
+      locationValue: 'SÃO PAULO (HQ) · GENEVA · MUNICH',
+      locations: [
+        { city: 'São Paulo', country: 'Brazil', role: 'HEADQUARTERS · HQ' },
+        { city: 'Geneva', country: 'Switzerland', role: 'EUROPE OFFICE' },
+        { city: 'Munich', country: 'Germany', role: 'EUROPE OFFICE' },
+      ],
+      socialsLabel: 'CHANNELS & SOCIAL',
+    },
+    legal: {
+      footerLink: 'IMPRESSUM & PRIVACY',
+      eyebrow: 'IMPRESSUM · LEGAL NOTICE & PRIVACY',
+      title: 'Editorial transparency and zero-data architecture.',
+      lead: 'We believe immersive digital experiences must fully respect visitor autonomy. This website operates with zero trackers, zero advertising cookies, and no personal data collection or storage.',
+
+      impressumKicker: '01 · IMPRESSUM & LEGAL DISCLOSURE',
+      impressumHeadline: 'Institutional disclosure pursuant to § 5 DDG, GDPR, nDSG, and LGPD.',
+      impressumIntro:
+        'This domain is published and operated by OJO Studio as an institutional portfolio and audiovisual/spatial research showcase.',
+      entityRows: [
+        { label: 'Studio', sub: 'ENTITY', value: 'OJO STUDIO' },
+        { label: 'Global HQ', sub: 'BRAZIL', value: 'SÃO PAULO · HQ' },
+        { label: 'Offices', sub: 'EUROPE', value: 'GENEVA · MUNICH' },
+        { label: 'Official Contact', sub: 'EDITORIAL & PRIVACY', value: 'HELLO@OJO-STUDIO.COM' },
+      ],
+
+      privacyKicker: '02 · ZERO-DATA ARCHITECTURE & PRIVACY',
+      privacyHeadline: 'No tracking. No visitor database. 100% local processing.',
+      privacyPillars: [
+        {
+          num: '01',
+          title: 'Zero Tracking Cookies',
+          desc: 'We use no Google Analytics, social pixels, third-party cookies, or behavioral profiling—which is why no intrusive cookie banners are required. Only your chosen language (PT/EN) is stored locally in your browser.',
+        },
+        {
+          num: '02',
+          title: '100% Local Camera & Biometrics',
+          desc: 'During HYPERBODY interactive chapters, optical hand and facial tracking runs strictly in real time inside your device’s volatile memory (RAM/GPU). No video, image, or biometric coordinates are ever recorded or transmitted.',
+        },
+        {
+          num: '03',
+          title: 'No Visitor Database',
+          desc: 'This website maintains no user accounts or server-side lead databases. Inquiries submitted via Contact or campaign forms are routed directly via email to hello@ojo-studio.com solely to respond to your request.',
+        },
+        {
+          num: '04',
+          title: 'Technical CDN Delivery',
+          desc: 'As standard internet infrastructure, hosting and font CDNs (Vercel, Google Fonts, Adobe Fonts, and jsDelivr) process transient HTTP requests strictly to deliver assets securely, with no commercial data retention by OJO Studio.',
+        },
+      ],
+
+      ipKicker: '03 · INTELLECTUAL PROPERTY & COPYRIGHT',
+      ipHeadline: 'Audiovisual works, art direction, and proprietary code.',
+      ipBody1:
+        'All editorial copy, creative direction, films, CGI imagery, optical shaders, sound design, and proprietary source code featured on this site are protected by copyright and belong to OJO Studio or their respective clients and partners.',
+      ipBody2:
+        'Unauthorized reproduction, redistribution, automated scraping, or commercial use of any asset is prohibited without prior written consent. Three-dimensional artifacts (.STL and .GLB) generated locally during the HYPERBODY experience are provided for personal, non-commercial use.',
+    },
+  },
+};
+
+export default LOCALES;
+
+==================== ui\globalTopbar.js ====================
+import { createLanguageSelector } from '../design-system/components.js';
+import { playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
+
+const NAV_ITEMS = [
+  { name: 'experience', path: '/experience', i18nKey: 'nav.experience', desktopOnly: true },
+  { name: 'work', path: '/work', i18nKey: 'nav.work', desktopOnly: false },
+  { name: 'about', path: '/about', i18nKey: 'nav.about', desktopOnly: false },
+  { name: 'services', path: '/services', i18nKey: 'nav.services', desktopOnly: false, hasServicesMenu: true },
+  { name: 'contact', path: '/contact', i18nKey: 'nav.contact', desktopOnly: false },
+];
+
+const SERVICES_MENU_ITEMS = [
+  {
+    num: '01',
+    path: '/experiential',
+    title: {
+      'pt-BR': 'Experiências Imersivas & Cross-Media',
+      en: 'Immersive & Cross-Media Experiences',
+    },
+    sub: {
+      'pt-BR': 'Instalações interativas, WebGL 3D, AR/XR e ativações ao vivo',
+      en: 'Interactive installations, WebGL 3D, AR/XR & live activations',
+    },
+  },
+  {
+    num: '02',
+    path: '/cgi',
+    title: {
+      'pt-BR': 'CGI, IA & Mídias Mistas',
+      en: 'CGI, AI & Mixed Media',
+    },
+    sub: {
+      'pt-BR': 'Filmes de lançamento, animação 3D e obras visuais híbridas',
+      en: 'Launch films, 3D product animation & hybrid visual works',
+    },
+  },
+  {
+    num: '03',
+    path: '/digital-products',
+    title: {
+      'pt-BR': 'Websites & Landing Pages',
+      en: 'Websites & Landing Pages',
+    },
+    sub: {
+      'pt-BR': 'Sites flagship, páginas de campanha e configuradores 3D',
+      en: 'Flagship websites, campaign landing pages & 3D configurators',
+    },
+  },
+  {
+    num: '04',
+    path: '/branding',
+    title: {
+      'pt-BR': 'Living Branding & Estratégia',
+      en: 'Living Branding & Strategy',
+    },
+    sub: {
+      'pt-BR': 'Posicionamento, identidade visual dinâmica e sistemas vivos',
+      en: 'Positioning, kinetic visual identity & procedural brand systems',
+    },
+  },
+];
+
+const SERVICE_ROUTE_NAMES = new Set([
+  'services',
+  'experiential',
+  'cgi',
+  'digital-products',
+  'websites',
+  'branding',
+]);
+
+const SERVICE_ROUTE_PATHS = new Set([
+  '/services',
+  '/experiential',
+  '/cgi',
+  '/digital-products',
+  '/websites',
+  '/branding',
+]);
+
+function clamp01(v) {
+  return Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.85));
+}
+
+export function sliderToPerceptualGain(sliderVal) {
+  const s = clamp01(sliderVal);
+  if (s <= 0.005) return 0;
+  return Math.max(0, Math.min(1, Math.pow(s, 2.2)));
+}
+
+function resolveLangKey(i18n) {
+  const raw = String(i18n?.locale || i18n?.current || document.documentElement.lang || 'pt-BR').toLowerCase();
+  return raw.startsWith('pt') ? 'pt-BR' : 'en';
+}
+
+function resolveNavLabel(i18n, item) {
+  const translated = i18n.t(item.i18nKey);
+  if (translated && translated !== item.i18nKey) return translated;
+  if (item.name === 'services') {
+    return resolveLangKey(i18n) === 'pt-BR' ? 'Serviços' : 'Services';
+  }
+  return item.name;
+}
+
+export function createGlobalTopbar({ router, i18n, eventBus }) {
+  const header = document.createElement('header');
+  header.className = 'ojo-global-topbar';
+  header.dataset.topbarTheme = 'dark';
+
+  const buildDropdownItemsHTML = () => {
+    const langKey = resolveLangKey(i18n);
+    const currentPath = router.current?.path || window.location.pathname || '';
+    return SERVICES_MENU_ITEMS.map((srv) => {
+      const isCurrent = currentPath === srv.path;
+      return `
+        <a
+          href="${router.resolveHref(srv.path)}"
+          class="ojo-gnav__drop-item ${isCurrent ? 'is-current' : ''}"
+          data-drop-path="${srv.path}"
+          ${isCurrent ? 'aria-current="page"' : ''}
+        >
+          <span class="ojo-gnav__drop-num">${srv.num}</span>
+          <span class="ojo-gnav__drop-body">
+            <strong class="ojo-gnav__drop-title">${srv.title[langKey]}</strong>
+            <span class="ojo-gnav__drop-sub">${srv.sub[langKey]}</span>
+          </span>
+          <span class="ojo-gnav__drop-arrow" aria-hidden="true">↗</span>
+        </a>
+      `;
+    }).join('');
+  };
+
+  const linksHtml = NAV_ITEMS.map((item) => {
+    const label = resolveNavLabel(i18n, item);
+    if (item.hasServicesMenu) {
+      return `
+        <div class="ojo-gnav__item ojo-gnav__item--has-menu" id="ojoServicesNavGroup">
+          <a
+            href="${router.resolveHref(item.path)}"
+            class="ojo-gnav__link ojo-gnav__link--has-caret"
+            data-nav-name="${item.name}"
+            data-nav-path="${item.path}"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            <span class="ojo-gnav__link-text">${label}</span>
+            <span class="ojo-gnav__caret" aria-hidden="true">▾</span>
+          </a>
+          <div class="ojo-gnav__dropdown" id="ojoServicesDropdown" role="menu">
+            <div class="ojo-gnav__dropdown-list" id="ojoServicesDropdownList">
+              ${buildDropdownItemsHTML()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <a
+        href="${router.resolveHref(item.path)}"
+        class="ojo-gnav__link ${item.desktopOnly ? 'ojo-gnav__link--desktop' : ''}"
+        data-nav-name="${item.name}"
+        data-nav-path="${item.path}"
+        data-i18n="${item.i18nKey}"
+      >${label}</a>
+    `;
+  }).join('');
+
+  header.innerHTML = `
+    <div class="ojo-gnav__inner">
+      <nav class="ojo-gnav__links" aria-label="OJO Main Navigation">
+        ${linksHtml}
+      </nav>
+
+      <a href="${router.resolveHref('/')}" class="ojo-gnav__brand" id="ojoGlobalBrand" aria-label="OJO Studio Home">
+        <img src="./assets/logoOJO.svg" alt="OJO" width="90" height="38" class="ojo-gnav__logo" />
+      </a>
+
+      <div class="ojo-gnav__right">
+        <div class="ojo-gnav__audio-group" id="ojoGlobalAudioGroup" aria-hidden="true">
+          <div class="ojo-gnav__volume-drawer" id="ojoGlobalVolumeDrawer">
+            <div class="ojo-gnav__volume-track" id="ojoGlobalVolumeTrack" aria-hidden="true">
+              <span class="ojo-gnav__volume-fill" id="ojoGlobalVolumeFill"></span>
+              <span class="ojo-gnav__volume-thumb" id="ojoGlobalVolumeThumb"></span>
+            </div>
+            <input
+              type="range"
+              class="ojo-gnav__volume-input"
+              id="ojoGlobalVolumeInput"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0.85"
+              aria-label="Volume"
+              tabindex="-1"
+              disabled
+            />
+          </div>
+
+          <button
+            type="button"
+            class="ojo-gnav__audio"
+            id="ojoGlobalAudioBtn"
+            aria-pressed="true"
+            tabindex="-1"
+          >
+            <span class="ojo-gnav__audio-circle">
+              <svg class="ojo-gnav__icon-unmuted" viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
+                <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <path class="ojo-gnav__wave-1" d="M14.5 9.2C15.5 10 16 11 16 12C16 13 15.5 14 14.5 14.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <path class="ojo-gnav__wave-2" d="M17.2 6.8C19 8.2 20 10 20 12C20 14 19 15.8 17.2 17.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+              <svg class="ojo-gnav__icon-muted" viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
+                <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="ojo-gnav__audio-label" id="ojoGlobalAudioLabel"></span>
+          </button>
+        </div>
+
+        <div class="ojo-gnav__lang" id="ojoGlobalLangSlot"></div>
+      </div>
+    </div>
+  `;
+
+  const langSlot = header.querySelector('#ojoGlobalLangSlot');
+  langSlot.appendChild(createLanguageSelector({ i18n }));
+
+  const brandEl = header.querySelector('#ojoGlobalBrand');
+  const linkEls = Array.from(header.querySelectorAll('.ojo-gnav__link'));
+  const servicesGroup = header.querySelector('#ojoServicesNavGroup');
+  const servicesTrigger = servicesGroup?.querySelector('.ojo-gnav__link');
+  const servicesDropdownList = header.querySelector('#ojoServicesDropdownList');
+
+  const audioGroup = header.querySelector('#ojoGlobalAudioGroup');
+  const volumeDrawer = header.querySelector('#ojoGlobalVolumeDrawer');
+  const volumeTrack = header.querySelector('#ojoGlobalVolumeTrack');
+  const volumeInput = header.querySelector('#ojoGlobalVolumeInput');
+  const audioBtn = header.querySelector('#ojoGlobalAudioBtn');
+  const audioLbl = header.querySelector('#ojoGlobalAudioLabel');
+
+  let brandClickTimer = null;
+  let hoverCloseTimer = null;
+  let servicesCloseTimer = null;
+  let isDraggingVolume = false;
+  let isPointerInsideGroup = false;
+
+  let audioToggleHandler = null;
+  let volumeChangeHandler = null;
+  let audioState = {
+    visible: false,
+    unmuted: true,
+    playing: false,
+    volume: 0.85,
+  };
+
+  function openServicesMenu() {
+    if (!servicesGroup) return;
+    clearTimeout(servicesCloseTimer);
+    servicesGroup.classList.add('is-open');
+    servicesTrigger?.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeServicesMenu(delayMs = 150) {
+    if (!servicesGroup) return;
+    clearTimeout(servicesCloseTimer);
+    servicesCloseTimer = setTimeout(() => {
+      servicesGroup.classList.remove('is-open');
+      servicesTrigger?.setAttribute('aria-expanded', 'false');
+    }, delayMs);
+  }
+
+  function bindDropdownLinks() {
+    if (!servicesDropdownList) return;
+    servicesDropdownList.querySelectorAll('[data-drop-path]').forEach((itemLink) => {
+      itemLink.addEventListener('pointerenter', () => playSliderHoverSound());
+      itemLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        playSliderClickSound();
+        closeServicesMenu(0);
+        router.navigate(itemLink.dataset.dropPath);
+      });
+    });
+  }
+  bindDropdownLinks();
+
+  if (servicesGroup) {
+    servicesGroup.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      openServicesMenu();
+    });
+    servicesGroup.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'touch') return;
+      closeServicesMenu(170);
+    });
+    servicesGroup.addEventListener('focusin', () => openServicesMenu());
+    servicesGroup.addEventListener('focusout', (e) => {
+      if (!servicesGroup.contains(e.relatedTarget)) {
+        closeServicesMenu(100);
+      }
+    });
+  }
+
+  brandEl.addEventListener('pointerenter', () => playSliderHoverSound());
+  brandEl.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeServicesMenu(0);
+    brandEl.classList.add('is-clicked');
+    clearTimeout(brandClickTimer);
+    brandClickTimer = setTimeout(() => brandEl.classList.remove('is-clicked'), 850);
+    router.navigate('/');
+  });
+
+  linkEls.forEach((link) => {
+    link.addEventListener('pointerenter', () => playSliderHoverSound());
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeServicesMenu(0);
+      const targetPath = link.dataset.navPath;
+      if (targetPath === '/experience' && router.current?.name === 'experience') {
+        eventBus?.emit('ui:navigate', { index: 0 });
+        return;
+      }
+      router.navigate(targetPath);
+    });
+  });
+
+  langSlot.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('pointerenter', () => playSliderHoverSound());
+    btn.addEventListener('click', () => playSliderClickSound());
+  });
+
+  function openVolumeDrawer() {
+    if (!audioState.visible) return;
+    clearTimeout(hoverCloseTimer);
+    audioGroup.classList.add('is-open');
+  }
+
+  function scheduleCloseVolumeDrawer(delayMs = 220) {
+    clearTimeout(hoverCloseTimer);
+    if (isDraggingVolume || isPointerInsideGroup) return;
+    hoverCloseTimer = setTimeout(() => {
+      if (!isDraggingVolume && !isPointerInsideGroup) {
+        audioGroup.classList.remove('is-open');
+      }
+    }, delayMs);
+  }
+
+  audioGroup.addEventListener('pointerenter', (e) => {
+    if (!audioState.visible || e.pointerType === 'touch') return;
+    const wasOpen = audioGroup.classList.contains('is-open');
+    isPointerInsideGroup = true;
+    openVolumeDrawer();
+    if (!wasOpen) playSliderHoverSound();
+  });
+
+  audioGroup.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
+    isPointerInsideGroup = false;
+    scheduleCloseVolumeDrawer(220);
+  });
+
+  audioGroup.addEventListener('focusin', () => openVolumeDrawer());
+  audioGroup.addEventListener('focusout', (e) => {
+    if (!audioGroup.contains(e.relatedTarget)) {
+      scheduleCloseVolumeDrawer(120);
+    }
+  });
+
+  function renderAudioState() {
+    const isVis = Boolean(audioState.visible);
+    const effectiveVol = audioState.unmuted ? clamp01(audioState.volume) : 0;
+    const isActuallyUnmuted = Boolean(audioState.unmuted && effectiveVol > 0.005);
+
+    audioGroup.classList.toggle('is-visible', isVis);
+    audioGroup.setAttribute('aria-hidden', String(!isVis));
+    if (!isVis) {
+      audioGroup.classList.remove('is-open', 'is-dragging');
+      isDraggingVolume = false;
+      isPointerInsideGroup = false;
+    }
+
+    audioBtn.tabIndex = isVis ? 0 : -1;
+    volumeInput.tabIndex = isVis ? 0 : -1;
+    volumeInput.disabled = !isVis;
+
+    audioBtn.setAttribute('aria-pressed', String(isActuallyUnmuted));
+    audioBtn.classList.toggle('is-playing-sound', Boolean(isActuallyUnmuted && audioState.playing));
+    audioBtn.classList.toggle('is-low-volume', Boolean(isActuallyUnmuted && effectiveVol < 0.48));
+
+    audioLbl.textContent = isActuallyUnmuted
+      ? i18n.t('portfolio.soundOn')
+      : i18n.t('portfolio.soundOff');
+
+    const pct = `${(effectiveVol * 100).toFixed(1)}%`;
+    volumeDrawer.style.setProperty('--vol-pct', pct);
+    volumeInput.value = String(effectiveVol.toFixed(2));
+  }
+
+  function dispatchUserVolume(rawSliderVal) {
+    const nextVol = clamp01(rawSliderVal);
+    const gain = sliderToPerceptualGain(nextVol);
+    const isUnmuted = nextVol > 0.005;
+
+    audioState.volume = nextVol;
+    audioState.unmuted = isUnmuted;
+    renderAudioState();
+
+    if (volumeChangeHandler) {
+      volumeChangeHandler(nextVol);
+    }
+    eventBus?.emit('audio:master-volume', {
+      slider: nextVol,
+      gain,
+      muted: !isUnmuted,
+    });
+  }
+
+  function computeSliderFromClientX(clientX) {
+    const rect = volumeTrack.getBoundingClientRect();
+    if (!rect.width) return audioState.volume;
+    return clamp01((clientX - rect.left) / rect.width);
+  }
+
+  volumeDrawer.addEventListener('pointerdown', (e) => {
+    if (!audioState.visible) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    isDraggingVolume = true;
+    audioGroup.classList.add('is-dragging');
+    openVolumeDrawer();
+
+    try {
+      volumeDrawer.setPointerCapture(e.pointerId);
+    } catch {}
+
+    dispatchUserVolume(computeSliderFromClientX(e.clientX));
+  });
+
+  volumeDrawer.addEventListener('pointermove', (e) => {
+    if (!isDraggingVolume) return;
+    e.preventDefault();
+    dispatchUserVolume(computeSliderFromClientX(e.clientX));
+  });
+
+  function endVolumeDrag(e) {
+    if (!isDraggingVolume) return;
+    isDraggingVolume = false;
+    audioGroup.classList.remove('is-dragging');
+    if (e?.pointerId !== undefined) {
+      try {
+        volumeDrawer.releasePointerCapture(e.pointerId);
+      } catch {}
+    }
+    if (!isPointerInsideGroup) {
+      scheduleCloseVolumeDrawer(240);
+    }
+  }
+
+  volumeDrawer.addEventListener('pointerup', endVolumeDrag);
+  volumeDrawer.addEventListener('pointercancel', endVolumeDrag);
+
+  volumeInput.addEventListener('input', () => {
+    if (isDraggingVolume) return;
+    dispatchUserVolume(parseFloat(volumeInput.value));
+  });
+
+  volumeDrawer.addEventListener(
+    'wheel',
+    (e) => {
+      if (!audioState.visible) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const step = e.deltaY < 0 ? 0.06 : -0.06;
+      const baseVol = audioState.unmuted ? audioState.volume : 0;
+      dispatchUserVolume(baseVol + step);
+    },
+    { passive: false }
+  );
+
+  audioBtn.addEventListener('click', () => {
+    playSliderClickSound();
+    audioToggleHandler?.();
+  });
+
+  i18n.onChange(() => {
+    i18n.translateDOM(header);
+    const srvTxt = servicesTrigger?.querySelector('.ojo-gnav__link-text');
+    if (srvTxt) {
+      const srvDef = NAV_ITEMS.find((n) => n.name === 'services');
+      srvTxt.textContent = resolveNavLabel(i18n, srvDef);
+    }
+    if (servicesDropdownList) {
+      servicesDropdownList.innerHTML = buildDropdownItemsHTML();
+      bindDropdownLinks();
+    }
+    renderAudioState();
+  });
+
+  eventBus?.on('topbar:theme', ({ theme }) => {
+    if (theme === 'light' || theme === 'dark') {
+      header.dataset.topbarTheme = theme;
+    }
+  });
+
+  renderAudioState();
+
+  return {
+    el: header,
+    setTheme(theme) {
+      header.dataset.topbarTheme = theme === 'light' ? 'light' : 'dark';
+    },
+    setActiveRoute(routeName) {
+      const currentPath = router.current?.path || window.location.pathname || '';
+      let normalized = routeName === 'case-detail' ? 'work' : routeName;
+      if (SERVICE_ROUTE_NAMES.has(routeName) || SERVICE_ROUTE_PATHS.has(currentPath)) {
+        normalized = 'services';
+      }
+
+      linkEls.forEach((lnk) => {
+        const active = lnk.dataset.navName === normalized;
+        lnk.classList.toggle('is-active', active);
+        if (active) lnk.setAttribute('aria-current', 'page');
+        else lnk.removeAttribute('aria-current');
+      });
+
+      if (servicesDropdownList) {
+        servicesDropdownList.innerHTML = buildDropdownItemsHTML();
+        bindDropdownLinks();
+      }
+    },
+    setScrolled(scrolled) {
+      header.classList.toggle('is-scrolled', Boolean(scrolled));
+    },
+    setAudioControl({ visible, unmuted, playing, volume, onToggle, onVolumeChange } = {}) {
+      if (typeof visible === 'boolean') audioState.visible = visible;
+      if (typeof unmuted === 'boolean') audioState.unmuted = unmuted;
+      if (typeof playing === 'boolean') audioState.playing = playing;
+      if (typeof volume === 'number' && !isDraggingVolume) {
+        audioState.volume = clamp01(volume);
+      }
+      if (onToggle !== undefined) {
+        audioToggleHandler = onToggle;
+        if (onToggle === null && onVolumeChange === undefined) {
+          volumeChangeHandler = null;
+        }
+      }
+      if (onVolumeChange !== undefined) volumeChangeHandler = onVolumeChange;
+      renderAudioState();
+    },
+  };
+}
+
+==================== ui\uiConfig.js ====================
+import { i18n } from '../i18n/index.js';
+
+export const UI_CHAPTERS = [
+  {
+    index: 0,
+    num: '01',
+    id: 'hero',
+    i18nPrefix: 'chapters.c01',
+    theme: 'light',
+    ctaAction: 'next',
+    ringScale: 1.0,
+    featuredCase: {
+      slug: 'im-motors',
+      thumbVideo: './assets/videos/thumbsHome/thumbDevenir.webm',
+      thumbImage: null,
+    },
+  },
+  {
+    index: 1,
+    num: '02',
+    id: 'concept',
+    i18nPrefix: 'chapters.c02',
+    theme: 'dark',
+    ctaAction: 'next',
+    ringScale: 0.88,
+    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
+  },
+  {
+    index: 2,
+    num: '03',
+    id: 'hand',
+    i18nPrefix: 'chapters.c03',
+    theme: 'dark',
+    ctaAction: 'proxy:#btnHandCam',
+    secondaryActions: [
+      { i18nKey: 'chapters.c03.secCalib', proxy: '#btnHandCalib' },
+      { i18nKey: 'chapters.c03.secSkip', proxy: '#btnHandSkip' },
+    ],
+    liveMetricSelector: '#handAlignedCount',
+    liveMetricKey: 'chapters.c03.metric',
+    ringScale: 1.08,
+    featuredCase: { slug: 'configurators', thumbVideo: null, thumbImage: null },
+  },
+  {
+    index: 3,
+    num: '04',
+    id: 'face',
+    i18nPrefix: 'chapters.c04',
+    theme: 'dark',
+    ctaAction: 'proxy:#btnFaceCam',
+    secondaryActions: [
+      { i18nKey: 'chapters.c04.secCalib', proxy: '#btnFaceCalib' },
+      { i18nKey: 'chapters.c04.secSkip', proxy: '#btnFaceSkip' },
+    ],
+    liveMetricSelector: '#faceSyncPct',
+    liveMetricKey: 'chapters.c04.metric',
+    ringScale: 0.94,
+    featuredCase: { slug: 'dentsu', thumbVideo: null, thumbImage: null },
+  },
+  {
+    index: 4,
+    num: '05',
+    id: 'marionette',
+    i18nPrefix: 'chapters.c05',
+    theme: 'dark',
+    ctaAction: 'proxy:#btnMarAudio',
+    secondaryActions: [
+      { i18nKey: 'chapters.c05.secForce', proxy: '#btnMarForce' },
+      { i18nKey: 'chapters.c05.secReset', proxy: '#btnMarReset' },
+    ],
+    liveMetricSelector: '#marRuptureNum',
+    liveMetricKey: 'chapters.c05.metric',
+    ringScale: 1.04,
+    featuredCase: { slug: 'im-motors', thumbVideo: null, thumbImage: null },
+  },
+  {
+    index: 5,
+    num: '06',
+    id: 'archive',
+    i18nPrefix: 'chapters.c06',
+    theme: 'dark',
+    ctaAction: 'next',
+    ringScale: 0.8,
+    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
+  },
+  {
+    index: 6,
+    num: '07',
+    id: 'token',
+    i18nPrefix: 'chapters.c07',
+    theme: 'dark',
+    ctaAction: 'proxy:#btnExportSTL',
+    secondaryActions: [
+      { i18nKey: 'chapters.c07.secGlb', proxy: '#btnExportGLB' },
+      { i18nKey: 'chapters.c07.secSim', proxy: '#btnRandomizeDNA' },
+    ],
+    liveMetricSelector: '#uiTokenCode',
+    liveMetricKey: 'chapters.c07.metric',
+    ringScale: 0.96,
+    featuredCase: { slug: 'im-motors', thumbVideo: null, thumbImage: null },
+  },
+  {
+    index: 7,
+    num: '08',
+    id: 'footer',
+    i18nPrefix: 'chapters.c08',
+    theme: 'dark',
+    hideEditorialHud: true,
+    ctaAction: 'next',
+    ringScale: 0.64,
+    featuredCase: null,
+  },
+];
+
+export function resolveLocalizedChapter(rawCh) {
+  const p = rawCh.i18nPrefix;
+  return {
+    ...rawCh,
+    hoverLabel: i18n.t(`${p}.hoverLabel`),
+    eyebrow: i18n.t(`${p}.eyebrow`),
+    title: i18n.t(`${p}.title`),
+    body: rawCh.hideEditorialHud ? '' : i18n.t(`${p}.body`),
+    ctaLabel: rawCh.hideEditorialHud ? '' : i18n.t(`${p}.ctaLabel`),
+    secondaryActions: (rawCh.secondaryActions || []).map((a) => ({
+      ...a,
+      label: i18n.t(a.i18nKey),
+    })),
+    liveMetricTemplate: rawCh.liveMetricKey ? i18n.t(rawCh.liveMetricKey) : '',
+    featuredCase: rawCh.featuredCase
+      ? {
+          ...rawCh.featuredCase,
+          title: i18n.t(`${p}.caseTitle`),
+          body: i18n.t(`${p}.caseBody`),
+          cta: i18n.t(`${p}.caseCta`),
+        }
+      : null,
+  };
+}
+
+export const UI_FOOTER_CONFIG = {
+  headline: 'DESIGNING INTERFACES FOR AUGMENTED SENSES.',
+  email: 'hello@ojo-studio.com',
+  columns: [
+    {
+      title: 'HYPERBODY CHAPTERS',
+      links: [
+        { label: '01 · A Hyper Body', navIndex: 0 },
+        { label: '03 · Spatial Touch', navIndex: 2 },
+        { label: '04 · Neural Mirror', navIndex: 3 },
+        { label: '05 · Autonomy', navIndex: 4 },
+        { label: '07 · Memory Crystal', navIndex: 6 },
+      ],
+    },
+    {
+      title: 'OJO STUDIO',
+      links: [
+        { route: '/', i18nKey: 'nav.home' },
+        { route: '/work', i18nKey: 'nav.work' },
+        { route: '/about', i18nKey: 'nav.about' },
+        { route: '/contact', i18nKey: 'nav.contact' },
+        { route: '/impressum', i18nKey: 'nav.impressum' },
+      ],
+    },
+    {
+      title: 'CONNECT',
+      links: [
+        { label: 'Instagram ↗', href: 'https://instagram.com' },
+        { label: 'LinkedIn ↗', href: 'https://linkedin.com' },
+        { label: 'YouTube ↗', href: 'https://youtube.com' },
+      ],
+    },
+  ],
+  copyright: '© 2026 OJO STUDIO · ALL RIGHTS RESERVED',
+};
+
+==================== pages\indexWelcome.js ====================
+import { createCircleCTA } from '../design-system/components.js';
+import { isMobileExperienceBypass } from '../design-system/tokens.js';
+import { playSliderHoverSound } from '../ui/uiAudio.js';
+
+const WELCOME_VIDEO_SRC = './assets/videos/video_homepage.webm';
+const WELCOME_POSTER_SRC = './assets/PlaceholderHero.png';
+
+const WELCOME_COPY = {
+  'pt-BR': {
+    eyebrow: 'OJO STUDIO · SÃO PAULO · GENEBRA · MUNIQUE',
+    headline: 'ALGUMAS COISAS NÃO PODEM SER EXPLICADAS.\nAPENAS VIVIDAS.',
+    intro:
+      'Estúdio de design e engenharia digital. Criamos <strong>experiências cross-media</strong>, <strong>animação e filmes em CGI</strong>, <strong>websites</strong> e <strong>identidades de marca vivas</strong>.',
+    subIntro:
+      'Entre na Experiência para interagir em tempo real com luz, física e recortes dos nossos projetos — ou siga direto pelo Sobre para conhecer o estúdio e o portfólio.',
+    enterExperience: 'ENTRAR NA EXPERIÊNCIA',
+    aboutCta: 'CONHECER O ESTÚDIO · SOBRE',
+    workCta: 'VER PORTFÓLIO',
+    preloadReady: 'AMBIENTE 3D PRONTO',
+    preloadWarming: 'AQUECENDO MOTOR 3D',
+  },
+  en: {
+    eyebrow: 'OJO STUDIO · SÃO PAULO · GENEVA · MUNICH',
+    headline: 'SOME THINGS CANNOT BE EXPLAINED.\nONLY EXPERIENCED.',
+    intro:
+      'Design and digital engineering studio. We craft <strong>cross-media experiences</strong>, <strong>3D animation & CGI films</strong>, <strong>websites</strong>, and <strong>living brand identities</strong>.',
+    subIntro:
+      'Enter the Experience to interact in real time with light, physics, and live project snippets — or head straight to About for our full studio overview and work.',
+    enterExperience: 'ENTER THE EXPERIENCE',
+    aboutCta: 'EXPLORE STUDIO · ABOUT',
+    workCta: 'VIEW PORTFOLIO',
+    preloadReady: '3D ENGINE READY',
+    preloadWarming: 'WARMING UP 3D ENGINE',
+  },
+};
+
+function resolveLangKey(i18n) {
+  const raw = String(i18n?.locale || i18n?.current || 'pt-BR').toLowerCase();
+  return raw.startsWith('pt') ? 'pt-BR' : 'en';
+}
+
+export function renderWelcomeIndex({
+  container,
+  router,
+  i18n,
+  eventBus,
+  getPreloadState,
+  onVideoSettled,
+}) {
+  const section = document.createElement('section');
+  section.className = 'ojo-welcome';
+
+  section.innerHTML = `
+    <div class="ojo-welcome__media" aria-hidden="true">
+      <div class="ojo-welcome__fallback" style="background-image: url('${WELCOME_POSTER_SRC}')"></div>
+      <video
+        class="ojo-welcome__video"
+        id="welcomeBgVideo"
+        poster="${WELCOME_POSTER_SRC}"
+        muted
+        loop
+        playsinline
+        autoplay
+        preload="metadata"
+      >
+        <source src="${WELCOME_VIDEO_SRC}" type="video/webm" />
+      </video>
+      <div class="ojo-welcome__overlay"></div>
+    </div>
+
+    <div class="ojo-welcome__content" id="welcomeContentRoot"></div>
+  `;
+
+  container.appendChild(section);
+
+  const contentRoot = section.querySelector('#welcomeContentRoot');
+  let statusDot = null;
+  let statusText = null;
+
+  function syncPreloadBadge(state) {
+    if (!statusDot || !statusText) return;
+    const copy = WELCOME_COPY[resolveLangKey(i18n)];
+    const isReady = state === 'ready';
+    statusDot.classList.toggle('is-ready', isReady);
+    statusText.textContent = isReady ? copy.preloadReady : copy.preloadWarming;
+  }
+
+  function renderContent() {
+    const copy = WELCOME_COPY[resolveLangKey(i18n)];
+    const isMobile = isMobileExperienceBypass();
+
+    contentRoot.innerHTML = `
+      <span class="ds-eyebrow">${copy.eyebrow}</span>
+
+      <h1 class="ds-display-hero ojo-welcome__headline">${copy.headline}</h1>
+
+      <p class="ds-body-editorial ojo-welcome__intro">${copy.intro}</p>
+
+      <p class="ojo-welcome__subintro">${copy.subIntro}</p>
+
+      <div class="ojo-welcome__actions" id="welcomeActions"></div>
+
+      ${
+        isMobile
+          ? ''
+          : `
+        <div class="ojo-welcome__status">
+          <span class="ojo-welcome__status-dot" id="welcomeStatusDot"></span>
+          <span class="ojo-welcome__status-text" id="welcomeStatusText"></span>
+        </div>
+      `
+      }
+    `;
+
+    const actionsBox = contentRoot.querySelector('#welcomeActions');
+
+    if (isMobile) {
+      const primaryAboutBtn = createCircleCTA({
+        label: copy.aboutCta,
+        onClick: () => router.navigate('/about'),
+      });
+      primaryAboutBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+
+      const btnWork = document.createElement('a');
+      btnWork.href = router.resolveHref('/work');
+      btnWork.className = 'ds-btn-pill';
+      btnWork.textContent = copy.workCta;
+      btnWork.addEventListener('click', (e) => {
+        e.preventDefault();
+        router.navigate('/work');
+      });
+
+      actionsBox.append(primaryAboutBtn, btnWork);
+    } else {
+      const primaryBtn = createCircleCTA({
+        label: copy.enterExperience,
+        onClick: () => router.navigate('/experience'),
+      });
+      primaryBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+
+      const btnAbout = document.createElement('a');
+      btnAbout.href = router.resolveHref('/about');
+      btnAbout.className = 'ds-btn-pill';
+      btnAbout.textContent = copy.aboutCta;
+      btnAbout.addEventListener('pointerenter', () => playSliderHoverSound());
+      btnAbout.addEventListener('click', (e) => {
+        e.preventDefault();
+        router.navigate('/about');
+      });
+
+      actionsBox.append(primaryBtn, btnAbout);
+    }
+
+    statusDot = contentRoot.querySelector('#welcomeStatusDot');
+    statusText = contentRoot.querySelector('#welcomeStatusText');
+    syncPreloadBadge(getPreloadState?.() || 'idle');
+  }
+
+  renderContent();
+
+  const videoEl = section.querySelector('#welcomeBgVideo');
+  let settledTriggered = false;
+  const notifySettled = () => {
+    if (settledTriggered) return;
+    settledTriggered = true;
+    onVideoSettled?.();
+  };
+
+  videoEl.muted = true;
+  videoEl.addEventListener('loadeddata', () => {
+    videoEl.classList.add('is-ready');
+    notifySettled();
+  });
+  videoEl.addEventListener('error', () => {
+    videoEl.style.display = 'none';
+    notifySettled();
+  });
+  videoEl.play().catch(() => notifySettled());
+
+  const fallbackWarmupTimer = setTimeout(notifySettled, 1100);
+
+  const offPreload = eventBus.on('preload:scene01-status', ({ status }) => {
+    syncPreloadBadge(status);
+  });
+  const offLang = i18n.onChange(() => {
+    renderContent();
+  });
+
+  return () => {
+    clearTimeout(fallbackWarmupTimer);
+    offPreload();
+    offLang();
+    videoEl.pause();
+  };
+}
+
+==================== pages\institutionalPages.js ====================
+import { createCircleCTA } from '../design-system/components.js';
+import { isMobileExperienceBypass } from '../design-system/tokens.js';
+import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
+import { telemetry } from '../core/telemetry.js';
+import { router as globalRouter } from '../core/router.js';
+import { i18n as globalI18n } from '../i18n/index.js';
+
+export const OJO_STUDIO_INFO = {
+  email: 'hello@ojo-studio.com',
+  formEndpoint: '',
+  legal: {
+    legalEntityName: '',
+    representativeName: '',
+  },
+  socials: [
+    { label: 'Instagram', href: 'https://instagram.com' },
+    { label: 'LinkedIn', href: 'https://linkedin.com' },
+    { label: 'YouTube', href: 'https://youtube.com' },
+  ],
+  selectedClients: [
+    { name: 'BMW', logo: './assets/client_logos/bmw.png' },
+    { name: 'MINI', logo: './assets/client_logos/mini.png' },
+    { name: 'Hublot', logo: './assets/client_logos/hublot.png' },
+    { name: 'Montblanc', logo: './assets/client_logos/montblanc.png' },
+    { name: 'Nespresso', logo: './assets/client_logos/nespresso.png' },
+    { name: 'Canyon', logo: './assets/client_logos/cannyon.png' },
+    { name: 'Siemens', logo: './assets/client_logos/siemens.png' },
+    { name: 'Henkel', logo: './assets/client_logos/henkel.png' },
+    { name: 'SCHOTT Pharma', logo: './assets/client_logos/schott.png' },
+    { name: 'dentsu', logo: './assets/client_logos/dentsu.png' },
+    { name: 'Subway', logo: './assets/client_logos/subway.png' },
+  ],
+};
+
+export const OJO_PRACTICE_LINKS = [
+  {
+    key: 'experiential',
+    num: '01',
+    route: '/experiential',
+    label: {
+      'pt-BR': 'Experiências Imersivas & Cross-Media',
+      en: 'Immersive & Cross-Media Experiences',
+    },
+  },
+  {
+    key: 'cgi',
+    num: '02',
+    route: '/cgi',
+    label: {
+      'pt-BR': 'CGI, IA & Mídias Mistas',
+      en: 'CGI, AI & Mixed Media',
+    },
+  },
+  {
+    key: 'digital',
+    num: '03',
+    route: '/digital-products',
+    label: {
+      'pt-BR': 'Websites & Landing Pages',
+      en: 'Websites & Landing Pages',
+    },
+  },
+  {
+    key: 'branding',
+    num: '04',
+    route: '/branding',
+    label: {
+      'pt-BR': 'Living Branding & Estratégia',
+      en: 'Living Branding & Strategy',
+    },
+  },
+];
+
+export function renderClientCellsHTML(clients) {
+  return clients
+    .map((item) => {
+      if (typeof item === 'string') {
+        return `<div class="inst-client-cell"><span>${item}</span></div>`;
+      }
+      const customScale = item.scale ? ` style="--logo-item-scale: ${item.scale};"` : '';
+      return `
+        <div class="inst-client-cell" title="${item.name}">
+          <img
+            src="${item.logo}"
+            alt="${item.name}"
+            width="120"
+            height="120"
+            loading="lazy"
+            decoding="async"
+            class="inst-client-logo"${customScale}
+          />
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function isPortugueseLocale(i18nObj) {
+  const lang = String(i18nObj?.locale || i18nObj?.current || document.documentElement.lang || 'pt-BR');
+  return lang.toLowerCase().startsWith('pt');
+}
+
+export function renderInstitutionalFooterHTML(
+  i18n = globalI18n,
+  router = globalRouter,
+  { isImpressumPage = false, activePractice = null } = {}
+) {
+  const isPt = isPortugueseLocale(i18n);
+  const langKey = isPt ? 'pt-BR' : 'en';
+  const activeRouter = router || globalRouter;
+  const currentPath = activeRouter?.current?.path || window.location.pathname || '';
+  const dna = telemetry.computeCrystalDNA();
+  const hasRecordedSession = (dna.totalActiveSec || 0) > 3;
+
+  const headlineText = isPt
+    ? 'PRONTO PARA CRIAR ALGO INESQUECÍVEL?'
+    : 'READY TO BUILD SOMETHING UNFORGETTABLE?';
+
+  const navLinks = [
+    { label: i18n.t('nav.experience'), route: '/experience', desktopOnly: true },
+    { label: i18n.t('nav.work'), route: '/work' },
+    { label: i18n.t('nav.about'), route: '/about' },
+    { label: isPt ? 'Serviços' : 'Services', route: '/services' },
+    { label: i18n.t('nav.contact'), route: '/contact' },
+  ].filter((item) => !(item.desktopOnly && isMobileExperienceBypass()));
+
+  const practiceLinks = OJO_PRACTICE_LINKS.map((item) => ({
+    key: item.key,
+    label: item.label[langKey],
+    route: item.route,
+  }));
+
+  const renderRouteList = (items) =>
+    items
+      .map((item) => {
+        const href = activeRouter?.resolveHref ? activeRouter.resolveHref(item.route) : item.route;
+        const isCurrent =
+          currentPath === item.route || (item.key && activePractice === item.key);
+        return `
+          <li>
+            <a
+              href="${href}"
+              class="ojo-ft-link ${isCurrent ? 'is-current' : ''}"
+              data-ft-route="${item.route}"
+              ${isCurrent ? 'aria-current="page"' : ''}
+            >${item.label}</a>
+          </li>
+        `;
+      })
+      .join('');
+
+  const socialsHtml = OJO_STUDIO_INFO.socials
+    .map(
+      (s) =>
+        `<li><a class="ojo-ft-link" href="${s.href}" target="_blank" rel="noopener noreferrer">${s.label} ↗</a></li>`
+    )
+    .join('');
+
+  const impressumHref = activeRouter?.resolveHref ? activeRouter.resolveHref('/impressum') : '/impressum';
+  const expHref = activeRouter?.resolveHref ? activeRouter.resolveHref('/experience') : '/experience';
+  const spiresCount = dna.pointCount || dna.facets || 1;
+
+  const badgeTitle = hasRecordedSession
+    ? 'SESSION SIGNATURE'
+    : (isPt ? 'LABORATÓRIO INTERATIVO' : 'INTERACTIVE LAB');
+
+  const badgeHash = hasRecordedSession ? `#${dna.tokenCode}` : 'OJO · 01—07';
+
+  const badgeMeta = hasRecordedSession
+    ? (isPt
+        ? `${dna.totalActiveSec}S REGISTRADOS · ${spiresCount} PONTAS`
+        : `${dna.totalActiveSec}S RECORDED · ${spiresCount} SPIRES`)
+    : (isPt
+        ? 'DESIGN ESPACIAL & CRISTAL DE MEMÓRIA'
+        : 'SPATIAL DESIGN & MEMORY CRYSTAL');
+
+  const badgeCtaLabel = hasRecordedSession
+    ? (isPt ? 'VER MEU CRISTAL ↗' : 'VIEW CRYSTAL ↗')
+    : (isPt ? 'INICIAR EXPERIÊNCIA ↗' : 'ENTER EXPERIENCE ↗');
+
+  return `
+    <footer class="ojo-site-footer" data-ojo-unified-footer="true">
+      <div class="ojo-ft-top">
+        <div class="ojo-ft-cta-block">
+          <span class="ojo-ft-kicker">— ${i18n.t('contact.eyebrow')}</span>
+          <h2 class="ojo-ft-headline">${headlineText}</h2>
+          <a href="mailto:${OJO_STUDIO_INFO.email}" class="ojo-ft-mail">
+            <span class="ojo-circle-icon">↗</span>
+            <span>${OJO_STUDIO_INFO.email}</span>
+          </a>
+        </div>
+
+        <div class="ojo-ft-session-badge">
+          <span class="ojo-ft-col-title">${badgeTitle}</span>
+          <div class="ojo-ft-hash">${badgeHash}</div>
+          <div class="ojo-ft-meta">${badgeMeta}</div>
+          ${
+            isMobileExperienceBypass()
+              ? ''
+              : `<a href="${expHref}" class="ojo-pill-btn" data-ft-route="/experience">${badgeCtaLabel}</a>`
+          }
+        </div>
+      </div>
+
+      <div class="ojo-ft-grid ojo-ft-grid--4col">
+        <div class="ojo-ft-col">
+          <span class="ojo-ft-col-title">${isPt ? 'NAVEGAÇÃO' : 'NAVIGATION'}</span>
+          <ul class="ojo-ft-list">
+            ${renderRouteList(navLinks)}
+          </ul>
+        </div>
+
+        <div class="ojo-ft-col">
+          <span class="ojo-ft-col-title">${isPt ? 'SERVIÇOS' : 'SERVICES'}</span>
+          <ul class="ojo-ft-list">
+            ${renderRouteList(practiceLinks)}
+          </ul>
+        </div>
+
+        <div class="ojo-ft-col">
+          <span class="ojo-ft-col-title">${isPt ? 'CONECTAR' : 'CONNECT'}</span>
+          <ul class="ojo-ft-list">
+            ${socialsHtml}
+          </ul>
+        </div>
+
+        <div class="ojo-ft-col">
+          <span class="ojo-ft-col-title">${isPt ? 'ESTÚDIOS & LEGAL' : 'STUDIOS & LEGAL'}</span>
+          <ul class="ojo-ft-list">
+            <li class="ojo-ft-item">Zürich · Switzerland</li>
+            <li class="ojo-ft-item">Berlin · Germany</li>
+            <li class="ojo-ft-item">São Paulo · Brazil</li>
+            <li>
+              <a
+                href="${impressumHref}"
+                class="ojo-ft-link ${isImpressumPage ? 'is-current' : ''}"
+                data-ft-route="/impressum"
+                ${isImpressumPage ? 'aria-current="page"' : ''}
+              >${i18n.t('legal.footerLink')}</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ojo-ft-bottom">
+        <span>© 2026 OJO STUDIO</span>
+        <span>${i18n.t('contact.locationValue')}</span>
+        <button type="button" class="ojo-circle-cta ojo-circle-cta--sm" data-ft-top>
+          <span class="ojo-cta-label">${isPt ? 'TOPO' : 'TOP'}</span>
+          <span class="ojo-circle-icon">↑</span>
+        </button>
+      </div>
+    </footer>
+  `;
+}
+
+export function bindInstitutionalFooter(wrap, router = globalRouter) {
+  if (!wrap) return;
+  const activeRouter = router || globalRouter;
+
+  wrap.querySelectorAll('.ojo-site-footer a, .ojo-site-footer button').forEach((el) => {
+    if (el.dataset.ftBound) return;
+    el.dataset.ftBound = '1';
+    el.addEventListener('pointerenter', () => playSliderHoverSound());
+  });
+
+  wrap.querySelectorAll('[data-ft-route]').forEach((link) => {
+    if (link.dataset.ftRouteBound) return;
+    link.dataset.ftRouteBound = '1';
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      playSliderClickSound();
+      const target = link.getAttribute('data-ft-route');
+      if (target && activeRouter) activeRouter.navigate(target);
+    });
+  });
+
+  wrap.querySelectorAll('[data-ft-top]').forEach((btn) => {
+    if (btn.dataset.ftTopBound) return;
+    btn.dataset.ftTopBound = '1';
+    btn.addEventListener('click', () => {
+      playSliderClickSound();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+}
+
+function installLegacyColophonUpgrader() {
+  if (typeof document === 'undefined' || window.__ojoColophonUpgraderInstalled) return;
+  window.__ojoColophonUpgraderInstalled = true;
+
+  const upgrade = () => {
+    const viewSlot = document.getElementById('institutional-view');
+    if (!viewSlot) return;
+    const legacyFooters = viewSlot.querySelectorAll('footer.inst-colophon');
+    if (!legacyFooters.length) return;
+
+    legacyFooters.forEach((oldFooter) => {
+      const host = oldFooter.parentElement;
+      if (!host) return;
+      oldFooter.outerHTML = renderInstitutionalFooterHTML(globalI18n, globalRouter);
+      bindInstitutionalFooter(host, globalRouter);
+    });
+  };
+
+  const obs = new MutationObserver(upgrade);
+  const startObserve = () => {
+    const viewSlot = document.getElementById('institutional-view');
+    if (viewSlot) {
+      obs.observe(viewSlot, { childList: true, subtree: true });
+      upgrade();
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startObserve, { once: true });
+  } else {
+    startObserve();
+  }
+
+  globalI18n?.onChange?.(() => {
+    const viewSlot = document.getElementById('institutional-view');
+    if (!viewSlot) return;
+    viewSlot.querySelectorAll('footer.ojo-site-footer').forEach((ft) => {
+      const host = ft.parentElement;
+      if (!host) return;
+      ft.outerHTML = renderInstitutionalFooterHTML(globalI18n, globalRouter);
+      bindInstitutionalFooter(host, globalRouter);
+    });
+  });
+}
+installLegacyColophonUpgrader();
+
+/**
+ * ROTA: /about
+ */
+export function renderAboutPage({ container, router, i18n }) {
+  const wrap = document.createElement('div');
+  wrap.className = 'inst-page inst-page--about';
+
+  function buildContent() {
+    const isMobile = isMobileExperienceBypass();
+    const capabilities = i18n.t('about.capabilities');
+    const methodSteps = i18n.t('about.methodSteps');
+    const awards = i18n.t('about.awardsList');
+
+    const capabilitiesHtml = Array.isArray(capabilities)
+      ? capabilities
+          .map(
+            (item) => `
+            <article class="inst-cap-card">
+              <span class="inst-cap-num">${item.num}</span>
+              <h3 class="inst-cap-title">${item.title}</h3>
+              <p class="inst-cap-desc">${item.desc}</p>
+            </article>
+          `
+          )
+          .join('')
+      : '';
+
+    const methodHtml = Array.isArray(methodSteps)
+      ? methodSteps
+          .map(
+            (step) => `
+            <article class="inst-method-card">
+              <span class="inst-method-phase">${step.phase}</span>
+              <h3 class="inst-method-title">${step.title}</h3>
+              <p class="inst-method-desc">${step.desc}</p>
+            </article>
+          `
+          )
+          .join('')
+      : '';
+
+    const awardsHtml = Array.isArray(awards)
+      ? awards
+          .map(
+            (aw) => `
+            <li class="inst-award-row">
+              <span class="inst-award-year">${aw.year}</span>
+              <strong class="inst-award-org">${aw.org}</strong>
+              <span class="inst-award-cat">${aw.detail}</span>
+            </li>
+          `
+          )
+          .join('')
+      : '';
+
+    const heroSubActionHtml = isMobile
+      ? `<div class="inst-mobile-banner">${i18n.t('about.mobileNote')}</div>`
+      : `
+        <div class="inst-hero-actions" id="aboutHeroActions">
+          <button type="button" class="ds-btn-pill" id="btnAboutLaunchExp">
+            ${i18n.t('about.launchExpCta')} ↗
+          </button>
+        </div>
+      `;
+
+    wrap.innerHTML = `
+      <div class="inst-hero inst-hero--wide">
+        <span class="ds-eyebrow">${i18n.t('about.eyebrow')}</span>
+        <h1 class="ds-display-xl inst-title">${i18n.t('about.title')}</h1>
+        <p class="ds-body-editorial inst-lead">${i18n.t('about.lead')}</p>
+        ${heroSubActionHtml}
+      </div>
+
+      <section class="inst-grid-2col">
+        <div class="inst-block">
+          <span class="ds-body-mono inst-kicker">${i18n.t('about.conceptKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('about.conceptHeadline')}</h2>
+        </div>
+        <div class="inst-block inst-editorial-stack">
+          <p class="ds-body-editorial">${i18n.t('about.conceptBody1')}</p>
+          <p class="ds-body-editorial">${i18n.t('about.conceptBody2')}</p>
+        </div>
+      </section>
+
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${i18n.t('about.whatWeDoKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('about.whatWeDoHeadline')}</h2>
+        </div>
+        <div class="inst-capabilities-grid">
+          ${capabilitiesHtml}
+        </div>
+      </section>
+
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${i18n.t('about.methodKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('about.methodHeadline')}</h2>
+        </div>
+        <div class="inst-method-grid">
+          ${methodHtml}
+        </div>
+      </section>
+
+      <section class="inst-grid-2col">
+        <div class="inst-block">
+          <span class="ds-body-mono inst-kicker">${i18n.t('about.awardsKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('about.awardsHeadline')}</h2>
+          <p class="ds-body-editorial" style="margin-top:12px;">${i18n.t('about.recognitionBody')}</p>
+        </div>
+        <div class="inst-block">
+          <ul class="inst-awards-list">${awardsHtml}</ul>
+        </div>
+      </section>
+
+      <section class="inst-block inst-clients-section">
+        <span class="ds-body-mono inst-kicker">${i18n.t('about.clientsTitle')}</span>
+        <div class="inst-clients-grid">
+          ${renderClientCellsHTML(OJO_STUDIO_INFO.selectedClients)}
+        </div>
+      </section>
+
+      <div class="inst-bottom-ctas" id="aboutBottomCtas"></div>
+
+      ${renderInstitutionalFooterHTML(i18n, router)}
+    `;
+
+    const expBtn = wrap.querySelector('#btnAboutLaunchExp');
+    if (expBtn) {
+      expBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+      expBtn.addEventListener('click', () => router.navigate('/experience'));
+    }
+
+    const ctas = wrap.querySelector('#aboutBottomCtas');
+    ctas.append(
+      createCircleCTA({
+        label: i18n.t('about.workCta'),
+        onClick: () => router.navigate('/work'),
+      }),
+      createCircleCTA({
+        label: i18n.t('about.contactCta'),
+        onClick: () => router.navigate('/contact'),
+      })
+    );
+
+    bindInstitutionalFooter(wrap, router);
+  }
+
+  buildContent();
+  container.appendChild(wrap);
+  const offLang = i18n.onChange(buildContent);
+  return () => offLang();
+}
+
+/**
+ * ROTA: /contact
+ */
+export function renderContactPage({ container, router, i18n }) {
+  const wrap = document.createElement('div');
+  wrap.className = 'inst-page inst-page--contact';
+
+  const draft = { name: '', email: '', message: '' };
+
+  function buildContent() {
+    const locations = i18n.t('contact.locations');
+    const locationsHtml = Array.isArray(locations)
+      ? locations
+          .map(
+            (loc) => `
+            <li class="inst-location-item">
+              <div class="inst-location-city-row">
+                <strong class="inst-location-city">${loc.city}</strong>
+                <span class="inst-location-country">${loc.country}</span>
+              </div>
+              <span class="inst-location-role">${loc.role}</span>
+            </li>
+          `
+          )
+          .join('')
+      : '';
+
+    const socialPillsHtml = OJO_STUDIO_INFO.socials
+      .map(
+        (s) =>
+          `<a href="${s.href}" target="_blank" rel="noopener noreferrer" class="ds-btn-pill">${s.label} ↗</a>`
+      )
+      .join('');
+
+    wrap.innerHTML = `
+      <div class="inst-hero">
+        <span class="ds-eyebrow">${i18n.t('contact.eyebrow')}</span>
+        <h1 class="ds-display-xl inst-title">${i18n.t('contact.title')}</h1>
+        <p class="ds-body-editorial inst-lead">${i18n.t('contact.lead')}</p>
+      </div>
+
+      <div class="inst-grid-2col inst-contact-layout">
+        <form class="ds-form inst-contact-form" id="ojoContactForm">
+          <label class="ds-field">
+            <span class="ds-field__label">${i18n.t('contact.nameLabel')}</span>
+            <input type="text" name="name" class="ds-input" required autocomplete="name" />
+          </label>
+
+          <label class="ds-field">
+            <span class="ds-field__label">${i18n.t('contact.emailLabel')}</span>
+            <input type="email" name="email" class="ds-input" required autocomplete="email" />
+          </label>
+
+          <label class="ds-field">
+            <span class="ds-field__label">${i18n.t('contact.messageLabel')}</span>
+            <textarea name="message" class="ds-textarea" rows="5" required></textarea>
+          </label>
+
+          <div class="inst-form-actions" id="contactSubmitSlot"></div>
+          <p class="ds-body-mono inst-form-feedback" id="contactFeedback" hidden></p>
+        </form>
+
+        <div class="inst-block inst-contact-info">
+          <div class="inst-info-group">
+            <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
+            <div class="inst-direct-mail-row">
+              <a href="mailto:${OJO_STUDIO_INFO.email}" class="inst-direct-mail">
+                ${OJO_STUDIO_INFO.email} ↗
+              </a>
+              <button type="button" class="ds-btn-pill inst-copy-btn" id="btnCopyStudioEmail">
+                ${i18n.t('contact.copyEmail')}
+              </button>
+            </div>
+          </div>
+
+          <div class="inst-info-group">
+            <span class="ds-body-mono inst-kicker">${i18n.t('contact.locationLabel')}</span>
+            <ul class="inst-locations-list">
+              ${locationsHtml}
+            </ul>
+          </div>
+
+          <div class="inst-info-group">
+            <span class="ds-body-mono inst-kicker">${i18n.t('contact.socialsLabel')}</span>
+            <div class="inst-socials-row">
+              ${socialPillsHtml}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="inst-bottom-ctas" id="contactBottomCtas"></div>
+
+      ${renderInstitutionalFooterHTML(i18n, router)}
+    `;
+
+    const form = wrap.querySelector('#ojoContactForm');
+    const inpName = form.elements.namedItem('name');
+    const inpEmail = form.elements.namedItem('email');
+    const inpMsg = form.elements.namedItem('message');
+    const feedback = wrap.querySelector('#contactFeedback');
+
+    inpName.value = draft.name;
+    inpEmail.value = draft.email;
+    inpMsg.value = draft.message;
+
+    form.addEventListener('input', () => {
+      draft.name = inpName.value;
+      draft.email = inpEmail.value;
+      draft.message = inpMsg.value;
+    });
+
+    const submitBtn = createCircleCTA({ label: i18n.t('contact.sendCta') });
+    submitBtn.type = 'submit';
+    wrap.querySelector('#contactSubmitSlot').appendChild(submitBtn);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const senderName = inpName.value.trim();
+      const senderEmail = inpEmail.value.trim();
+      const senderMsg = inpMsg.value.trim();
+      if (!senderName || !senderEmail || !senderMsg) return;
+
+      if (OJO_STUDIO_INFO.formEndpoint) {
+        try {
+          await fetch(OJO_STUDIO_INFO.formEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ name: senderName, email: senderEmail, message: senderMsg }),
+          });
+        } catch (err) {
+          console.warn('[OJO Contact] Erro no endpoint, acionando fallback mailto:', err);
+        }
+      } else {
+        const subject = encodeURIComponent(`OJO Studio · ${senderName}`);
+        const body = encodeURIComponent(`${senderMsg}\n\n—\n${senderName}\n${senderEmail}`);
+        window.location.href = `mailto:${OJO_STUDIO_INFO.email}?subject=${subject}&body=${body}`;
+      }
+
+      feedback.hidden = false;
+      feedback.textContent = i18n.t('contact.sentFeedback');
+      draft.name = '';
+      draft.email = '';
+      draft.message = '';
+      form.reset();
+    });
+
+    const copyBtn = wrap.querySelector('#btnCopyStudioEmail');
+    copyBtn?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(OJO_STUDIO_INFO.email);
+        copyBtn.textContent = i18n.t('contact.copiedEmail');
+        setTimeout(() => {
+          copyBtn.textContent = i18n.t('contact.copyEmail');
+        }, 1800);
+      } catch {}
+    });
+
+    const bottomCtas = wrap.querySelector('#contactBottomCtas');
+    bottomCtas?.append(
+      createCircleCTA({
+        label: i18n.t('about.workCta'),
+        onClick: () => router.navigate('/work'),
+      }),
+      createCircleCTA({
+        label: i18n.t('welcome.aboutCta'),
+        onClick: () => router.navigate('/about'),
+      })
+    );
+
+    bindInstitutionalFooter(wrap, router);
+  }
+
+  buildContent();
+  container.appendChild(wrap);
+  const offLang = i18n.onChange(buildContent);
+  return () => offLang();
+}
+
+/**
+ * ROTA: /impressum
+ */
+export function renderImpressumPage({ container, router, i18n }) {
+  const wrap = document.createElement('div');
+  wrap.className = 'inst-page inst-page--impressum';
+
+  function buildContent() {
+    const baseRows = Array.isArray(i18n.t('legal.entityRows')) ? [...i18n.t('legal.entityRows')] : [];
+    if (OJO_STUDIO_INFO.legal.legalEntityName) {
+      baseRows[0] = {
+        ...baseRows[0],
+        value: OJO_STUDIO_INFO.legal.legalEntityName.toUpperCase(),
+      };
+    }
+    if (OJO_STUDIO_INFO.legal.representativeName) {
+      baseRows.push({
+        label: i18n.locale === 'pt-BR' ? 'Direção' : 'Direction',
+        sub: '§ 5 DDG',
+        value: OJO_STUDIO_INFO.legal.representativeName.toUpperCase(),
+      });
+    }
+
+    const entityRowsHtml = baseRows
+      .map(
+        (row) => `
+          <li class="inst-location-item">
+            <div class="inst-location-city-row">
+              <strong class="inst-location-city">${row.label}</strong>
+              <span class="inst-location-country">${row.sub}</span>
+            </div>
+            <span class="inst-location-role">${row.value}</span>
+          </li>
+        `
+      )
+      .join('');
+
+    const privacyPillars = i18n.t('legal.privacyPillars');
+    const pillarsHtml = Array.isArray(privacyPillars)
+      ? privacyPillars
+          .map(
+            (item) => `
+            <article class="inst-cap-card">
+              <span class="inst-cap-num">${item.num}</span>
+              <h3 class="inst-cap-title">${item.title}</h3>
+              <p class="inst-cap-desc">${item.desc}</p>
+            </article>
+          `
+          )
+          .join('')
+      : '';
+
+    wrap.innerHTML = `
+      <div class="inst-hero inst-hero--wide">
+        <span class="ds-eyebrow">${i18n.t('legal.eyebrow')}</span>
+        <h1 class="ds-display-xl inst-title">${i18n.t('legal.title')}</h1>
+        <p class="ds-body-editorial inst-lead">${i18n.t('legal.lead')}</p>
+      </div>
+
+      <section class="inst-grid-2col">
+        <div class="inst-block">
+          <span class="ds-body-mono inst-kicker">${i18n.t('legal.impressumKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('legal.impressumHeadline')}</h2>
+          <p class="ds-body-editorial" style="margin-top:16px;">${i18n.t('legal.impressumIntro')}</p>
+        </div>
+        <div class="inst-block">
+          <ul class="inst-locations-list">
+            ${entityRowsHtml}
+          </ul>
+        </div>
+      </section>
+
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${i18n.t('legal.privacyKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('legal.privacyHeadline')}</h2>
+        </div>
+        <div class="inst-capabilities-grid">
+          ${pillarsHtml}
+        </div>
+      </section>
+
+      <section class="inst-grid-2col">
+        <div class="inst-block">
+          <span class="ds-body-mono inst-kicker">${i18n.t('legal.ipKicker')}</span>
+          <h2 class="inst-section-heading">${i18n.t('legal.ipHeadline')}</h2>
+        </div>
+        <div class="inst-block inst-editorial-stack">
+          <p class="ds-body-editorial">${i18n.t('legal.ipBody1')}</p>
+          <p class="ds-body-editorial">${i18n.t('legal.ipBody2')}</p>
+        </div>
+      </section>
+
+      <div class="inst-bottom-ctas" id="impressumBottomCtas"></div>
+
+      ${renderInstitutionalFooterHTML(i18n, router, { isImpressumPage: true })}
+    `;
+
+    const bottomCtas = wrap.querySelector('#impressumBottomCtas');
+    bottomCtas?.append(
+      createCircleCTA({
+        label: i18n.t('welcome.aboutCta'),
+        onClick: () => router.navigate('/about'),
+      }),
+      createCircleCTA({
+        label: i18n.t('about.contactCta'),
+        onClick: () => router.navigate('/contact'),
+      })
+    );
+
+    bindInstitutionalFooter(wrap, router);
+  }
+
+  buildContent();
+  container.appendChild(wrap);
+  const offLang = i18n.onChange(buildContent);
+  return () => offLang();
+}

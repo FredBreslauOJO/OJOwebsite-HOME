@@ -1,5 +1,5 @@
 /**
- * Roteador SPA minimalista da OJO Studio (History API + suporte a rotas dinâmicas e LPs de campanha)
+ * Roteador SPA minimalista da OJO Studio (History API + rotas institucionais e LPs)
  */
 
 function normalizePath(rawPath = '/') {
@@ -30,6 +30,9 @@ export function matchRoute(rawPath) {
   if (path === '/experience') {
     return { name: 'experience', path: '/experience', params: {} };
   }
+  if (path === '/about') {
+    return { name: 'about', path: '/about', params: {} };
+  }
   if (path === '/work') {
     return { name: 'work', path: '/work', params: {} };
   }
@@ -38,8 +41,8 @@ export function matchRoute(rawPath) {
     const slug = decodeURIComponent(caseMatch[1]);
     return { name: 'case-detail', path: `/work/${slug}`, params: { slug } };
   }
-  if (path === '/about') {
-    return { name: 'about', path: '/about', params: {} };
+  if (path === '/services') {
+    return { name: 'services', path: '/services', params: {} };
   }
   if (path === '/contact') {
     return { name: 'contact', path: '/contact', params: {} };
@@ -48,7 +51,7 @@ export function matchRoute(rawPath) {
     return { name: 'impressum', path: '/impressum', params: {} };
   }
 
-  // 4 Landing Pages de Marketing (Listadas exclusivamente no rodapé / campanhas diretas)
+  // 4 Landing Pages de Serviços
   if (path === '/experiential' || path === '/immersive' || path === '/experiences') {
     return { name: 'lp-experiential', path: '/experiential', params: { practice: 'experiential' } };
   }
