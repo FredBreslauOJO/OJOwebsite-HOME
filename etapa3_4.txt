@@ -1,0 +1,3058 @@
+﻿
+==================== pages\practiceLandings.js ====================
+import { createCircleCTA } from '../design-system/components.js';
+import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
+import {
+  OJO_STUDIO_INFO,
+  OJO_PRACTICE_LINKS,
+  renderClientCellsHTML,
+  renderInstitutionalFooterHTML,
+  bindInstitutionalFooter,
+} from './institutionalPages.js';
+import { EXPERIENTIAL_LP_DATA } from './LPs/experientialLP.js';
+import { CGI_LP_DATA } from './LPs/cgiLP.js';
+import { WEBSITES_LP_DATA } from './LPs/websitesLP.js';
+import { BRANDING_LP_DATA } from './LPs/brandingLP.js';
+
+function getLang(i18n) {
+  const raw = String(i18n?.locale || i18n?.current || 'pt-BR').toLowerCase();
+  return raw.startsWith('pt') ? 'pt-BR' : 'en';
+}
+
+function injectPracticeLPStyles() {
+  if (typeof document === 'undefined' || document.getElementById('ojo-lp-styles')) return;
+  const st = document.createElement('style');
+  st.id = 'ojo-lp-styles';
+  st.textContent = `
+    .inst-capabilities-grid--3col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .inst-method-grid--3col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .services-hub-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1px;
+      background: var(--ds-border-subtle);
+      border: 1px solid var(--ds-border-subtle);
+    }
+
+    .services-hub-card {
+      background: var(--ds-bg-page);
+      padding: clamp(28px, calc(2.8 * var(--u)), 48px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+      text-decoration: none;
+      color: var(--ds-text-primary);
+      transition: background-color 0.32s ease;
+    }
+
+    .services-hub-card:hover {
+      background: rgba(255, 255, 255, 0.028);
+    }
+
+    .services-hub-top {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .services-hub-num {
+      font-family: var(--ds-font-mono);
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ds-accent-primary);
+    }
+
+    .services-hub-title {
+      margin: 0;
+      font-family: var(--ds-font-display);
+      font-weight: 400;
+      font-size: clamp(24px, calc(1.9 * var(--u)), 34px);
+      line-height: 1.15;
+      color: var(--ds-text-primary);
+    }
+
+    .services-hub-desc {
+      margin: 4px 0 0;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ds-text-muted);
+    }
+
+    .services-hub-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .services-hub-tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 240, 234, 0.14);
+      font-family: var(--ds-font-mono);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.72);
+    }
+
+    .services-hub-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--ds-font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ds-text-primary);
+      transition: color 0.24s ease, transform 0.28s ease;
+    }
+
+    .services-hub-card:hover .services-hub-cta {
+      color: var(--ds-accent-primary);
+      transform: translateX(5px);
+    }
+
+    .lp-cases-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--ds-border-subtle);
+      border: 1px solid var(--ds-border-subtle);
+    }
+
+    .lp-case-card {
+      background: var(--ds-bg-page);
+      padding: clamp(24px, calc(2.2 * var(--u)), 38px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      text-decoration: none;
+      color: var(--ds-text-primary);
+      transition: background-color 0.3s ease;
+    }
+
+    .lp-case-card:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .lp-case-meta {
+      display: block;
+      font-family: var(--ds-font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ds-accent-primary);
+      margin-bottom: 12px;
+    }
+
+    .lp-case-title {
+      margin: 0 0 10px;
+      font-family: var(--ds-font-display);
+      font-weight: 400;
+      font-size: clamp(20px, calc(1.4 * var(--u)), 26px);
+      line-height: 1.2;
+      color: var(--ds-text-primary);
+    }
+
+    .lp-case-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.62;
+      color: var(--ds-text-muted);
+    }
+
+    .lp-case-cta {
+      font-family: var(--ds-font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.78);
+      transition: color 0.22s ease, transform 0.25s ease;
+    }
+
+    .lp-case-card:hover .lp-case-cta {
+      color: #ffffff;
+      transform: translateX(4px);
+    }
+
+    .lp-timeline-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .lp-timeline-pill {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--ds-border-subtle);
+      background: transparent;
+      color: var(--ds-text-muted);
+      font-family: var(--ds-font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      transition: all 0.22s ease;
+    }
+
+    .lp-timeline-pill:hover {
+      border-color: rgba(243, 240, 234, 0.45);
+      color: var(--ds-text-primary);
+    }
+
+    .lp-timeline-pill.is-selected {
+      background: #f3f0ea;
+      border-color: #f3f0ea;
+      color: #0b0d12;
+    }
+
+    .lp-other-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--ds-border-subtle);
+      border: 1px solid var(--ds-border-subtle);
+    }
+
+    .lp-other-card {
+      background: var(--ds-bg-page);
+      padding: clamp(20px, calc(1.8 * var(--u)), 30px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-decoration: none;
+      transition: background-color 0.28s ease;
+    }
+
+    .lp-other-card:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .lp-other-num {
+      font-family: var(--ds-font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.2em;
+      color: var(--ds-accent-primary);
+    }
+
+    .lp-other-title {
+      font-family: var(--ds-font-display);
+      font-size: clamp(17px, calc(1.18 * var(--u)), 21px);
+      color: var(--ds-text-primary);
+      transition: transform 0.25s ease;
+    }
+
+    .lp-other-card:hover .lp-other-title {
+      transform: translateX(4px);
+    }
+
+    @media (max-width: 960px) {
+      .inst-capabilities-grid--3col,
+      .inst-method-grid--3col,
+      .lp-cases-grid,
+      .lp-other-grid,
+      .services-hub-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  `;
+  document.head.appendChild(st);
+}
+
+const SERVICES_HUB_COPY = {
+  'pt-BR': {
+    docTitle: 'OJO STUDIO — Serviços & Frentes de Atuação',
+    eyebrow: 'SERVIÇOS · O QUE CRIAMOS',
+    title: 'Quatro frentes especializadas. Uma mesma direção criativa.',
+    lead: 'Escolha a frente mais alinhada ao momento da sua marca ou produto para ver entregáveis concretos, referências e solicitar uma proposta sob medida.',
+    gridKicker: 'ESCOLHA UMA FRENTE PARA EXPLORAR',
+    cards: [
+      {
+        num: 'FRENTE 01',
+        title: 'Experiências Imersivas & Cross-Media',
+        desc: 'Instalações interativas, jornadas WebGL/3D em tempo real, visão computacional e ativações em AR/XR para lançamentos, feiras e flagship stores.',
+        tags: ['Instalações Interativas', 'WebGL 3D', 'AR / XR', 'Ativações Phygital'],
+        cta: 'EXPLORAR EXPERIÊNCIAS →',
+        route: '/experiential',
+      },
+      {
+        num: 'FRENTE 02',
+        title: 'CGI, IA & Mídias Mistas',
+        desc: 'Filmes de lançamento, animação 3D hiper-realista de produto, IA generativa controlada e obras em mídias mistas com estética memorável.',
+        tags: ['Filmes Hero CGI', 'IA Generativa', 'Mídias Mistas', 'Key Visuals'],
+        cta: 'EXPLORAR CGI & MÍDIAS MISTAS →',
+        route: '/cgi',
+      },
+      {
+        num: 'FRENTE 03',
+        title: 'Websites & Landing Pages',
+        desc: 'Websites institucionais flagship, landing pages de campanha orientadas à conversão, showcases interativos e configuradores 3D no navegador.',
+        tags: ['Sites Flagship', 'Landing Pages', 'Configuradores 3D', 'Design Systems'],
+        cta: 'EXPLORAR WEBSITES & LPS →',
+        route: '/digital-products',
+      },
+      {
+        num: 'FRENTE 04',
+        title: 'Living Branding & Estratégia',
+        desc: 'Consultoria, posicionamento e sistemas de identidade visual dinâmicos, reativos e procedurais construídos nativamente para o digital.',
+        tags: ['Estratégia & Naming', 'Identidade Dinâmica', 'Motion Branding', 'Brandbook Vivo'],
+        cta: 'EXPLORAR LIVING BRANDING →',
+        route: '/branding',
+      },
+    ],
+    directCta: 'NÃO SABE QUAL ESCOLHER? FALE CONOSCO',
+    workCta: 'VER PORTFÓLIO',
+  },
+  en: {
+    docTitle: 'OJO STUDIO — Services & Practices',
+    eyebrow: 'SERVICES · WHAT WE BUILD',
+    title: 'Four specialized practices. One unified creative direction.',
+    lead: 'Select the practice closest to your brand or product challenge to explore tangible deliverables, relevant case studies, and direct project scoping.',
+    gridKicker: 'CHOOSE A PRACTICE TO EXPLORE',
+    cards: [
+      {
+        num: 'PRACTICE 01',
+        title: 'Immersive & Cross-Media Experiences',
+        desc: 'Interactive installations, real-time WebGL/3D journeys, computer vision, and AR/XR activations for launches, trade shows, and flagship stores.',
+        tags: ['Interactive Installations', 'WebGL 3D', 'AR / XR', 'Phygital Retail'],
+        cta: 'EXPLORE EXPERIENTIAL →',
+        route: '/experiential',
+      },
+      {
+        num: 'PRACTICE 02',
+        title: 'CGI, AI & Mixed Media',
+        desc: 'Launch films, photorealistic 3D product animation, controlled generative AI workflows, and mixed-media works crafted for lasting impact.',
+        tags: ['Full-CGI Films', 'Generative AI', 'Mixed Media', 'Key Visuals'],
+        cta: 'EXPLORE CGI & MIXED MEDIA →',
+        route: '/cgi',
+      },
+      {
+        num: 'PRACTICE 03',
+        title: 'Websites & Landing Pages',
+        desc: 'Flagship corporate websites, conversion-driven campaign landing pages, interactive product showcases, and browser-based 3D configurators.',
+        tags: ['Flagship Websites', 'Campaign LPs', '3D Configurators', 'Design Systems'],
+        cta: 'EXPLORE WEBSITES & LPS →',
+        route: '/digital-products',
+      },
+      {
+        num: 'PRACTICE 04',
+        title: 'Living Branding & Strategy',
+        desc: 'Brand strategy, positioning, and dynamic, reactive, procedural visual identity systems built natively for screens, motion, and space.',
+        tags: ['Strategy & Naming', 'Dynamic Identity', 'Motion Branding', 'Living Brandbook'],
+        cta: 'EXPLORE LIVING BRANDING →',
+        route: '/branding',
+      },
+    ],
+    directCta: 'NOT SURE WHERE TO START? CONTACT US',
+    workCta: 'VIEW PORTFOLIO',
+  },
+};
+
+export function renderServicesPage({ container, router, i18n }) {
+  injectPracticeLPStyles();
+
+  const wrap = document.createElement('div');
+  wrap.className = 'inst-page inst-page--services';
+
+  function buildContent() {
+    const lang = getLang(i18n);
+    const copy = SERVICES_HUB_COPY[lang];
+    document.title = copy.docTitle;
+
+    const cardsHtml = copy.cards
+      .map(
+        (card) => `
+          <a href="${router.resolveHref(card.route)}" class="services-hub-card" data-srv-route="${card.route}">
+            <div class="services-hub-top">
+              <span class="services-hub-num">${card.num}</span>
+              <h2 class="services-hub-title">${card.title}</h2>
+              <p class="services-hub-desc">${card.desc}</p>
+              <div class="services-hub-tags">
+                ${card.tags.map((t) => `<span class="services-hub-tag">${t}</span>`).join('')}
+              </div>
+            </div>
+            <span class="services-hub-cta">${card.cta}</span>
+          </a>
+        `
+      )
+      .join('');
+
+    wrap.innerHTML = `
+      <div class="inst-hero inst-hero--wide">
+        <span class="ds-eyebrow">${copy.eyebrow}</span>
+        <h1 class="ds-display-xl inst-title">${copy.title}</h1>
+        <p class="ds-body-editorial inst-lead">${copy.lead}</p>
+      </div>
+
+      <section class="inst-clients-section">
+        <span class="ds-body-mono inst-kicker" style="display:block;">${copy.gridKicker}</span>
+        <div class="services-hub-grid">
+          ${cardsHtml}
+        </div>
+      </section>
+
+      <div class="inst-bottom-ctas" id="servicesBottomCtas"></div>
+
+      ${renderInstitutionalFooterHTML(i18n, router)}
+    `;
+
+    wrap.querySelectorAll('[data-srv-route]').forEach((card) => {
+      card.addEventListener('pointerenter', () => playSliderHoverSound());
+      card.addEventListener('click', (e) => {
+        e.preventDefault();
+        playSliderClickSound();
+        router.navigate(card.dataset.srvRoute);
+      });
+    });
+
+    const bottomCtas = wrap.querySelector('#servicesBottomCtas');
+    bottomCtas?.append(
+      createCircleCTA({
+        label: copy.directCta,
+        onClick: () => router.navigate('/contact'),
+      }),
+      createCircleCTA({
+        label: copy.workCta,
+        onClick: () => router.navigate('/work'),
+      })
+    );
+
+    bindInstitutionalFooter(wrap, router);
+  }
+
+  buildContent();
+  container.appendChild(wrap);
+  const offLang = i18n.onChange(buildContent);
+  return () => offLang();
+}
+
+const LP_SHARED = {
+  'pt-BR': {
+    whyKicker: '01 · POR QUE A OJO',
+    deliverablesKicker: '02 · ENTREGÁVEIS CONCRETOS',
+    deliverablesHeadline: 'Produtos palpáveis, escopo claro e direção sênior do início ao fim.',
+    casesKicker: '03 · PROJETOS & CREDENCIAIS NA ÁREA',
+    casesHeadline: 'Recortes do nosso repertório aplicado a grandes marcas.',
+    processKicker: '04 · MÉTODO DE EXECUÇÃO',
+    processHeadline: 'Agilidade de estúdio independente com rigor de entrega global.',
+    processSteps: [
+      {
+        phase: 'FASE 01',
+        title: 'Diagnóstico & Direção',
+        desc: 'Alinhamento direto de objetivos de negócio, prazos de campanha, referências e arquitetura técnica.',
+      },
+      {
+        phase: 'FASE 02',
+        title: 'Protótipo & Lookdev Vivo',
+        desc: 'Validação visual e interativa nas primeiras semanas para eliminar ruídos e aprovar com segurança.',
+      },
+      {
+        phase: 'FASE 03',
+        title: 'Craft & Lançamento',
+        desc: 'Produção proprietária, otimização de performance e acompanhamento técnico até a entrada no ar.',
+      },
+    ],
+    clientsKicker: 'MARCAS ATENDIDAS PELO ESTÚDIO',
+    formKicker: '05 · BRIEFING DIRETO',
+    companyLabel: 'EMPRESA / MARCA',
+    timelineLabel: 'HORIZONTE DO PROJETO',
+    timelines: ['Urgente (< 4 semanas)', '1 a 3 meses', 'Próximo trimestre', 'A definir'],
+    submitCta: 'SOLICITAR PROPOSTA',
+    otherKicker: 'OUTRAS FRENTES DE ATUAÇÃO DA OJO',
+  },
+  en: {
+    whyKicker: '01 · WHY OJO STUDIO',
+    deliverablesKicker: '02 · TANGIBLE DELIVERABLES',
+    deliverablesHeadline: 'Concrete products, clear scope, and senior direction end-to-end.',
+    casesKicker: '03 · RELATED WORK & CREDENTIALS',
+    casesHeadline: 'Selected applications of our craft across global brands.',
+    processKicker: '04 · EXECUTION METHOD',
+    processHeadline: 'Independent studio speed with global production rigor.',
+    processSteps: [
+      {
+        phase: 'PHASE 01',
+        title: 'Discovery & Direction',
+        desc: 'Direct alignment on commercial goals, campaign deadlines, visual territory, and technical architecture.',
+      },
+      {
+        phase: 'PHASE 02',
+        title: 'Live Prototype & Lookdev',
+        desc: 'Early visual and functional validation so stakeholders approve tangible progress without guesswork.',
+      },
+      {
+        phase: 'PHASE 03',
+        title: 'Craft & Launch',
+        desc: 'Proprietary production, performance tuning, and hands-on senior support through launch.',
+      },
+    ],
+    clientsKicker: 'SELECTED BRANDS SERVED BY THE STUDIO',
+    formKicker: '05 · PROJECT BRIEFING',
+    companyLabel: 'COMPANY / BRAND',
+    timelineLabel: 'PROJECT TIMELINE',
+    timelines: ['Urgent (< 4 weeks)', '1 to 3 months', 'Next quarter', 'To be defined'],
+    submitCta: 'REQUEST A PROPOSAL',
+    otherKicker: 'EXPLORE OTHER OJO PRACTICES',
+  },
+};
+
+const PRACTICE_PAGES = {
+  experiential: EXPERIENTIAL_LP_DATA,
+  cgi: CGI_LP_DATA,
+  digital: WEBSITES_LP_DATA,
+  websites: WEBSITES_LP_DATA,
+  branding: BRANDING_LP_DATA,
+};
+
+export function renderPracticeLandingPage({ container, router, i18n, practiceKey = 'experiential' }) {
+  injectPracticeLPStyles();
+
+  const resolvedKey = PRACTICE_PAGES[practiceKey] ? practiceKey : 'experiential';
+  const pageSpec = PRACTICE_PAGES[resolvedKey];
+  const canonicalKey = pageSpec.key || resolvedKey;
+
+  const wrap = document.createElement('div');
+  wrap.className = `inst-page inst-page--lp inst-page--lp-${canonicalKey}`;
+
+  const draft = {
+    name: '',
+    email: '',
+    company: '',
+    timelineIdx: 1,
+    message: '',
+  };
+
+  function buildContent() {
+    const lang = getLang(i18n);
+    const shared = LP_SHARED[lang];
+    const copy = pageSpec[lang];
+    document.title = copy.docTitle;
+
+    const whyHtml = copy.whyCards
+      .map(
+        (c) => `
+          <article class="inst-cap-card">
+            <span class="inst-cap-num">${c.num}</span>
+            <h3 class="inst-cap-title">${c.title}</h3>
+            <p class="inst-cap-desc">${c.desc}</p>
+          </article>
+        `
+      )
+      .join('');
+
+    const deliverablesHtml = copy.deliverables
+      .map(
+        (d) => `
+          <article class="inst-cap-card">
+            <span class="inst-cap-num">${d.num}</span>
+            <h3 class="inst-cap-title">${d.title}</h3>
+            <p class="inst-cap-desc">${d.desc}</p>
+          </article>
+        `
+      )
+      .join('');
+
+    const casesHtml = copy.cases
+      .map(
+        (cs) => `
+          <a href="${router.resolveHref(cs.route)}" class="lp-case-card" data-lp-route="${cs.route}">
+            <div>
+              <span class="lp-case-meta">${cs.meta}</span>
+              <h3 class="lp-case-title">${cs.title}</h3>
+              <p class="lp-case-desc">${cs.desc}</p>
+            </div>
+            <span class="lp-case-cta">${cs.cta}</span>
+          </a>
+        `
+      )
+      .join('');
+
+    const processHtml = shared.processSteps
+      .map(
+        (st) => `
+          <article class="inst-method-card">
+            <span class="inst-method-phase">${st.phase}</span>
+            <h3 class="inst-method-title">${st.title}</h3>
+            <p class="inst-method-desc">${st.desc}</p>
+          </article>
+        `
+      )
+      .join('');
+
+    const timelinePillsHtml = shared.timelines
+      .map(
+        (lbl, idx) => `
+          <button
+            type="button"
+            class="lp-timeline-pill ${idx === draft.timelineIdx ? 'is-selected' : ''}"
+            data-timeline-idx="${idx}"
+          >${lbl}</button>
+        `
+      )
+      .join('');
+
+    const otherPracticesHtml = OJO_PRACTICE_LINKS.filter((p) => p.key !== canonicalKey)
+      .map(
+        (p) => `
+          <a href="${router.resolveHref(p.route)}" class="lp-other-card" data-lp-route="${p.route}">
+            <span class="lp-other-num">${p.num}</span>
+            <span class="lp-other-title">${p.label[lang]} →</span>
+          </a>
+        `
+      )
+      .join('');
+
+    wrap.innerHTML = `
+      <div class="inst-hero inst-hero--wide">
+        <span class="ds-eyebrow">${copy.eyebrow}</span>
+        <h1 class="ds-display-xl inst-title">${copy.title}</h1>
+        <p class="ds-body-editorial inst-lead">${copy.lead}</p>
+        <div class="inst-hero-actions" id="lpHeroActions"></div>
+      </div>
+
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${shared.whyKicker}</span>
+          <h2 class="inst-section-heading">${copy.whyHeadline}</h2>
+        </div>
+        <div class="inst-capabilities-grid inst-capabilities-grid--3col">
+          ${whyHtml}
+        </div>
+      </section>
+
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${shared.deliverablesKicker}</span>
+          <h2 class="inst-section-heading">${shared.deliverablesHeadline}</h2>
+        </div>
+        <div class="inst-capabilities-grid">
+          ${deliverablesHtml}
+        </div>
+      </section>
+
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${shared.casesKicker}</span>
+          <h2 class="inst-section-heading">${shared.casesHeadline}</h2>
+        </div>
+        <div class="lp-cases-grid">
+          ${casesHtml}
+        </div>
+        <div style="margin-top: clamp(28px, calc(2.6 * var(--u)), 44px); width: 100%;">
+          <span class="ds-body-mono inst-kicker" style="display:block;">${shared.clientsKicker}</span>
+          <div class="inst-clients-grid">
+            ${renderClientCellsHTML(OJO_STUDIO_INFO.selectedClients)}
+          </div>
+        </div>
+      </section>
+
+      <section class="inst-clients-section">
+        <div class="inst-section-header">
+          <span class="ds-body-mono inst-kicker">${shared.processKicker}</span>
+          <h2 class="inst-section-heading">${shared.processHeadline}</h2>
+        </div>
+        <div class="inst-method-grid inst-method-grid--3col">
+          ${processHtml}
+        </div>
+      </section>
+
+      <section class="inst-grid-2col inst-contact-layout" id="lpBriefingSection">
+        <div class="inst-block">
+          <span class="ds-body-mono inst-kicker">${shared.formKicker}</span>
+          <h2 class="inst-section-heading">${copy.formHeadline}</h2>
+          <p class="ds-body-editorial" style="margin-top:16px;">${copy.formLead}</p>
+
+          <div class="inst-info-group" style="margin-top:32px;">
+            <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
+            <a href="mailto:${OJO_STUDIO_INFO.email}" class="inst-direct-mail">
+              ${OJO_STUDIO_INFO.email} ↗
+            </a>
+          </div>
+        </div>
+
+        <form class="ds-form inst-contact-form" id="ojoLpForm">
+          <label class="ds-field">
+            <span class="ds-field__label">${i18n.t('contact.nameLabel')}</span>
+            <input type="text" name="name" class="ds-input" required autocomplete="name" />
+          </label>
+
+          <label class="ds-field">
+            <span class="ds-field__label">${i18n.t('contact.emailLabel')}</span>
+            <input type="email" name="email" class="ds-input" required autocomplete="email" />
+          </label>
+
+          <label class="ds-field">
+            <span class="ds-field__label">${shared.companyLabel}</span>
+            <input type="text" name="company" class="ds-input" autocomplete="organization" />
+          </label>
+
+          <div class="ds-field">
+            <span class="ds-field__label">${shared.timelineLabel}</span>
+            <div class="lp-timeline-pills" id="lpTimelineGroup">
+              ${timelinePillsHtml}
+            </div>
+          </div>
+
+          <label class="ds-field">
+            <span class="ds-field__label">${i18n.t('contact.messageLabel')}</span>
+            <textarea name="message" class="ds-textarea" rows="4" required></textarea>
+          </label>
+
+          <div class="inst-form-actions" id="lpSubmitSlot"></div>
+          <p class="ds-body-mono inst-form-feedback" id="lpFormFeedback" hidden></p>
+        </form>
+      </section>
+
+      <section class="inst-clients-section">
+        <span class="ds-body-mono inst-kicker" style="display:block;">${shared.otherKicker}</span>
+        <div class="lp-other-grid">
+          ${otherPracticesHtml}
+        </div>
+      </section>
+
+      ${renderInstitutionalFooterHTML(i18n, router, { activePractice: canonicalKey })}
+    `;
+
+    const heroActions = wrap.querySelector('#lpHeroActions');
+    const primaryHeroBtn = createCircleCTA({
+      label: copy.primaryCta,
+      onClick: () => {
+        wrap.querySelector('#lpBriefingSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      },
+    });
+    primaryHeroBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+
+    const secondaryHeroBtn = document.createElement('a');
+    secondaryHeroBtn.href = router.resolveHref(copy.secondaryRoute);
+    secondaryHeroBtn.className = 'ds-btn-pill';
+    secondaryHeroBtn.textContent = `${copy.secondaryCta} ↗`;
+    secondaryHeroBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+    secondaryHeroBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      playSliderClickSound();
+      router.navigate(copy.secondaryRoute);
+    });
+    heroActions.append(primaryHeroBtn, secondaryHeroBtn);
+
+    wrap.querySelectorAll('[data-lp-route]').forEach((el) => {
+      el.addEventListener('pointerenter', () => playSliderHoverSound());
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        playSliderClickSound();
+        router.navigate(el.dataset.lpRoute);
+      });
+    });
+
+    const timelineBtns = Array.from(wrap.querySelectorAll('[data-timeline-idx]'));
+    timelineBtns.forEach((btn) => {
+      btn.addEventListener('pointerenter', () => playSliderHoverSound());
+      btn.addEventListener('click', () => {
+        playSliderClickSound();
+        draft.timelineIdx = Number(btn.dataset.timelineIdx);
+        timelineBtns.forEach((b, i) => b.classList.toggle('is-selected', i === draft.timelineIdx));
+      });
+    });
+
+    const form = wrap.querySelector('#ojoLpForm');
+    const inpName = form.elements.namedItem('name');
+    const inpEmail = form.elements.namedItem('email');
+    const inpCompany = form.elements.namedItem('company');
+    const inpMsg = form.elements.namedItem('message');
+    const feedback = wrap.querySelector('#lpFormFeedback');
+
+    inpName.value = draft.name;
+    inpEmail.value = draft.email;
+    inpCompany.value = draft.company;
+    inpMsg.value = draft.message;
+
+    form.addEventListener('input', () => {
+      draft.name = inpName.value;
+      draft.email = inpEmail.value;
+      draft.company = inpCompany.value;
+      draft.message = inpMsg.value;
+    });
+
+    const submitBtn = createCircleCTA({ label: shared.submitCta });
+    submitBtn.type = 'submit';
+    wrap.querySelector('#lpSubmitSlot').appendChild(submitBtn);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const senderName = inpName.value.trim();
+      const senderEmail = inpEmail.value.trim();
+      const senderCompany = inpCompany.value.trim();
+      const senderMsg = inpMsg.value.trim();
+      if (!senderName || !senderEmail || !senderMsg) return;
+
+      const selectedTimeline = shared.timelines[draft.timelineIdx] || '';
+
+      if (OJO_STUDIO_INFO.formEndpoint) {
+        try {
+          await fetch(OJO_STUDIO_INFO.formEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              practice: pageSpec.subjectTag,
+              name: senderName,
+              email: senderEmail,
+              company: senderCompany,
+              timeline: selectedTimeline,
+              message: senderMsg,
+            }),
+          });
+        } catch (err) {
+          console.warn('[OJO LP] Erro no endpoint, acionando fallback mailto:', err);
+        }
+      } else {
+        const companyPart = senderCompany ? ` · ${senderCompany}` : '';
+        const subject = encodeURIComponent(`[${pageSpec.subjectTag}] OJO Studio${companyPart} — ${senderName}`);
+        const body = encodeURIComponent(
+          `${senderMsg}\n\n—\n${senderName}${companyPart}\n${senderEmail}\n${shared.timelineLabel}: ${selectedTimeline}`
+        );
+        window.location.href = `mailto:${OJO_STUDIO_INFO.email}?subject=${subject}&body=${body}`;
+      }
+
+      feedback.hidden = false;
+      feedback.textContent = i18n.t('contact.sentFeedback');
+      draft.name = '';
+      draft.email = '';
+      draft.company = '';
+      draft.message = '';
+      form.reset();
+    });
+
+    bindInstitutionalFooter(wrap, router);
+  }
+
+  buildContent();
+  container.appendChild(wrap);
+  const offLang = i18n.onChange(buildContent);
+  return () => offLang();
+}
+
+export const renderExperientialLP = (opts) =>
+  renderPracticeLandingPage({ ...opts, practiceKey: 'experiential' });
+
+export const renderCgiLP = (opts) =>
+  renderPracticeLandingPage({ ...opts, practiceKey: 'cgi' });
+
+export const renderWebsitesLP = (opts) =>
+  renderPracticeLandingPage({ ...opts, practiceKey: 'digital' });
+
+export const renderBrandingLP = (opts) =>
+  renderPracticeLandingPage({ ...opts, practiceKey: 'branding' });
+
+==================== pages\LPs\experientialLP.js ====================
+export const EXPERIENTIAL_LP_DATA = {
+  key: 'experiential',
+  subjectTag: 'LP Experiential & Cross-Media',
+  'pt-BR': {
+    docTitle: 'OJO STUDIO — Experiências Imersivas & Cross-Media',
+    eyebrow: 'FRENTE 01 · EXPERIÊNCIAS IMERSIVAS, CROSS-MEDIA & ESPACIAL',
+    title: 'Experiências físico-digitais que o público não apenas assiste — sente na pele.',
+    lead: 'Criamos instalações interativas, jornadas em WebGL/3D em tempo real, visão computacional e ativações em AR/XR para lançamentos, eventos globais, estandes e flagship stores.',
+    primaryCta: 'ORÇAR UMA EXPERIÊNCIA',
+    secondaryCta: 'TESTAR DEMO AO VIVO (HYPERBODY)',
+    secondaryRoute: '/experience',
+    whyHeadline: 'Engenharia invisível a serviço do impacto de marca.',
+    whyCards: [
+      {
+        num: '01',
+        title: 'Interação Sem Atrito',
+        desc: 'Sistemas que reagem a gesto, olhar, presença e toque direto no espaço físico ou no navegador, sem exigir aplicativos pesados.',
+      },
+      {
+        num: '02',
+        title: 'Continuidade Cross-Media',
+        desc: 'Conectamos telões cenográficos, dispositivos móveis, áudio reativo e geração de artefatos únicos para cada visitante.',
+      },
+      {
+        num: '03',
+        title: 'Estabilidade de Operação Real',
+        desc: 'Arquitetura gráfica em 60 FPS projetada para rodar horas seguidas em feiras, exposições e lançamentos ao vivo.',
+      },
+    ],
+    deliverables: [
+      {
+        num: '01',
+        title: 'Instalações Interativas & Cenografia Reativa',
+        desc: 'Paredes de LED generativas, projeções sensoriais e ambientes responsivos para eventos corporativos, feiras e museus.',
+      },
+      {
+        num: '02',
+        title: 'Experiências WebGL & 3D no Navegador',
+        desc: 'Showcases espaciais interativos que transformam o site de lançamento de um produto em uma experiência memorável.',
+      },
+      {
+        num: '03',
+        title: 'Visão Computacional & Biometria Local',
+        desc: 'Espelhos neurais e instalações guiadas por captura óptica de mãos, rosto e movimento em tempo real.',
+      },
+      {
+        num: '04',
+        title: 'WebAR & Computação Espacial (XR/VR)',
+        desc: 'Experiências imersivas para smartphones e headsets espaciais com direção de arte e iluminação de nível cinematográfico.',
+      },
+      {
+        num: '05',
+        title: 'Ativações Phygital para Varejo & Flagships',
+        desc: 'Vitrines reativas, totens táteis e experiências de personalização de produto no ponto de venda.',
+      },
+      {
+        num: '06',
+        title: 'P&D Criativo para Agências & Concorrências',
+        desc: 'Braço de inovação e prototipagem técnica sênior para viabilizar ideias inéditas de campanha.',
+      },
+    ],
+    cases: [
+      {
+        meta: 'WEBGL2 · VISÃO COMPUTACIONAL · 3D',
+        title: 'HYPERBODY (Live Manifesto)',
+        desc: 'Jornada interativa autoral em 7 atos com rastreamento óptico e geração procedural de escultura .STL/.GLB.',
+        cta: 'EXPERIMENTAR AGORA →',
+        route: '/experience',
+      },
+      {
+        meta: 'REALIDADE AUMENTADA & ATIVAÇÃO',
+        title: 'Merkle AR & Experience',
+        desc: 'Camadas espaciais interativas e experiências imersivas conectando presença física e narrativa digital.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'ECOSSISTEMA INTERATIVO AUTOMOTIVO',
+        title: 'BMW Interactive Experiences',
+        desc: 'Exploração tátil de produto e interfaces em tempo real para apresentação de engenharia e design.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+    ],
+    formHeadline: 'Planejando um lançamento, evento ou ativação especial?',
+    formLead: 'Compartilhe a data do evento, local ou objetivo da campanha. Retornamos rapidamente com viabilidade técnica, caminhos criativos e orçamento.',
+  },
+  en: {
+    docTitle: 'OJO STUDIO — Experiential & Cross-Media',
+    eyebrow: 'PRACTICE 01 · IMMERSIVE EXPERIENCES, CROSS-MEDIA & SPATIAL',
+    title: 'Phygital brand experiences audiences don’t just watch — they feel.',
+    lead: 'We build interactive installations, real-time WebGL/3D journeys, computer-vision systems, and AR/XR activations for global launches, trade shows, exhibitions, and flagship stores.',
+    primaryCta: 'SCOPE AN EXPERIENCE',
+    secondaryCta: 'TRY LIVE DEMO (HYPERBODY)',
+    secondaryRoute: '/experience',
+    whyHeadline: 'Invisible engineering in service of unforgettable brand recall.',
+    whyCards: [
+      {
+        num: '01',
+        title: 'Frictionless Natural Interaction',
+        desc: 'Interfaces driven by gesture, gaze, presence, and touch—on-site or directly in the browser without heavy app downloads.',
+      },
+      {
+        num: '02',
+        title: 'True Cross-Media Continuity',
+        desc: 'Bridging architectural LED stages, mobile devices, reactive sound, and personalized 3D keepsakes for every visitor.',
+      },
+      {
+        num: '03',
+        title: 'Mission-Critical 60 FPS Stability',
+        desc: 'Custom shaders and real-time software engineered to run reliably across multi-day exhibitions and live keynotes.',
+      },
+    ],
+    deliverables: [
+      {
+        num: '01',
+        title: 'Interactive Installations & Reactive Scenography',
+        desc: 'Responsive LED walls, spatial projections, and sensory rooms for launches, booths, and cultural spaces.',
+      },
+      {
+        num: '02',
+        title: 'WebGL & Real-Time 3D Web Experiences',
+        desc: 'Browser-based spatial storytelling that turns a digital launch into an iconic interactive showcase.',
+      },
+      {
+        num: '03',
+        title: 'Computer Vision & Live Generative Systems',
+        desc: 'Neural mirrors and real-time body/face tracking installations tailored to each participant.',
+      },
+      {
+        num: '04',
+        title: 'WebAR & Spatial Computing (XR/VR)',
+        desc: 'High-craft augmented and virtual reality experiences built with optical lighting precision.',
+      },
+      {
+        num: '05',
+        title: 'Flagship Retail & Showroom Activations',
+        desc: 'Smart kiosks, reactive windows, and interactive product tables that elevate physical retail.',
+      },
+      {
+        num: '06',
+        title: 'Creative R&D Partner for Agencies & Brands',
+        desc: 'Senior creative-technology prototyping to bring ambitious, first-of-their-kind concepts to life.',
+      },
+    ],
+    cases: [
+      {
+        meta: 'WEBGL2 · COMPUTER VISION · 3D',
+        title: 'HYPERBODY (Live Manifesto)',
+        desc: '7-act interactive browser experience featuring optical tracking and procedural 3D crystal fabrication.',
+        cta: 'LAUNCH LIVE DEMO →',
+        route: '/experience',
+      },
+      {
+        meta: 'AUGMENTED REALITY & ACTIVATION',
+        title: 'Merkle AR & Experience',
+        desc: 'Spatial interactive layers bridging physical environments and real-time digital storytelling.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'AUTOMOTIVE INTERACTIVE ECOSYSTEM',
+        title: 'BMW Interactive Experiences',
+        desc: 'Real-time tactile exploration designed to showcase automotive design and engineering.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+    ],
+    formHeadline: 'Planning a product launch, keynote, or spatial activation?',
+    formLead: 'Share your event date, venue, or campaign goal. We reply promptly with technical feasibility, creative direction, and budget parameters.',
+  },
+};
+
+==================== pages\LPs\cgiLP.js ====================
+export const CGI_LP_DATA = {
+  key: 'cgi',
+  subjectTag: 'LP CGI, AI & Mixed Media',
+  'pt-BR': {
+    docTitle: 'OJO STUDIO — CGI, IA Generativa & Mídias Mistas',
+    eyebrow: 'FRENTE 02 · CGI, IA GENERATIVA & MÍDIAS MISTAS',
+    title: 'CGI, IA e mídias mistas onde precisão óptica encontra imaginação sem limites.',
+    lead: 'Combinamos direção de arte sênior, animação 3D física e fluxos proprietários de IA generativa para criar filmes de lançamento, universos visuais e obras em mídias mistas para automotivo, luxo, consumo e cultura — peças memoráveis com assinatura própria.',
+    primaryCta: 'ORÇAR FILME OU CAMPANHA',
+    secondaryCta: 'ASSISTIR CASE IM MOTORS',
+    secondaryRoute: '/work/im-motors',
+    whyHeadline: 'Tecnologia híbrida sob direção de arte rigorosa — longe de fórmulas genéricas.',
+    whyCards: [
+      {
+        num: '01',
+        title: 'Síntese de CGI, IA & Mídias Mistas',
+        desc: 'Não tratamos IA como atalho genérico, mas como matéria-prima controlada. Unimos geometria 3D real, iluminação física, live-action e modelos generativos para alcançar estéticas inéditas com total fidelidade à marca.',
+      },
+      {
+        num: '02',
+        title: 'Lookdev de Luxo & Textura Óptica',
+        desc: 'Rigor obsessivo em reflexos automotivos, refração de vidro, metais nobres e superfícies orgânicas, cruzando renderização 3D com grão cinematográfico, colagem digital e direção de fotografia virtual.',
+      },
+      {
+        num: '03',
+        title: 'Um Universo, Toda a Campanha',
+        desc: 'A mesma direção visual desdobra-se com agilidade em filme hero 4K para TV/DOOH, narrativas ágeis para social, stills hiper-realistas e ativos interativos para Web/AR.',
+      },
+    ],
+    deliverables: [
+      {
+        num: '01',
+        title: 'Filmes Hero de Lançamento (CGI + IA)',
+        desc: 'Filmes publicitários e de revelação de marca que mesclam 3D de alta precisão, síntese generativa e pós-produção óptica.',
+      },
+      {
+        num: '02',
+        title: 'Obras em Mídias Mistas & Direção Híbrida',
+        desc: 'Fusão autoral de 3D, IA, live-action, tipografia cinética e texturas analógicas para criar campanhas icônicas e memoráveis.',
+      },
+      {
+        num: '03',
+        title: 'Animação 3D de Produto & Packshots',
+        desc: 'Peças dinâmicas de alto impacto destacando design industrial, ergonomia, ingredientes e acabamento em movimento.',
+      },
+      {
+        num: '04',
+        title: 'Worldbuilding & Pipelines Generativos',
+        desc: 'Criação de ambientes surreais, direção de estilo proprietária e desdobramentos de campanha com consistência estética absoluta.',
+      },
+      {
+        num: '05',
+        title: 'Key Visuals & Stills Hiper-Realistas',
+        desc: 'Imagens em altíssima resolução para campanhas globais, OOH, pontos de venda e e-commerce premium.',
+      },
+      {
+        num: '06',
+        title: 'Explosão Técnica, Simulações & Gêmeos 3D',
+        desc: 'Visualização sofisticada de engenharia interna, fluidos/partículas e ativos CAD prontos para cinema e tempo real.',
+      },
+    ],
+    cases: [
+      {
+        meta: 'DIREÇÃO CRIATIVA · CGI · FILME GLOBAL',
+        title: 'IM Motors',
+        desc: 'Filme de lançamento e série óptica de stills explorando aerodinâmica fluida e superfícies elétricas.',
+        cta: 'ABRIR ESTUDO DE CASO →',
+        route: '/work/im-motors',
+      },
+      {
+        meta: 'ALTA RELOJOARIA & LUXO · LOOKDEV',
+        title: 'Hublot & Montblanc',
+        desc: 'Estudos de precisão micro-óptica, metais nobres e iluminação dramática para produtos icônicos.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'MÍDIAS MISTAS & DIREÇÃO SENSORIAL',
+        title: 'Ferrero & Nespresso',
+        desc: 'Direção de movimento, texturas táteis e atmosfera sensorial em filmes e peças híbridas de campanha.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+    ],
+    formHeadline: 'Quer criar um filme ou universo visual memorável para a sua marca?',
+    formLead: 'Conte o objetivo da campanha, formatos desejados (filme hero, mídias mistas, cortes sociais ou stills) e prazo de lançamento para montarmos um plano sob medida.',
+  },
+  en: {
+    docTitle: 'OJO STUDIO — CGI, Generative AI & Mixed Media',
+    eyebrow: 'PRACTICE 02 · CGI, GENERATIVE AI & MIXED MEDIA',
+    title: 'CGI, AI, and mixed media where optical precision meets boundless imagination.',
+    lead: 'We unite senior art direction, physically accurate 3D animation, and bespoke generative AI workflows to craft launch films, visual worlds, and mixed-media campaigns for automotive, luxury, consumer, and cultural brands—memorable works built to stand apart.',
+    primaryCta: 'QUOTE A FILM OR CAMPAIGN',
+    secondaryCta: 'WATCH IM MOTORS CASE',
+    secondaryRoute: '/work/im-motors',
+    whyHeadline: 'Hybrid craft under senior art direction — far beyond generic AI templates.',
+    whyCards: [
+      {
+        num: '01',
+        title: 'CGI, AI & Mixed-Media Synthesis',
+        desc: 'We treat generative AI as controlled raw material, never a shortcut—fusing real 3D geometry, physical lighting, live-action, and custom-trained models with strict brand fidelity.',
+      },
+      {
+        num: '02',
+        title: 'Luxury Lookdev & Optical Texture',
+        desc: 'Obsessive craft in automotive reflections, glass refraction, fine metals, and tactile surfaces—blending 3D rendering with film grain, digital collage, and virtual cinematography.',
+      },
+      {
+        num: '03',
+        title: 'One Visual World, Full Campaign',
+        desc: 'A single master direction scales seamlessly into 4K TV/DOOH hero films, agile social storytelling, hyper-real stills, and interactive Web/AR assets.',
+      },
+    ],
+    deliverables: [
+      {
+        num: '01',
+        title: 'Full-CGI & AI-Hybrid Launch Films',
+        desc: 'Cinematic reveal films combining high-precision 3D, generative synthesis, and optical compositing.',
+      },
+      {
+        num: '02',
+        title: 'Mixed-Media Works & Hybrid Direction',
+        desc: 'Bespoke fusion of 3D, AI, live-action footage, kinetic typography, and analog textures crafted for lasting cultural impact.',
+      },
+      {
+        num: '03',
+        title: '3D Product Animation & Dynamic Packshots',
+        desc: 'High-impact motion pieces showcasing industrial design, materials, ergonomics, and craftsmanship.',
+      },
+      {
+        num: '04',
+        title: 'Worldbuilding & Custom AI Pipelines',
+        desc: 'Surreal environments, proprietary visual direction, and rapid campaign variations with uncompromised aesthetic consistency.',
+      },
+      {
+        num: '05',
+        title: 'Hyper-Realistic Key Visuals & Stills',
+        desc: 'Ultra-high-resolution imagery for global print, DOOH billboards, retail displays, and flagship e-commerce.',
+      },
+      {
+        num: '06',
+        title: 'Technical Cutaways, Simulations & 3D Twins',
+        desc: 'Refined visualization of internal engineering, fluids/particles, and CAD assets ready for cinema and real-time.',
+      },
+    ],
+    cases: [
+      {
+        meta: 'CREATIVE DIRECTION · CGI · LAUNCH FILM',
+        title: 'IM Motors',
+        desc: 'Global launch film and optical still series sculpting light across next-generation electric surfaces.',
+        cta: 'OPEN CASE STUDY →',
+        route: '/work/im-motors',
+      },
+      {
+        meta: 'HAUTE HORLOGERIE & LUXURY · LOOKDEV',
+        title: 'Hublot & Montblanc',
+        desc: 'Micro-optical precision, precious metals, and dramatic studio lighting for luxury icons.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'MIXED MEDIA & SENSORY DIRECTION',
+        title: 'Ferrero & Nespresso',
+        desc: 'Tactile material simulation and hybrid visual direction across film and campaign assets.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+    ],
+    formHeadline: 'Ready to craft a memorable film or visual universe for your brand?',
+    formLead: 'Share your campaign goal, target formats (hero film, mixed media, social cutdowns, or stills), and launch window for a tailored production plan.',
+  },
+};
+
+==================== pages\LPs\websitesLP.js ====================
+export const WEBSITES_LP_DATA = {
+  key: 'digital',
+  subjectTag: 'LP Websites & Landing Pages',
+  'pt-BR': {
+    docTitle: 'OJO STUDIO — Websites Flagship, Plataformas & Landing Pages',
+    eyebrow: 'FRENTE 03 · WEBSITES FLAGSHIP, PLATAFORMAS & LANDING PAGES',
+    title: 'Websites e landing pages que unem direção de arte autoral, velocidade e conversão.',
+    lead: 'Projetamos e desenvolvemos websites institucionais flagship, landing pages de campanha, showcases 3D interativos e configuradores web para marcas que precisam se destacar de templates genéricos e converter com consistência.',
+    primaryCta: 'ORÇAR WEBSITE OU LP',
+    secondaryCta: 'EXPLORAR PORTFÓLIO',
+    secondaryRoute: '/work',
+    whyHeadline: 'Design que posiciona sua marca no topo — engenharia que carrega rápido e vende.',
+    whyCards: [
+      {
+        num: '01',
+        title: 'Autoridade Visual Acima do Padrão',
+        desc: 'Tipografia precisa, microinterações fluidas, motion editorial e integração 3D/vídeo que elevam imediatamente o valor percebido do seu produto.',
+      },
+      {
+        num: '02',
+        title: 'Arquitetura Orientada à Conversão',
+        desc: 'Narrativa clara, hierarquia de informação pensada para decisores e CTAs estratégicos desenhados para campanhas de tráfego pago.',
+      },
+      {
+        num: '03',
+        title: 'Performance Técnica & Autonomia',
+        desc: 'Código limpo, carregamento veloz (Core Web Vitals / SEO), responsividade impecável no mobile e fácil gestão de conteúdo.',
+      },
+    ],
+    deliverables: [
+      {
+        num: '01',
+        title: 'Websites Institucionais Flagship',
+        desc: 'A vitrine principal da sua empresa reconstruída com identidade forte, clareza comercial e acabamento internacional.',
+      },
+      {
+        num: '02',
+        title: 'Landing Pages de Campanha & Lançamento',
+        desc: 'Páginas focadas em um produto, vertical ou oferta específica, prontas para maximizar o retorno de mídia paga.',
+      },
+      {
+        num: '03',
+        title: 'Configuradores 3D & Showcases de Produto',
+        desc: 'Visualizadores interativos de produtos no navegador com troca de materiais, ângulos e detalhes técnicos em tempo real.',
+      },
+      {
+        num: '04',
+        title: 'Design Systems & UI Kits Escaláveis',
+        desc: 'Bibliotecas de tokens, componentes documentados e padrões visuais para manter consistência em múltiplos produtos digitais.',
+      },
+      {
+        num: '05',
+        title: 'Engenharia Front-End Criativa & WebGL',
+        desc: 'Desenvolvimento sob medida com transições fluidas, shaders leves, animações GSAP e integração com o seu CMS ou CRM.',
+      },
+      {
+        num: '06',
+        title: 'Hotsites de Eventos & Relatórios Interativos',
+        desc: 'Plataformas editoriais dinâmicas para lançamentos anuais, apresentações a investidores e campanhas globais.',
+      },
+    ],
+    cases: [
+      {
+        meta: 'CONFIGURADOR WEB & INTERFACE DE PRODUTO',
+        title: 'BMW Configurator & App',
+        desc: 'Experiência digital focada em exploração visual de modelos, acabamentos e tomada de decisão fluida.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'PRESENÇA B2B GLOBAL & CLAREZA TÉCNICA',
+        title: 'SCHOTT Pharma & Siemens',
+        desc: 'Tradução de soluções industriais e científicas complexas em interfaces digitais limpas e persuasivas.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'SHOWCASE DE PRODUTO & PERFORMANCE',
+        title: 'Canyon Digital Experience',
+        desc: 'Apresentação digital de alta energia combinando engenharia de produto, vídeo e narrativa de conversão.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+    ],
+    formHeadline: 'Precisa de um novo website flagship ou landing pages de campanha?',
+    formLead: 'Conte se o foco é reposicionar o site principal da empresa, criar landing pages de performance ou lançar um showcase interativo de produto.',
+  },
+  en: {
+    docTitle: 'OJO STUDIO — Flagship Websites, Platforms & Landing Pages',
+    eyebrow: 'PRACTICE 03 · FLAGSHIP WEBSITES, PLATFORMS & LANDING PAGES',
+    title: 'Websites and landing pages uniting distinctive craft, speed, and conversion.',
+    lead: 'We design and engineer flagship corporate websites, high-converting campaign landing pages, interactive 3D product showcases, and web configurators for brands outgrowing cookie-cutter templates.',
+    primaryCta: 'QUOTE A WEBSITE OR LP',
+    secondaryCta: 'EXPLORE PORTFOLIO',
+    secondaryRoute: '/work',
+    whyHeadline: 'Design that elevates perceived value — engineering built to load fast and convert.',
+    whyCards: [
+      {
+        num: '01',
+        title: 'Bespoke Visual Authority',
+        desc: 'Editorial typography, tactile motion, and seamless video/3D integration that set your brand apart on first scroll.',
+      },
+      {
+        num: '02',
+        title: 'Conversion-Driven Architecture',
+        desc: 'Clear value propositions, decision-maker hierarchy, and friction-free flows engineered for paid acquisition traffic.',
+      },
+      {
+        num: '03',
+        title: 'Performance & Content Autonomy',
+        desc: 'Clean modern code, strong Core Web Vitals & technical SEO, mobile excellence, and straightforward content updates.',
+      },
+    ],
+    deliverables: [
+      {
+        num: '01',
+        title: 'Flagship Corporate & Brand Websites',
+        desc: 'Your primary digital presence reimagined with sharp positioning, refined motion, and global polish.',
+      },
+      {
+        num: '02',
+        title: 'Campaign & Product Landing Pages',
+        desc: 'Focused, high-velocity pages tailored to specific ad campaigns, verticals, and commercial launches.',
+      },
+      {
+        num: '03',
+        title: '3D Web Configurators & Product Showcases',
+        desc: 'Real-time interactive product explorers allowing users to inspect materials, features, and angles in the browser.',
+      },
+      {
+        num: '04',
+        title: 'Scalable Design Systems & UI Tokens',
+        desc: 'Modular component libraries and visual guidelines ensuring coherence across your entire digital ecosystem.',
+      },
+      {
+        num: '05',
+        title: 'Creative Front-End & WebGL Engineering',
+        desc: 'Custom builds featuring smooth transitions, GSAP choreography, lightweight shaders, and CMS/CRM integration.',
+      },
+      {
+        num: '06',
+        title: 'Launch Microsites & Interactive Reports',
+        desc: 'Dynamic editorial platforms for flagship releases, keynotes, and executive storytelling.',
+      },
+    ],
+    cases: [
+      {
+        meta: 'WEB CONFIGURATOR & PRODUCT UI',
+        title: 'BMW Configurator & App',
+        desc: 'Digital product interface focused on tactile visual customization and intuitive user flow.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'GLOBAL B2B & TECHNICAL CLARITY',
+        title: 'SCHOTT Pharma & Siemens',
+        desc: 'Translating sophisticated industrial and scientific capabilities into clear, high-trust digital interfaces.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'PRODUCT SHOWCASE & CONVERSION',
+        title: 'Canyon Digital Experience',
+        desc: 'High-velocity product storytelling uniting engineering detail, motion, and commercial clarity.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+    ],
+    formHeadline: 'Ready to build a flagship website or campaign landing pages?',
+    formLead: 'Let us know whether you are overhauling your main site, scaling paid-media landing pages, or building an interactive product showcase.',
+  },
+};
+
+==================== pages\LPs\brandingLP.js ====================
+export const BRANDING_LP_DATA = {
+  key: 'branding',
+  subjectTag: 'LP Living Branding & Identity',
+  'pt-BR': {
+    docTitle: 'OJO STUDIO — Living Branding, Estratégia & Identidades Dinâmicas',
+    eyebrow: 'FRENTE 04 · LIVING BRANDING, CONSULTORIA & IDENTIDADES DINÂMICAS',
+    title: 'Marcas vivas: rigor de consultoria estratégica com sistemas visuais dinâmicos, reativos e nativos para o digital.',
+    lead: 'Construímos e reposicionamos marcas para um mundo em movimento. Combinamos diagnóstico de negócio, posicionamento e arquitetura de marca com identidades vivas — sistemas gráficos cinéticos, generativos e procedurais que respiram em telas, produtos, filmes e espaços.',
+    primaryCta: 'INICIAR PROJETO DE MARCA',
+    secondaryCta: 'CONHECER O ESTÚDIO',
+    secondaryRoute: '/about',
+    whyHeadline: 'Além do logotipo estático em PDF: marcas pensadas como organismos vivos.',
+    whyCards: [
+      {
+        num: '01',
+        title: 'Fundação Estratégica & Posicionamento',
+        desc: 'Toda forma nasce de clareza de negócio: investigamos mercado, proposta de valor, arquitetura de portfólio e tom de voz antes de desenhar.',
+      },
+      {
+        num: '02',
+        title: 'Identidades Dinâmicas & Procedurais',
+        desc: 'Na tradição dos grandes estúdios internacionais de marcas em movimento, criamos sistemas visuais que reagem a dados, som, interação e contexto.',
+      },
+      {
+        num: '03',
+        title: 'Coerência do Digital ao Físico',
+        desc: 'Uma linguagem única que funciona com a mesma força no ícone de app, em filmes 3D, no design system do site, em embalagens e espaços.',
+      },
+    ],
+    deliverables: [
+      {
+        num: '01',
+        title: 'Consultoria, Diagnóstico & Posicionamento',
+        desc: 'Pesquisa competitiva, plataforma estratégica de marca, proposta de valor, manifesto e arquitetura de produtos/serviços.',
+      },
+      {
+        num: '02',
+        title: 'Identidade Visual Completa & Tipografia',
+        desc: 'Símbolo, logotipo, sistema tipográfico, paleta óptica, grids modulares e direção de arte fotográfica e 3D.',
+      },
+      {
+        num: '03',
+        title: 'Motion Branding & Comportamento Cinético',
+        desc: 'Regras claras de como a marca se move, transiciona, assina vídeos e responde ao toque em interfaces digitais.',
+      },
+      {
+        num: '04',
+        title: 'Sistemas Visuais Generativos & Reativos',
+        desc: 'Ferramentas proprietárias em código/WebGL para sua equipe gerar grafismos, texturas e key visuals exclusivos sob regras da marca.',
+      },
+      {
+        num: '05',
+        title: 'Identidade Verbal, Naming & Sonic Branding',
+        desc: 'Naming de empresa ou produto, diretrizes de narrativa verbal e assinatura sonora para pontos de contato digitais.',
+      },
+      {
+        num: '06',
+        title: 'Brandbook Digital Vivo & Toolkits Práticos',
+        desc: 'Documentação online interativa, templates editáveis e tokens prontos para times internos de marketing, design e engenharia.',
+      },
+    ],
+    cases: [
+      {
+        meta: 'UNIVERSO DE MARCA · DIREÇÃO SENSORIAL',
+        title: 'Devenir',
+        desc: 'Construção de atmosfera, linguagem óptica em movimento e sistema visual expressivo para presença digital.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'IDENTIDADE DIGITAL-FIRST & SISTEMA',
+        title: 'DeeCee & Plane Aviation',
+        desc: 'Posicionamento visual contemporâneo desenhado para escalar com precisão em interfaces, vídeo e pontos físicos.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'SISTEMAS EM MOVIMENTO & DIREÇÃO GLOBAL',
+        title: 'dentsu & Parceiros Globais',
+        desc: 'Desdobramento de linguagens visuais dinâmicas para campanhas multi-mercado e ecossistemas digitais.',
+        cta: 'VER NO PORTFÓLIO →',
+        route: '/work',
+      },
+    ],
+    formHeadline: 'Criando uma nova marca ou evoluindo sua identidade atual para o digital?',
+    formLead: 'Conte o momento da sua empresa (lançamento, rebranding, fusão ou novo produto). Estruturamos um plano sob medida unindo estratégia e sistema visual vivo.',
+  },
+  en: {
+    docTitle: 'OJO STUDIO — Living Branding, Strategy & Dynamic Identities',
+    eyebrow: 'PRACTICE 04 · LIVING BRANDING, CONSULTANCY & DYNAMIC IDENTITIES',
+    title: 'Living brands: strategic consultancy rigor paired with dynamic, reactive, digital-native identity systems.',
+    lead: 'We build and reposition brands for a world in constant motion. We unite business strategy, positioning, and brand architecture with living visual systems—kinetic, reactive, and procedural identities built natively for screens, products, film, and space.',
+    primaryCta: 'START A BRANDING PROJECT',
+    secondaryCta: 'ABOUT THE STUDIO',
+    secondaryRoute: '/about',
+    whyHeadline: 'Beyond static PDF guidelines: brands engineered as living organisms.',
+    whyCards: [
+      {
+        num: '01',
+        title: 'Strategic Consultancy & Positioning',
+        desc: 'Every visual decision starts with business clarity: market territory, value proposition, brand architecture, and verbal voice.',
+      },
+      {
+        num: '02',
+        title: 'Dynamic, Reactive & Procedural Systems',
+        desc: 'Inspired by the vanguard of moving-brand design, we craft identities that respond to motion, data, sound, and user interaction.',
+      },
+      {
+        num: '03',
+        title: 'Cohesion Across Digital & Physical',
+        desc: 'A unified design language commanding equal presence across product UI, 3D motion, web flagships, packaging, and environments.',
+      },
+    ],
+    deliverables: [
+      {
+        num: '01',
+        title: 'Brand Strategy, Audit & Positioning',
+        desc: 'Competitive landscape, strategic platform, value proposition, portfolio architecture, and foundational brand narrative.',
+      },
+      {
+        num: '02',
+        title: 'Core Visual Identity & Art Direction',
+        desc: 'Wordmark, symbol, typographic hierarchy, optical color systems, modular grids, and 3D/photographic direction.',
+      },
+      {
+        num: '03',
+        title: 'Motion Branding & Kinetic Principles',
+        desc: 'Defining how the brand moves, transitions, signs off films, and behaves across interactive interfaces.',
+      },
+      {
+        num: '04',
+        title: 'Generative & Procedural Brand Tools',
+        desc: 'Custom browser-based generators empowering your team to create endless on-brand patterns, visuals, and motion assets.',
+      },
+      {
+        num: '05',
+        title: 'Naming, Verbal & Sonic Identity',
+        desc: 'Company or product naming, tone-of-voice playbooks, and tactile UI/brand sound signatures.',
+      },
+      {
+        num: '06',
+        title: 'Interactive Digital Brandbooks & Toolkits',
+        desc: 'Living online guidelines, design tokens, and practical templates ready for marketing, product, and engineering teams.',
+      },
+    ],
+    cases: [
+      {
+        meta: 'BRAND UNIVERSE · SENSORY DIRECTION',
+        title: 'Devenir',
+        desc: 'Sculptural moving-image language and expressive visual identity crafted for digital-first storytelling.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'DIGITAL-NATIVE IDENTITY & SYSTEMS',
+        title: 'DeeCee & Plane Aviation',
+        desc: 'Contemporary visual positioning built to scale cleanly across digital products, motion, and physical touchpoints.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+      {
+        meta: 'KINETIC GUIDELINES & GLOBAL ROLLOUT',
+        title: 'dentsu & Global Partners',
+        desc: 'Dynamic visual systems deployed across multi-market campaigns and interactive ecosystems.',
+        cta: 'VIEW IN PORTFOLIO →',
+        route: '/work',
+      },
+    ],
+    formHeadline: 'Building a new brand or evolving an existing identity for the digital era?',
+    formLead: 'Share your business stage (new venture, rebrand, product spin-off). We will outline a tailored scope bridging strategy and a living identity system.',
+  },
+};
+
+==================== pages\casesData.js ====================
+/**
+ * Estrutura de Cases preparada para futuro gerenciamento via CMS Headless.
+ * Todos os campos textuais aceitam objeto bilíngue { 'pt-BR', 'en' }.
+ */
+export const PORTFOLIO_CASES = [
+  {
+    slug: 'devenir',
+    year: '2026',
+    client: 'OJO Originals',
+    category: {
+      'pt-BR': 'Instalação Imersiva & WebGL',
+      en: 'Immersive Installation & WebGL',
+    },
+    title: {
+      'pt-BR': 'Devenir · Matéria em Mutação',
+      en: 'Devenir · Shifting Matter',
+    },
+    summary: {
+      'pt-BR': 'Um estudo audiovisual sobre forma, percepção e interfaces sensoriais em ambientes reativos.',
+      en: 'An audiovisual study of form, perception, and sensory interfaces within reactive environments.',
+    },
+    thumbVideo: './assets/videos/thumbsHome/thumbDevenir.webm',
+    posterImage: './assets/PlaceholderHero.png',
+    overview: {
+      'pt-BR': 'Devenir investiga o limiar entre escultura física, simulação óptica e presença humana. O sistema responde em tempo real a gestos e variações espaciais para transformar luz e refração.',
+      en: 'Devenir investigates the threshold between physical sculpture, optical simulation, and human presence. The system responds in real time to gestures and spatial shifts to transform light and refraction.',
+    },
+    deliverables: {
+      'pt-BR': ['Direção Criativa', 'Shaders GLSL Customizados', 'Design Sonoro Reativo', 'Cenografia Digital'],
+      en: ['Creative Direction', 'Custom GLSL Shaders', 'Reactive Sound Design', 'Digital Scenography'],
+    },
+  },
+  {
+    slug: 'kinetic-calibration',
+    year: '2026',
+    client: 'OJO Research Lab',
+    category: {
+      'pt-BR': 'Visão Computacional & Interação',
+      en: 'Computer Vision & Interaction',
+    },
+    title: {
+      'pt-BR': 'Calibração Cinética · Spatial Touch',
+      en: 'Kinetic Calibration · Spatial Touch',
+    },
+    summary: {
+      'pt-BR': 'Manipulação tridimensional sem controles físicos utilizando rastreamento óptico de mão em 60 FPS.',
+      en: 'Controller-free 3D manipulation powered by 60 FPS optical hand tracking in the browser.',
+    },
+    thumbVideo: null,
+    posterImage: './assets/PlaceholderHero.png',
+    overview: {
+      'pt-BR': 'Pesquisa aplicada da OJO Studio sobre filtragem adaptativa One-Euro e acoplamento de rotação palmar para manipulação intuitiva de objetos virtuais.',
+      en: 'Applied OJO Studio research on adaptive One-Euro filtering and palmar rotation coupling for intuitive manipulation of virtual objects.',
+    },
+    deliverables: {
+      'pt-BR': ['Engenharia de Visão Computacional', 'Design de Interação Espacial', 'WebGL'],
+      en: ['Computer Vision Engineering', 'Spatial Interaction Design', 'WebGL'],
+    },
+  },
+  {
+    slug: 'cervical-resonance',
+    year: '2025',
+    client: 'Exhibition Study',
+    category: {
+      'pt-BR': 'Espelho Neural & Avatar',
+      en: 'Neural Mirror & Avatar',
+    },
+    title: {
+      'pt-BR': 'Ressonância Cervical',
+      en: 'Cervical Resonance',
+    },
+    summary: {
+      'pt-BR': 'Acoplamento facial e cervical em tempo real que converte microexpressões em topologia paramétrica.',
+      en: 'Real-time facial and cervical coupling translating micro-expressions into parametric topology.',
+    },
+    thumbVideo: null,
+    posterImage: './assets/PlaceholderHero.png',
+    overview: {
+      'pt-BR': 'Exploração de presença digital onde o olhar e a inclinação da cabeça do visitante modulam diretamente uma escultura pós-humana.',
+      en: 'Exploration of digital presence where visitor gaze and head inclination directly modulate a post-human sculpture.',
+    },
+    deliverables: {
+      'pt-BR': ['Rigging Procedural', 'Mapeamento Blendshapes', 'Direção de Arte'],
+      en: ['Procedural Rigging', 'Blendshape Mapping', 'Art Direction'],
+    },
+  },
+  {
+    slug: 'the-body-fights-back',
+    year: '2025',
+    client: 'OJO Interactive',
+    category: {
+      'pt-BR': 'Física Biomecânica & Som',
+      en: 'Biomechanical Physics & Sound',
+    },
+    title: {
+      'pt-BR': 'Autonomia · O Corpo Reage',
+      en: 'Autonomy · The Body Fights Back',
+    },
+    summary: {
+      'pt-BR': 'Simulação vertebral XPBD onde uma figura suspensa resiste ativamente ao controle externo.',
+      en: 'XPBD vertebral simulation in which a suspended vessel actively resists external control.',
+    },
+    thumbVideo: null,
+    posterImage: './assets/PlaceholderHero.png',
+    overview: {
+      'pt-BR': 'Estudo dramático sobre agência e controle: molas críticas, limites anatômicos e síntese acústica em tempo real.',
+      en: 'Dramatic study on agency and control: critically damped springs, anatomical ROM limits, and real-time acoustic synthesis.',
+    },
+    deliverables: {
+      'pt-BR': ['Física XPBD Customizada', 'Web Audio Acústico', 'Narrativa Interativa'],
+      en: ['Custom XPBD Physics', 'Acoustic Web Audio', 'Interactive Narrative'],
+    },
+  },
+];
+
+export function findCaseBySlug(slug) {
+  return PORTFOLIO_CASES.find((c) => c.slug === slug) || null;
+}
+
+==================== pages\casesCatalog.js ====================
+export const DEFAULT_PORTFOLIO_SLUG = 'im-motors';
+
+const DEFAULT_FOLDER_LIST = [
+  'IM',
+  'BMW',
+  'BMWAPP',
+  'BMWCONFIGURATOR',
+  'CANNYON',
+  'DEECEE',
+  'DENTSU',
+  'DEVENIR',
+  'FERRERO',
+  'HUBLOT',
+  'MERKLE-AR',
+  'MERKLEEXP',
+  'MONTBLANC',
+  'NESPRESSO',
+  'PLANEAVIATION',
+  'SCHOTT',
+  'SIEMENS',
+  'SUBWAY',
+];
+
+const FOLDER_DISPLAY_NAMES = {
+  IM: 'IM Motors',
+  BMW: 'BMW',
+  BMWAPP: 'BMW App',
+  BMWCONFIGURATOR: 'BMW Configurator',
+  CANNYON: 'Canyon',
+  DEECEE: 'DeeCee',
+  DENTSU: 'Dentsu',
+  DEVENIR: 'Devenir',
+  FERRERO: 'Ferrero',
+  HUBLOT: 'Hublot',
+  'MERKLE-AR': 'Merkle AR',
+  MERKLEEXP: 'Merkle Experience',
+  MONTBLANC: 'Montblanc',
+  NESPRESSO: 'Nespresso',
+  PLANEAVIATION: 'Plane Aviation',
+  SCHOTT: 'Schott',
+  SIEMENS: 'Siemens',
+  SUBWAY: 'Subway',
+};
+
+const FOLDER_SLUGS = {
+  IM: 'im-motors',
+  BMWCONFIGURATOR: 'configurators',
+};
+
+const FALLBACK_GRADIENTS = [
+  'radial-gradient(circle at 70% 45%, #1d2633 0%, #090c12 100%)',
+  'radial-gradient(circle at 68% 48%, #162230 0%, #080b10 100%)',
+  'radial-gradient(circle at 65% 44%, #241f1c 0%, #0a0909 100%)',
+  'radial-gradient(circle at 72% 46%, #182321 0%, #080c0b 100%)',
+  'radial-gradient(circle at 66% 50%, #231b26 0%, #09080c 100%)',
+];
+
+function folderToSlug(folderName) {
+  if (FOLDER_SLUGS[folderName]) return FOLDER_SLUGS[folderName];
+  return folderName
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function folderToDisplayName(folderName) {
+  if (FOLDER_DISPLAY_NAMES[folderName]) return FOLDER_DISPLAY_NAMES[folderName];
+  return folderName
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (m) => m.toUpperCase());
+}
+
+function createBaselineEntry(folderName, idx = 0) {
+  const slug = folderToSlug(folderName);
+  const label = folderToDisplayName(folderName);
+  const gradient = FALLBACK_GRADIENTS[idx % FALLBACK_GRADIENTS.length];
+  const isIm = folderName === 'IM';
+
+  return {
+    folder: folderName,
+    slug,
+    hasCase: isIm,
+    client: isIm ? 'IM MOTORS' : label.toUpperCase(),
+    year: '2026',
+    title: { 'pt-BR': label, en: label },
+    scope: {
+      'pt-BR': isIm ? 'Direção Criativa, CGI & Filme' : 'Direção Criativa & Experiência Digital',
+      en: isIm ? 'Creative Direction, CGI & Film' : 'Creative Direction & Digital Experience',
+    },
+    selectorBrief: {
+      'pt-BR': isIm
+        ? 'Nasce uma nova estrela elétrica — performance escultural e direção óptica em CGI.'
+        : `${label} — Estudo de caso em preparação para publicação.`,
+      en: isIm
+        ? 'A new electric star is born — sculptural performance and optical CGI direction.'
+        : `${label} — Case study currently being curated for publication.`,
+    },
+    coverShort: {
+      'pt-BR': isIm
+        ? 'Filme de lançamento global explorando aerodinâmica fluida, luz arquitetônica e presença sensorial.'
+        : '',
+      en: isIm
+        ? 'Global launch film exploring fluid aerodynamics, architectural light, and sensory presence.'
+        : '',
+    },
+    headline: {
+      'pt-BR': isIm ? 'Esculpindo a luz sobre superfícies elétricas de próxima geração.' : label,
+      en: isIm ? 'Sculpting light across next-generation electric surfaces.' : label,
+    },
+    challenge: {
+      'pt-BR': isIm
+        ? 'Traduzir a engenharia silenciosa e a precisão óptica do novo veículo em uma linguagem cinematográfica tátil.'
+        : '',
+      en: isIm
+        ? 'Translating the silent engineering and optical precision of the new vehicle into a tactile cinematic language.'
+        : '',
+    },
+    process: {
+      'pt-BR': isIm
+        ? 'Combinamos simulação física de reflexos, direção de fotografia virtual e pós-produção óptica quadro a quadro.'
+        : '',
+      en: isIm
+        ? 'We combined physical reflection simulation, virtual cinematography, and frame-by-frame optical post-production.'
+        : '',
+    },
+    result: {
+      'pt-BR': isIm
+        ? 'Campanha global de lançamento apresentada em múltiplos formatos digitais, filmes de marca e instalações imersivas.'
+        : '',
+      en: isIm
+        ? 'Global launch campaign deployed across digital flagships, brand films, and immersive spatial installations.'
+        : '',
+    },
+    hero: {
+      type: isIm ? 'video' : 'none',
+      src: isIm ? './assets/Cases/IM/videos/immotors.mp4' : '',
+      poster: isIm ? './assets/Cases/IM/images/IMMOTORS_00000.png' : '',
+      fallbackGradient: gradient,
+    },
+    gallery: isIm
+      ? [
+          { type: 'video', src: './assets/Cases/IM/videos/immotors.mp4', caption: { 'pt-BR': 'Filme Principal', en: 'Main Film' } },
+          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00000.png', caption: { 'pt-BR': '01', en: '01' } },
+          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00001.png', caption: { 'pt-BR': '02', en: '02' } },
+          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00002.png', caption: { 'pt-BR': '03', en: '03' } },
+          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00003.png', caption: { 'pt-BR': '04', en: '04' } },
+          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00004.png', caption: { 'pt-BR': '05', en: '05' } },
+          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00005.png', caption: { 'pt-BR': '06', en: '06' } },
+          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00006.png', caption: { 'pt-BR': '07', en: '07' } },
+        ]
+      : [],
+  };
+}
+
+let catalogEntries = DEFAULT_FOLDER_LIST.map((folder, idx) => createBaselineEntry(folder, idx));
+let hydrationPromise = null;
+const hydrationListeners = new Set();
+
+function notifyHydrated() {
+  hydrationListeners.forEach((cb) => {
+    try {
+      cb(catalogEntries);
+    } catch {}
+  });
+}
+
+// ============================================================================
+// PARSER DO TEMPLATE TXT BILÍNGUE (case.txt) — ZERO REQUISIÇÕES 404
+// ============================================================================
+function parseCaseTxt(rawText) {
+  const sections = {};
+  let currentSection = 'CONFIG';
+  sections[currentSection] = {};
+
+  const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+  let lastKey = null;
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//')) continue;
+
+    const secMatch = trimmed.match(/^\[([A-Z0-9_ -]+)\]$/i);
+    if (secMatch) {
+      currentSection = secMatch[1].trim().toUpperCase();
+      sections[currentSection] ||= {};
+      lastKey = null;
+      continue;
+    }
+
+    const kvMatch = trimmed.match(/^([A-Z0-9_]+)\s*:\s*(.*)$/i);
+    if (kvMatch) {
+      const key = kvMatch[1].trim().toUpperCase();
+      const val = kvMatch[2].trim();
+      sections[currentSection][key] = val;
+      lastKey = key;
+    } else if (lastKey && sections[currentSection][lastKey] !== undefined) {
+      sections[currentSection][lastKey] += `\n${trimmed}`;
+    }
+  }
+
+  return sections;
+}
+
+function getBilingualField(secObj, fallbackPt, fallbackEn) {
+  if (!secObj) return { 'pt-BR': fallbackPt, en: fallbackEn };
+  const pt = secObj.PT || secObj['PT-BR'] || secObj.EN || fallbackPt;
+  const en = secObj.EN || secObj.PT || secObj['PT-BR'] || fallbackEn;
+  return { 'pt-BR': pt, en };
+}
+
+function isTruthyFlag(val) {
+  if (!val) return false;
+  return /^(sim|yes|true|1|ativo|active|on)$/i.test(String(val).trim());
+}
+
+function isNoneToken(val) {
+  if (!val) return true;
+  return /^(nenhum|none|vazio|empty|false|nao|não|-)$/i.test(String(val).trim());
+}
+
+function resolveSingleAssetPath(rawToken, defaultSubdir, rootDir) {
+  if (isNoneToken(rawToken)) return '';
+  const clean = String(rawToken).trim();
+  if (clean.startsWith('./') || clean.startsWith('/') || clean.startsWith('http')) {
+    return clean;
+  }
+  if (clean.includes('/')) {
+    return `${rootDir}/${clean}`;
+  }
+  return `${rootDir}/${defaultSubdir}/${clean}`;
+}
+
+/**
+ * Expande declarações amigáveis do bloco [MIDIA] sem disparar tentativas 404 na rede:
+ *  - "7 webp" ou "7 png"                -> 001.webp .. 007.webp
+ *  - "001.webp .. 010.webp"             -> 001.webp .. 010.webp
+ *  - "IMMOTORS_00000.png .. IMMOTORS_00006.png" -> IMMOTORS_00000.png .. 00006.png
+ *  - "001.mp4, 002.mp4" ou "immotors.mp4" -> lista direta de arquivos
+ */
+function expandDeclarativeMediaList(rawSpec, baseDir, defaultExt = 'webp') {
+  if (isNoneToken(rawSpec)) return [];
+  const results = [];
+  const parts = String(rawSpec)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  for (const part of parts) {
+    // 1. Formato curto: "7 webp", "12 png", "1 mp4" ou apenas "7"
+    const countMatch = part.match(/^(\d+)(?:\s+\.?([a-z0-9]+))?$/i);
+    if (countMatch) {
+      const count = Math.min(99, Math.max(0, parseInt(countMatch[1], 10)));
+      const ext = (countMatch[2] || defaultExt).toLowerCase();
+      for (let i = 1; i <= count; i++) {
+        results.push(`${baseDir}/${String(i).padStart(3, '0')}.${ext}`);
+      }
+      continue;
+    }
+
+    // 2. Formato intervalo: "001.webp .. 008.webp" ou "IMMOTORS_00000.png .. IMMOTORS_00006.png"
+    const rangeTokens = part.split(/\s*(?:\.\.+|->|\s+a\s+|\s+to\s+|\s+-\s+)\s*/i);
+    if (rangeTokens.length === 2) {
+      const mStart = rangeTokens[0].match(/^(.*?)(\d+)\.([a-z0-9]+)$/i);
+      const mEnd = rangeTokens[1].match(/^(.*?)(\d+)(?:\.([a-z0-9]+))?$/i);
+      if (mStart && mEnd) {
+        const prefix = mStart[1];
+        const startNum = parseInt(mStart[2], 10);
+        const endNum = parseInt(mEnd[2], 10);
+        const padLen = mStart[2].length;
+        const ext = (mStart[3] || mEnd[3] || defaultExt).toLowerCase();
+        const step = startNum <= endNum ? 1 : -1;
+        const totalSteps = Math.min(99, Math.abs(endNum - startNum));
+        for (let k = 0; k <= totalSteps; k++) {
+          const n = startNum + k * step;
+          results.push(`${baseDir}/${prefix}${String(n).padStart(padLen, '0')}.${ext}`);
+        }
+        continue;
+      }
+    }
+
+    // 3. Nome de arquivo explícito (ex: "immotors.mp4" ou "001.webp")
+    if (part.startsWith('./') || part.startsWith('/') || part.startsWith('http')) {
+      results.push(part);
+    } else {
+      results.push(`${baseDir}/${part}`);
+    }
+  }
+
+  return results;
+}
+
+async function fetchCleanText(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('text/html')) return null;
+    const txt = await res.text();
+    if (!txt || txt.trim().startsWith('<!DOCTYPE') || txt.trim().startsWith('<html')) return null;
+    return txt;
+  } catch {
+    return null;
+  }
+}
+
+async function loadFolderCaseData(folderName, idx) {
+  const baseEntry = createBaselineEntry(folderName, idx);
+  const rootDir = `./assets/Cases/${folderName}`;
+
+  const rawCaseTxt = await fetchCleanText(`${rootDir}/case.txt`);
+  if (!rawCaseTxt) return baseEntry;
+
+  const parsed = parseCaseTxt(rawCaseTxt);
+  const cfg = parsed?.CONFIG || {};
+
+  // Ignora cópias do template da IM ainda não editadas em outras pastas (ex: BMW, HUBLOT...)
+  const isUneditedImTemplate =
+    folderName !== 'IM' &&
+    (cfg.SLUG || '').trim().toLowerCase() === 'im-motors' &&
+    (cfg.CLIENTE || '').trim().toUpperCase() === 'IM MOTORS' &&
+    (parsed?.TITULO?.PT || '').trim().toLowerCase() === 'im motors' &&
+    (parsed?.TITULO?.EN || '').trim().toLowerCase() === 'im motors';
+
+  if (isUneditedImTemplate) {
+    return baseEntry;
+  }
+
+  const title = parsed?.TITULO
+    ? getBilingualField(parsed.TITULO, baseEntry.title['pt-BR'], baseEntry.title.en)
+    : baseEntry.title;
+  const scope = parsed?.ESCOPO
+    ? getBilingualField(parsed.ESCOPO, baseEntry.scope['pt-BR'], baseEntry.scope.en)
+    : baseEntry.scope;
+  const selectorBrief = parsed?.RESUMO_ROLETA
+    ? getBilingualField(parsed.RESUMO_ROLETA, baseEntry.selectorBrief['pt-BR'], baseEntry.selectorBrief.en)
+    : baseEntry.selectorBrief;
+  const coverShort = parsed?.CAPA_INTRO
+    ? getBilingualField(parsed.CAPA_INTRO, baseEntry.coverShort['pt-BR'], baseEntry.coverShort.en)
+    : baseEntry.coverShort;
+  const headline = parsed?.HEADLINE_EDITORIAL
+    ? getBilingualField(parsed.HEADLINE_EDITORIAL, baseEntry.headline['pt-BR'], baseEntry.headline.en)
+    : baseEntry.headline;
+  const challenge = parsed?.DESAFIO
+    ? getBilingualField(parsed.DESAFIO, baseEntry.challenge['pt-BR'], baseEntry.challenge.en)
+    : baseEntry.challenge;
+  const process = parsed?.PROCESSO
+    ? getBilingualField(parsed.PROCESSO, baseEntry.process['pt-BR'], baseEntry.process.en)
+    : baseEntry.process;
+  const result = parsed?.RESULTADO
+    ? getBilingualField(parsed.RESULTADO, baseEntry.result['pt-BR'], baseEntry.result.en)
+    : baseEntry.result;
+
+  const explicitlyDisabled = cfg.ATIVO !== undefined && !isTruthyFlag(cfg.ATIVO);
+  if (explicitlyDisabled) {
+    return {
+      ...baseEntry,
+      hasCase: false,
+      title,
+      selectorBrief,
+    };
+  }
+
+  const rawSlug = (cfg.SLUG || '').trim();
+  const slug =
+    !rawSlug || rawSlug.toUpperCase() === 'AUTO' || (folderName !== 'IM' && rawSlug.toLowerCase() === 'im-motors')
+      ? baseEntry.slug
+      : folderToSlug(rawSlug);
+
+  const client = cfg.CLIENTE || baseEntry.client;
+  const year = cfg.ANO || baseEntry.year;
+  const fallbackGradient = cfg.GRADIENTE_FUNDO || baseEntry.hero.fallbackGradient;
+
+  // Lê mídias declaradas em [MIDIA] (ou mantém o baseline limpo sem chutes 404 caso [MIDIA] não exista ainda)
+  const mediaSec = parsed?.MIDIA || parsed?.MEDIA || null;
+  let heroVidUrl = '';
+  let heroPosterUrl = '';
+  let caseVideos = [];
+  let finalImages = [];
+
+  if (mediaSec) {
+    const rawHeroVid = mediaSec.HERO_VIDEO ?? cfg.HERO_VIDEO ?? '';
+    const rawHeroPoster = mediaSec.HERO_POSTER ?? cfg.HERO_POSTER ?? '';
+    const rawVideos = mediaSec.VIDEOS_CASE ?? mediaSec.VIDEOS ?? '';
+    const rawImages = mediaSec.IMAGENS_CASE ?? mediaSec.IMAGENS ?? mediaSec.IMAGES ?? '';
+
+    heroVidUrl = resolveSingleAssetPath(rawHeroVid, 'heroVideo', rootDir);
+    heroPosterUrl = resolveSingleAssetPath(rawHeroPoster, 'heroVideo', rootDir);
+    caseVideos = expandDeclarativeMediaList(rawVideos, `${rootDir}/videos`, 'mp4');
+    finalImages = expandDeclarativeMediaList(rawImages, `${rootDir}/images`, 'webp');
+  } else {
+    // Fallback silencioso (Zero 404) usando apenas os itens já conhecidos no baseline
+    if (baseEntry.hero.type === 'video') heroVidUrl = baseEntry.hero.src;
+    heroPosterUrl = baseEntry.hero.poster || '';
+    caseVideos = baseEntry.gallery.filter((g) => g.type === 'video').map((g) => g.src);
+    finalImages = baseEntry.gallery.filter((g) => g.type === 'image').map((g) => g.src);
+  }
+
+  const explicitNoHeroVideo =
+    mediaSec && /^(nenhum|none|-)$/i.test(String(mediaSec.HERO_VIDEO || '').trim());
+  const resolvedHeroVideo = explicitNoHeroVideo ? '' : heroVidUrl || caseVideos[0] || '';
+  const resolvedHeroPoster = heroPosterUrl || finalImages[0] || '';
+
+  let heroSpec;
+  if (resolvedHeroVideo) {
+    heroSpec = {
+      type: 'video',
+      src: resolvedHeroVideo,
+      poster: resolvedHeroPoster,
+      fallbackGradient,
+    };
+  } else if (resolvedHeroPoster) {
+    heroSpec = {
+      type: 'image',
+      src: resolvedHeroPoster,
+      fallbackGradient,
+    };
+  } else {
+    heroSpec = {
+      type: 'none',
+      src: '',
+      fallbackGradient,
+    };
+  }
+
+  const captionsSec = parsed?.LEGENDAS_GALERIA || {};
+  const gallery = [];
+  let itemOrder = 1;
+
+  for (const vSrc of caseVideos) {
+    const pad2 = String(itemOrder).padStart(2, '0');
+    const capPt = captionsSec[`${pad2}_PT`] || captionsSec[`${itemOrder}_PT`] || `${title['pt-BR']} · ${pad2}`;
+    const capEn = captionsSec[`${pad2}_EN`] || captionsSec[`${itemOrder}_EN`] || `${title.en} · ${pad2}`;
+    gallery.push({
+      type: 'video',
+      src: vSrc,
+      poster: finalImages[0] || resolvedHeroPoster || '',
+      caption: { 'pt-BR': capPt, en: capEn },
+    });
+    itemOrder++;
+  }
+
+  for (const imgSrc of finalImages) {
+    const pad2 = String(itemOrder).padStart(2, '0');
+    const capPt = captionsSec[`${pad2}_PT`] || captionsSec[`${itemOrder}_PT`] || `${title['pt-BR']} · ${pad2}`;
+    const capEn = captionsSec[`${pad2}_EN`] || captionsSec[`${itemOrder}_EN`] || `${title.en} · ${pad2}`;
+    gallery.push({
+      type: 'image',
+      src: imgSrc,
+      caption: { 'pt-BR': capPt, en: capEn },
+    });
+    itemOrder++;
+  }
+
+  const hasAnyMedia = Boolean(resolvedHeroVideo || gallery.length > 0);
+  const explicitlyEnabled = cfg.ATIVO !== undefined && isTruthyFlag(cfg.ATIVO);
+  const hasCase = explicitlyEnabled ? hasAnyMedia : hasAnyMedia && baseEntry.hasCase;
+
+  return {
+    folder: folderName,
+    slug,
+    hasCase,
+    client,
+    year,
+    title,
+    scope,
+    selectorBrief,
+    coverShort,
+    headline,
+    challenge,
+    process,
+    result,
+    hero: heroSpec,
+    gallery,
+  };
+}
+
+export function hydrateCasesFromFolders() {
+  if (hydrationPromise) return hydrationPromise;
+
+  hydrationPromise = (async () => {
+    const rawIndexTxt = await fetchCleanText('./assets/Cases/cases.txt');
+    let folderNames = DEFAULT_FOLDER_LIST;
+
+    if (rawIndexTxt) {
+      const parsedFolders = rawIndexTxt
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map((line) => line.split('#')[0].trim())
+        .filter((line) => line && !line.startsWith('//'));
+      if (parsedFolders.length > 0) {
+        folderNames = parsedFolders;
+      }
+    }
+
+    catalogEntries = folderNames.map((f, idx) => {
+      const existing = catalogEntries.find((c) => c.folder === f);
+      return existing || createBaselineEntry(f, idx);
+    });
+    notifyHydrated();
+
+    const loadedList = await Promise.all(
+      folderNames.map((folder, idx) => loadFolderCaseData(folder, idx))
+    );
+    catalogEntries = loadedList;
+    notifyHydrated();
+    return catalogEntries;
+  })();
+
+  return hydrationPromise;
+}
+
+export function onCasesHydrated(listener) {
+  hydrationListeners.add(listener);
+  return () => hydrationListeners.delete(listener);
+}
+
+export function getEnabledCases() {
+  return catalogEntries;
+}
+
+export function findCaseIndexBySlug(slug, list = catalogEntries) {
+  if (!slug) return -1;
+  const clean = String(slug).trim().toLowerCase();
+  return list.findIndex(
+    (item) =>
+      item.slug.toLowerCase() === clean ||
+      item.folder.toLowerCase() === clean
+  );
+}
+
+==================== experience\experienceManager.js ====================
+/**
+ * Gerenciador Isolado da Experiência HYPERBODY (/experience)
+ * Implementa Prioridade 1 (Scene 01 + sceneReady) e Prioridade 2 (Fila progressiva das Cenas 02-08)
+ */
+const STAGE_MANIFEST = [
+  {
+    index: 0,
+    id: 'hero',
+    domId: 'sec-hero',
+    load: () => import('../experiences/hero.js').then((m) => ({
+      factory: m.createHeroExperience,
+      preload: m.preloadHeroAssets,
+    })),
+  },
+  {
+    index: 1,
+    id: 'concept',
+    domId: 'sec-concept',
+    load: () => import('../experiences/conceptSection.js').then((m) => ({ factory: m.createConceptExperience })),
+  },
+  {
+    index: 2,
+    id: 'hand',
+    domId: 'sec-hand',
+    load: () => import('../experiences/handGame.js').then((m) => ({ factory: m.createHandExperience })),
+  },
+  {
+    index: 3,
+    id: 'face',
+    domId: 'sec-face',
+    load: () => import('../experiences/faceAvatar.js').then((m) => ({ factory: m.createFaceExperience })),
+  },
+  {
+    index: 4,
+    id: 'marionette',
+    domId: 'sec-marionette',
+    load: () => import('../experiences/marionette.js').then((m) => ({ factory: m.createMarionetteExperience })),
+  },
+  {
+    index: 5,
+    id: 'archive',
+    domId: 'sec-archive',
+    load: () => import('../experiences/archiveSection.js').then((m) => ({ factory: m.createArchiveExperience })),
+  },
+  {
+    index: 6,
+    id: 'token',
+    domId: 'sec-token',
+    load: () => import('../experiences/crystalToken.js').then((m) => ({ factory: m.createCrystalTokenExperience })),
+  },
+  {
+    index: 7,
+    id: 'footer',
+    domId: 'sec-footer',
+    load: () => import('../experiences/footerSection.js').then((m) => ({ factory: m.createFooterExperience })),
+  },
+];
+
+class HyperbodyExperienceManager {
+  constructor({ router, i18n, eventBus }) {
+    this.router = router;
+    this.i18n = i18n;
+    this.eventBus = eventBus;
+
+    this.opticalEngine = null;
+    this.OPTICAL_CONFIG = null;
+    this.telemetry = null;
+    this.cameraManager = null;
+
+    this.instances = new Map();
+    this.stageLoadPromises = new Map();
+    this.activeStage = STAGE_MANIFEST[0];
+
+    this.scene01Ready = false;
+    this.scene01Promise = null;
+    this.uiMounted = false;
+    this.isActive = false;
+    this.priority2Started = false;
+    this.eventsBound = false;
+  }
+
+  isScene01Ready() {
+    return this.scene01Ready;
+  }
+
+  /**
+   * PRIORIDADE 1: Carrega motor óptico, UI de HYPERBODY e recursos indispensáveis da Scene 01
+   */
+  async prepareScene01({ forceRetry = false } = {}) {
+    if (this.scene01Ready) return true;
+    if (this.scene01Promise && !forceRetry) return this.scene01Promise;
+
+    this.scene01Promise = (async () => {
+      const [postFxMod, telemetryMod, camMod, uiMod, heroBundle] = await Promise.all([
+        import('../core/opticalPostFX.js'),
+        import('../core/telemetry.js'),
+        import('../core/cameraManager.js'),
+        import('../ui/uiController.js'),
+        STAGE_MANIFEST[0].load(),
+      ]);
+
+      if (!postFxMod.checkWebGLSupport()) {
+        throw new Error('WEBGL_UNSUPPORTED');
+      }
+
+      this.opticalEngine = postFxMod.opticalEngine;
+      this.OPTICAL_CONFIG = postFxMod.OPTICAL_CONFIG;
+      this.telemetry = telemetryMod.telemetry;
+      this.cameraManager = camMod.cameraManager;
+
+      // Pré-carrega texturas e materiais indispensáveis da Scene 01 antes de declarar pronta
+      if (heroBundle.preload) {
+        await heroBundle.preload();
+      }
+
+      const canvasEl = document.getElementById('ojo-webgl-canvas');
+      if (!this.opticalEngine.masterRenderer) {
+        this.opticalEngine.init(canvasEl, { startPaused: true });
+      }
+
+      if (!this.uiMounted) {
+        uiMod.initUI({
+          stages: STAGE_MANIFEST,
+          eventBus: this.eventBus,
+          telemetry: this.telemetry,
+          cameraManager: this.cameraManager,
+          router: this.router,
+          i18n: this.i18n,
+        });
+
+        this.cameraManager.bindDOM({
+          videoEl: document.getElementById('sharedWebcam'),
+          overlayEl: document.getElementById('sharedOverlay'),
+          previewBox: document.getElementById('sharedCamBox'),
+          selectEl: document.getElementById('uiCameraSelect'),
+          ownerBadge: document.getElementById('camOwnerBadge'),
+        });
+
+        this.bindExperienceEvents();
+        this.uiMounted = true;
+      }
+
+      // Monta a Scene 01 e compila shaders em 1 frame offscreen (sem rodar loop em background)
+      await this.ensureStageMounted(0, heroBundle);
+      this.opticalEngine.warmupStage('hero');
+
+      this.scene01Ready = true;
+      return true;
+    })();
+
+    try {
+      return await this.scene01Promise;
+    } catch (err) {
+      this.scene01Promise = null;
+      throw err;
+    }
+  }
+
+  async ensureStageMounted(index, preloadedBundle = null) {
+    const meta = STAGE_MANIFEST[index];
+    if (!meta) return null;
+    if (this.instances.has(meta.id)) return this.instances.get(meta.id);
+    if (this.stageLoadPromises.has(meta.id)) return this.stageLoadPromises.get(meta.id);
+
+    const p = (async () => {
+      const bundle = preloadedBundle || (await meta.load());
+      const container = document.getElementById(meta.domId);
+      const inst = bundle.factory({
+        container,
+        telemetry: this.telemetry,
+        cameraManager: this.cameraManager,
+        eventBus: this.eventBus,
+        router: this.router,
+        i18n: this.i18n,
+        onComplete: () => {
+          this.eventBus.emit('stage:completed', { index: meta.index, id: meta.id });
+          this.navigateToIndex(meta.index + 1);
+        },
+      });
+      this.instances.set(meta.id, inst);
+      return inst;
+    })();
+
+    this.stageLoadPromises.set(meta.id, p);
+    return p;
+  }
+
+  /**
+   * PRIORIDADE 2: Carrega progressivamente as cenas 02..08 respeitando memória e rede do dispositivo
+   */
+  schedulePriority2Queue() {
+    if (this.priority2Started) return;
+
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const lowMemory = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;
+    if (conn?.saveData || lowMemory) {
+      // Dispositivos restritos carregam cenas 02..08 estritamente sob demanda ao navegar
+      return;
+    }
+
+    this.priority2Started = true;
+    let cursor = 1;
+
+    const loadNextIdle = () => {
+      if (cursor >= STAGE_MANIFEST.length) return;
+      const idxToLoad = cursor++;
+
+      const task = async () => {
+        try {
+          await this.ensureStageMounted(idxToLoad);
+        } catch (err) {
+          console.warn(`[OJO Priority 2] Adiando cena ${idxToLoad}:`, err);
+        }
+        setTimeout(() => {
+          if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(loadNextIdle, { timeout: 2200 });
+          } else {
+            loadNextIdle();
+          }
+        }, 420);
+      };
+
+      task();
+    };
+
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(loadNextIdle, { timeout: 2000 });
+    } else {
+      setTimeout(loadNextIdle, 800);
+    }
+  }
+
+  bindExperienceEvents() {
+    if (this.eventsBound) return;
+    this.eventsBound = true;
+
+    this.eventBus.on('ui:navigate', ({ index }) => this.navigateToIndex(index));
+    this.eventBus.on('ui:testTransition', () => {
+      const nextIdx = (this.activeStage.index + 1) % STAGE_MANIFEST.length;
+      this.navigateToIndex(nextIdx);
+    });
+
+    // Conecta os botões "VISIT THE CASE" de HYPERBODY diretamente à rota institucional /work/[slug]
+    this.eventBus.on('case:open', ({ caseData }) => {
+      if (caseData?.slug) {
+        this.router.navigate(`/work/${caseData.slug}`);
+      }
+    });
+
+    window.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.isActive) return;
+        if (e.target.closest('.ojo-drawer') || e.target.closest('#ojoDebugModal')) return;
+        this.eventBus.emit('stage:wheel', {
+          stageId: this.activeStage.id,
+          index: this.activeStage.index,
+          deltaX: e.deltaX,
+          deltaY: e.deltaY,
+        });
+      },
+      { passive: true }
+    );
+
+    let lastTick = performance.now();
+    const tickTelemetry = () => {
+      const now = performance.now();
+      const dt = Math.min((now - lastTick) / 1000, 0.1);
+      lastTick = now;
+      if (this.isActive && this.activeStage && this.telemetry) {
+        this.telemetry.addStageTime(this.activeStage.id, dt);
+      }
+      requestAnimationFrame(tickTelemetry);
+    };
+    tickTelemetry();
+  }
+
+  async navigateToIndex(rawIndex) {
+    if (!this.isActive || !this.opticalEngine) return;
+    const clampedIdx = Math.max(0, Math.min(STAGE_MANIFEST.length - 1, rawIndex));
+    const nextStage = STAGE_MANIFEST[clampedIdx];
+
+    if (!nextStage || nextStage.id === this.activeStage.id) return;
+    if (this.opticalEngine.isTransitioning) return;
+
+    // Garante carregamento sob demanda caso a cena ainda não tenha sido baixada pela fila Prioridade 2
+    const nextInst = await this.ensureStageMounted(clampedIdx);
+    const prevStage = this.activeStage;
+    const prevInst = this.instances.get(prevStage.id);
+
+    const prevEl = document.getElementById(prevStage.domId);
+    const nextEl = document.getElementById(nextStage.domId);
+    const direction = nextStage.index > prevStage.index ? 1 : -1;
+
+    nextEl?.classList.add('is-transition-target', 'is-running');
+    nextInst?.resume?.();
+
+    this.eventBus.emit('transition:start', {
+      from: prevStage,
+      to: nextStage,
+      direction,
+      durationMs: this.OPTICAL_CONFIG.fallbackFadeOnly ? 360 : this.OPTICAL_CONFIG.durationMs,
+      fallback: this.OPTICAL_CONFIG.fallbackFadeOnly,
+    });
+
+    this.opticalEngine.transitionTo(
+      nextStage.id,
+      direction,
+      () => {
+        prevEl?.classList.remove('is-active');
+        nextEl?.classList.remove('is-transition-target');
+        nextEl?.classList.add('is-active');
+        this.activeStage = nextStage;
+        this.eventBus.emit('stage:active', nextStage);
+      },
+      () => {
+        prevEl?.classList.remove('is-running');
+        prevInst?.pause?.();
+        this.eventBus.emit('transition:end', { active: nextStage });
+      }
+    );
+  }
+
+  async activate() {
+    await this.prepareScene01();
+    this.isActive = true;
+
+    const currentEl = document.getElementById(this.activeStage.domId);
+    currentEl?.classList.add('is-active', 'is-running');
+
+    const activeInst = await this.ensureStageMounted(this.activeStage.index);
+    this.opticalEngine.onResize();
+    this.opticalEngine.setActive(true);
+    activeInst?.resume?.();
+
+    this.eventBus.emit('stage:active', this.activeStage);
+    this.schedulePriority2Queue();
+  }
+
+  suspend() {
+    if (!this.isActive) return;
+    this.isActive = false;
+
+    const currentEl = document.getElementById(this.activeStage.domId);
+    currentEl?.classList.remove('is-running');
+
+    const activeInst = this.instances.get(this.activeStage.id);
+    activeInst?.pause?.();
+    this.cameraManager?.hidePreview();
+    this.opticalEngine?.setActive(false);
+  }
+}
+
+let singleton = null;
+export function getOrCreateExperienceManager(deps) {
+  if (!singleton) singleton = new HyperbodyExperienceManager(deps);
+  return singleton;
+}
+
+==================== ui\uiController.js ====================
+import { gsap } from 'gsap';
+import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
+import { mountCurvedScrollbar } from './curvedScrollbar.js';
+import { UI_DYNAMICS } from './debugPanel.js';
+import { initUIAudio, playSliderHoverSound } from './uiAudio.js';
+import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
+import { HARPOON_ARROW_SVG } from '../design-system/components.js';
+import { syncMasterGridVars } from '../design-system/tokens.js';
+
+export function initUI({ eventBus, i18n }) {
+  syncMasterGridVars();
+
+  const root = document.getElementById('ui-root');
+  if (!root) return;
+
+  root.innerHTML = `
+    <div class="ojo-ui" id="ojoUiShell" data-theme="light">
+      <div class="ojo-z-stage" id="ojoZStage">
+        <div class="ojo-rings-wrap" id="ojoRings">
+          <div class="ojo-ring ojo-ring-outer"></div>
+          <div class="ojo-ring ojo-ring-inner"></div>
+        </div>
+
+        <section class="ojo-editorial" id="ojoEditorial">
+          <div class="ojo-eyebrow ojo-z-item">
+            <span class="ojo-eyebrow-line"></span>
+            <span id="ojoEyebrowText"></span>
+          </div>
+
+          <h1 class="ojo-title ojo-z-item" id="ojoTitle"></h1>
+          <p class="ojo-body ojo-z-item" id="ojoBody"></p>
+
+          <div class="ojo-live-metric ojo-z-item" id="ojoLiveMetric" style="display:none"></div>
+
+          <div class="ojo-cta-group ojo-z-item">
+            <button type="button" class="ojo-circle-cta" id="ojoPrimaryCta">
+              <span class="ojo-circle-icon">${HARPOON_ARROW_SVG}</span>
+              <span class="ojo-cta-label" id="ojoCtaLabel"></span>
+            </button>
+          </div>
+
+          <div class="ojo-sub-actions ojo-z-item" id="ojoSubActions"></div>
+        </section>
+
+        <aside class="ojo-case-card" id="ojoCaseCard">
+          <div class="ojo-case-backdrop" aria-hidden="true">
+            <div class="ojo-case-blur"></div>
+            <div class="ojo-case-grid"></div>
+          </div>
+
+          <div class="ojo-case-thumb" id="ojoCaseThumb" role="button" tabindex="0" aria-label="Visitar Case">
+            <div class="ojo-thumb-art" id="ojoThumbArt">
+              <span class="ojo-thumb-num" id="ojoThumbNum">01</span>
+            </div>
+            <video
+              class="ojo-thumb-video"
+              id="ojoThumbVideo"
+              muted
+              loop
+              playsinline
+              autoplay
+              preload="auto"
+            ></video>
+          </div>
+
+          <div class="ojo-case-content">
+            <div class="ojo-case-copy">
+              <h2 class="ojo-case-title" id="ojoCaseTitle"></h2>
+              <p class="ojo-case-body" id="ojoCaseBody"></p>
+            </div>
+
+            <div class="ojo-case-footer">
+              <button type="button" class="ojo-circle-cta ojo-circle-cta--case" id="ojoCaseBtn">
+                <span class="ojo-circle-icon">${HARPOON_ARROW_SVG}</span>
+                <span class="ojo-cta-label" id="ojoCaseCtaLabel"></span>
+              </button>
+              <div class="ojo-case-bar"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Aviso Elegante + Botão Direto no Rodapé da Cena 01 ao tentar rolar -->
+      <div class="ojo-scroll-guide" id="ojoScrollGuide" role="status" aria-live="polite" aria-hidden="true">
+        <span class="ojo-scroll-guide__dot" aria-hidden="true"></span>
+        <span class="ojo-scroll-guide__text" id="ojoScrollGuideText"></span>
+        <button type="button" class="ojo-scroll-guide__btn" id="ojoScrollGuideBtn">
+          <span id="ojoScrollGuideBtnLabel"></span>
+          <span class="ojo-scroll-guide__arrow">${HARPOON_ARROW_SVG}</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  const shell = document.getElementById('ojoUiShell');
+  const ringsEl = document.getElementById('ojoRings');
+  const eyebrowEl = document.getElementById('ojoEyebrowText');
+  const titleEl = document.getElementById('ojoTitle');
+  const bodyEl = document.getElementById('ojoBody');
+  const metricEl = document.getElementById('ojoLiveMetric');
+  const ctaBtn = document.getElementById('ojoPrimaryCta');
+  const ctaLabel = document.getElementById('ojoCtaLabel');
+  const subActionsEl = document.getElementById('ojoSubActions');
+
+  const zTextItems = Array.from(root.querySelectorAll('.ojo-z-item'));
+  const caseCardEl = document.getElementById('ojoCaseCard');
+  const caseThumbEl = document.getElementById('ojoCaseThumb');
+  const thumbArtEl = document.getElementById('ojoThumbArt');
+  const thumbNumEl = document.getElementById('ojoThumbNum');
+  const thumbVideoEl = document.getElementById('ojoThumbVideo');
+  const caseTitleEl = document.getElementById('ojoCaseTitle');
+  const caseBodyEl = document.getElementById('ojoCaseBody');
+  const caseCtaLabel = document.getElementById('ojoCaseCtaLabel');
+  const caseBtn = document.getElementById('ojoCaseBtn');
+
+  const scrollGuideEl = document.getElementById('ojoScrollGuide');
+  const scrollGuideTextEl = document.getElementById('ojoScrollGuideText');
+  const scrollGuideBtn = document.getElementById('ojoScrollGuideBtn');
+  const scrollGuideBtnLabel = document.getElementById('ojoScrollGuideBtnLabel');
+
+  let activeChapterIndex = 0;
+  let currentChapter = resolveLocalizedChapter(UI_CHAPTERS[0]);
+  let textTimeline = null;
+  let loadedVideoSrc = '';
+
+  let scrollGuideTimer = null;
+  let scrollGuideNudgeTimer = null;
+  let scrollGuideHovered = false;
+
+  initUIAudio({ eventBus });
+
+  function syncScrollGuideCopy() {
+    scrollGuideTextEl.textContent = i18n.t('chapters.c01.scrollHint');
+    scrollGuideBtnLabel.textContent = i18n.t('chapters.c01.scrollCta');
+  }
+  syncScrollGuideCopy();
+
+  function hideChapter01ScrollGuide() {
+    clearTimeout(scrollGuideTimer);
+    scrollGuideEl.classList.remove('is-visible');
+    scrollGuideEl.setAttribute('aria-hidden', 'true');
+  }
+
+  function scheduleScrollGuideAutoHide(delayMs = 6200) {
+    clearTimeout(scrollGuideTimer);
+    if (scrollGuideHovered) return;
+    scrollGuideTimer = setTimeout(() => {
+      hideChapter01ScrollGuide();
+    }, delayMs);
+  }
+
+  function showChapter01ScrollGuide() {
+    if (activeChapterIndex !== 0) return;
+    if (!document.body.classList.contains('is-experience-route')) return;
+    if (document.body.classList.contains('ojo-debug-open')) return;
+    if (document.body.classList.contains('is-route-transitioning')) return;
+
+    const alreadyVisible = scrollGuideEl.classList.contains('is-visible');
+    scrollGuideEl.classList.add('is-visible');
+    scrollGuideEl.setAttribute('aria-hidden', 'false');
+
+    if (alreadyVisible) {
+      scrollGuideBtn.classList.remove('is-nudged');
+      void scrollGuideBtn.offsetWidth;
+      scrollGuideBtn.classList.add('is-nudged');
+      clearTimeout(scrollGuideNudgeTimer);
+      scrollGuideNudgeTimer = setTimeout(() => scrollGuideBtn.classList.remove('is-nudged'), 360);
+    }
+
+    scheduleScrollGuideAutoHide(6200);
+  }
+
+  scrollGuideEl.addEventListener('pointerenter', () => {
+    scrollGuideHovered = true;
+    clearTimeout(scrollGuideTimer);
+  });
+
+  scrollGuideEl.addEventListener('pointerleave', () => {
+    scrollGuideHovered = false;
+    if (scrollGuideEl.classList.contains('is-visible')) {
+      scheduleScrollGuideAutoHide(2600);
+    }
+  });
+
+  scrollGuideBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+  scrollGuideBtn.addEventListener('click', () => {
+    hideChapter01ScrollGuide();
+    executeAction(currentChapter.ctaAction);
+  });
+
+  eventBus.on('stage:wheel', ({ index, deltaY }) => {
+    if (index === 0 && Math.abs(deltaY) > 3) {
+      showChapter01ScrollGuide();
+    }
+  });
+
+  let touchStartY = null;
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      if (activeChapterIndex === 0 && document.body.classList.contains('is-experience-route')) {
+        touchStartY = e.touches?.[0]?.clientY ?? null;
+      }
+    },
+    { passive: true }
+  );
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (touchStartY === null || activeChapterIndex !== 0) return;
+      const dy = Math.abs((e.touches?.[0]?.clientY ?? touchStartY) - touchStartY);
+      if (dy > 18) {
+        touchStartY = null;
+        showChapter01ScrollGuide();
+      }
+    },
+    { passive: true }
+  );
+
+  thumbVideoEl.muted = true;
+  thumbVideoEl.defaultMuted = true;
+  thumbVideoEl.playsInline = true;
+
+  thumbVideoEl.addEventListener('loadeddata', () => {
+    if (loadedVideoSrc) caseThumbEl.classList.add('has-video');
+  });
+
+  thumbVideoEl.addEventListener('error', () => {
+    caseThumbEl.classList.remove('has-video');
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (
+      !document.hidden &&
+      loadedVideoSrc &&
+      !currentChapter.hideEditorialHud &&
+      document.body.classList.contains('is-experience-route')
+    ) {
+      thumbVideoEl.play().catch(() => {});
+    }
+  });
+
+  mountCurvedScrollbar({
+    host: shell,
+    chapters: UI_CHAPTERS,
+    eventBus,
+    onSelectIndex: (index) => eventBus.emit('ui:navigate', { index }),
+  });
+
+  function executeAction(actionSpec) {
+    if (!actionSpec) return;
+    if (actionSpec === 'next') {
+      const nextIdx = (currentChapter.index + 1) % UI_CHAPTERS.length;
+      eventBus.emit('ui:navigate', { index: nextIdx });
+    } else if (actionSpec.startsWith('proxy:')) {
+      const selector = actionSpec.slice(6);
+      document.querySelector(selector)?.click();
+    }
+  }
+
+  function openFeaturedCase() {
+    const fc = currentChapter.featuredCase;
+    if (!fc) return;
+    hideChapter01ScrollGuide();
+    eventBus.emit('case:open', {
+      chapterIndex: currentChapter.index,
+      chapterId: currentChapter.id,
+      chapterNum: currentChapter.num,
+      caseData: fc,
+    });
+  }
+
+  ctaBtn.addEventListener('click', () => {
+    hideChapter01ScrollGuide();
+    executeAction(currentChapter.ctaAction);
+  });
+  caseBtn.addEventListener('click', openFeaturedCase);
+  caseThumbEl.addEventListener('click', openFeaturedCase);
+  caseThumbEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openFeaturedCase();
+    }
+  });
+
+  function updateCaseMedia(fc, chapterNum) {
+    thumbNumEl.textContent = chapterNum;
+
+    if (fc?.thumbVideo) {
+      thumbArtEl.style.backgroundImage = '';
+      if (loadedVideoSrc !== fc.thumbVideo) {
+        loadedVideoSrc = fc.thumbVideo;
+        caseThumbEl.classList.remove('has-video');
+        thumbVideoEl.src = fc.thumbVideo;
+        thumbVideoEl.load();
+      } else if (thumbVideoEl.readyState >= 2) {
+        caseThumbEl.classList.add('has-video');
+      }
+      thumbVideoEl.play().catch(() => {});
+      return;
+    }
+
+    if (loadedVideoSrc) {
+      thumbVideoEl.pause();
+      loadedVideoSrc = '';
+      thumbVideoEl.removeAttribute('src');
+      thumbVideoEl.load();
+    }
+    caseThumbEl.classList.remove('has-video');
+
+    if (fc?.thumbImage) {
+      thumbArtEl.style.backgroundImage = `url('${fc.thumbImage}')`;
+      thumbNumEl.style.display = 'none';
+    } else {
+      thumbArtEl.style.backgroundImage = '';
+      thumbNumEl.style.display = 'block';
+    }
+  }
+
+  function populateChapterDOM(index) {
+    activeChapterIndex = index;
+    if (index !== 0) hideChapter01ScrollGuide();
+
+    const rawCh = UI_CHAPTERS[index] || UI_CHAPTERS[0];
+    const ch = resolveLocalizedChapter(rawCh);
+    currentChapter = ch;
+
+    const theme = ch.theme || 'dark';
+    shell.dataset.theme = theme;
+    shell.classList.toggle('is-footer-view', Boolean(ch.hideEditorialHud));
+
+    if (document.body.classList.contains('is-experience-route')) {
+      document.body.dataset.cursorTheme = theme;
+      eventBus.emit('topbar:theme', { theme });
+    }
+
+    eyebrowEl.textContent = ch.eyebrow;
+    titleEl.textContent = ch.title;
+    bodyEl.textContent = ch.body;
+    ctaLabel.textContent = ch.ctaLabel;
+
+    subActionsEl.innerHTML = '';
+    (ch.secondaryActions || []).forEach((act) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ojo-pill-btn';
+      b.textContent = act.label;
+      b.addEventListener('click', () => document.querySelector(act.proxy)?.click());
+      subActionsEl.appendChild(b);
+    });
+
+    if (!ch.liveMetricSelector) {
+      metricEl.style.display = 'none';
+    }
+
+    const fc = ch.featuredCase;
+    if (fc && !ch.hideEditorialHud) {
+      caseTitleEl.textContent = fc.title;
+      caseBodyEl.textContent = fc.body;
+      caseCtaLabel.textContent = fc.cta;
+      updateCaseMedia(fc, ch.num);
+    } else {
+      thumbVideoEl.pause();
+    }
+
+    ringsEl.style.setProperty('--ring-scale', String(ch.ringScale || 1));
+  }
+
+  i18n.onChange(() => {
+    populateChapterDOM(activeChapterIndex);
+    syncScrollGuideCopy();
+    i18n.translateDOM(root);
+  });
+
+  eventBus.on('stage:active', ({ index }) => {
+    if (typeof index === 'number') {
+      if (index !== 0) hideChapter01ScrollGuide();
+      if (document.body.classList.contains('is-experience-route')) {
+        const theme = UI_CHAPTERS[index]?.theme || 'dark';
+        document.body.dataset.cursorTheme = theme;
+        eventBus.emit('topbar:theme', { theme });
+        if (loadedVideoSrc && !currentChapter.hideEditorialHud) {
+          thumbVideoEl.play().catch(() => {});
+        }
+      }
+    }
+  });
+
+  eventBus.on('transition:start', ({ from, to, durationMs, fallback }) => {
+    hideChapter01ScrollGuide();
+
+    const fromCh = UI_CHAPTERS[from.index] || UI_CHAPTERS[0];
+    const toCh = UI_CHAPTERS[to.index] || UI_CHAPTERS[0];
+    const footerWrap = document.querySelector('#sec-footer .ojo-footer-wrap');
+
+    textTimeline?.kill();
+    const durSec = Math.max(0.28, durationMs / 1000);
+    const zDist = fallback ? 0 : OPTICAL_CONFIG.textDepthZ;
+    const tSwap = durSec * 0.39;
+    const entryDur = durSec * 0.78;
+
+    textTimeline = gsap.timeline();
+
+    if (!fromCh.hideEditorialHud) {
+      textTimeline.to(
+        zTextItems,
+        {
+          z: zDist * 0.76,
+          opacity: 0,
+          filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+          duration: tSwap,
+          stagger: 0.016,
+          ease: 'power2.in',
+        },
+        0
+      );
+      textTimeline.to(caseCardEl, { z: zDist * 0.62, opacity: 0, duration: tSwap, ease: 'power2.in' }, 0.02);
+    } else if (footerWrap) {
+      textTimeline.to(
+        footerWrap,
+        {
+          z: zDist * 0.65,
+          opacity: 0,
+          filter: fallback ? 'blur(0px)' : 'blur(3px)',
+          duration: tSwap,
+          ease: 'power2.in',
+        },
+        0
+      );
+    }
+
+    textTimeline.call(
+      () => {
+        populateChapterDOM(toCh.index);
+        if (!toCh.hideEditorialHud) {
+          gsap.set(zTextItems, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
+          gsap.set(caseCardEl, { z: -zDist * 0.85, opacity: 0 });
+        } else if (footerWrap) {
+          gsap.set(footerWrap, { z: -zDist * 0.85, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4px)' });
+        }
+      },
+      null,
+      tSwap
+    );
+
+    if (!toCh.hideEditorialHud) {
+      textTimeline.to(
+        zTextItems,
+        {
+          z: 0,
+          opacity: 1,
+          filter: 'blur(0px)',
+          duration: entryDur,
+          stagger: 0.024,
+          ease: 'expo.out',
+          clearProps: 'filter',
+        },
+        tSwap + 0.02
+      );
+      textTimeline.to(caseCardEl, { z: 0, opacity: 1, duration: entryDur, ease: 'expo.out' }, tSwap + 0.05);
+    } else if (footerWrap) {
+      textTimeline.to(
+        footerWrap,
+        { z: 0, opacity: 1, filter: 'blur(0px)', duration: entryDur, ease: 'expo.out', clearProps: 'filter' },
+        tSwap + 0.02
+      );
+    }
+  });
+
+  setInterval(() => {
+    if (!document.body.classList.contains('is-experience-route')) return;
+    if (!currentChapter.liveMetricSelector) return;
+    const srcEl = document.querySelector(currentChapter.liveMetricSelector);
+    if (srcEl) {
+      metricEl.style.display = 'inline-block';
+      metricEl.textContent = currentChapter.liveMetricTemplate.replace('{val}', srcEl.textContent.trim());
+    }
+  }, 180);
+
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!document.body.classList.contains('is-experience-route')) return;
+      const pAmt = UI_DYNAMICS.ringParallaxAmount;
+      const nx = (e.clientX / window.innerWidth - 0.5) * pAmt;
+      const ny = (e.clientY / window.innerHeight - 0.5) * pAmt;
+      ringsEl.style.transform = `translate3d(calc(-50% + ${nx.toFixed(1)}px), calc(-50% + ${ny.toFixed(1)}px), 0) scale(var(--ring-scale, 1))`;
+    },
+    { passive: true }
+  );
+
+  populateChapterDOM(0);
+}

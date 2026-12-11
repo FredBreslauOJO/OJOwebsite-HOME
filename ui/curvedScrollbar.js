@@ -14,6 +14,9 @@ export const SCROLLBAR_PARAMS = {
   echoOmega: 5.2,
 };
 
+// Mapeia as 8 cenas internas para a sequência pública: 4 atos (01–04), cristal (✦) e colofão (OJO)
+const PUBLIC_ACT_LABELS = ['01', '02', '02', '02', '03', '04', '✦', 'OJO'];
+
 export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }) {
   const wrapper = document.createElement('div');
   wrapper.className = 'ojo-scrollbar';
@@ -48,7 +51,8 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ojo-scroll-num';
-    btn.textContent = rawCh.num;
+    btn.textContent = PUBLIC_ACT_LABELS[idx] || rawCh.num;
+    btn.setAttribute('aria-label', loc.hoverLabel || loc.title);
 
     const hoverTag = document.createElement('span');
     hoverTag.className = 'ojo-scroll-hover-label';
@@ -76,11 +80,12 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     return { btn, hoverTag, rawCh };
   });
 
-  // Atualiza rótulos de hover sem reiniciar a experiência ao trocar PT / EN
   i18n.onChange(() => {
-    labelItems.forEach(({ hoverTag, rawCh }) => {
+    labelItems.forEach(({ btn, hoverTag, rawCh }) => {
       const loc = resolveLocalizedChapter(rawCh);
-      hoverTag.textContent = loc.hoverLabel || loc.title;
+      const label = loc.hoverLabel || loc.title;
+      hoverTag.textContent = label;
+      btn.setAttribute('aria-label', label);
     });
   });
 

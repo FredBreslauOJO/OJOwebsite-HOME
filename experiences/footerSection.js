@@ -20,20 +20,25 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
   uiLayer.className = 'ojo-footer-wrap';
   container.appendChild(uiLayer);
 
+  function isPortuguese() {
+    const raw = String(i18n?.lang || i18n?.locale || i18n?.current || 'pt-BR').toLowerCase();
+    return raw.startsWith('pt');
+  }
+
   function renderFooterHTML() {
-    const isPt = String(i18n?.locale || i18n?.current || 'pt-BR').toLowerCase().startsWith('pt');
+    const isPt = isPortuguese();
     const rawCols = Array.isArray(UI_FOOTER_CONFIG.columns) ? UI_FOOTER_CONFIG.columns : [];
     const alreadyHasPractices = rawCols.some((col) =>
       (col.links || []).some((l) => l.route === '/experiential' || l.route === '/cgi')
     );
 
     const practicesCol = {
-      title: isPt ? 'FRENTES & SOLUÇÕES' : 'PRACTICES',
+      title: isPt ? 'SERVIÇOS' : 'SERVICES',
       links: [
-        { label: isPt ? 'Experiências & Cross-Media' : 'Experiential & Cross-Media', route: '/experiential' },
-        { label: isPt ? 'CGI, Motion & Filmes 3D' : '3D Animation, CGI & Film', route: '/cgi' },
-        { label: isPt ? 'Websites & Landing Pages' : 'Websites & Landing Pages', route: '/digital-products' },
-        { label: isPt ? 'Living Branding' : 'Living Branding', route: '/branding' },
+        { label: isPt ? 'Experiências Imersivas' : 'Immersive Experiences', route: '/experiential' },
+        { label: 'Motion & CGI', route: '/cgi' },
+        { label: 'Web', route: '/digital-products' },
+        { label: 'Branding', route: '/branding' },
       ],
     };
 
@@ -51,7 +56,7 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
               const label = lnk.i18nKey ? i18n.t(lnk.i18nKey) : lnk.label;
               return `<li><button type="button" class="ojo-ft-link" data-route="${lnk.route}">${label} →</button></li>`;
             }
-            return `<li><a class="ojo-ft-link" href="${lnk.href}" target="_blank" rel="noopener">${lnk.label}</a></li>`;
+            return `<li><a class="ojo-ft-link" href="${lnk.href}" target="_blank" rel="noopener noreferrer">${lnk.label}</a></li>`;
           })
           .concat((col.items || []).map((txt) => `<li class="ojo-ft-item">${txt}</li>`))
           .join('');
@@ -66,6 +71,11 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
       .join('');
 
     const dna = telemetry.computeCrystalDNA();
+    const sigTitle = isPt ? 'VESTÍGIO DA SESSÃO' : 'SESSION TRACE';
+    const sigMeta = isPt
+      ? `${dna.totalActiveSec}S REGISTRADOS · ${dna.facets} FACETAS`
+      : `${dna.totalActiveSec}S RECORDED · ${dna.facets} FACETS`;
+    const backCrystalLabel = isPt ? '← VER CRISTAL DE MEMÓRIA' : '← VIEW MEMORY CRYSTAL';
 
     uiLayer.innerHTML = `
       <div class="ojo-ft-top">
@@ -79,10 +89,10 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
         </div>
 
         <div class="ojo-ft-session-badge">
-          <span class="ojo-ft-col-title">SESSION SIGNATURE</span>
+          <span class="ojo-ft-col-title">${sigTitle}</span>
           <div class="ojo-ft-hash" id="ftTokenHash">#${dna.tokenCode}</div>
-          <div class="ojo-ft-meta" id="ftSessionMeta">${dna.totalActiveSec}S RECORDED · ${dna.facets} FACETS</div>
-          <button type="button" class="ojo-pill-btn" id="ftBackToToken">← VIEW CRYSTAL (07)</button>
+          <div class="ojo-ft-meta" id="ftSessionMeta">${sigMeta}</div>
+          <button type="button" class="ojo-pill-btn" id="ftBackToToken">${backCrystalLabel}</button>
         </div>
       </div>
 
@@ -128,9 +138,12 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
     const hashEl = uiLayer.querySelector('#ftTokenHash');
     const metaEl = uiLayer.querySelector('#ftSessionMeta');
     if (!hashEl || !metaEl) return;
+    const isPt = isPortuguese();
     const dna = telemetry.computeCrystalDNA();
     hashEl.textContent = `#${dna.tokenCode}`;
-    metaEl.textContent = `${dna.totalActiveSec}S RECORDED · ${dna.facets} FACETS`;
+    metaEl.textContent = isPt
+      ? `${dna.totalActiveSec}S REGISTRADOS · ${dna.facets} FACETAS`
+      : `${dna.totalActiveSec}S RECORDED · ${dna.facets} FACETS`;
   }
   telemetry.onChange(refreshSessionSummary);
 

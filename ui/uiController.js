@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
 import { UI_DYNAMICS } from './debugPanel.js';
-import { initUIAudio, playSliderHoverSound } from './uiAudio.js';
+import { initUIAudio, playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
 import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
 import { HARPOON_ARROW_SVG } from '../design-system/components.js';
 import { syncMasterGridVars } from '../design-system/tokens.js';
@@ -12,6 +12,11 @@ export function initUI({ eventBus, i18n }) {
 
   const root = document.getElementById('ui-root');
   if (!root) return;
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   root.innerHTML = `
     <div class="ojo-ui" id="ojoUiShell" data-theme="light">
@@ -29,6 +34,7 @@ export function initUI({ eventBus, i18n }) {
 
           <h1 class="ojo-title ojo-z-item" id="ojoTitle"></h1>
           <p class="ojo-body ojo-z-item" id="ojoBody"></p>
+          <p class="ojo-body ojo-z-item" id="ojoReflectionQuestion" style="margin-top:10px;opacity:0.85;font-style:italic;display:none;"></p>
 
           <div class="ojo-live-metric ojo-z-item" id="ojoLiveMetric" style="display:none"></div>
 
@@ -48,7 +54,7 @@ export function initUI({ eventBus, i18n }) {
             <div class="ojo-case-grid"></div>
           </div>
 
-          <div class="ojo-case-thumb" id="ojoCaseThumb" role="button" tabindex="0" aria-label="Visitar Case">
+          <div class="ojo-case-thumb" id="ojoCaseThumb" role="button" tabindex="0">
             <div class="ojo-thumb-art" id="ojoThumbArt">
               <span class="ojo-thumb-num" id="ojoThumbNum">01</span>
             </div>
@@ -80,7 +86,6 @@ export function initUI({ eventBus, i18n }) {
         </aside>
       </div>
 
-      <!-- Aviso Elegante + Botão Direto no Rodapé da Cena 01 ao tentar rolar -->
       <div class="ojo-scroll-guide" id="ojoScrollGuide" role="status" aria-live="polite" aria-hidden="true">
         <span class="ojo-scroll-guide__dot" aria-hidden="true"></span>
         <span class="ojo-scroll-guide__text" id="ojoScrollGuideText"></span>
@@ -97,6 +102,7 @@ export function initUI({ eventBus, i18n }) {
   const eyebrowEl = document.getElementById('ojoEyebrowText');
   const titleEl = document.getElementById('ojoTitle');
   const bodyEl = document.getElementById('ojoBody');
+  const reflectionEl = document.getElementById('ojoReflectionQuestion');
   const metricEl = document.getElementById('ojoLiveMetric');
   const ctaBtn = document.getElementById('ojoPrimaryCta');
   const ctaLabel = document.getElementById('ojoCtaLabel');
@@ -122,6 +128,10 @@ export function initUI({ eventBus, i18n }) {
   let currentChapter = resolveLocalizedChapter(UI_CHAPTERS[0]);
   let textTimeline = null;
   let loadedVideoSrc = '';
+  let reflectionRevealTimer = null;
+
+  // Estado específico do Ato 4 (Devir): 'idle' -> 'following' -> 'released'
+  let becomingState = 'idle';
 
   let scrollGuideTimer = null;
   let scrollGuideNudgeTimer = null;
@@ -247,11 +257,53 @@ export function initUI({ eventBus, i18n }) {
     onSelectIndex: (index) => eventBus.emit('ui:navigate', { index }),
   });
 
+  function advanceToNextStage() {
+    const nextIdx = (currentChapter.index + 1) % UI_CHAPTERS.length;
+    eventBus.emit('ui:navigate', { index: nextIdx });
+  }
+
+  function handleBecomingStep(stepAction) {
+    const isPt = String(i18n.lang || i18n.locale || 'pt-BR').toLowerCase().startsWith('pt');
+    if (stepAction === 'follow') {
+      becomingState = 'following';
+      ringsEl.style.setProperty('--ring-scale', '1.16');
+      bodyEl.textContent = isPt
+        ? 'A forma acompanha o seu ritmo. Quando quiser, deixe que ela siga.'
+        : 'The form follows your pace. When you’re ready, let it go.';
+      ctaLabel.textContent = isPt ? 'Deixar seguir' : 'Let it go';
+      reflectionEl.style.display = 'block';
+    } else if (stepAction === 'release') {
+      becomingState = 'released';
+      ringsEl.style.setProperty('--ring-scale', '1.34');
+      bodyEl.textContent = isPt
+        ? 'A forma ganhou movimento próprio. O cristal guarda o vestígio deste encontro.'
+        : 'The form moves on its own. The crystal holds the trace of this encounter.';
+      ctaLabel.textContent = isPt ? 'Revelar o cristal' : 'Reveal the crystal';
+      reflectionEl.style.display = 'block';
+    } else {
+      advanceToNextStage();
+    }
+  }
+
   function executeAction(actionSpec) {
     if (!actionSpec) return;
+
+    // Fluxo dedicado do Ato 4 (Devir — index 5)
+    if (currentChapter.id === 'archive') {
+      if (becomingState === 'idle') {
+        handleBecomingStep('follow');
+        return;
+      }
+      if (becomingState === 'following') {
+        handleBecomingStep('release');
+        return;
+      }
+      advanceToNextStage();
+      return;
+    }
+
     if (actionSpec === 'next') {
-      const nextIdx = (currentChapter.index + 1) % UI_CHAPTERS.length;
-      eventBus.emit('ui:navigate', { index: nextIdx });
+      advanceToNextStage();
     } else if (actionSpec.startsWith('proxy:')) {
       const selector = actionSpec.slice(6);
       document.querySelector(selector)?.click();
@@ -271,6 +323,7 @@ export function initUI({ eventBus, i18n }) {
   }
 
   ctaBtn.addEventListener('click', () => {
+    playSliderClickSound();
     hideChapter01ScrollGuide();
     executeAction(currentChapter.ctaAction);
   });
@@ -320,10 +373,15 @@ export function initUI({ eventBus, i18n }) {
   function populateChapterDOM(index) {
     activeChapterIndex = index;
     if (index !== 0) hideChapter01ScrollGuide();
+    clearTimeout(reflectionRevealTimer);
 
     const rawCh = UI_CHAPTERS[index] || UI_CHAPTERS[0];
     const ch = resolveLocalizedChapter(rawCh);
     currentChapter = ch;
+
+    if (ch.id === 'archive') {
+      becomingState = 'idle';
+    }
 
     const theme = ch.theme || 'dark';
     shell.dataset.theme = theme;
@@ -336,18 +394,56 @@ export function initUI({ eventBus, i18n }) {
 
     eyebrowEl.textContent = ch.eyebrow;
     titleEl.textContent = ch.title;
-    bodyEl.textContent = ch.body;
+
+    // Separa orientação (instrução imediata) e reflexão (pergunta revelada após o início do gesto)
+    const lines = String(ch.body || '').split('\n').filter(Boolean);
+    if (lines.length > 1) {
+      bodyEl.textContent = lines[0];
+      reflectionEl.textContent = lines.slice(1).join(' ');
+      reflectionEl.style.display = 'none';
+      reflectionRevealTimer = setTimeout(() => {
+        if (activeChapterIndex === index && !ch.hideEditorialHud) {
+          reflectionEl.style.display = 'block';
+        }
+      }, 2400);
+    } else {
+      bodyEl.textContent = ch.body;
+      reflectionEl.textContent = '';
+      reflectionEl.style.display = 'none';
+    }
+
     ctaLabel.textContent = ch.ctaLabel;
 
     subActionsEl.innerHTML = '';
-    (ch.secondaryActions || []).forEach((act) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ojo-pill-btn';
-      b.textContent = act.label;
-      b.addEventListener('click', () => document.querySelector(act.proxy)?.click());
-      subActionsEl.appendChild(b);
-    });
+    if (ch.id === 'archive') {
+      const isPt = String(i18n.lang || i18n.locale || 'pt-BR').toLowerCase().startsWith('pt');
+      const skipBtn = document.createElement('button');
+      skipBtn.type = 'button';
+      skipBtn.className = 'ojo-pill-btn';
+      skipBtn.textContent = isPt ? 'Revelar o cristal' : 'Reveal the crystal';
+      skipBtn.addEventListener('click', () => {
+        playSliderClickSound();
+        advanceToNextStage();
+      });
+      subActionsEl.appendChild(skipBtn);
+    } else {
+      (ch.secondaryActions || []).forEach((act) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ojo-pill-btn';
+        b.textContent = act.label;
+        b.addEventListener('click', () => {
+          playSliderClickSound();
+          const targetEl = document.querySelector(act.proxy);
+          if (targetEl) {
+            targetEl.click();
+          } else {
+            advanceToNextStage();
+          }
+        });
+        subActionsEl.appendChild(b);
+      });
+    }
 
     if (!ch.liveMetricSelector) {
       metricEl.style.display = 'none';
@@ -355,11 +451,14 @@ export function initUI({ eventBus, i18n }) {
 
     const fc = ch.featuredCase;
     if (fc && !ch.hideEditorialHud) {
+      caseCardEl.style.display = '';
       caseTitleEl.textContent = fc.title;
       caseBodyEl.textContent = fc.body;
       caseCtaLabel.textContent = fc.cta;
+      caseThumbEl.setAttribute('aria-label', fc.cta || fc.title);
       updateCaseMedia(fc, ch.num);
     } else {
+      caseCardEl.style.display = 'none';
       thumbVideoEl.pause();
     }
 
@@ -392,10 +491,11 @@ export function initUI({ eventBus, i18n }) {
     const fromCh = UI_CHAPTERS[from.index] || UI_CHAPTERS[0];
     const toCh = UI_CHAPTERS[to.index] || UI_CHAPTERS[0];
     const footerWrap = document.querySelector('#sec-footer .ojo-footer-wrap');
+    const useSimpleFade = Boolean(fallback || prefersReducedMotion);
 
     textTimeline?.kill();
-    const durSec = Math.max(0.28, durationMs / 1000);
-    const zDist = fallback ? 0 : OPTICAL_CONFIG.textDepthZ;
+    const durSec = useSimpleFade ? 0.32 : Math.max(0.28, durationMs / 1000);
+    const zDist = useSimpleFade ? 0 : OPTICAL_CONFIG.textDepthZ;
     const tSwap = durSec * 0.39;
     const entryDur = durSec * 0.78;
 
@@ -407,21 +507,23 @@ export function initUI({ eventBus, i18n }) {
         {
           z: zDist * 0.76,
           opacity: 0,
-          filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+          filter: useSimpleFade ? 'blur(0px)' : 'blur(3.5px)',
           duration: tSwap,
           stagger: 0.016,
           ease: 'power2.in',
         },
         0
       );
-      textTimeline.to(caseCardEl, { z: zDist * 0.62, opacity: 0, duration: tSwap, ease: 'power2.in' }, 0.02);
+      if (fromCh.featuredCase) {
+        textTimeline.to(caseCardEl, { z: zDist * 0.62, opacity: 0, duration: tSwap, ease: 'power2.in' }, 0.02);
+      }
     } else if (footerWrap) {
       textTimeline.to(
         footerWrap,
         {
           z: zDist * 0.65,
           opacity: 0,
-          filter: fallback ? 'blur(0px)' : 'blur(3px)',
+          filter: useSimpleFade ? 'blur(0px)' : 'blur(3px)',
           duration: tSwap,
           ease: 'power2.in',
         },
@@ -433,10 +535,12 @@ export function initUI({ eventBus, i18n }) {
       () => {
         populateChapterDOM(toCh.index);
         if (!toCh.hideEditorialHud) {
-          gsap.set(zTextItems, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
-          gsap.set(caseCardEl, { z: -zDist * 0.85, opacity: 0 });
+          gsap.set(zTextItems, { z: -zDist, opacity: 0, filter: useSimpleFade ? 'blur(0px)' : 'blur(4.5px)' });
+          if (toCh.featuredCase) {
+            gsap.set(caseCardEl, { z: -zDist * 0.85, opacity: 0 });
+          }
         } else if (footerWrap) {
-          gsap.set(footerWrap, { z: -zDist * 0.85, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4px)' });
+          gsap.set(footerWrap, { z: -zDist * 0.85, opacity: 0, filter: useSimpleFade ? 'blur(0px)' : 'blur(4px)' });
         }
       },
       null,
@@ -457,7 +561,9 @@ export function initUI({ eventBus, i18n }) {
         },
         tSwap + 0.02
       );
-      textTimeline.to(caseCardEl, { z: 0, opacity: 1, duration: entryDur, ease: 'expo.out' }, tSwap + 0.05);
+      if (toCh.featuredCase) {
+        textTimeline.to(caseCardEl, { z: 0, opacity: 1, duration: entryDur, ease: 'expo.out' }, tSwap + 0.05);
+      }
     } else if (footerWrap) {
       textTimeline.to(
         footerWrap,
@@ -481,6 +587,7 @@ export function initUI({ eventBus, i18n }) {
     'pointermove',
     (e) => {
       if (!document.body.classList.contains('is-experience-route')) return;
+      if (prefersReducedMotion) return;
       const pAmt = UI_DYNAMICS.ringParallaxAmount;
       const nx = (e.clientX / window.innerWidth - 0.5) * pAmt;
       const ny = (e.clientY / window.innerHeight - 0.5) * pAmt;

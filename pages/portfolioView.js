@@ -409,6 +409,11 @@ function createDetentController({
   };
 }
 
+function getPublishedProjects(list) {
+  const published = list.filter((p) => p.hasCase);
+  return published.length > 0 ? published : list;
+}
+
 export function renderPortfolioView({
   container,
   router,
@@ -426,7 +431,7 @@ export function renderPortfolioView({
 
   hydrateCasesFromFolders();
 
-  let projects = getEnabledCases();
+  let projects = getPublishedProjects(getEnabledCases());
   const defaultIdx = Math.max(0, findCaseIndexBySlug(DEFAULT_PORTFOLIO_SLUG, projects));
   const requestedIdx = findCaseIndexBySlug(initialSlug, projects);
   const startIndex = requestedIdx >= 0 ? requestedIdx : defaultIdx;
@@ -1056,9 +1061,7 @@ export function renderPortfolioView({
       const badgeSpan = btn.querySelector('.pview-wheel-badge');
       if (titleSpan) titleSpan.textContent = i18n.resolve(proj.title);
       if (badgeSpan) {
-        badgeSpan.textContent = proj.hasCase
-          ? i18n.t('portfolio.badgeCase', { count: String((proj.gallery || []).length).padStart(2, '0') })
-          : i18n.t('portfolio.badgeSoon');
+        badgeSpan.textContent = proj.year || '';
       }
     });
   }
@@ -1074,14 +1077,8 @@ export function renderPortfolioView({
     });
 
     selectorDescEl.textContent = i18n.resolve(proj.selectorBrief);
-
-    if (proj.hasCase) {
-      btnOpenCase.classList.remove('is-disabled');
-      lblOpenCase.textContent = i18n.t('portfolio.openCase');
-    } else {
-      btnOpenCase.classList.add('is-disabled');
-      lblOpenCase.textContent = i18n.t('portfolio.comingSoon');
-    }
+    btnOpenCase.classList.remove('is-disabled');
+    lblOpenCase.textContent = `${i18n.t('portfolio.openCase')} ${i18n.resolve(proj.title)}`;
   }
 
   function renderWheelGeometry(wheelPos, isSnapping = false) {
@@ -1163,7 +1160,7 @@ export function renderPortfolioView({
   function syncCatalogUpdates(nextProjects) {
     if (destroyed) return;
     const currentFolder = projects[activeIndex]?.folder;
-    projects = nextProjects;
+    projects = getPublishedProjects(nextProjects);
 
     if (currentFolder) {
       const sameFolderIdx = projects.findIndex((p) => p.folder === currentFolder);
@@ -1563,9 +1560,7 @@ export function renderPortfolioView({
   btnCoverBack.addEventListener('pointerenter', () => playSliderHoverSound());
   btnCoverBack.addEventListener('click', handleBackAction);
 
-  btnOpenCase.addEventListener('pointerenter', () => {
-    if (!btnOpenCase.classList.contains('is-disabled')) playSliderHoverSound();
-  });
+  btnOpenCase.addEventListener('pointerenter', () => playSliderHoverSound());
   btnOpenCase.addEventListener('click', () => enterCaseSeamless({ pushUrl: true, fromRoulette: true }));
 
   scrollHintBtn.addEventListener('pointerenter', () => {
@@ -1894,17 +1889,13 @@ export function renderPortfolioView({
 
     allVideoControllers.forEach((vc) => {
       vc.fadeTween?.kill();
-      clearTimeout(mediaObjPauseTimerSafe(vc));
+      clearTimeout(vc?.pauseTimer ?? null);
       vc.el.pause();
       vc.el.removeAttribute('src');
       vc.el.load();
     });
     allVideoControllers.clear();
   };
-
-  function mediaObjPauseTimerSafe(vc) {
-    return vc?.pauseTimer ?? null;
-  }
 
   cleanup.isPortfolioController = true;
   cleanup.syncSlugFromBrowser = syncSlugFromBrowser;

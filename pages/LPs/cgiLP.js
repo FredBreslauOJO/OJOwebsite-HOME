@@ -1,172 +1,203 @@
 export const CGI_LP_DATA = {
   key: 'cgi',
-  subjectTag: 'LP CGI, AI & Mixed Media',
+  practiceName: {
+    'pt-BR': 'Motion & CGI',
+    en: 'Motion & CGI',
+  },
   'pt-BR': {
-    docTitle: 'OJO STUDIO — CGI, IA Generativa & Mídias Mistas',
-    eyebrow: 'FRENTE 02 · CGI, IA GENERATIVA & MÍDIAS MISTAS',
-    title: 'CGI, IA e mídias mistas onde precisão óptica encontra imaginação sem limites.',
-    lead: 'Combinamos direção de arte sênior, animação 3D física e fluxos proprietários de IA generativa para criar filmes de lançamento, universos visuais e obras em mídias mistas para automotivo, luxo, consumo e cultura — peças memoráveis com assinatura própria.',
-    primaryCta: 'ORÇAR FILME OU CAMPANHA',
-    secondaryCta: 'ASSISTIR CASE IM MOTORS',
-    secondaryRoute: '/work/im-motors',
-    whyHeadline: 'Tecnologia híbrida sob direção de arte rigorosa — longe de fórmulas genéricas.',
-    whyCards: [
+    docTitle: 'OJO STUDIO — Motion & CGI',
+    eyebrow: 'SERVIÇOS · MOTION & CGI',
+    title: 'Filmes e animações que dão vida a produtos e ideias.',
+    lead: 'Unimos direção de arte, animação 3D e produção audiovisual para revelar um produto, tornar uma ideia complexa visível ou criar a linguagem em movimento de uma campanha.',
+    primaryCta: 'Conversar sobre um filme ou animação',
+    secondaryCta: 'Ver trabalhos em movimento',
+    secondaryRoute: '/work/schott-pharma',
+    applicationsHeadline: 'Como o movimento torna produtos e conceitos claros desde o primeiro quadro.',
+    applications: [
       {
         num: '01',
-        title: 'Síntese de CGI, IA & Mídias Mistas',
-        desc: 'Não tratamos IA como atalho genérico, mas como matéria-prima controlada. Unimos geometria 3D real, iluminação física, live-action e modelos generativos para alcançar estéticas inéditas com total fidelidade à marca.',
+        title: 'Revelar um produto',
+        desc: 'Construir a primeira impressão com movimento, luz e enquadramento. Mostrar acabamento, escala e detalhes que precisam ser percebidos.',
       },
       {
         num: '02',
-        title: 'Lookdev de Luxo & Textura Óptica',
-        desc: 'Rigor obsessivo em reflexos automotivos, refração de vidro, metais nobres e superfícies orgânicas, cruzando renderização 3D com grão cinematográfico, colagem digital e direção de fotografia virtual.',
+        title: 'Explicar algo que seria difícil filmar',
+        desc: 'Evidenciar o funcionamento de um produto, uma transformação de materiais ou um processo invisível.',
       },
       {
         num: '03',
-        title: 'Um Universo, Toda a Campanha',
-        desc: 'A mesma direção visual desdobra-se com agilidade em filme hero 4K para TV/DOOH, narrativas ágeis para social, stills hiper-realistas e ativos interativos para Web/AR.',
+        title: 'Criar a linguagem de uma campanha',
+        desc: 'Desenvolver uma direção visual que funcione no filme principal, nos cortes, em peças estáticas e nas telas de um evento.',
+      },
+    ],
+    proofHeadline: 'Narrativa audiovisual e direção de arte aplicadas a produtos e ciência.',
+    featuredProof: {
+      meta: 'FILME CORPORATIVO · COMPOSIÇÃO AUDIOVISUAL & 3D',
+      title: 'SCHOTT Pharma · Pharmaversity',
+      summary:
+        'Narrativa audiovisual e direção visual para apresentar soluções farmacêuticas complexas com clareza, rigor técnico e ritmo editorial.',
+      caption: 'SCHOTT Pharma · Narrativa corporativa e composição audiovisual.',
+      context:
+        'Comunicar processos farmacêuticos avançados para parceiros e públicos especializados de forma visual e acessível.',
+      role:
+        'Direção de arte, ritmo narrativo e composição audiovisual integrando elementos em movimento e gráficos.',
+      delivery:
+        'Peças audiovisuais e recortes adaptados para apresentação institucional e canais digitais.',
+      cta: 'Ver projeto SCHOTT Pharma',
+      route: '/work/schott-pharma',
+    },
+    cases: [
+      {
+        meta: 'DIREÇÃO DE ARTE · ANIMAÇÃO 3D',
+        title: 'Hublot & Montblanc',
+        desc: 'Estudos de luz, materiais nobres e movimento de câmera para destacar precisão e acabamento.',
+        cta: 'Ver no portfólio',
+        route: '/work',
+      },
+      {
+        meta: 'MOTION DESIGN & ATMOSFERA',
+        title: 'Nespresso & Ferrero',
+        desc: 'Simulação de texturas, ritmo visual e composição para filmes de produto e peças de campanha.',
+        cta: 'Ver no portfólio',
+        route: '/work',
+      },
+      {
+        meta: 'AMBIENTE DIGITAL & MOVIMENTO',
+        title: 'Devenir',
+        desc: 'Paisagem digital em transformação contínua dirigida por luz, som e partículas em tempo real.',
+        cta: 'Ver projeto Devenir',
+        route: '/work/devenir',
       },
     ],
     deliverables: [
       {
         num: '01',
-        title: 'Filmes Hero de Lançamento (CGI + IA)',
-        desc: 'Filmes publicitários e de revelação de marca que mesclam 3D de alta precisão, síntese generativa e pós-produção óptica.',
+        title: 'Filme principal e cortes de campanha',
+        desc: 'Definimos roteiro visual, ritmo de edição e versões para apresentação, redes sociais, telas de evento e site.',
       },
       {
         num: '02',
-        title: 'Obras em Mídias Mistas & Direção Híbrida',
-        desc: 'Fusão autoral de 3D, IA, live-action, tipografia cinética e texturas analógicas para criar campanhas icônicas e memoráveis.',
+        title: 'Animação 3D de produto e visualização interna',
+        desc: 'Mostramos materiais, encaixes, mecanismos e transformações que uma gravação convencional não alcança.',
       },
       {
         num: '03',
-        title: 'Animação 3D de Produto & Packshots',
-        desc: 'Peças dinâmicas de alto impacto destacando design industrial, ergonomia, ingredientes e acabamento em movimento.',
+        title: 'Direção híbrida: CGI, IA, motion e live-action',
+        desc: 'Combinamos renderização 3D, ferramentas de IA, motion design e captação real onde cada técnica fortalece o resultado.',
       },
       {
         num: '04',
-        title: 'Worldbuilding & Pipelines Generativos',
-        desc: 'Criação de ambientes surreais, direção de estilo proprietária e desdobramentos de campanha com consistência estética absoluta.',
-      },
-      {
-        num: '05',
-        title: 'Key Visuals & Stills Hiper-Realistas',
-        desc: 'Imagens em altíssima resolução para campanhas globais, OOH, pontos de venda e e-commerce premium.',
-      },
-      {
-        num: '06',
-        title: 'Explosão Técnica, Simulações & Gêmeos 3D',
-        desc: 'Visualização sofisticada de engenharia interna, fluidos/partículas e ativos CAD prontos para cinema e tempo real.',
+        title: 'Key visuals e imagens em alta resolução',
+        desc: 'Extraímos cenas-chave da mesma direção de arte para sustentar peças estáticas, lançamentos e materiais impressos.',
       },
     ],
-    cases: [
-      {
-        meta: 'DIREÇÃO CRIATIVA · CGI · FILME GLOBAL',
-        title: 'IM Motors',
-        desc: 'Filme de lançamento e série óptica de stills explorando aerodinâmica fluida e superfícies elétricas.',
-        cta: 'ABRIR ESTUDO DE CASO →',
-        route: '/work/im-motors',
-      },
-      {
-        meta: 'ALTA RELOJOARIA & LUXO · LOOKDEV',
-        title: 'Hublot & Montblanc',
-        desc: 'Estudos de precisão micro-óptica, metais nobres e iluminação dramática para produtos icônicos.',
-        cta: 'VER NO PORTFÓLIO →',
-        route: '/work',
-      },
-      {
-        meta: 'MÍDIAS MISTAS & DIREÇÃO SENSORIAL',
-        title: 'Ferrero & Nespresso',
-        desc: 'Direção de movimento, texturas táteis e atmosfera sensorial em filmes e peças híbridas de campanha.',
-        cta: 'VER NO PORTFÓLIO →',
-        route: '/work',
-      },
-    ],
-    formHeadline: 'Quer criar um filme ou universo visual memorável para a sua marca?',
-    formLead: 'Conte o objetivo da campanha, formatos desejados (filme hero, mídias mistas, cortes sociais ou stills) e prazo de lançamento para montarmos um plano sob medida.',
+    howItStarts: {
+      headline: 'O que precisamos para planejar a produção.',
+      prompt:
+        'Conte o que o filme precisa mostrar, onde ele vai rodar e quando será lançado.',
+      firstConversation:
+        'A primeira conversa cobre roteiro, direção de arte, formatos necessários, ativos disponíveis (como modelos CAD ou referências) e prazo.',
+    },
+    formHeadline: 'Vamos conversar sobre um filme ou animação.',
+    formLead:
+      'Compartilhe o objetivo do filme, canais de veiculação e prazo desejado para alinharmos escopo e direção visual.',
   },
   en: {
-    docTitle: 'OJO STUDIO — CGI, Generative AI & Mixed Media',
-    eyebrow: 'PRACTICE 02 · CGI, GENERATIVE AI & MIXED MEDIA',
-    title: 'CGI, AI, and mixed media where optical precision meets boundless imagination.',
-    lead: 'We unite senior art direction, physically accurate 3D animation, and bespoke generative AI workflows to craft launch films, visual worlds, and mixed-media campaigns for automotive, luxury, consumer, and cultural brands—memorable works built to stand apart.',
-    primaryCta: 'QUOTE A FILM OR CAMPAIGN',
-    secondaryCta: 'WATCH IM MOTORS CASE',
-    secondaryRoute: '/work/im-motors',
-    whyHeadline: 'Hybrid craft under senior art direction — far beyond generic AI templates.',
-    whyCards: [
+    docTitle: 'OJO STUDIO — Motion & CGI',
+    eyebrow: 'SERVICES · MOTION & CGI',
+    title: 'Films and animation that bring products and ideas to life.',
+    lead: 'We combine art direction, 3D animation, and audiovisual production to reveal a product, make a complex idea visible, or define how a campaign moves.',
+    primaryCta: 'Discuss a film or animation',
+    secondaryCta: 'See our motion work',
+    secondaryRoute: '/work/schott-pharma',
+    applicationsHeadline: 'How motion makes products and concepts clear from the very first frame.',
+    applications: [
       {
         num: '01',
-        title: 'CGI, AI & Mixed-Media Synthesis',
-        desc: 'We treat generative AI as controlled raw material, never a shortcut—fusing real 3D geometry, physical lighting, live-action, and custom-trained models with strict brand fidelity.',
+        title: 'Reveal a product',
+        desc: 'Build the first impression with motion, lighting, and framing—showing finish, scale, and details that need to be noticed.',
       },
       {
         num: '02',
-        title: 'Luxury Lookdev & Optical Texture',
-        desc: 'Obsessive craft in automotive reflections, glass refraction, fine metals, and tactile surfaces—blending 3D rendering with film grain, digital collage, and virtual cinematography.',
+        title: 'Explain what would be hard to film',
+        desc: 'Bring out how a product works, how materials transform, or how an invisible process unfolds.',
       },
       {
         num: '03',
-        title: 'One Visual World, Full Campaign',
-        desc: 'A single master direction scales seamlessly into 4K TV/DOOH hero films, agile social storytelling, hyper-real stills, and interactive Web/AR assets.',
+        title: 'Create a campaign’s visual language',
+        desc: 'Develop a visual direction that works across the hero film, cutdowns, stills, and event screens.',
+      },
+    ],
+    proofHeadline: 'Audiovisual storytelling and art direction applied to products and science.',
+    featuredProof: {
+      meta: 'CORPORATE FILM · AUDIOVISUAL COMPOSITING & 3D',
+      title: 'SCHOTT Pharma · Pharmaversity',
+      summary:
+        'Audiovisual narrative and visual direction presenting complex pharmaceutical solutions with clarity, precision, and editorial pacing.',
+      caption: 'SCHOTT Pharma · Corporate storytelling and audiovisual compositing.',
+      context:
+        'Communicating advanced pharmaceutical workflows to specialized audiences in a clear, visual format.',
+      role:
+        'Art direction, narrative pacing, and audiovisual compositing integrating motion graphics and 3D.',
+      delivery:
+        'Audiovisual films and cutdowns tailored for institutional showcases and digital channels.',
+      cta: 'See the SCHOTT Pharma project',
+      route: '/work/schott-pharma',
+    },
+    cases: [
+      {
+        meta: 'ART DIRECTION · 3D ANIMATION',
+        title: 'Hublot & Montblanc',
+        desc: 'Lighting studies, refined materials, and camera choreography highlighting precision and craftsmanship.',
+        cta: 'See work',
+        route: '/work',
+      },
+      {
+        meta: 'MOTION DESIGN & ATMOSPHERE',
+        title: 'Nespresso & Ferrero',
+        desc: 'Tactile material simulation, pacing, and compositing across product films and campaign assets.',
+        cta: 'See work',
+        route: '/work',
+      },
+      {
+        meta: 'DIGITAL ENVIRONMENT & MOTION',
+        title: 'Devenir',
+        desc: 'A continuously shifting digital landscape shaped by real-time lighting, sound, and particles.',
+        cta: 'See the Devenir project',
+        route: '/work/devenir',
       },
     ],
     deliverables: [
       {
         num: '01',
-        title: 'Full-CGI & AI-Hybrid Launch Films',
-        desc: 'Cinematic reveal films combining high-precision 3D, generative synthesis, and optical compositing.',
+        title: 'Hero film and campaign cutdowns',
+        desc: 'We define visual script, editing rhythm, and format adaptations for keynotes, social channels, event screens, and web.',
       },
       {
         num: '02',
-        title: 'Mixed-Media Works & Hybrid Direction',
-        desc: 'Bespoke fusion of 3D, AI, live-action footage, kinetic typography, and analog textures crafted for lasting cultural impact.',
+        title: '3D product animation and internal cutaways',
+        desc: 'We reveal materials, assemblies, mechanisms, and transformations that live-action filming cannot capture.',
       },
       {
         num: '03',
-        title: '3D Product Animation & Dynamic Packshots',
-        desc: 'High-impact motion pieces showcasing industrial design, materials, ergonomics, and craftsmanship.',
+        title: 'Hybrid direction: CGI, AI, motion, and live-action',
+        desc: 'We combine 3D rendering, AI tools, motion design, and live footage wherever each technique strengthens the outcome.',
       },
       {
         num: '04',
-        title: 'Worldbuilding & Custom AI Pipelines',
-        desc: 'Surreal environments, proprietary visual direction, and rapid campaign variations with uncompromised aesthetic consistency.',
-      },
-      {
-        num: '05',
-        title: 'Hyper-Realistic Key Visuals & Stills',
-        desc: 'Ultra-high-resolution imagery for global print, DOOH billboards, retail displays, and flagship e-commerce.',
-      },
-      {
-        num: '06',
-        title: 'Technical Cutaways, Simulations & 3D Twins',
-        desc: 'Refined visualization of internal engineering, fluids/particles, and CAD assets ready for cinema and real-time.',
+        title: 'Key visuals and high-resolution stills',
+        desc: 'We extract hero frames from the same art direction to anchor static campaigns, launches, and print collateral.',
       },
     ],
-    cases: [
-      {
-        meta: 'CREATIVE DIRECTION · CGI · LAUNCH FILM',
-        title: 'IM Motors',
-        desc: 'Global launch film and optical still series sculpting light across next-generation electric surfaces.',
-        cta: 'OPEN CASE STUDY →',
-        route: '/work/im-motors',
-      },
-      {
-        meta: 'HAUTE HORLOGERIE & LUXURY · LOOKDEV',
-        title: 'Hublot & Montblanc',
-        desc: 'Micro-optical precision, precious metals, and dramatic studio lighting for luxury icons.',
-        cta: 'VIEW IN PORTFOLIO →',
-        route: '/work',
-      },
-      {
-        meta: 'MIXED MEDIA & SENSORY DIRECTION',
-        title: 'Ferrero & Nespresso',
-        desc: 'Tactile material simulation and hybrid visual direction across film and campaign assets.',
-        cta: 'VIEW IN PORTFOLIO →',
-        route: '/work',
-      },
-    ],
-    formHeadline: 'Ready to craft a memorable film or visual universe for your brand?',
-    formLead: 'Share your campaign goal, target formats (hero film, mixed media, social cutdowns, or stills), and launch window for a tailored production plan.',
+    howItStarts: {
+      headline: 'What we need to plan production.',
+      prompt:
+        'Tell us what the film needs to show, where it will run, and when it will launch.',
+      firstConversation:
+        'Our first conversation covers script, art direction, target formats, available assets (such as CAD files or references), and schedule.',
+    },
+    formHeadline: 'Let’s discuss a film or animation.',
+    formLead:
+      'Share what the film needs to achieve, target channels, and launch timing so we can outline scope and visual direction.',
   },
 };

@@ -1,6 +1,7 @@
 /**
  * Gerenciador Isolado da Experiência HYPERBODY (/experience)
- * Implementa Prioridade 1 (Scene 01 + sceneReady) e Prioridade 2 (Fila progressiva das Cenas 02-08)
+ * Implementa Prioridade 1 (Scene 01 + sceneReady) e Prioridade 2 (Fila progressiva das Cenas 02-08),
+ * além de navegação acessível por teclado e mouse.
  */
 const STAGE_MANIFEST = [
   {
@@ -83,9 +84,6 @@ class HyperbodyExperienceManager {
     return this.scene01Ready;
   }
 
-  /**
-   * PRIORIDADE 1: Carrega motor óptico, UI de HYPERBODY e recursos indispensáveis da Scene 01
-   */
   async prepareScene01({ forceRetry = false } = {}) {
     if (this.scene01Ready) return true;
     if (this.scene01Promise && !forceRetry) return this.scene01Promise;
@@ -108,7 +106,6 @@ class HyperbodyExperienceManager {
       this.telemetry = telemetryMod.telemetry;
       this.cameraManager = camMod.cameraManager;
 
-      // Pré-carrega texturas e materiais indispensáveis da Scene 01 antes de declarar pronta
       if (heroBundle.preload) {
         await heroBundle.preload();
       }
@@ -140,7 +137,6 @@ class HyperbodyExperienceManager {
         this.uiMounted = true;
       }
 
-      // Monta a Scene 01 e compila shaders em 1 frame offscreen (sem rodar loop em background)
       await this.ensureStageMounted(0, heroBundle);
       this.opticalEngine.warmupStage('hero');
 
@@ -185,16 +181,12 @@ class HyperbodyExperienceManager {
     return p;
   }
 
-  /**
-   * PRIORIDADE 2: Carrega progressivamente as cenas 02..08 respeitando memória e rede do dispositivo
-   */
   schedulePriority2Queue() {
     if (this.priority2Started) return;
 
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const lowMemory = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;
     if (conn?.saveData || lowMemory) {
-      // Dispositivos restritos carregam cenas 02..08 estritamente sob demanda ao navegar
       return;
     }
 
@@ -240,10 +232,31 @@ class HyperbodyExperienceManager {
       this.navigateToIndex(nextIdx);
     });
 
-    // Conecta os botões "VISIT THE CASE" de HYPERBODY diretamente à rota institucional /work/[slug]
+    // Conecta os cartões de cases de HYPERBODY às fichas publicadas /work/[slug]
     this.eventBus.on('case:open', ({ caseData }) => {
       if (caseData?.slug) {
         this.router.navigate(`/work/${caseData.slug}`);
+      }
+    });
+
+    // Navegação acessível por teclado (Setas, PageUp/PageDown, Esc para sair)
+    window.addEventListener('keydown', (e) => {
+      if (!this.isActive) return;
+      if (document.body.classList.contains('ojo-debug-open')) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
+        return;
+      }
+
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        this.navigateToIndex(this.activeStage.index + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        this.navigateToIndex(this.activeStage.index - 1);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        this.router.navigate('/');
       }
     });
 
@@ -283,7 +296,6 @@ class HyperbodyExperienceManager {
     if (!nextStage || nextStage.id === this.activeStage.id) return;
     if (this.opticalEngine.isTransitioning) return;
 
-    // Garante carregamento sob demanda caso a cena ainda não tenha sido baixada pela fila Prioridade 2
     const nextInst = await this.ensureStageMounted(clampedIdx);
     const prevStage = this.activeStage;
     const prevInst = this.instances.get(prevStage.id);

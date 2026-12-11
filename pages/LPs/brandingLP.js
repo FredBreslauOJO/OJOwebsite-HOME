@@ -1,172 +1,203 @@
 export const BRANDING_LP_DATA = {
   key: 'branding',
-  subjectTag: 'LP Living Branding & Identity',
+  practiceName: {
+    'pt-BR': 'Branding',
+    en: 'Branding',
+  },
   'pt-BR': {
-    docTitle: 'OJO STUDIO — Living Branding, Estratégia & Identidades Dinâmicas',
-    eyebrow: 'FRENTE 04 · LIVING BRANDING, CONSULTORIA & IDENTIDADES DINÂMICAS',
-    title: 'Marcas vivas: rigor de consultoria estratégica com sistemas visuais dinâmicos, reativos e nativos para o digital.',
-    lead: 'Construímos e reposicionamos marcas para um mundo em movimento. Combinamos diagnóstico de negócio, posicionamento e arquitetura de marca com identidades vivas — sistemas gráficos cinéticos, generativos e procedurais que respiram em telas, produtos, filmes e espaços.',
-    primaryCta: 'INICIAR PROJETO DE MARCA',
-    secondaryCta: 'CONHECER O ESTÚDIO',
-    secondaryRoute: '/about',
-    whyHeadline: 'Além do logotipo estático em PDF: marcas pensadas como organismos vivos.',
-    whyCards: [
+    docTitle: 'OJO STUDIO — Branding',
+    eyebrow: 'SERVIÇOS · BRANDING',
+    title: 'Identidades que se adaptam sem perder o que as torna reconhecíveis.',
+    lead: 'Definimos como uma marca se posiciona e transformamos essa estratégia em um sistema de identidade. Damos à marca regras claras para mudar de ritmo, escala e expressão em campanhas, interfaces, produtos e espaços.',
+    primaryCta: 'Conversar sobre sua marca',
+    secondaryCta: 'Ver uma identidade em ação',
+    secondaryRoute: '/work/im-motors',
+    applicationsHeadline: 'Três decisões que orientam uma identidade viva e aplicável.',
+    applications: [
       {
         num: '01',
-        title: 'Fundação Estratégica & Posicionamento',
-        desc: 'Toda forma nasce de clareza de negócio: investigamos mercado, proposta de valor, arquitetura de portfólio e tom de voz antes de desenhar.',
+        title: 'Posicionamento que sustenta a diferença',
+        desc: 'Investigar o mercado, a proposta de valor e as escolhas que tornam a marca reconhecível antes de desenhar como ela se expressa.',
       },
       {
         num: '02',
-        title: 'Identidades Dinâmicas & Procedurais',
-        desc: 'Na tradição dos grandes estúdios internacionais de marcas em movimento, criamos sistemas visuais que reagem a dados, som, interação e contexto.',
+        title: 'Uma identidade com regras de comportamento',
+        desc: 'Definir o que permanece reconhecível e o que pode variar com escala, contexto, movimento, conteúdo ou interação.',
       },
       {
         num: '03',
-        title: 'Coerência do Digital ao Físico',
-        desc: 'Uma linguagem única que funciona com a mesma força no ícone de app, em filmes 3D, no design system do site, em embalagens e espaços.',
+        title: 'Ferramentas que a equipe consegue usar',
+        desc: 'Entregar diretrizes, componentes, templates e exemplos — e, quando fizer sentido, ferramentas gerativas ou interativas que ampliem o repertório dentro das regras da marca.',
+      },
+    ],
+    proofHeadline: 'Estratégia, naming e sistemas visuais construídos para funcionar em múltiplos meios.',
+    featuredProof: {
+      meta: 'ESTRATÉGIA · NAMING & IDENTIDADE DE MARCA',
+      title: 'IM Motors',
+      summary:
+        'Definição de posicionamento, naming e sistema de identidade visual antes da estreia global do produto, conectando linguagem de marca, movimento e presença digital.',
+      caption: 'IM Motors · Estratégia, naming e identidade antes da estreia do produto.',
+      context:
+        'Construir do zero a percepção e o sistema visual de uma nova marca automotiva elétrica antes do seu lançamento.',
+      role:
+        'Estratégia de marca, naming, direção criativa e definição do sistema visual aplicado a filme e interfaces.',
+      delivery:
+        'Identidade visual, linguagem em movimento e ativos de estreia da marca.',
+      cta: 'Ver projeto IM Motors',
+      route: '/work/im-motors',
+    },
+    cases: [
+      {
+        meta: 'RED DOT AWARD · SISTEMA VISUAL GLOBAL',
+        title: 'BMW Global Brand Identity',
+        desc: 'Redesenho do sistema visual global unificando BMW, BMW M e BMW i com regras claras para o ambiente digital e físico.',
+        cta: 'Ver projeto BMW Brand Identity',
+        route: '/work/bmw-brand-identity',
+      },
+      {
+        meta: 'COMPORTAMENTO & RESPOSTA VISUAL',
+        title: 'Devenir',
+        desc: 'Sistema visual expressivo onde luz, forma e movimento respondem a estímulos em tempo real.',
+        cta: 'Ver projeto Devenir',
+        route: '/work/devenir',
+      },
+      {
+        meta: 'IDENTIDADE & ECOSSISTEMAS DIGITAIS',
+        title: 'DeeCee & Plane Aviation',
+        desc: 'Sistemas visuais preparados para operar com coerência em interfaces, vídeo e pontos de contato físicos.',
+        cta: 'Ver no portfólio',
+        route: '/work',
       },
     ],
     deliverables: [
       {
         num: '01',
-        title: 'Consultoria, Diagnóstico & Posicionamento',
-        desc: 'Pesquisa competitiva, plataforma estratégica de marca, proposta de valor, manifesto e arquitetura de produtos/serviços.',
+        title: 'Posicionamento, proposta de valor e naming',
+        desc: 'Definimos o território competitivo, a arquitetura de portfólio e o nome quando a marca ou oferta está nascendo.',
       },
       {
         num: '02',
-        title: 'Identidade Visual Completa & Tipografia',
-        desc: 'Símbolo, logotipo, sistema tipográfico, paleta óptica, grids modulares e direção de arte fotográfica e 3D.',
+        title: 'Sistema visual, tipografia e direção de arte',
+        desc: 'Criamos os elementos centrais de reconhecimento e mostramos a mesma identidade aplicada em diferentes contextos reais.',
       },
       {
         num: '03',
-        title: 'Motion Branding & Comportamento Cinético',
-        desc: 'Regras claras de como a marca se move, transiciona, assina vídeos e responde ao toque em interfaces digitais.',
+        title: 'Regras de movimento e comportamento digital',
+        desc: 'Estabelecemos como a marca se move em interfaces, vídeos e experiências interativas sem perder unidade.',
       },
       {
         num: '04',
-        title: 'Sistemas Visuais Generativos & Reativos',
-        desc: 'Ferramentas proprietárias em código/WebGL para sua equipe gerar grafismos, texturas e key visuals exclusivos sob regras da marca.',
-      },
-      {
-        num: '05',
-        title: 'Identidade Verbal, Naming & Sonic Branding',
-        desc: 'Naming de empresa ou produto, diretrizes de narrativa verbal e assinatura sonora para pontos de contato digitais.',
-      },
-      {
-        num: '06',
-        title: 'Brandbook Digital Vivo & Toolkits Práticos',
-        desc: 'Documentação online interativa, templates editáveis e tokens prontos para times internos de marketing, design e engenharia.',
+        title: 'Diretrizes, templates e ferramentas da equipe',
+        desc: 'Entregamos guias práticos, design tokens, componentes e ferramentas gerativas para escalar a aplicação com autonomia.',
       },
     ],
-    cases: [
-      {
-        meta: 'UNIVERSO DE MARCA · DIREÇÃO SENSORIAL',
-        title: 'Devenir',
-        desc: 'Construção de atmosfera, linguagem óptica em movimento e sistema visual expressivo para presença digital.',
-        cta: 'VER NO PORTFÓLIO →',
-        route: '/work',
-      },
-      {
-        meta: 'IDENTIDADE DIGITAL-FIRST & SISTEMA',
-        title: 'DeeCee & Plane Aviation',
-        desc: 'Posicionamento visual contemporâneo desenhado para escalar com precisão em interfaces, vídeo e pontos físicos.',
-        cta: 'VER NO PORTFÓLIO →',
-        route: '/work',
-      },
-      {
-        meta: 'SISTEMAS EM MOVIMENTO & DIREÇÃO GLOBAL',
-        title: 'dentsu & Parceiros Globais',
-        desc: 'Desdobramento de linguagens visuais dinâmicas para campanhas multi-mercado e ecossistemas digitais.',
-        cta: 'VER NO PORTFÓLIO →',
-        route: '/work',
-      },
-    ],
-    formHeadline: 'Criando uma nova marca ou evoluindo sua identidade atual para o digital?',
-    formLead: 'Conte o momento da sua empresa (lançamento, rebranding, fusão ou novo produto). Estruturamos um plano sob medida unindo estratégia e sistema visual vivo.',
+    howItStarts: {
+      headline: 'O que precisamos para iniciar a conversa sobre a marca.',
+      prompt:
+        'Conte o que mudou no seu negócio e o que sua marca precisa expressar agora.',
+      firstConversation:
+        'Na primeira conversa, alinhamos objetivo de negócio, públicos, arquitetura de portfólio, maturidade da identidade e ambientes em que o sistema precisa funcionar.',
+    },
+    formHeadline: 'Vamos conversar sobre sua marca.',
+    formLead:
+      'Compartilhe o momento da empresa ou do produto. Retornamos com proposta de escopo entre estratégia e sistema de identidade.',
   },
   en: {
-    docTitle: 'OJO STUDIO — Living Branding, Strategy & Dynamic Identities',
-    eyebrow: 'PRACTICE 04 · LIVING BRANDING, CONSULTANCY & DYNAMIC IDENTITIES',
-    title: 'Living brands: strategic consultancy rigor paired with dynamic, reactive, digital-native identity systems.',
-    lead: 'We build and reposition brands for a world in constant motion. We unite business strategy, positioning, and brand architecture with living visual systems—kinetic, reactive, and procedural identities built natively for screens, products, film, and space.',
-    primaryCta: 'START A BRANDING PROJECT',
-    secondaryCta: 'ABOUT THE STUDIO',
-    secondaryRoute: '/about',
-    whyHeadline: 'Beyond static PDF guidelines: brands engineered as living organisms.',
-    whyCards: [
+    docTitle: 'OJO STUDIO — Branding',
+    eyebrow: 'SERVICES · BRANDING',
+    title: 'Brand identities that adapt and stay recognizable.',
+    lead: 'We define how a brand positions itself and turn that strategy into an identity system. We give it clear rules for changing rhythm, scale, and expression across campaigns, interfaces, products, and spaces.',
+    primaryCta: 'Discuss your brand',
+    secondaryCta: 'See an identity in action',
+    secondaryRoute: '/work/im-motors',
+    applicationsHeadline: 'Three decisions that shape a living, practical brand identity.',
+    applications: [
       {
         num: '01',
-        title: 'Strategic Consultancy & Positioning',
-        desc: 'Every visual decision starts with business clarity: market territory, value proposition, brand architecture, and verbal voice.',
+        title: 'Positioning that sustains differentiation',
+        desc: 'Investigate the market, value proposition, and choices that make the brand recognizable before designing how it expresses itself.',
       },
       {
         num: '02',
-        title: 'Dynamic, Reactive & Procedural Systems',
-        desc: 'Inspired by the vanguard of moving-brand design, we craft identities that respond to motion, data, sound, and user interaction.',
+        title: 'An identity with behavioral rules',
+        desc: 'Define what stays recognizable and what can adapt across scale, context, motion, content, or interaction.',
       },
       {
         num: '03',
-        title: 'Cohesion Across Digital & Physical',
-        desc: 'A unified design language commanding equal presence across product UI, 3D motion, web flagships, packaging, and environments.',
+        title: 'Tools your team can actually use',
+        desc: 'Deliver guidelines, components, templates, and examples—and, when relevant, generative or interactive tools that expand output within brand rules.',
+      },
+    ],
+    proofHeadline: 'Strategy, naming, and visual systems built to work across mediums.',
+    featuredProof: {
+      meta: 'STRATEGY · NAMING & BRAND IDENTITY',
+      title: 'IM Motors',
+      summary:
+        'Positioning, naming, and visual identity system created ahead of the product’s global debut, connecting brand language, motion, and digital presence.',
+      caption: 'IM Motors · Strategy, naming, and identity ahead of product debut.',
+      context:
+        'Building the perception and visual system of a new electric automotive brand from the ground up ahead of launch.',
+      role:
+        'Brand strategy, naming, creative direction, and visual system applied across film and digital interfaces.',
+      delivery:
+        'Visual identity, motion language, and brand launch assets.',
+      cta: 'See the IM Motors project',
+      route: '/work/im-motors',
+    },
+    cases: [
+      {
+        meta: 'RED DOT AWARD · GLOBAL VISUAL SYSTEM',
+        title: 'BMW Global Brand Identity',
+        desc: 'Global visual identity redesign unifying BMW, BMW M, and BMW i with clear rules across digital and physical environments.',
+        cta: 'See the BMW Brand Identity project',
+        route: '/work/bmw-brand-identity',
+      },
+      {
+        meta: 'BEHAVIOR & VISUAL RESPONSE',
+        title: 'Devenir',
+        desc: 'Expressive visual system where light, form, and motion respond to real-time signals.',
+        cta: 'See the Devenir project',
+        route: '/work/devenir',
+      },
+      {
+        meta: 'IDENTITY & DIGITAL ECOSYSTEMS',
+        title: 'DeeCee & Plane Aviation',
+        desc: 'Visual systems structured to operate coherently across interfaces, video, and physical touchpoints.',
+        cta: 'See work',
+        route: '/work',
       },
     ],
     deliverables: [
       {
         num: '01',
-        title: 'Brand Strategy, Audit & Positioning',
-        desc: 'Competitive landscape, strategic platform, value proposition, portfolio architecture, and foundational brand narrative.',
+        title: 'Positioning, value proposition, and naming',
+        desc: 'We define competitive territory, portfolio architecture, and naming when a brand or offer is taking shape.',
       },
       {
         num: '02',
-        title: 'Core Visual Identity & Art Direction',
-        desc: 'Wordmark, symbol, typographic hierarchy, optical color systems, modular grids, and 3D/photographic direction.',
+        title: 'Visual system, typography, and art direction',
+        desc: 'We craft the core elements of recognition and demonstrate the same identity applied across real contexts.',
       },
       {
         num: '03',
-        title: 'Motion Branding & Kinetic Principles',
-        desc: 'Defining how the brand moves, transitions, signs off films, and behaves across interactive interfaces.',
+        title: 'Motion rules and digital behavior',
+        desc: 'We establish how the brand moves across interfaces, films, and interactive experiences without losing coherence.',
       },
       {
         num: '04',
-        title: 'Generative & Procedural Brand Tools',
-        desc: 'Custom browser-based generators empowering your team to create endless on-brand patterns, visuals, and motion assets.',
-      },
-      {
-        num: '05',
-        title: 'Naming, Verbal & Sonic Identity',
-        desc: 'Company or product naming, tone-of-voice playbooks, and tactile UI/brand sound signatures.',
-      },
-      {
-        num: '06',
-        title: 'Interactive Digital Brandbooks & Toolkits',
-        desc: 'Living online guidelines, design tokens, and practical templates ready for marketing, product, and engineering teams.',
+        title: 'Guidelines, templates, and team tools',
+        desc: 'We deliver practical playbooks, design tokens, components, and generative tools so teams can scale independently.',
       },
     ],
-    cases: [
-      {
-        meta: 'BRAND UNIVERSE · SENSORY DIRECTION',
-        title: 'Devenir',
-        desc: 'Sculptural moving-image language and expressive visual identity crafted for digital-first storytelling.',
-        cta: 'VIEW IN PORTFOLIO →',
-        route: '/work',
-      },
-      {
-        meta: 'DIGITAL-NATIVE IDENTITY & SYSTEMS',
-        title: 'DeeCee & Plane Aviation',
-        desc: 'Contemporary visual positioning built to scale cleanly across digital products, motion, and physical touchpoints.',
-        cta: 'VIEW IN PORTFOLIO →',
-        route: '/work',
-      },
-      {
-        meta: 'KINETIC GUIDELINES & GLOBAL ROLLOUT',
-        title: 'dentsu & Global Partners',
-        desc: 'Dynamic visual systems deployed across multi-market campaigns and interactive ecosystems.',
-        cta: 'VIEW IN PORTFOLIO →',
-        route: '/work',
-      },
-    ],
-    formHeadline: 'Building a new brand or evolving an existing identity for the digital era?',
-    formLead: 'Share your business stage (new venture, rebrand, product spin-off). We will outline a tailored scope bridging strategy and a living identity system.',
+    howItStarts: {
+      headline: 'What we need to start the brand conversation.',
+      prompt:
+        'Tell us what has changed in your business and what your brand needs to express next.',
+      firstConversation:
+        'In our first conversation, we align on business goals, audiences, portfolio architecture, identity maturity, and the environments where the system needs to work.',
+    },
+    formHeadline: 'Let’s discuss your brand.',
+    formLead:
+      'Share where your company or product stands today. We will follow up with a proposed scope uniting strategy and identity.',
   },
 };

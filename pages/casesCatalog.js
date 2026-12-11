@@ -1,50 +1,341 @@
 export const DEFAULT_PORTFOLIO_SLUG = 'im-motors';
 
+// Projetos com ficha publicada aparecem primeiro para evitar ligações sem conteúdo
 const DEFAULT_FOLDER_LIST = [
   'IM',
+  'SIEMENS',
+  'DEVENIR',
   'BMW',
-  'BMWAPP',
   'BMWCONFIGURATOR',
+  'SCHOTT',
+  'MERKLEEXP',
+  'BMWAPP',
   'CANNYON',
   'DEECEE',
   'DENTSU',
-  'DEVENIR',
   'FERRERO',
   'HUBLOT',
   'MERKLE-AR',
-  'MERKLEEXP',
   'MONTBLANC',
   'NESPRESSO',
   'PLANEAVIATION',
-  'SCHOTT',
-  'SIEMENS',
   'SUBWAY',
 ];
 
 const FOLDER_DISPLAY_NAMES = {
   IM: 'IM Motors',
-  BMW: 'BMW',
-  BMWAPP: 'BMW App',
+  SIEMENS: 'Siemens Experience Room',
+  DEVENIR: 'Devenir',
+  BMW: 'BMW Global Brand Identity',
   BMWCONFIGURATOR: 'BMW Configurator',
+  SCHOTT: 'SCHOTT Pharma',
+  MERKLEEXP: 'Merkle Experience',
+  BMWAPP: 'BMW App',
   CANNYON: 'Canyon',
   DEECEE: 'DeeCee',
   DENTSU: 'Dentsu',
-  DEVENIR: 'Devenir',
   FERRERO: 'Ferrero',
   HUBLOT: 'Hublot',
   'MERKLE-AR': 'Merkle AR',
-  MERKLEEXP: 'Merkle Experience',
   MONTBLANC: 'Montblanc',
   NESPRESSO: 'Nespresso',
   PLANEAVIATION: 'Plane Aviation',
-  SCHOTT: 'Schott',
-  SIEMENS: 'Siemens',
   SUBWAY: 'Subway',
 };
 
 const FOLDER_SLUGS = {
   IM: 'im-motors',
-  BMWCONFIGURATOR: 'configurators',
+  SIEMENS: 'siemens-experience-room',
+  DEVENIR: 'devenir',
+  BMW: 'bmw-brand-identity',
+  BMWCONFIGURATOR: 'bmw-configurator',
+  SCHOTT: 'schott-pharma',
+  MERKLEEXP: 'merkle-experience',
+};
+
+const PUBLISHED_CASE_SPECS = {
+  IM: {
+    client: 'IM MOTORS',
+    year: '2024',
+    scope: {
+      'pt-BR': 'Branding · Estratégia, Naming & Identidade',
+      en: 'Branding · Strategy, Naming & Identity',
+    },
+    selectorBrief: {
+      'pt-BR': 'Estratégia, naming e sistema de identidade visual criados antes da estreia global da marca.',
+      en: 'Positioning, naming, and visual identity system crafted ahead of the brand’s global debut.',
+    },
+    coverShort: {
+      'pt-BR': 'Definição de posicionamento, naming e sistema visual antes da estreia do produto, conectando marca, movimento e presença digital.',
+      en: 'Positioning, naming, and visual system created ahead of product debut, connecting brand, motion, and digital presence.',
+    },
+    headline: {
+      'pt-BR': 'Uma identidade construída antes da estreia para dar reconhecimento imediato à marca.',
+      en: 'An identity built ahead of debut to give the brand immediate recognition.',
+    },
+    challenge: {
+      'pt-BR': 'Como posicionar e tornar reconhecível uma nova marca de mobilidade elétrica antes mesmo do lançamento comercial do veículo?',
+      en: 'How do you position and make a new electric mobility brand recognizable before its commercial vehicle launch?',
+    },
+    process: {
+      'pt-BR': 'Definimos o posicionamento estratégico, o naming e as regras de comportamento visual entre identidade, filme de estreia e ecrãs digitais.',
+      en: 'We defined strategic positioning, naming, and visual behavior rules spanning identity, debut film, and digital screens.',
+    },
+    result: {
+      'pt-BR': 'Sistema de identidade coeso aplicado na estreia da marca e em ativos digitais. Crédito: IM Motors · Estratégia, naming e identidade.',
+      en: 'Cohesive identity system deployed across the brand debut and digital assets. Credit: IM Motors · Strategy, naming, and identity.',
+    },
+    hero: {
+      type: 'video',
+      src: './assets/Cases/IM/videos/immotors.mp4',
+      poster: './assets/Cases/IM/images/IMMOTORS_00000.png',
+    },
+    gallery: [
+      { type: 'video', src: './assets/Cases/IM/videos/immotors.mp4', caption: { 'pt-BR': 'Filme de Estreia', en: 'Debut Film' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00000.png', caption: { 'pt-BR': '01', en: '01' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00001.png', caption: { 'pt-BR': '02', en: '02' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00002.png', caption: { 'pt-BR': '03', en: '03' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00003.png', caption: { 'pt-BR': '04', en: '04' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00004.png', caption: { 'pt-BR': '05', en: '05' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00005.png', caption: { 'pt-BR': '06', en: '06' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00006.png', caption: { 'pt-BR': '07', en: '07' } },
+    ],
+  },
+  SIEMENS: {
+    client: 'SIEMENS · MERKLE DACH',
+    year: '2026',
+    scope: {
+      'pt-BR': 'Experiências Imersivas · Red Dot Award 2026',
+      en: 'Immersive Experiences · Red Dot Award 2026',
+    },
+    selectorBrief: {
+      'pt-BR': 'Instalação imersiva em Zug onde a voz e as escolhas do visitante moldam o percurso.',
+      en: 'Immersive installation in Zug where visitor voice and choices shape the journey.',
+    },
+    coverShort: {
+      'pt-BR': 'Espaço adaptativo guiado por voz e IA em Zug que torna o portfólio tecnológico da Siemens explorável em tempo real.',
+      en: 'Adaptive, voice- and AI-driven space in Zug making Siemens’ technology portfolio explorable in real time.',
+    },
+    headline: {
+      'pt-BR': 'Uma sala de experiência que responde às perguntas e escolhas de quem entra.',
+      en: 'An experience room that responds to the questions and choices of those who enter.',
+    },
+    challenge: {
+      'pt-BR': 'Como apresentar soluções industriais e digitais complexas de forma participativa, clara e memorável num espaço físico em Zug?',
+      en: 'How can complex industrial and digital solutions be presented in a participatory, clear, and memorable way inside a physical space in Zug?',
+    },
+    process: {
+      'pt-BR': 'Concebemos a narrativa espacial e a resposta audiovisual em tempo real orientada por voz e IA, permitindo que cada grupo conduza a própria descoberta.',
+      en: 'We conceived the spatial narrative and real-time audiovisual response driven by voice and AI, letting each group steer its own discovery.',
+    },
+    result: {
+      'pt-BR': 'Instalação permanente em Zug distinguida com o Red Dot Award 2026. Crédito: Siemens · Desenvolvido na Merkle DACH · Participação criativa de Fred Breslau.',
+      en: 'Permanent installation in Zug honored with the Red Dot Award 2026. Credit: Siemens · Developed at Merkle DACH · Creative contribution by Fred Breslau.',
+    },
+    hero: {
+      type: 'image',
+      src: './assets/PlaceholderHero.png',
+    },
+    gallery: [
+      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'Siemens Experience Room · Zug', en: 'Siemens Experience Room · Zug' } },
+    ],
+  },
+  DEVENIR: {
+    client: 'MERKLE SWITZERLAND AG / MERKLE DACH',
+    year: '2023',
+    scope: {
+      'pt-BR': 'Experiência Imersiva · Webby & w3 Best in Show',
+      en: 'Immersive Experience · Webby & w3 Best in Show',
+    },
+    selectorBrief: {
+      'pt-BR': 'Sinais captados por um headset EEG transformam uma paisagem digital em tempo real.',
+      en: 'Signals captured by an EEG headset transform a digital landscape in real time.',
+    },
+    coverShort: {
+      'pt-BR': 'Instalação com interface cérebro-computador em que a atenção e os sinais mentais do visitante esculpem luz, som e matéria digital.',
+      en: 'Brain-computer interface installation where visitor focus and neural signals sculpt light, sound, and digital matter.',
+    },
+    headline: {
+      'pt-BR': 'A forma mais pura de interação entre percepção humana e paisagem digital.',
+      en: 'The purest form of interaction between human perception and digital landscape.',
+    },
+    challenge: {
+      'pt-BR': 'Como tornar visível e sensível uma interação sem gestos físicos ou ecrãs táteis, partindo diretamente dos sinais captados por um headset EEG?',
+      en: 'How can interaction without physical gestures or touchscreens become visible and tangible, driven directly by signals from an EEG headset?',
+    },
+    process: {
+      'pt-BR': 'Traduzimos variações de foco e atividade cerebral em parâmetros de luz, atmosfera e movimento em tempo real, criando uma resposta imediata e contemplativa.',
+      en: 'We translated shifts in focus and brain activity into real-time lighting, atmosphere, and motion parameters, creating an immediate, contemplative response.',
+    },
+    result: {
+      'pt-BR': 'Distinguido com The Webby Awards (People’s Voice Winner, 2023) e w3 Awards (Best in Show, 2023). Crédito: Merkle Switzerland AG / Merkle DACH · Direção criativa / equipa de Fred Breslau.',
+      en: 'Honored with The Webby Awards (People’s Voice Winner, 2023) and w3 Awards (Best in Show, 2023). Credit: Merkle Switzerland AG / Merkle DACH · Creative direction / team including Fred Breslau.',
+    },
+    hero: {
+      type: 'video',
+      src: './assets/videos/thumbsHome/thumbDevenir.webm',
+      poster: './assets/PlaceholderHero.png',
+    },
+    gallery: [
+      { type: 'video', src: './assets/videos/thumbsHome/thumbDevenir.webm', caption: { 'pt-BR': 'Devenir · Paisagem em Tempo Real', en: 'Devenir · Real-Time Landscape' } },
+    ],
+  },
+  BMW: {
+    client: 'BMW GROUP',
+    year: 'Global',
+    scope: {
+      'pt-BR': 'Branding · Red Dot Award',
+      en: 'Branding · Red Dot Award',
+    },
+    selectorBrief: {
+      'pt-BR': 'Redesenho do sistema visual global unificando BMW, BMW M e BMW i.',
+      en: 'Global visual identity redesign unifying BMW, BMW M, and BMW i.',
+    },
+    coverShort: {
+      'pt-BR': 'Evolução global da identidade visual da BMW para maior abertura, legibilidade e adaptação entre meios digitais e físicos.',
+      en: 'Global evolution of BMW’s visual identity for greater openness, legibility, and adaptability across digital and physical media.',
+    },
+    headline: {
+      'pt-BR': 'Um sistema visual global preparado para o ambiente digital e para as submarcas BMW.',
+      en: 'A global visual system built for digital environments and BMW sub-brands.',
+    },
+    challenge: {
+      'pt-BR': 'Como unificar a expressão visual de BMW, BMW M e BMW i com regras claras para interfaces digitais, comunicação e produto?',
+      en: 'How do you unify the visual expression of BMW, BMW M, and BMW i with clear rules across digital interfaces, communication, and product?',
+    },
+    process: {
+      'pt-BR': 'Contribuímos para a definição dos princípios visuais, transparência, tipografia e comportamento do sistema de marca em múltiplos pontos de contacto.',
+      en: 'We contributed to defining visual principles, transparency, typography, and brand system behavior across multiple touchpoints.',
+    },
+    result: {
+      'pt-BR': 'Implementação global distinguida com o Red Dot Award. Crédito: BMW Group · Participação de Fred Breslau no redesenho global da identidade visual.',
+      en: 'Global rollout honored with the Red Dot Award. Credit: BMW Group · Contribution by Fred Breslau to BMW’s global visual identity redesign.',
+    },
+    hero: {
+      type: 'image',
+      src: './assets/PlaceholderHero.png',
+    },
+    gallery: [
+      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'BMW Global Brand Identity', en: 'BMW Global Brand Identity' } },
+    ],
+  },
+  BMWCONFIGURATOR: {
+    client: 'BMW',
+    year: 'Global',
+    scope: {
+      'pt-BR': 'Web & Exploração de Produto',
+      en: 'Web & Product Exploration',
+    },
+    selectorBrief: {
+      'pt-BR': 'O gesto abre novas maneiras de explorar versões, materiais e detalhes de um produto.',
+      en: 'Gesture opens up new ways to explore product versions, materials, and details.',
+    },
+    coverShort: {
+      'pt-BR': 'Interface digital interativa que permite investigar acabamentos, ângulos e configurações do veículo no navegador.',
+      en: 'Interactive digital interface letting visitors investigate vehicle finishes, angles, and configurations in the browser.',
+    },
+    headline: {
+      'pt-BR': 'Exploração visual e direta de configuração automóvel no navegador.',
+      en: 'Direct, visual exploration of automotive configuration in the browser.',
+    },
+    challenge: {
+      'pt-BR': 'Como tornar a personalização de um automóvel intuitiva e visual, reduzindo a distância entre ver uma opção e perceber o seu impacto no conjunto?',
+      en: 'How do you make vehicle customization intuitive and visual, closing the gap between selecting an option and seeing its impact on the whole?',
+    },
+    process: {
+      'pt-BR': 'Estruturamos a navegação, os pontos de vista e a resposta imediata da interface às escolhas e gestos do utilizador.',
+      en: 'We structured navigation, viewpoints, and immediate interface feedback around user choices and gestures.',
+    },
+    result: {
+      'pt-BR': 'Experiência digital focada na descoberta e comparação de produto. Crédito: BMW · Projeto de interface e exploração interativa.',
+      en: 'Digital experience centered on product discovery and comparison. Credit: BMW · Interface and interactive exploration project.',
+    },
+    hero: {
+      type: 'image',
+      src: './assets/PlaceholderHero.png',
+    },
+    gallery: [
+      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'BMW Configurator', en: 'BMW Configurator' } },
+    ],
+  },
+  SCHOTT: {
+    client: 'SCHOTT PHARMA',
+    year: '2024',
+    scope: {
+      'pt-BR': 'Motion & CGI · Pharmaversity',
+      en: 'Motion & CGI · Pharmaversity',
+    },
+    selectorBrief: {
+      'pt-BR': 'Narrativa corporativa e composição audiovisual tornando processos científicos visíveis.',
+      en: 'Corporate storytelling and audiovisual compositing making scientific processes visible.',
+    },
+    coverShort: {
+      'pt-BR': 'Direção de arte e produção audiovisual para apresentar soluções farmacêuticas com clareza e rigor visual.',
+      en: 'Art direction and audiovisual production presenting pharmaceutical solutions with visual clarity and precision.',
+    },
+    headline: {
+      'pt-BR': 'Tornar processos farmacêuticos complexos visíveis por meio do movimento.',
+      en: 'Making complex pharmaceutical processes visible through motion.',
+    },
+    challenge: {
+      'pt-BR': 'Como explicar tecnologias e padrões da indústria farmacêutica para públicos especializados com clareza narrativa?',
+      en: 'How can pharmaceutical technologies and standards be explained to specialized audiences with narrative clarity?',
+    },
+    process: {
+      'pt-BR': 'Combinamos direção de arte, animação e composição audiovisual para traduzir conceitos técnicos em sequências claras.',
+      en: 'We combined art direction, animation, and audiovisual compositing to translate technical concepts into clear sequences.',
+    },
+    result: {
+      'pt-BR': 'Série audiovisual aplicada na comunicação institucional da SCHOTT Pharma / Pharmaversity.',
+      en: 'Audiovisual series deployed across SCHOTT Pharma / Pharmaversity institutional communications.',
+    },
+    hero: {
+      type: 'image',
+      src: './assets/PlaceholderHero.png',
+    },
+    gallery: [
+      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'SCHOTT Pharma · Pharmaversity', en: 'SCHOTT Pharma · Pharmaversity' } },
+    ],
+  },
+  MERKLEEXP: {
+    client: 'MERKLE DACH',
+    year: '2024',
+    scope: {
+      'pt-BR': 'Experiências Imersivas',
+      en: 'Immersive Experiences',
+    },
+    selectorBrief: {
+      'pt-BR': 'Uma experiência que ganha sentido quando o visitante entra em cena.',
+      en: 'An experience that comes to life when visitors step into the scene.',
+    },
+    coverShort: {
+      'pt-BR': 'Instalação interativa em que a aproximação e o movimento do público ativam a resposta visual do ambiente.',
+      en: 'Interactive installation where audience approach and movement trigger the environment’s visual response.',
+    },
+    headline: {
+      'pt-BR': 'Quando a presença do visitante ativa o espaço.',
+      en: 'When visitor presence activates the space.',
+    },
+    challenge: {
+      'pt-BR': 'Como criar um primeiro contacto imediato e intuitivo entre o público e um ambiente digital num espaço físico?',
+      en: 'How do you create an immediate, intuitive first encounter between visitors and a digital environment in a physical space?',
+    },
+    process: {
+      'pt-BR': 'Desenhamos a resposta visual do sistema à entrada e ao ritmo de movimento de quem se aproxima.',
+      en: 'We designed the system’s visual response around the arrival and movement pace of approaching visitors.',
+    },
+    result: {
+      'pt-BR': 'Instalação desenvolvida na Merkle DACH com participação criativa de Fred Breslau.',
+      en: 'Installation developed at Merkle DACH with creative contribution by Fred Breslau.',
+    },
+    hero: {
+      type: 'image',
+      src: './assets/PlaceholderHero.png',
+    },
+    gallery: [
+      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'Merkle Experience', en: 'Merkle Experience' } },
+    ],
+  },
 };
 
 const FALLBACK_GRADIENTS = [
@@ -75,81 +366,57 @@ function createBaselineEntry(folderName, idx = 0) {
   const slug = folderToSlug(folderName);
   const label = folderToDisplayName(folderName);
   const gradient = FALLBACK_GRADIENTS[idx % FALLBACK_GRADIENTS.length];
-  const isIm = folderName === 'IM';
+  const pub = PUBLISHED_CASE_SPECS[folderName];
+
+  if (pub) {
+    return {
+      folder: folderName,
+      slug,
+      hasCase: true,
+      client: pub.client,
+      year: pub.year,
+      title: { 'pt-BR': label, en: label },
+      scope: pub.scope,
+      selectorBrief: pub.selectorBrief,
+      coverShort: pub.coverShort,
+      headline: pub.headline,
+      challenge: pub.challenge,
+      process: pub.process,
+      result: pub.result,
+      hero: {
+        ...pub.hero,
+        fallbackGradient: gradient,
+      },
+      gallery: pub.gallery,
+    };
+  }
 
   return {
     folder: folderName,
     slug,
-    hasCase: isIm,
-    client: isIm ? 'IM MOTORS' : label.toUpperCase(),
+    hasCase: false,
+    client: label.toUpperCase(),
     year: '2026',
     title: { 'pt-BR': label, en: label },
     scope: {
-      'pt-BR': isIm ? 'Direção Criativa, CGI & Filme' : 'Direção Criativa & Experiência Digital',
-      en: isIm ? 'Creative Direction, CGI & Film' : 'Creative Direction & Digital Experience',
+      'pt-BR': 'Direção Criativa & Design',
+      en: 'Creative Direction & Design',
     },
     selectorBrief: {
-      'pt-BR': isIm
-        ? 'Nasce uma nova estrela elétrica — performance escultural e direção óptica em CGI.'
-        : `${label} — Estudo de caso em preparação para publicação.`,
-      en: isIm
-        ? 'A new electric star is born — sculptural performance and optical CGI direction.'
-        : `${label} — Case study currently being curated for publication.`,
+      'pt-BR': `${label} — Ficha de projeto em curadoria.`,
+      en: `${label} — Project profile in curation.`,
     },
-    coverShort: {
-      'pt-BR': isIm
-        ? 'Filme de lançamento global explorando aerodinâmica fluida, luz arquitetônica e presença sensorial.'
-        : '',
-      en: isIm
-        ? 'Global launch film exploring fluid aerodynamics, architectural light, and sensory presence.'
-        : '',
-    },
-    headline: {
-      'pt-BR': isIm ? 'Esculpindo a luz sobre superfícies elétricas de próxima geração.' : label,
-      en: isIm ? 'Sculpting light across next-generation electric surfaces.' : label,
-    },
-    challenge: {
-      'pt-BR': isIm
-        ? 'Traduzir a engenharia silenciosa e a precisão óptica do novo veículo em uma linguagem cinematográfica tátil.'
-        : '',
-      en: isIm
-        ? 'Translating the silent engineering and optical precision of the new vehicle into a tactile cinematic language.'
-        : '',
-    },
-    process: {
-      'pt-BR': isIm
-        ? 'Combinamos simulação física de reflexos, direção de fotografia virtual e pós-produção óptica quadro a quadro.'
-        : '',
-      en: isIm
-        ? 'We combined physical reflection simulation, virtual cinematography, and frame-by-frame optical post-production.'
-        : '',
-    },
-    result: {
-      'pt-BR': isIm
-        ? 'Campanha global de lançamento apresentada em múltiplos formatos digitais, filmes de marca e instalações imersivas.'
-        : '',
-      en: isIm
-        ? 'Global launch campaign deployed across digital flagships, brand films, and immersive spatial installations.'
-        : '',
-    },
+    coverShort: { 'pt-BR': '', en: '' },
+    headline: { 'pt-BR': label, en: label },
+    challenge: { 'pt-BR': '', en: '' },
+    process: { 'pt-BR': '', en: '' },
+    result: { 'pt-BR': '', en: '' },
     hero: {
-      type: isIm ? 'video' : 'none',
-      src: isIm ? './assets/Cases/IM/videos/immotors.mp4' : '',
-      poster: isIm ? './assets/Cases/IM/images/IMMOTORS_00000.png' : '',
+      type: 'none',
+      src: '',
       fallbackGradient: gradient,
     },
-    gallery: isIm
-      ? [
-          { type: 'video', src: './assets/Cases/IM/videos/immotors.mp4', caption: { 'pt-BR': 'Filme Principal', en: 'Main Film' } },
-          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00000.png', caption: { 'pt-BR': '01', en: '01' } },
-          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00001.png', caption: { 'pt-BR': '02', en: '02' } },
-          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00002.png', caption: { 'pt-BR': '03', en: '03' } },
-          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00003.png', caption: { 'pt-BR': '04', en: '04' } },
-          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00004.png', caption: { 'pt-BR': '05', en: '05' } },
-          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00005.png', caption: { 'pt-BR': '06', en: '06' } },
-          { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00006.png', caption: { 'pt-BR': '07', en: '07' } },
-        ]
-      : [],
+    gallery: [],
   };
 }
 
@@ -165,9 +432,6 @@ function notifyHydrated() {
   });
 }
 
-// ============================================================================
-// PARSER DO TEMPLATE TXT BILÍNGUE (case.txt) — ZERO REQUISIÇÕES 404
-// ============================================================================
 function parseCaseTxt(rawText) {
   const sections = {};
   let currentSection = 'CONFIG';
@@ -231,13 +495,6 @@ function resolveSingleAssetPath(rawToken, defaultSubdir, rootDir) {
   return `${rootDir}/${defaultSubdir}/${clean}`;
 }
 
-/**
- * Expande declarações amigáveis do bloco [MIDIA] sem disparar tentativas 404 na rede:
- *  - "7 webp" ou "7 png"                -> 001.webp .. 007.webp
- *  - "001.webp .. 010.webp"             -> 001.webp .. 010.webp
- *  - "IMMOTORS_00000.png .. IMMOTORS_00006.png" -> IMMOTORS_00000.png .. 00006.png
- *  - "001.mp4, 002.mp4" ou "immotors.mp4" -> lista direta de arquivos
- */
 function expandDeclarativeMediaList(rawSpec, baseDir, defaultExt = 'webp') {
   if (isNoneToken(rawSpec)) return [];
   const results = [];
@@ -247,7 +504,6 @@ function expandDeclarativeMediaList(rawSpec, baseDir, defaultExt = 'webp') {
     .filter(Boolean);
 
   for (const part of parts) {
-    // 1. Formato curto: "7 webp", "12 png", "1 mp4" ou apenas "7"
     const countMatch = part.match(/^(\d+)(?:\s+\.?([a-z0-9]+))?$/i);
     if (countMatch) {
       const count = Math.min(99, Math.max(0, parseInt(countMatch[1], 10)));
@@ -258,7 +514,6 @@ function expandDeclarativeMediaList(rawSpec, baseDir, defaultExt = 'webp') {
       continue;
     }
 
-    // 2. Formato intervalo: "001.webp .. 008.webp" ou "IMMOTORS_00000.png .. IMMOTORS_00006.png"
     const rangeTokens = part.split(/\s*(?:\.\.+|->|\s+a\s+|\s+to\s+|\s+-\s+)\s*/i);
     if (rangeTokens.length === 2) {
       const mStart = rangeTokens[0].match(/^(.*?)(\d+)\.([a-z0-9]+)$/i);
@@ -279,7 +534,6 @@ function expandDeclarativeMediaList(rawSpec, baseDir, defaultExt = 'webp') {
       }
     }
 
-    // 3. Nome de arquivo explícito (ex: "immotors.mp4" ou "001.webp")
     if (part.startsWith('./') || part.startsWith('/') || part.startsWith('http')) {
       results.push(part);
     } else {
@@ -314,7 +568,7 @@ async function loadFolderCaseData(folderName, idx) {
   const parsed = parseCaseTxt(rawCaseTxt);
   const cfg = parsed?.CONFIG || {};
 
-  // Ignora cópias do template da IM ainda não editadas em outras pastas (ex: BMW, HUBLOT...)
+  // Ignora cópias não editadas do template da IM em outras pastas
   const isUneditedImTemplate =
     folderName !== 'IM' &&
     (cfg.SLUG || '').trim().toLowerCase() === 'im-motors' &&
@@ -371,7 +625,6 @@ async function loadFolderCaseData(folderName, idx) {
   const year = cfg.ANO || baseEntry.year;
   const fallbackGradient = cfg.GRADIENTE_FUNDO || baseEntry.hero.fallbackGradient;
 
-  // Lê mídias declaradas em [MIDIA] (ou mantém o baseline limpo sem chutes 404 caso [MIDIA] não exista ainda)
   const mediaSec = parsed?.MIDIA || parsed?.MEDIA || null;
   let heroVidUrl = '';
   let heroPosterUrl = '';
@@ -389,9 +642,8 @@ async function loadFolderCaseData(folderName, idx) {
     caseVideos = expandDeclarativeMediaList(rawVideos, `${rootDir}/videos`, 'mp4');
     finalImages = expandDeclarativeMediaList(rawImages, `${rootDir}/images`, 'webp');
   } else {
-    // Fallback silencioso (Zero 404) usando apenas os itens já conhecidos no baseline
     if (baseEntry.hero.type === 'video') heroVidUrl = baseEntry.hero.src;
-    heroPosterUrl = baseEntry.hero.poster || '';
+    heroPosterUrl = baseEntry.hero.poster || (baseEntry.hero.type === 'image' ? baseEntry.hero.src : '');
     caseVideos = baseEntry.gallery.filter((g) => g.type === 'video').map((g) => g.src);
     finalImages = baseEntry.gallery.filter((g) => g.type === 'image').map((g) => g.src);
   }
@@ -489,7 +741,11 @@ export function hydrateCasesFromFolders() {
         .map((line) => line.split('#')[0].trim())
         .filter((line) => line && !line.startsWith('//'));
       if (parsedFolders.length > 0) {
-        folderNames = parsedFolders;
+        // Garante que as fichas publicadas apareçam primeiro na roleta
+        const prioritySet = new Set(Object.keys(PUBLISHED_CASE_SPECS));
+        const prioritized = parsedFolders.filter((f) => prioritySet.has(f));
+        const rest = parsedFolders.filter((f) => !prioritySet.has(f));
+        folderNames = [...prioritized, ...rest];
       }
     }
 

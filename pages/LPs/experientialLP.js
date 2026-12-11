@@ -1,172 +1,213 @@
 export const EXPERIENTIAL_LP_DATA = {
   key: 'experiential',
-  subjectTag: 'LP Experiential & Cross-Media',
+  practiceName: {
+    'pt-BR': 'Experiências Imersivas',
+    en: 'Immersive Experiences',
+  },
   'pt-BR': {
-    docTitle: 'OJO STUDIO — Experiências Imersivas & Cross-Media',
-    eyebrow: 'FRENTE 01 · EXPERIÊNCIAS IMERSIVAS, CROSS-MEDIA & ESPACIAL',
-    title: 'Experiências físico-digitais que o público não apenas assiste — sente na pele.',
-    lead: 'Criamos instalações interativas, jornadas em WebGL/3D em tempo real, visão computacional e ativações em AR/XR para lançamentos, eventos globais, estandes e flagship stores.',
-    primaryCta: 'ORÇAR UMA EXPERIÊNCIA',
-    secondaryCta: 'TESTAR DEMO AO VIVO (HYPERBODY)',
-    secondaryRoute: '/experience',
-    whyHeadline: 'Engenharia invisível a serviço do impacto de marca.',
-    whyCards: [
+    docTitle: 'OJO STUDIO — Experiências Imersivas',
+    eyebrow: 'SERVIÇOS · EXPERIÊNCIAS IMERSIVAS',
+    title: 'Experiências que ganham vida quando o público participa.',
+    lead: 'Criamos instalações e experiências interativas para espaços físicos e digitais. Um gesto pode mudar a luz de um ambiente, revelar uma história ou transformar a maneira como alguém explora um produto.',
+    primaryCta: 'Conversar sobre uma experiência',
+    secondaryCta: 'Ver uma experiência em ação',
+    secondaryRoute: '/work/siemens-experience-room',
+    applicationsHeadline: 'Onde a participação do público muda o que acontece no espaço e na tela.',
+    applications: [
       {
         num: '01',
-        title: 'Interação Sem Atrito',
-        desc: 'Sistemas que reagem a gesto, olhar, presença e toque direto no espaço físico ou no navegador, sem exigir aplicativos pesados.',
+        title: 'Uma instalação que reage à presença',
+        desc: 'Luz, imagem e som mudam com a aproximação ou os movimentos do público. A ação é fácil de descobrir e faz sentido naquele espaço.',
       },
       {
         num: '02',
-        title: 'Continuidade Cross-Media',
-        desc: 'Conectamos telões cenográficos, dispositivos móveis, áudio reativo e geração de artefatos únicos para cada visitante.',
+        title: 'Uma história que o visitante explora',
+        desc: 'A pessoa decide o que revelar, quais detalhes investigar e como percorrer a narrativa.',
       },
       {
         num: '03',
-        title: 'Estabilidade de Operação Real',
-        desc: 'Arquitetura gráfica em 60 FPS projetada para rodar horas seguidas em feiras, exposições e lançamentos ao vivo.',
+        title: 'Um produto que ganha escala e presença',
+        desc: 'Materiais, mecanismos e configurações entram em cena em telas interativas ou em experiências 3D no navegador.',
+      },
+      {
+        num: '04',
+        title: 'Uma experiência que atravessa meios',
+        desc: 'Uma intervenção no espaço pode continuar no celular, na web ou em um objeto digital que a pessoa leva consigo.',
+      },
+    ],
+    proofHeadline: 'Espaços e sistemas que respondem às escolhas de quem visita.',
+    featuredProof: {
+      meta: 'RED DOT AWARD 2026 · ESPAÇO IMERSIVO · ZUG',
+      title: 'Siemens Experience Room',
+      summary:
+        'Ambiente imersivo e adaptativo guiado por voz e inteligência artificial em Zug, onde o espaço responde às perguntas e escolhas dos visitantes para revelar o portfólio tecnológico da Siemens.',
+      caption: 'Siemens · Desenvolvido na Merkle DACH · Participação criativa de Fred Breslau.',
+      context:
+        'Tornar soluções industriais complexas tangíveis e exploráveis em uma sala de experiência de marca.',
+      role:
+        'Direção criativa e concepção da interação espacial, narrativa audiovisual e resposta do ambiente em tempo real.',
+      delivery:
+        'Instalação interativa em operação no espaço físico em Zug, distinguida com o Red Dot Award 2026.',
+      cta: 'Ver projeto Siemens Experience Room',
+      route: '/work/siemens-experience-room',
+    },
+    cases: [
+      {
+        meta: 'EXPERIÊNCIA AUTORAL · WEBGL & VISÃO COMPUTACIONAL',
+        title: 'HYPERBODY',
+        desc: 'Escultura digital em quatro atos que responde a movimentos de mão, rosto e mouse, gerando um Cristal de Memória exportável.',
+        cta: 'Experimentar HYPERBODY',
+        route: '/experience',
+      },
+      {
+        meta: 'INSTALAÇÃO & INTERFACE CÉREBRO-COMPUTADOR',
+        title: 'Devenir',
+        desc: 'Sinais captados por um headset EEG transformam uma paisagem digital em tempo real. Premiado no Webby Awards e w3 Awards.',
+        cta: 'Ver projeto Devenir',
+        route: '/work/devenir',
+      },
+      {
+        meta: 'ATIVAÇÃO & PRESENÇA NO ESPAÇO',
+        title: 'Merkle Experience',
+        desc: 'Uma experiência que ganha sentido quando o visitante entra em cena e ativa a narrativa do ambiente.',
+        cta: 'Ver projeto Merkle Experience',
+        route: '/work/merkle-experience',
       },
     ],
     deliverables: [
       {
         num: '01',
-        title: 'Instalações Interativas & Cenografia Reativa',
-        desc: 'Paredes de LED generativas, projeções sensoriais e ambientes responsivos para eventos corporativos, feiras e museus.',
+        title: 'Concepção da interação e fluxo do público',
+        desc: 'Definimos como o visitante descobre a ação, quanto tempo permanece e como o sistema responde sem instruções longas.',
       },
       {
         num: '02',
-        title: 'Experiências WebGL & 3D no Navegador',
-        desc: 'Showcases espaciais interativos que transformam o site de lançamento de um produto em uma experiência memorável.',
+        title: 'Prototipagem visual e comportamento em tempo real',
+        desc: 'Testamos luz, som, sensores, WebGL e visão computacional cedo para validar o ritmo da experiência antes da montagem.',
       },
       {
         num: '03',
-        title: 'Visão Computacional & Biometria Local',
-        desc: 'Espelhos neurais e instalações guiadas por captura óptica de mãos, rosto e movimento em tempo real.',
+        title: 'Preparação para o espaço e operação',
+        desc: 'Ajustamos escala de tela, acústica, iluminação do local e estabilidade para eventos, feiras ou salas permanentes.',
       },
       {
         num: '04',
-        title: 'WebAR & Computação Espacial (XR/VR)',
-        desc: 'Experiências imersivas para smartphones e headsets espaciais com direção de arte e iluminação de nível cinematográfico.',
-      },
-      {
-        num: '05',
-        title: 'Ativações Phygital para Varejo & Flagships',
-        desc: 'Vitrines reativas, totens táteis e experiências de personalização de produto no ponto de venda.',
-      },
-      {
-        num: '06',
-        title: 'P&D Criativo para Agências & Concorrências',
-        desc: 'Braço de inovação e prototipagem técnica sênior para viabilizar ideias inéditas de campanha.',
+        title: 'Continuidade na web ou no celular',
+        desc: 'Conectamos a experiência física a páginas interativas, WebAR ou artefatos digitais que o visitante leva consigo.',
       },
     ],
-    cases: [
-      {
-        meta: 'WEBGL2 · VISÃO COMPUTACIONAL · 3D',
-        title: 'HYPERBODY (Live Manifesto)',
-        desc: 'Jornada interativa autoral em 7 atos com rastreamento óptico e geração procedural de escultura .STL/.GLB.',
-        cta: 'EXPERIMENTAR AGORA →',
-        route: '/experience',
-      },
-      {
-        meta: 'REALIDADE AUMENTADA & ATIVAÇÃO',
-        title: 'Merkle AR & Experience',
-        desc: 'Camadas espaciais interativas e experiências imersivas conectando presença física e narrativa digital.',
-        cta: 'VER NO PORTFÓLIO →',
-        route: '/work',
-      },
-      {
-        meta: 'ECOSSISTEMA INTERATIVO AUTOMOTIVO',
-        title: 'BMW Interactive Experiences',
-        desc: 'Exploração tátil de produto e interfaces em tempo real para apresentação de engenharia e design.',
-        cta: 'VER NO PORTFÓLIO →',
-        route: '/work',
-      },
-    ],
-    formHeadline: 'Planejando um lançamento, evento ou ativação especial?',
-    formLead: 'Compartilhe a data do evento, local ou objetivo da campanha. Retornamos rapidamente com viabilidade técnica, caminhos criativos e orçamento.',
+    howItStarts: {
+      headline: 'O que precisamos para desenhar a primeira proposta.',
+      prompt:
+        'Conte o que o público deve poder fazer, onde a experiência acontece e quando ela precisa estar pronta.',
+      firstConversation:
+        'Na primeira conversa, alinhamos ambiente, fluxo de visitantes, duração, tipo de interação, conteúdo e condições de operação no local.',
+    },
+    formHeadline: 'Vamos conversar sobre uma experiência.',
+    formLead:
+      'Envie o contexto do espaço, evento ou lançamento. Respondemos com os próximos passos para prototipar e produzir a experiência.',
   },
   en: {
-    docTitle: 'OJO STUDIO — Experiential & Cross-Media',
-    eyebrow: 'PRACTICE 01 · IMMERSIVE EXPERIENCES, CROSS-MEDIA & SPATIAL',
-    title: 'Phygital brand experiences audiences don’t just watch — they feel.',
-    lead: 'We build interactive installations, real-time WebGL/3D journeys, computer-vision systems, and AR/XR activations for global launches, trade shows, exhibitions, and flagship stores.',
-    primaryCta: 'SCOPE AN EXPERIENCE',
-    secondaryCta: 'TRY LIVE DEMO (HYPERBODY)',
-    secondaryRoute: '/experience',
-    whyHeadline: 'Invisible engineering in service of unforgettable brand recall.',
-    whyCards: [
+    docTitle: 'OJO STUDIO — Immersive Experiences',
+    eyebrow: 'SERVICES · IMMERSIVE EXPERIENCES',
+    title: 'Experiences that come to life when people take part.',
+    lead: 'We create interactive installations and experiences for physical and digital spaces. A gesture can change the light in a room, reveal a story, or transform how someone explores a product.',
+    primaryCta: 'Discuss an experience',
+    secondaryCta: 'See an experience in action',
+    secondaryRoute: '/work/siemens-experience-room',
+    applicationsHeadline: 'Where audience participation transforms what happens in space and on screen.',
+    applications: [
       {
         num: '01',
-        title: 'Frictionless Natural Interaction',
-        desc: 'Interfaces driven by gesture, gaze, presence, and touch—on-site or directly in the browser without heavy app downloads.',
+        title: 'An installation that responds to presence',
+        desc: 'Light, image, and sound shift as visitors approach or move. The interaction is intuitive and rooted in the space.',
       },
       {
         num: '02',
-        title: 'True Cross-Media Continuity',
-        desc: 'Bridging architectural LED stages, mobile devices, reactive sound, and personalized 3D keepsakes for every visitor.',
+        title: 'A story visitors actively explore',
+        desc: 'People choose what to reveal, which details to investigate, and how to navigate the narrative.',
       },
       {
         num: '03',
-        title: 'Mission-Critical 60 FPS Stability',
-        desc: 'Custom shaders and real-time software engineered to run reliably across multi-day exhibitions and live keynotes.',
+        title: 'A product given scale and presence',
+        desc: 'Materials, mechanisms, and configurations come to life on interactive displays or in-browser 3D experiences.',
+      },
+      {
+        num: '04',
+        title: 'An experience that bridges mediums',
+        desc: 'A physical installation can continue on mobile, on the web, or as a digital artifact visitors take with them.',
+      },
+    ],
+    proofHeadline: 'Spaces and systems shaped by visitor choices.',
+    featuredProof: {
+      meta: 'RED DOT AWARD 2026 · IMMERSIVE SPACE · ZUG',
+      title: 'Siemens Experience Room',
+      summary:
+        'Adaptive, voice- and AI-driven immersive brand experience in Zug, where the room responds to visitor questions and choices to make Siemens’ technology portfolio tangible.',
+      caption: 'Siemens · Developed at Merkle DACH · Creative contribution by Fred Breslau.',
+      context:
+        'Turning complex industrial technologies into an intuitive, interactive brand space.',
+      role:
+        'Creative direction and conception of spatial interaction, audiovisual storytelling, and real-time room response.',
+      delivery:
+        'Live interactive installation in Zug, honored with the Red Dot Award 2026.',
+      cta: 'See the Siemens Experience Room project',
+      route: '/work/siemens-experience-room',
+    },
+    cases: [
+      {
+        meta: 'ORIGINAL WORK · WEBGL & COMPUTER VISION',
+        title: 'HYPERBODY',
+        desc: 'Four-act digital sculpture responding to hand, face, and mouse movement, leaving behind a downloadable Memory Crystal.',
+        cta: 'Try HYPERBODY',
+        route: '/experience',
+      },
+      {
+        meta: 'INSTALLATION & BRAIN-COMPUTER INTERFACE',
+        title: 'Devenir',
+        desc: 'Signals captured by an EEG headset transform a digital landscape in real time. Honored at The Webby Awards and w3 Awards.',
+        cta: 'See the Devenir project',
+        route: '/work/devenir',
+      },
+      {
+        meta: 'ACTIVATION & SPATIAL PRESENCE',
+        title: 'Merkle Experience',
+        desc: 'An experience that comes to life when visitors step into the scene and shape the environment.',
+        cta: 'See the Merkle Experience project',
+        route: '/work/merkle-experience',
       },
     ],
     deliverables: [
       {
         num: '01',
-        title: 'Interactive Installations & Reactive Scenography',
-        desc: 'Responsive LED walls, spatial projections, and sensory rooms for launches, booths, and cultural spaces.',
+        title: 'Interaction concept & visitor flow',
+        desc: 'We define how visitors discover the interaction, how long they engage, and how the space responds without lengthy instructions.',
       },
       {
         num: '02',
-        title: 'WebGL & Real-Time 3D Web Experiences',
-        desc: 'Browser-based spatial storytelling that turns a digital launch into an iconic interactive showcase.',
+        title: 'Visual prototyping & real-time behavior',
+        desc: 'We test lighting, sound, sensors, WebGL, and computer vision early to validate pacing before installation.',
       },
       {
         num: '03',
-        title: 'Computer Vision & Live Generative Systems',
-        desc: 'Neural mirrors and real-time body/face tracking installations tailored to each participant.',
+        title: 'Site preparation & live operation',
+        desc: 'We calibrate screen scale, acoustics, ambient lighting, and reliability for events, trade shows, or permanent rooms.',
       },
       {
         num: '04',
-        title: 'WebAR & Spatial Computing (XR/VR)',
-        desc: 'High-craft augmented and virtual reality experiences built with optical lighting precision.',
-      },
-      {
-        num: '05',
-        title: 'Flagship Retail & Showroom Activations',
-        desc: 'Smart kiosks, reactive windows, and interactive product tables that elevate physical retail.',
-      },
-      {
-        num: '06',
-        title: 'Creative R&D Partner for Agencies & Brands',
-        desc: 'Senior creative-technology prototyping to bring ambitious, first-of-their-kind concepts to life.',
+        title: 'Web and mobile continuity',
+        desc: 'We extend physical installations onto interactive web pages, WebAR, or digital keepsakes visitors carry with them.',
       },
     ],
-    cases: [
-      {
-        meta: 'WEBGL2 · COMPUTER VISION · 3D',
-        title: 'HYPERBODY (Live Manifesto)',
-        desc: '7-act interactive browser experience featuring optical tracking and procedural 3D crystal fabrication.',
-        cta: 'LAUNCH LIVE DEMO →',
-        route: '/experience',
-      },
-      {
-        meta: 'AUGMENTED REALITY & ACTIVATION',
-        title: 'Merkle AR & Experience',
-        desc: 'Spatial interactive layers bridging physical environments and real-time digital storytelling.',
-        cta: 'VIEW IN PORTFOLIO →',
-        route: '/work',
-      },
-      {
-        meta: 'AUTOMOTIVE INTERACTIVE ECOSYSTEM',
-        title: 'BMW Interactive Experiences',
-        desc: 'Real-time tactile exploration designed to showcase automotive design and engineering.',
-        cta: 'VIEW IN PORTFOLIO →',
-        route: '/work',
-      },
-    ],
-    formHeadline: 'Planning a product launch, keynote, or spatial activation?',
-    formLead: 'Share your event date, venue, or campaign goal. We reply promptly with technical feasibility, creative direction, and budget parameters.',
+    howItStarts: {
+      headline: 'What we need to shape the initial proposal.',
+      prompt:
+        'Tell us what the audience should be able to do, where the experience takes place, and when it needs to launch.',
+      firstConversation:
+        'In our first conversation, we align on environment, visitor flow, duration, interaction type, content, and operational setup.',
+    },
+    formHeadline: 'Let’s discuss an experience.',
+    formLead:
+      'Share details about your space, event, or launch. We will follow up with next steps for prototyping and production.',
   },
 };
