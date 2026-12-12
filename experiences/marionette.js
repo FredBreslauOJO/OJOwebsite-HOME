@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { eventBus } from '../core/eventBus.js';
 
 const DEG = THREE.MathUtils.degToRad;
 const MAX_RUPTURES = 4;
+const THEFT_TOTAL_DURATION = 3.55;
 
 function safeNormalize(vec, fallback = new THREE.Vector3(0, 1, 0)) {
   const lenSq = vec.lengthSq();
@@ -98,12 +100,14 @@ const ANATOMY = { uArm: 0.66, fArm: 0.64, handLen: 0.21, thigh: 0.98, calf: 0.98
 const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
 
-export function createMarionetteExperience({ container, telemetry, onComplete }) {
+export function createMarionetteExperience({ container, telemetry, i18n, onComplete }) {
+  const isPt = () => String(i18n?.lang || i18n?.locale || document.documentElement.lang || 'pt-BR').toLowerCase().startsWith('pt');
+
   container.innerHTML = `
     <div class="exp-hud">
-      <span class="exp-step">Ato III · Cabo de Guerra & Autonomia</span>
-      <h2>As 4 Rupturas (<span id="marRuptureNum">0</span>/4)</h2>
-      <p id="marStatusText">Arraste os pontos luminosos nas articulações. Conforme o incômodo cresce, ela arrancará o membro em proteção até conquistar a emancipação final.</p>
+      <span class="exp-step">Ato 03 · Resistência</span>
+      <h2>Resistência (<span id="marRuptureNum">0</span>/4)</h2>
+      <p id="marStatusText">Puxe um ponto de luz. Se a forma resistir, experimente mudar de ritmo ou de direção.</p>
       <div id="marPips" style="display:flex;gap:10px;margin:10px 0 12px;">
         <span class="m-pip"></span><span class="m-pip"></span><span class="m-pip"></span><span class="m-pip"></span>
       </div>
@@ -111,14 +115,13 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
         <div id="marPatienceBar" style="width:100%;height:100%;background:linear-gradient(90deg,#e11d48,#f59e0b,#f8fafc);transform-origin:left;"></div>
       </div>
       <div class="exp-actions">
-        <button id="btnMarAudio">Ativar Som Acústico</button>
-        <button id="btnMarReset" style="display:none">Recomeçar 0/4</button>
+        <button id="btnMarAudio">Ativar Som</button>
+        <button id="btnMarReset" style="display:none">Reiniciar 0/4</button>
         <button class="ghost-btn" id="btnMarForce">Forçar Ruptura ↓</button>
       </div>
     </div>
   `;
 
-  // Estilo escopado dos marcadores de ruptura
   const localStyle = document.createElement('style');
   localStyle.textContent = `
     #sec-marionette .m-pip {
@@ -201,9 +204,46 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     });
   }
 
+  function playCursorCaptureSound() {
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    [220.0, 277.18, 329.63, 440.0].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.92, now + idx * 0.04);
+      osc.frequency.exponentialRampToValueAtTime(freq, now + idx * 0.04 + 0.22);
+      g.gain.setValueAtTime(0.06, now + idx * 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 1.4);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now + idx * 0.04);
+      osc.stop(now + 1.45);
+    });
+  }
+
+  function playFragmentAbsorbSound() {
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    [293.66, 369.99, 440.0, 554.37, 659.25, 880.0].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+      g.gain.setValueAtTime(0.055, now + idx * 0.045);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 2.8);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now + idx * 0.045);
+      osc.stop(now + 2.9);
+    });
+  }
+
   container.querySelector('#btnMarAudio').addEventListener('click', (e) => {
     initAudio();
-    e.currentTarget.textContent = 'Som Ativo';
+    e.currentTarget.textContent = isPt() ? 'Som Ativo' : 'Sound Active';
   });
 
   // Cena Three.js
@@ -264,8 +304,20 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 
   // Construção da Coluna SkinnedMesh de 8 Vértebras + Membros Rígidos
-  const porcelainMat = new THREE.MeshStandardMaterial({ color: 0xe7e2dc, roughness: 0.42, metalness: 0.06 });
-  const bodiceMat = new THREE.MeshStandardMaterial({ color: 0x1c1d22, roughness: 0.65, metalness: 0.04 });
+  const porcelainMat = new THREE.MeshStandardMaterial({
+    color: 0xe7e2dc,
+    roughness: 0.42,
+    metalness: 0.06,
+    emissive: new THREE.Color(0xfde68a),
+    emissiveIntensity: 0,
+  });
+  const bodiceMat = new THREE.MeshStandardMaterial({
+    color: 0x1c1d22,
+    roughness: 0.65,
+    metalness: 0.04,
+    emissive: new THREE.Color(0xf59e0b),
+    emissiveIntensity: 0,
+  });
 
   const BONE_CENTERS = [
     { y: 0.04, sigma: 0.16 }, { y: 0.28, sigma: 0.15 }, { y: 0.48, sigma: 0.15 }, { y: 0.68, sigma: 0.15 },
@@ -352,6 +404,32 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
   const handMeshL = createSeg([[0,0.027],[0.45,0.035],[0.85,0.019],[1,0.005]], ANATOMY.handLen, porcelainMat, 1, 0.55);
   const handMeshR = createSeg([[0,0.027],[0.45,0.035],[0.85,0.019],[1,0.005]], ANATOMY.handLen, porcelainMat, 1, 0.55);
 
+  // Dedos articulados que se fecham sobre a palma ao capturar o cursor
+  function createFingerClasp() {
+    const grp = new THREE.Group();
+    const fingers = [];
+    for (let f = 0; f < 4; f++) {
+      const fPivot = new THREE.Group();
+      const spread = (f - 1.5) * 0.012;
+      fPivot.position.set(spread, 0.088, 0.004);
+      const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.048, 4, 8), porcelainMat);
+      seg.position.set(0, 0.026, 0);
+      fPivot.add(seg);
+      grp.add(fPivot);
+      fingers.push(fPivot);
+    }
+    const thumbPivot = new THREE.Group();
+    thumbPivot.position.set(0.02, 0.045, 0.012);
+    const thumbSeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.036, 4, 8), porcelainMat);
+    thumbSeg.position.set(0, 0.02, 0);
+    thumbPivot.add(thumbSeg);
+    grp.add(thumbPivot);
+    scene.add(grp);
+    return { grp, fingers, thumbPivot };
+  }
+  const claspL = createFingerClasp();
+  const claspR = createFingerClasp();
+
   const hipCapL = createCap(0.112, bodiceMat), hipCapR = createCap(0.112, bodiceMat);
   const kneeCapL = createCap(0.064), kneeCapR = createCap(0.064);
   const thighL = createSeg([[0,0.116],[0.35,0.110],[0.85,0.072],[1,0.064]], ANATOMY.thigh);
@@ -361,17 +439,170 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
   const footMeshL = createSeg([[0,0.037],[0.35,0.041],[0.82,0.023],[1,0.008]], ANATOMY.footLen);
   const footMeshR = createSeg([[0,0.037],[0.35,0.041],[0.82,0.023],[1,0.008]], ANATOMY.footLen);
 
+  // ============================================================================
+  // ORBE DO CURSOR ROUBADO, FRAGMENTOS CRISTALINOS E AURA NO PEITO
+  // ============================================================================
+  const stolenOrbGroup = new THREE.Group();
+  stolenOrbGroup.visible = false;
+  scene.add(stolenOrbGroup);
+
+  const orbCoreMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.034, 20, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  const orbHaloMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.085, 24, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.68,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  const orbPointLight = new THREE.PointLight(0xfde047, 0, 3.2, 1.5);
+  stolenOrbGroup.add(orbCoreMesh, orbHaloMesh, orbPointLight);
+
+  // 16 fragmentos cristalinos que surgem ao incorporar o cursor no peito
+  const SHARD_COUNT = 16;
+  const shards = [];
+  const shardGeo = new THREE.OctahedronGeometry(0.022, 0);
+  for (let i = 0; i < SHARD_COUNT; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? 0xfef08a : 0xfbbf24,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(shardGeo, mat);
+    mesh.visible = false;
+    scene.add(mesh);
+    const phi = (i / SHARD_COUNT) * Math.PI * 2;
+    const elev = ((i % 5) - 2) * 0.28;
+    shards.push({
+      mesh,
+      mat,
+      angle: phi,
+      elev,
+      radius: 0.16 + (i % 4) * 0.045,
+      spin: (i % 2 === 0 ? 1 : -1) * (4.5 + (i % 3) * 1.4),
+    });
+  }
+
+  // Aura luminosa incorporada no esterno / peito
+  const chestAuraGroup = new THREE.Group();
+  chestAuraGroup.visible = false;
+  scene.add(chestAuraGroup);
+
+  const chestCoreMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.052, 24, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xfffbeb,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  const chestInnerGlowMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 24, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xfde68a,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  const chestOuterAuraMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uOpacity: { value: 0 },
+      uTime: { value: 0 },
+      uColorA: { value: new THREE.Color(0xfef08a) },
+      uColorB: { value: new THREE.Color(0xf59e0b) },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uOpacity;
+      uniform float uTime;
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float ndotv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+        float softEdge = pow(ndotv, 1.85);
+        float pulse = 0.88 + 0.12 * sin(uTime * 2.6);
+        vec3 col = mix(uColorB, uColorA, softEdge);
+        gl_FragColor = vec4(col, softEdge * uOpacity * pulse);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const chestOuterAuraMesh = new THREE.Mesh(new THREE.SphereGeometry(0.44, 32, 32), chestOuterAuraMat);
+  const chestLight = new THREE.PointLight(0xfde68a, 0, 6.2, 1.4);
+
+  // Partículas orbitais permanentes da aura após a incorporação
+  const auraMotes = [];
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.011, 0),
+      new THREE.MeshBasicMaterial({
+        color: 0xfef9c3,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    chestAuraGroup.add(m);
+    auraMotes.push({
+      mesh: m,
+      phase: (i / 10) * Math.PI * 2,
+      radius: 0.16 + (i % 3) * 0.055,
+      speed: 1.1 + (i % 4) * 0.25,
+      yOff: ((i % 5) - 2) * 0.045,
+    });
+  }
+
+  chestAuraGroup.add(chestCoreMesh, chestInnerGlowMesh, chestOuterAuraMesh, chestLight);
+
   function orientLimb(mesh, pA, pB) {
     mesh.position.copy(pA);
     mesh.quaternion.setFromUnitVectors(UP, safeNormalize(new THREE.Vector3().subVectors(pB, pA), UP));
   }
-  function orientFramed(mesh, pStart, yDir, zNorm) {
+  function orientFramed(mesh, pStart, yDir, zNorm, curlRad = 0) {
     const y = safeNormalize(yDir.clone(), DOWN);
     const x = new THREE.Vector3().crossVectors(y, zNorm);
     if (x.lengthSq() < 1e-6) x.set(1, 0, 0); else x.normalize();
     const z = safeNormalize(new THREE.Vector3().crossVectors(x, y), new THREE.Vector3(0, 0, 1));
     mesh.position.copy(pStart);
     mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    if (curlRad !== 0) {
+      mesh.rotateX(curlRad);
+    }
+  }
+
+  const projHelper = new THREE.Vector3();
+  function worldToScreen(worldPos) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    projHelper.copy(worldPos).project(camera);
+    return {
+      x: rect.left + (projHelper.x * 0.5 + 0.5) * rect.width,
+      y: rect.top + (-projHelper.y * 0.5 + 0.5) * rect.height,
+    };
   }
 
   // Solvers Biomecânicos
@@ -570,11 +801,19 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
   scene.add(tetherLine);
 
   const state = {
-    mode: 'SERENE',
+    mode: 'SERENE', // 'SERENE' | 'STRUGGLING' | 'RUPTURE_RECOIL' | 'CURSOR_THEFT' | 'LIBERATED_FINAL'
     ruptureCount: 0,
     patience: 1.0,
     recoilTimer: 0,
     recoilDuration: 2.4,
+    theftElapsed: 0,
+    theftHand: 'R', // 'L' ou 'R'
+    theftStartPos: new THREE.Vector3(),
+    theftAbsorbSoundPlayed: false,
+    cursorReleasedAfterTheft: false,
+    handCloseL: 0,
+    handCloseR: 0,
+    auraStrength: 0,
     liberationElapsed: 0,
     grabbedId: null,
     lastActiveId: 'handR',
@@ -621,19 +860,59 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     const away = safeNormalize(dancer.chest.clone().sub(state.anchorSpring.pos), new THREE.Vector3(0, 0.2, -1));
     spineNodes.forEach((n, idx) => n.vel.addScaledVector(away, (1.15 + sev * 1.4) * (idx >= 2 && idx <= 5 ? 1.25 : 0.85)));
     playYankSound(sev);
-    statusText.textContent = 'REAÇÃO DEFENSIVA · Puxou o membro de volta em pose de escudo!';
+    statusText.textContent = isPt()
+      ? 'Ela resiste ao toque e recolhe o membro.'
+      : 'She resists the pull and draws her limb back.';
   }
 
-  function registerRupture() {
-    if (state.mode === 'LIBERATED_FINAL') return;
-    const origin = hotspotById[state.lastActiveId]?.getPos() || dancer.chest;
-    const recoil = safeNormalize(dancer.chest.clone().sub(state.anchorSpring.pos), new THREE.Vector3(0, 0.25, -0.8));
+  function beginCursorTheft() {
+    state.mode = 'CURSOR_THEFT';
+    state.theftElapsed = 0;
+    state.theftAbsorbSoundPlayed = false;
+    state.cursorReleasedAfterTheft = false;
+    state.patience = 1;
+    state.lingeringGuard = 0;
 
+    // Escolhe a mão que estava sendo puxada ou a mais próxima do cursor
+    if (state.lastActiveId === 'handL') {
+      state.theftHand = 'L';
+    } else if (state.lastActiveId === 'handR') {
+      state.theftHand = 'R';
+    } else {
+      const distL = dancer.handL.distanceTo(state.rawUserAnchor);
+      const distR = dancer.handR.distanceTo(state.rawUserAnchor);
+      state.theftHand = distL < distR ? 'L' : 'R';
+    }
+
+    const captureOrigin = state.grabbedId
+      ? state.rawUserAnchor.clone()
+      : (state.theftHand === 'L' ? dancer.handL.clone() : dancer.handR.clone());
+
+    state.theftStartPos.copy(captureOrigin);
     state.grabbedId = null;
     state.pullAggression = 0;
     state.yankTimer = 0;
     tetherLine.visible = false;
-    container.style.cursor = 'default';
+    container.style.cursor = 'none';
+
+    const screenPt = worldToScreen(captureOrigin);
+    eventBus.emit('cursor:steal', {
+      x: screenPt.x,
+      y: screenPt.y,
+      hand: state.theftHand,
+    });
+
+    playCursorCaptureSound();
+    patienceBarEl.style.background = 'linear-gradient(90deg, #fde68a, #fef9c3)';
+    statusText.textContent = isPt()
+      ? 'Ela fechou a mão sobre o seu cursor e o tomou para si.'
+      : 'She closed her hand around your cursor and claimed it.';
+  }
+
+  function registerRupture() {
+    if (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT') return;
+    const origin = hotspotById[state.lastActiveId]?.getPos() || dancer.chest;
+    const recoil = safeNormalize(dancer.chest.clone().sub(state.anchorSpring.pos), new THREE.Vector3(0, 0.25, -0.8));
 
     state.ruptureCount = Math.min(MAX_RUPTURES, state.ruptureCount + 1);
     const isFinal = state.ruptureCount >= MAX_RUPTURES;
@@ -651,36 +930,45 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     });
 
     if (!isFinal) {
+      state.grabbedId = null;
+      state.pullAggression = 0;
+      state.yankTimer = 0;
+      tetherLine.visible = false;
+      container.style.cursor = 'default';
+
       state.mode = 'RUPTURE_RECOIL';
       state.recoilTimer = state.recoilDuration;
       state.patience = 0;
       state.lingeringGuard = 0.45 + state.ruptureCount * 0.16;
       spineNodes.forEach((n) => n.vel.addScaledVector(recoil, 1.8));
       playRuptureSound(state.ruptureCount, false);
-      statusText.textContent = `Ruptura ${state.ruptureCount}/4 marcada! Ela recuou em guarda protetora.`;
+      statusText.textContent = isPt()
+        ? `Ruptura ${state.ruptureCount}/4 · Ela recuou e mudou de ritmo.`
+        : `Break ${state.ruptureCount}/4 · She recoiled and shifted pace.`;
     } else {
-      state.mode = 'LIBERATED_FINAL';
-      state.liberationElapsed = 0;
-      state.patience = 1;
-      state.lingeringGuard = 0;
-      spineNodes.forEach((n) => n.vel.addScaledVector(recoil, 1.6));
-      playRuptureSound(4, true);
-      patienceBarEl.style.background = 'linear-gradient(90deg, #fde68a, #fef9c3)';
-      statusText.textContent = '4/4 Rupturas: Livre e confiante! Esculpindo seu Cristal no rodapé...';
-
-      if (!state.completedSent) {
-        state.completedSent = true;
-        setTimeout(() => onComplete(), 2800);
-      }
+      beginCursorTheft();
     }
   }
 
   btnReset.addEventListener('click', () => {
-    state.mode = 'SERENE'; state.ruptureCount = 0; state.patience = 1;
-    state.lingeringGuard = 0; state.completedSent = false;
+    state.mode = 'SERENE';
+    state.ruptureCount = 0;
+    state.patience = 1;
+    state.lingeringGuard = 0;
+    state.theftElapsed = 0;
+    state.handCloseL = 0;
+    state.handCloseR = 0;
+    state.auraStrength = 0;
+    state.completedSent = false;
+    stolenOrbGroup.visible = false;
+    chestAuraGroup.visible = false;
+    shards.forEach((s) => { s.mesh.visible = false; s.mat.opacity = 0; });
+    eventBus.emit('cursor:release');
     patienceBarEl.style.background = 'linear-gradient(90deg,#e11d48,#f59e0b,#f8fafc)';
     syncPips();
-    statusText.textContent = 'Ciclo reiniciado (0/4).';
+    statusText.textContent = isPt()
+      ? 'Puxe um ponto de luz. Se a forma resistir, experimente mudar de ritmo ou de direção.'
+      : 'Pull a point of light. If the form resists, try changing your pace or direction.';
   });
   container.querySelector('#btnMarForce').addEventListener('click', registerRupture);
 
@@ -688,7 +976,7 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
 
   function stepSimulation(t, dt) {
     const visc = 1.15, rebel = 1.25;
-    const ruptureMem = state.mode === 'LIBERATED_FINAL' ? 0 : (state.ruptureCount / 3);
+    const ruptureMem = (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT') ? 0 : (state.ruptureCount / 3);
 
     const mouseSpeed = state.grabbedId ? state.rawUserAnchor.distanceTo(state.prevRawAnchor) / Math.max(dt, 0.008) : 0;
     state.prevRawAnchor.copy(state.rawUserAnchor);
@@ -707,16 +995,75 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     if (state.yankTimer > 0) state.yankTimer = Math.max(0, state.yankTimer - dt);
     if (state.yankCooldown > 0) state.yankCooldown = Math.max(0, state.yankCooldown - dt);
 
-    if (state.mode === 'LIBERATED_FINAL') {
+    // Progresso da sequência de roubo e incorporação do cursor
+    let theftHandPhase = 0;     // 0 = na captura -> 0.5 = perto do rosto -> 1.0 = no peito
+    let theftReleaseArms = 0;   // 0 = segurando no peito -> 1 = abrindo os braços
+    let absorbProgress = 0;     // 0 = orbe inteiro -> 1 = fragmentos absorvidos no peito
+
+    if (state.mode === 'CURSOR_THEFT') {
+      state.theftElapsed += dt;
+      const te = state.theftElapsed;
+      state.patience = 1;
+
+      const closeIn = remapSmooth(te, 0.0, 0.28);
+      const releaseHand = remapSmooth(te, 2.45, 2.95);
+      const closeVal = closeIn * (1 - releaseHand);
+      state.handCloseL = state.theftHand === 'L' ? closeVal : 0;
+      state.handCloseR = state.theftHand === 'R' ? closeVal : 0;
+
+      // 0.35s -> 1.15s: leva perto do rosto; 1.15s -> 1.85s: encosta no peito
+      const toFace = remapSmooth(te, 0.32, 1.12);
+      const toChest = remapSmooth(te, 1.12, 1.82);
+      theftHandPhase = 0.5 * toFace + 0.5 * toChest;
+
+      // 1.82s -> 2.65s: estilhaça em fragmentos e incorpora no peito
+      absorbProgress = remapSmooth(te, 1.82, 2.65);
+      if (absorbProgress > 0.05 && !state.theftAbsorbSoundPlayed) {
+        state.theftAbsorbSoundPlayed = true;
+        playFragmentAbsorbSound();
+        statusText.textContent = isPt()
+          ? 'Ela incorpora o cursor em fragmentos ao próprio peito.'
+          : 'She absorbs the cursor in fragments into her chest.';
+      }
+
+      state.auraStrength = Math.max(state.auraStrength, remapSmooth(te, 1.95, 2.75));
+      theftReleaseArms = remapSmooth(te, 2.55, THEFT_TOTAL_DURATION);
+
+      if (te >= 2.55 && !state.cursorReleasedAfterTheft) {
+        state.cursorReleasedAfterTheft = true;
+        container.style.cursor = 'default';
+        eventBus.emit('cursor:release');
+      }
+
+      if (te >= THEFT_TOTAL_DURATION) {
+        state.mode = 'LIBERATED_FINAL';
+        state.liberationElapsed = 0;
+        state.handCloseL = 0;
+        state.handCloseR = 0;
+        state.auraStrength = 1;
+        playRuptureSound(4, true);
+        statusText.textContent = isPt()
+          ? 'Livre e luminosa · Pronta para a transformação.'
+          : 'Free and luminous · Ready for transformation.';
+
+        if (!state.completedSent) {
+          state.completedSent = true;
+          setTimeout(() => onComplete(), 2600);
+        }
+      }
+    } else if (state.mode === 'LIBERATED_FINAL') {
       state.liberationElapsed += dt;
       state.patience = 1;
-      windowSpot.intensity = THREE.MathUtils.lerp(windowSpot.intensity, 80, 1 - Math.exp(-dt * 1.5));
+      state.auraStrength = 1;
+      windowSpot.intensity = THREE.MathUtils.lerp(windowSpot.intensity, 82, 1 - Math.exp(-dt * 1.5));
     } else if (state.mode === 'RUPTURE_RECOIL') {
       state.recoilTimer -= dt;
       state.patience = THREE.MathUtils.clamp(1 - state.recoilTimer / state.recoilDuration, 0, 1);
       if (state.recoilTimer <= 0) {
         state.mode = 'SERENE'; state.patience = 1;
-        statusText.textContent = `Alerta (${state.ruptureCount}/4 rupturas) · Mais reativa ao próximo toque.`;
+        statusText.textContent = isPt()
+          ? `Ruptura ${state.ruptureCount}/4 · Experimente outro gesto.`
+          : `Break ${state.ruptureCount}/4 · Try another gesture.`;
       }
     } else if (state.grabbedId) {
       state.mode = 'STRUGGLING';
@@ -751,20 +1098,28 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     const recoilShield = state.mode === 'RUPTURE_RECOIL'
       ? remapSmooth(state.recoilDuration - state.recoilTimer, 0, 0.12) * remapSmooth(state.recoilTimer, 0, 0.75)
       : 0;
-    const finalBreakShield = state.mode === 'LIBERATED_FINAL' ? (1 - remapSmooth(state.liberationElapsed, 0.15, 0.95)) : 0;
-    const sovW = state.sovereignBlend.step((state.mode === 'LIBERATED_FINAL' && state.liberationElapsed > 0.35) ? 1 : 0, 2.4 / visc, dt, 0, 1);
 
-    const irritation = (state.mode === 'LIBERATED_FINAL' || state.mode === 'RUPTURE_RECOIL') ? 0 : (1 - state.patience);
+    const targetSov =
+      state.mode === 'LIBERATED_FINAL'
+        ? 1
+        : state.mode === 'CURSOR_THEFT'
+          ? theftReleaseArms
+          : 0;
+    const sovW = state.sovereignBlend.step(targetSov, 2.8 / visc, dt, 0, 1);
+
+    const isFreeOrTheft = state.mode === 'LIBERATED_FINAL' || state.mode === 'RUPTURE_RECOIL' || state.mode === 'CURSOR_THEFT';
+    const irritation = isFreeOrTheft ? 0 : (1 - state.patience);
     const intensity = THREE.MathUtils.clamp(state.pullAggression * 0.65 + irritation * 0.75 + ruptureMem * 0.2, 0, 1);
     const burst = Math.max(yankEnv, recoilShield);
 
     const uPos = state.anchorSpring.step(state.rawUserAnchor, 6.8 / visc, dt, 7.0);
     const grabW = state.grabBlend.step(state.grabbedId ? 1 : 0, state.grabbedId ? 5.8 / visc : 2.8 / visc, dt, 0, 1);
-    const shieldW = THREE.MathUtils.clamp(Math.max(yankEnv, recoilShield * 0.95, (1 - grabW) * state.lingeringGuard * 0.85, finalBreakShield * 0.9), 0, 1);
+    const shieldW = THREE.MathUtils.clamp(Math.max(yankEnv, recoilShield * 0.95, (1 - grabW) * state.lingeringGuard * 0.85), 0, 1);
 
     const floatWave = Math.sin(t * 0.95);
     const restPelvis = new THREE.Vector3(0, FLOAT_PELVIS_Y + floatWave * 0.07, 0);
-    if (sovW > 0.001) restPelvis.lerp(new THREE.Vector3(0, FLOAT_PELVIS_Y + 0.18 + Math.sin(t * 1.05) * 0.05, 0.08), sovW);
+    const sovereignPelvis = new THREE.Vector3(0, FLOAT_PELVIS_Y + 0.22 + Math.sin(t * 1.05) * 0.055, 0.08);
+    if (sovW > 0.001) restPelvis.lerp(sovereignPelvis, sovW);
 
     const postP = [DEG(-2), DEG(-2), DEG(2.5), DEG(2.5), DEG(-0.5), DEG(-0.5), 0, 0];
     const goalTw = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -781,6 +1136,16 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
         goalTw[2] += tw * 0.5 * act; goalTw[3] += tw * act; goalTw[4] += tw * act;
         goalTw[6] -= tw * 0.85 * shieldW; goalTw[7] -= tw * 0.85 * shieldW;
       }
+    }
+
+    // Durante o roubo do cursor, ela inclina suavemente o olhar/cabeça na direção da mão que segura a luz
+    if (state.mode === 'CURSOR_THEFT' && theftReleaseArms < 0.8) {
+      const lookWeight = (1 - theftReleaseArms);
+      const sideSign = state.theftHand === 'L' ? 1 : -1;
+      postP[6] += DEG(10) * lookWeight;
+      postP[7] += DEG(12) * lookWeight;
+      goalTw[6] += sideSign * DEG(14) * lookWeight;
+      goalTw[7] += sideSign * DEG(18) * lookWeight;
     }
 
     if (sovW > 0.001) {
@@ -803,7 +1168,11 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     // Substeps XPBD da Coluna
     const subDt = Math.max(dt / 2, 0.001);
     const decay = Math.exp(-(6.8 / visc) * subDt);
-    const rightOmega = (state.mode === 'LIBERATED_FINAL' || state.mode === 'RUPTURE_RECOIL' ? 4.6 : state.grabbedId ? THREE.MathUtils.lerp(2.2, 5.2, Math.max(intensity, yankEnv)) : 4.2) / visc;
+    const rightOmega = (state.mode === 'LIBERATED_FINAL' || state.mode === 'RUPTURE_RECOIL' || state.mode === 'CURSOR_THEFT'
+      ? 4.6
+      : state.grabbedId
+        ? THREE.MathUtils.lerp(2.2, 5.2, Math.max(intensity, yankEnv))
+        : 4.2) / visc;
     const rightK = rightOmega * rightOmega;
 
     for (let step = 0; step < 2; step++) {
@@ -909,7 +1278,7 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     spineBones[0].position.copy(spineNodes[0].pos);
     syncBones();
 
-    // Alvos de Membros e Poses de Proteção / Pose Confiante 4/4
+    // Alvos de Membros e Poses (Proteção -> Roubo do Cursor -> Flutuação de Braços Abertos)
     const tUp = new THREE.Vector3(0, 1, 0).applyQuaternion(dancer.upperThoraxQuat);
     const tRight = new THREE.Vector3(1, 0, 0).applyQuaternion(dancer.upperThoraxQuat);
     const tFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(dancer.upperThoraxQuat);
@@ -927,18 +1296,21 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     const gFL = dancer.hipL.clone().addScaledVector(pUp, -1.76).addScaledVector(pFwd, 0.10);
     const gFR = dancer.hipR.clone().addScaledVector(pUp, -1.05).addScaledVector(pFwd, 0.44);
 
-    const passShield = Math.max(recoilShield, (1 - grabW) * state.lingeringGuard * 0.85, finalBreakShield);
+    const passShield = Math.max(recoilShield, (1 - grabW) * state.lingeringGuard * 0.85);
     if (passShield > 0.005) {
       natHL.lerp(gHL, passShield); natHR.lerp(gHR, passShield);
       natFL.lerp(gFL, passShield * 0.7); natFR.lerp(gFR, passShield * 0.7);
     }
 
+    // Pose final soberana: flutua serena com os braços abertos e palmas voltadas para cima
     if (sovW > 0.002) {
-      const sb = Math.sin(t * 1.05) * 0.03;
-      natHL.lerp(dancer.shoulderL.clone().addScaledVector(tRight, -1.10).addScaledVector(tUp, -0.34 + sb).addScaledVector(tFwd, 0.16), sovW);
-      natHR.lerp(dancer.shoulderR.clone().addScaledVector(tRight,  1.10).addScaledVector(tUp, -0.34 + sb).addScaledVector(tFwd, 0.16), sovW);
-      natFL.lerp(dancer.hipL.clone().addScaledVector(pUp, -1.85).addScaledVector(pRight, 0.05).addScaledVector(pFwd, 0.04), sovW);
-      natFR.lerp(dancer.hipR.clone().addScaledVector(pUp, -1.15 + sb).addScaledVector(pRight, -0.05).addScaledVector(pFwd, 0.24), sovW);
+      const sb = Math.sin(t * 1.05) * 0.035;
+      const openArmL = dancer.shoulderL.clone().addScaledVector(tRight, -1.16).addScaledVector(tUp, -0.18 + sb).addScaledVector(tFwd, 0.20);
+      const openArmR = dancer.shoulderR.clone().addScaledVector(tRight,  1.16).addScaledVector(tUp, -0.18 + sb).addScaledVector(tFwd, 0.20);
+      natHL.lerp(openArmL, sovW);
+      natHR.lerp(openArmR, sovW);
+      natFL.lerp(dancer.hipL.clone().addScaledVector(pUp, -1.85).addScaledVector(pRight, 0.06).addScaledVector(pFwd, 0.04), sovW);
+      natFR.lerp(dancer.hipR.clone().addScaledVector(pUp, -1.15 + sb).addScaledVector(pRight, -0.06).addScaledVector(pFwd, 0.24), sovW);
     }
 
     dancer.trailHL.step(natHL, THREE.MathUtils.lerp(2.6, 10.5, passShield) / visc, dt, 7);
@@ -975,18 +1347,158 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
       }
     }
 
-    const limbOm = THREE.MathUtils.lerp((5.2 / visc) * (1 + intensity * 0.65), 17.5 / Math.sqrt(visc), burst);
-    const maxW = THREE.MathUtils.lerp(3.8, 12.5, burst);
-    const palmUp = THREE.MathUtils.lerp(0.20, 0.96, sovW);
+    // Coreografia da mão que roubou o cursor: Captura -> Rosto -> Peito -> Libera para Braços Abertos
+    if (state.mode === 'CURSOR_THEFT') {
+      const isL = state.theftHand === 'L';
+      const sideSign = isL ? -1 : 1;
+      const nearFacePos = dancer.headCenter.clone()
+        .addScaledVector(tFwd, 0.34)
+        .addScaledVector(tRight, sideSign * 0.14)
+        .addScaledVector(tUp, -0.06);
+      const atChestPos = dancer.chest.clone()
+        .addScaledVector(tFwd, 0.17)
+        .addScaledVector(tRight, sideSign * 0.03)
+        .addScaledVector(tUp, 0.02);
+
+      const carrierPos = new THREE.Vector3();
+      if (theftHandPhase <= 0.5) {
+        carrierPos.copy(state.theftStartPos).lerp(nearFacePos, theftHandPhase * 2);
+      } else {
+        carrierPos.copy(nearFacePos).lerp(atChestPos, (theftHandPhase - 0.5) * 2);
+      }
+
+      const holdBlend = 1 - theftReleaseArms;
+      if (isL) {
+        tgtHL.lerp(carrierPos, holdBlend);
+      } else {
+        tgtHR.lerp(carrierPos, holdBlend);
+      }
+    }
+
+    const limbOm = state.mode === 'CURSOR_THEFT'
+      ? 9.2 / visc
+      : THREE.MathUtils.lerp((5.2 / visc) * (1 + intensity * 0.65), 17.5 / Math.sqrt(visc), burst);
+    const maxW = state.mode === 'CURSOR_THEFT' ? 7.5 : THREE.MathUtils.lerp(3.8, 12.5, burst);
+    const palmUp = THREE.MathUtils.lerp(0.20, 0.98, sovW);
 
     stepArm(dancer.armL, dancer.shoulderL, tgtHL, dancer.upperThoraxQuat, -1, limbOm, maxW, dt, palmUp, dancer.elbowL, dancer.handL, dancer.forearmDirL, dancer.palmNormL);
     stepArm(dancer.armR, dancer.shoulderR, tgtHR, dancer.upperThoraxQuat, +1, limbOm, maxW, dt, palmUp, dancer.elbowR, dancer.handR, dancer.forearmDirR, dancer.palmNormR);
     stepLeg(dancer.legL, dancer.hipL, tgtFL, dancer.pelvisQuat, -1, limbOm * 0.9, maxW, dt, dancer.kneeL, dancer.footL);
     stepLeg(dancer.legR, dancer.hipR, tgtFR, dancer.pelvisQuat, +1, limbOm * 0.9, maxW, dt, dancer.kneeR, dancer.footR);
 
+    // Sincroniza o Orbe do Cursor Roubado dentro da palma fechada + Fragmentos + Aura no Peito
+    const activeHandPos = state.theftHand === 'L' ? dancer.handL : dancer.handR;
+    const activeForearmDir = state.theftHand === 'L' ? dancer.forearmDirL : dancer.forearmDirR;
+    const activePalmNorm = state.theftHand === 'L' ? dancer.palmNormL : dancer.palmNormR;
+
+    const palmOrbPos = activeHandPos.clone()
+      .addScaledVector(activeForearmDir, 0.088)
+      .addScaledVector(activePalmNorm, 0.032);
+
+    if (state.mode === 'CURSOR_THEFT') {
+      const orbVis = absorbProgress < 0.95;
+      stolenOrbGroup.visible = orbVis;
+      stolenOrbGroup.position.copy(palmOrbPos);
+      const pulse = 1 + Math.sin(t * 14) * 0.16;
+      const orbScale = Math.max(0.01, (1 - absorbProgress) * pulse);
+      orbCoreMesh.scale.setScalar(orbScale);
+      orbHaloMesh.scale.setScalar(orbScale * 1.25);
+      orbPointLight.intensity = (1 - absorbProgress) * 4.2;
+
+      if (!state.cursorReleasedAfterTheft) {
+        const screenPt = worldToScreen(palmOrbPos);
+        eventBus.emit('cursor:stolen-pos', {
+          x: screenPt.x,
+          y: screenPt.y,
+          absorbProgress,
+        });
+      }
+
+      // Fragmentos espiralando para dentro do peito durante a incorporação
+      if (absorbProgress > 0.01 && absorbProgress < 0.99) {
+        const burstArc = Math.sin(absorbProgress * Math.PI);
+        const inward = 1 - Math.pow(absorbProgress, 1.35);
+        shards.forEach((sh) => {
+          sh.mesh.visible = true;
+          const r = sh.radius * burstArc * inward;
+          const ang = sh.angle + absorbProgress * sh.spin;
+          sh.mesh.position.set(
+            dancer.chest.x + Math.cos(ang) * r,
+            dancer.chest.y + sh.elev * burstArc * inward + Math.sin(ang * 1.5) * 0.04,
+            dancer.chest.z + 0.14 * inward + Math.sin(ang) * r * 0.65
+          );
+          sh.mesh.rotation.set(ang, ang * 1.3, 0);
+          sh.mat.opacity = Math.sin(absorbProgress * Math.PI) * 0.95;
+        });
+      } else {
+        shards.forEach((sh) => {
+          sh.mesh.visible = false;
+          sh.mat.opacity = 0;
+        });
+      }
+    } else {
+      stolenOrbGroup.visible = false;
+      orbPointLight.intensity = 0;
+      shards.forEach((sh) => {
+        sh.mesh.visible = false;
+        sh.mat.opacity = 0;
+      });
+    }
+
+    // Atualiza a aura no peito após a incorporação
+    const aura = state.auraStrength;
+    if (aura > 0.005) {
+      chestAuraGroup.visible = true;
+      chestAuraGroup.position.copy(dancer.chest).addScaledVector(tFwd, 0.07);
+      chestAuraGroup.quaternion.copy(dancer.upperThoraxQuat);
+
+      const breathe = 1 + Math.sin(t * 2.1) * 0.08;
+      chestCoreMesh.material.opacity = aura * 0.92;
+      chestCoreMesh.scale.setScalar(breathe);
+
+      chestInnerGlowMesh.material.opacity = aura * 0.48;
+      chestInnerGlowMesh.scale.setScalar(1 + Math.sin(t * 2.1 + 0.6) * 0.12);
+
+      chestOuterAuraMat.uniforms.uOpacity.value = aura * 0.42;
+      chestOuterAuraMat.uniforms.uTime.value = t;
+      chestOuterAuraMesh.scale.setScalar(1 + Math.sin(t * 1.6) * 0.06);
+
+      chestLight.position.set(0, 0.02, 0.18);
+      chestLight.intensity = aura * (4.6 + Math.sin(t * 2.4) * 0.45);
+
+      porcelainMat.emissiveIntensity = aura * 0.09;
+      bodiceMat.emissiveIntensity = aura * 0.14;
+
+      auraMotes.forEach((m) => {
+        const a = t * m.speed + m.phase;
+        m.mesh.position.set(
+          Math.cos(a) * m.radius,
+          m.yOff + Math.sin(t * 1.8 + m.phase) * 0.035,
+          0.08 + Math.sin(a) * (m.radius * 0.55)
+        );
+        m.mesh.rotation.set(a, a * 0.7, 0);
+        m.mesh.material.opacity = aura * 0.72;
+      });
+    } else {
+      chestAuraGroup.visible = false;
+      chestLight.intensity = 0;
+      porcelainMat.emissiveIntensity = 0;
+      bodiceMat.emissiveIntensity = 0;
+    }
+
     patienceBarEl.style.transform = `scaleX(${state.patience.toFixed(3)})`;
     updateAudio(state.pullAggression, state.patience, burst > 0.15 ? 1 : 0, grabW);
     return burst > 0.15;
+  }
+
+  function updateHandClasp(claspObj, handPos, forearmDir, palmNorm, closeAmt) {
+    orientFramed(claspObj.grp, handPos, forearmDir, palmNorm);
+    claspObj.fingers.forEach((fPivot, idx) => {
+      // Curva os dedos para dentro da palma (+Z) conforme closeAmt -> 1
+      fPivot.rotation.x = 0.14 + closeAmt * (1.28 + idx * 0.06);
+    });
+    claspObj.thumbPivot.rotation.z = -0.25 - closeAmt * 0.85;
+    claspObj.thumbPivot.rotation.x = 0.2 + closeAmt * 0.75;
   }
 
   function syncVisuals(t, dt, yankActive) {
@@ -995,8 +1507,11 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     elbowCapL.position.copy(dancer.elbowL); elbowCapR.position.copy(dancer.elbowR);
     orientLimb(upperArmL, dancer.shoulderL, dancer.elbowL); orientLimb(upperArmR, dancer.shoulderR, dancer.elbowR);
     orientLimb(foreArmL, dancer.elbowL, dancer.handL); orientLimb(foreArmR, dancer.elbowR, dancer.handR);
-    orientFramed(handMeshL, dancer.handL, dancer.forearmDirL, dancer.palmNormL);
-    orientFramed(handMeshR, dancer.handR, dancer.forearmDirR, dancer.palmNormR);
+
+    orientFramed(handMeshL, dancer.handL, dancer.forearmDirL, dancer.palmNormL, state.handCloseL * 0.42);
+    orientFramed(handMeshR, dancer.handR, dancer.forearmDirR, dancer.palmNormR, state.handCloseR * 0.42);
+    updateHandClasp(claspL, dancer.handL, dancer.forearmDirL, dancer.palmNormL, state.handCloseL);
+    updateHandClasp(claspR, dancer.handR, dancer.forearmDirR, dancer.palmNormR, state.handCloseR);
 
     hipCapL.position.copy(dancer.hipL); hipCapR.position.copy(dancer.hipR);
     kneeCapL.position.copy(dancer.kneeL); kneeCapR.position.copy(dancer.kneeR);
@@ -1015,8 +1530,8 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     });
 
     if (state.waveAlpha > 0.01) {
-      state.waveScale += dt * (state.mode === 'LIBERATED_FINAL' ? 5.5 : 8.5);
-      state.waveAlpha *= Math.exp(-dt * (state.mode === 'LIBERATED_FINAL' ? 2.2 : 4.2));
+      state.waveScale += dt * (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT' ? 5.5 : 8.5);
+      state.waveAlpha *= Math.exp(-dt * (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT' ? 2.2 : 4.2));
       ruptureWave.scale.setScalar(state.waveScale);
       ruptureWave.material.opacity = state.waveAlpha;
       ruptureWave.lookAt(camera.position);
@@ -1080,7 +1595,14 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
   }
 
   container.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || state.mode === 'RUPTURE_RECOIL' || state.mode === 'LIBERATED_FINAL') return;
+    if (
+      e.button !== 0 ||
+      state.mode === 'RUPTURE_RECOIL' ||
+      state.mode === 'CURSOR_THEFT' ||
+      state.mode === 'LIBERATED_FINAL'
+    ) {
+      return;
+    }
     initAudio();
     updatePtr(e);
     raycaster.setFromCamera(pointer, camera);
@@ -1100,6 +1622,7 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
 
   window.addEventListener('pointermove', (e) => {
     if (!running) return;
+    if (state.mode === 'CURSOR_THEFT') return;
     updatePtr(e);
     raycaster.setFromCamera(pointer, camera);
     if (state.grabbedId) {
@@ -1121,6 +1644,7 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
   });
 
   window.addEventListener('pointerup', () => {
+    if (state.mode === 'CURSOR_THEFT') return;
     if (state.grabbedId) {
       state.grabbedId = null;
       tetherLine.visible = false;
@@ -1141,7 +1665,6 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
   const clock = new THREE.Clock();
   clock.start();
 
-  // Desenha o 1º quadro imediatamente ao montar para a seção nunca parecer vazia
   resize();
   syncVisuals(0, 1 / 60, false);
   renderer.render(scene, camera);
@@ -1170,6 +1693,7 @@ export function createMarionetteExperience({ container, telemetry, onComplete })
     },
     pause() {
       running = false;
+      eventBus.emit('cursor:release');
       updateAudio(0, 1, 0, 0);
     },
   };
