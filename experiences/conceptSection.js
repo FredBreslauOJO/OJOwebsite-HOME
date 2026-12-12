@@ -12,7 +12,7 @@ import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 export const CONCEPT_SENSES_CONFIG = {
   externalFbxUrl: './assets/3D_Objects/female_mannequin.fbx',
   autoAdvanceDelayMs: 680,
-  completionThreshold: 0.85,
+  completionThreshold: 0.72,
   tactileAudioEnabled: true,
   tactileAudioGain: 0.024,
 };
@@ -63,7 +63,7 @@ const FOCUS_STAGES = [
     hintEn: 'BRUSH THE TORSO · FLORAL BLOOM',
     haloCol: '#1b2824',
     accentCol: '#a7d7b8',
-    brushRadius: 0.128,
+    brushRadius: 0.195,
   },
   {
     index: 1,
@@ -75,7 +75,7 @@ const FOCUS_STAGES = [
     hintEn: 'PAINT THE HAND · CRYSTAL GLOVE',
     haloCol: '#112542',
     accentCol: '#4de8ff',
-    brushRadius: 0.072,
+    brushRadius: 0.088,
   },
   {
     index: 2,
@@ -87,7 +87,7 @@ const FOCUS_STAGES = [
     hintEn: 'CARESS THE HEAD · CROWN FUSION',
     haloCol: '#221433',
     accentCol: '#e9a8ff',
-    brushRadius: 0.085,
+    brushRadius: 0.098,
   },
 ];
 
@@ -392,7 +392,6 @@ function analyzeAndRigMannequin(geometry) {
     const hRow = sliceHist[s];
     let seenBody = false;
     let foundGapX = -1;
-    // Inicia no bin 3 (~0.02*H) para ignorar eventual vão central entre as coxas
     for (let b = 3; b < BINS - 2; b++) {
       if (hRow[b] > 0) {
         seenBody = true;
@@ -464,7 +463,6 @@ function analyzeAndRigMannequin(geometry) {
       );
       return ax > sliceTrunkLimit[s];
     }
-    // Acima da axila até a base do pescoço: plano inclinado do deltoide
     const tSh = clamp((yNorm - sliceYMax) / (yNeckNorm - sliceYMax), 0, 1);
     const upperLimit = THREE.MathUtils.lerp(chestHalfWidth * 1.02, waistMaxX * 0.78, tSh);
     return ax > upperLimit;
@@ -493,7 +491,6 @@ function analyzeAndRigMannequin(geometry) {
   const armLenR = Math.max(0.18, tipR.distanceTo(shoulderR));
   const armLenL = Math.max(0.18, tipL.distanceTo(shoulderL));
 
-  // Mede o ângulo nativo do braço no FBX (se vier em T-pose, abaixa suavemente para postura editorial)
   const armRestAngleR = Math.atan2(tipR.y - shoulderR.y, Math.max(0.01, -(tipR.x - shoulderR.x)));
   const naturalArmDropZ = armRestAngleR > -0.60 ? clamp(0.82 + armRestAngleR, 0.0, 0.88) : 0.0;
 
@@ -661,11 +658,12 @@ function analyzeAndRigMannequin(geometry) {
     const cz = (vA.z + vB.z + vC.z) / 3;
     const nz = (nA.z + nB.z + nC.z) / 3;
 
-    if (z0 === 0 && nz > 0.18) {
+    // Mantém os checkpoints do torso na região frontal acessível (evita flancos ocultos sob os braços)
+    if (z0 === 0 && nz > 0.46) {
       zoneCandidatePoints[0].push(new THREE.Vector3(cx, cy, cz));
     } else if (z0 === 1 && vertexFeaturedHand[i0] === 1 && nz > -0.35) {
       zoneCandidatePoints[1].push(new THREE.Vector3(cx, cy, cz));
-    } else if (z0 === 2 && nz > 0.05 && aFaceMask[i0] > 0.45) {
+    } else if (z0 === 2 && nz > 0.12 && aFaceMask[i0] > 0.45) {
       zoneCandidatePoints[2].push(new THREE.Vector3(cx, cy, cz));
     }
   }
@@ -1629,12 +1627,12 @@ export function createConceptExperience(arg1, arg2) {
           vec4 cp = uPaintNodes[i];
           if (cp.w <= 0.001) continue;
           float d = length(position - cp.xyz);
-          painted = max(painted, (1.0 - smoothstep(0.02, 0.145, d)) * cp.w);
+          painted = max(painted, (1.0 - smoothstep(0.03, 0.21, d)) * cp.w);
         }
         vPaintEnergy = clamp(painted, 0.0, 1.0);
 
         float liveD = length(position - uLiveCursor.xyz);
-        vHotCursor = (1.0 - smoothstep(0.0, 0.09, liveD)) * uLiveCursor.w;
+        vHotCursor = (1.0 - smoothstep(0.0, 0.11, liveD)) * uLiveCursor.w;
 
         vec3 localPos = position + normal * (sin(uTime * 38.0 + position.y * 40.0) * 0.0014 * vHotCursor);
 
@@ -1715,7 +1713,7 @@ export function createConceptExperience(arg1, arg2) {
     `,
   });
 
-  // 3. Shader dos Cristais Lapidados (Índices constantes no Fragment Shader para 100% compatibilidade GLSL)
+  // 3. Shader dos Cristais Lapidados
   const crystalMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
@@ -2265,7 +2263,6 @@ export function createConceptExperience(arg1, arg2) {
     camera.updateProjectionMatrix();
     updateBoneMatricesFromEulers(currentBoneEulers, 0);
 
-    // Atualiza imediatamente o buffer FBO para a transição óptica encontrar a personagem pronta
     stepScene(performance.now(), true);
   }
 
@@ -2553,21 +2550,21 @@ export function createConceptExperience(arg1, arg2) {
         if (dSq > brushRSq) continue;
 
         const falloff = 1.0 - Math.sqrt(dSq) / brushR;
-        const nextVal = clamp(targets[i] + falloff * 0.62, 0, 1);
+        const nextVal = clamp(targets[i] + falloff * 0.72, 0, 1);
         if (nextVal > targets[i]) targets[i] = nextVal;
         state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.95);
       }
     }
 
     const cps = rigData.checkpoints;
-    const cpRadius = brushR * 1.28;
+    const cpRadius = brushR * 1.45;
     let activeZoneChanged = false;
 
     for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
       const cp = cps[i];
       const d = cp.restPos.distanceTo(restPt);
       if (d < cpRadius) {
-        const gain = (1.0 - d / cpRadius) * 0.54;
+        const gain = (1.0 - d / cpRadius) * 0.72;
         const prev = cp.energy;
         cp.energy = clamp(prev + gain, 0, 1);
         paintCheckpointsUniform[i].w = cp.energy;
@@ -2584,7 +2581,8 @@ export function createConceptExperience(arg1, arg2) {
         sum += cps[base + j].energy;
       }
       const raw = sum / CHECKPOINTS_PER_ZONE;
-      zoneProgress[z] = clamp(raw / CONCEPT_SENSES_CONFIG.completionThreshold, 0, 1);
+      const normProg = clamp(raw / CONCEPT_SENSES_CONFIG.completionThreshold, 0, 1);
+      zoneProgress[z] = normProg >= 0.95 ? 1.0 : normProg;
     }
 
     audio.playBrushGrain(activeStageIdx, zoneProgress[activeStageIdx]);
@@ -2684,6 +2682,9 @@ export function createConceptExperience(arg1, arg2) {
   const onPointerDown = (e) => {
     if (!isStageInteractive() || isOverUiOverlay(e.target)) return;
     audio.unlock();
+    pointerNdcX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    pointerNdcY = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+    pointerDirty = true;
     isDraggingOrbit = true;
     lastDragX = e.clientX;
     lastDragY = e.clientY;
@@ -2797,7 +2798,6 @@ export function createConceptExperience(arg1, arg2) {
     camera.up.set(0, 1, 0);
     camera.lookAt(camRig.target);
 
-    // Surpresa real: zero pulso automático — só pinta quando o mouse realmente toca a figura!
     if (!forceWarmupFrame && pointerDirty && rigData) {
       pointerDirty = false;
       if (raycastPosedMannequin(hitRestPoint)) {
