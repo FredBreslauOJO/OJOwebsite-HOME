@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <base href="/" />
+
+  <title>OJO STUDIO · Design System &amp; Master Grid 80u</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://use.typekit.net" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Gloock&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://use.typekit.net/twr4ruc.css" />
+
+  <!-- Folhas oficiais do Design System e do App Shell -->
+  <link rel="stylesheet" href="./design-system/tokens.css" />
+  <link rel="stylesheet" href="./design-system/components.css" />
+  <link rel="stylesheet" href="./css/main.css" />
+  <link rel="stylesheet" href="./css/ui.css" />
+  <link rel="stylesheet" href="./css/portfolio.css" />
+
+  <style>
+    html, body.ds-catalog-body {
+      margin: 0;
+      padding: 0;
+      background: var(--ds-bg-page);
+      color: var(--ds-text-primary);
+      font-family: var(--ds-font-sans);
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* Barra fixa utilitária do catálogo (fora da navegação pública) */
+    .dsc-toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 700;
+      min-height: clamp(58px, calc(3.8 * var(--u)), 76px);
+      padding: 10px var(--ds-page-margin-x);
+      background: rgba(9, 10, 13, 0.88);
+      border-bottom: 1px solid rgba(243, 240, 234, 0.14);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #f3f0ea;
+    }
+
+    .dsc-toolbar__left,
+    .dsc-toolbar__right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dsc-badge-private {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 169, 112, 0.45);
+      background: rgba(229, 169, 112, 0.12);
+      color: #e5a970;
+      font-family: var(--ds-font-mono);
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .dsc-search {
+      width: clamp(190px, 18vw, 280px);
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 240, 234, 0.24);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f3f0ea;
+      font-family: var(--ds-font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      outline: none;
+    }
+
+    .dsc-search:focus {
+      border-color: #e5a970;
+    }
+
+    .dsc-tool-btn {
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 240, 234, 0.28);
+      background: transparent;
+      color: rgba(243, 240, 234, 0.82);
+      font-family: var(--ds-font-mono);
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .dsc-tool-btn:hover {
+      border-color: #f3f0ea;
+      color: #ffffff;
+    }
+
+    .dsc-tool-btn.is-on {
+      background: #e5a970;
+      border-color: #e5a970;
+      color: #090a0d;
+      font-weight: 600;
+    }
+
+    .dsc-u-readout {
+      font-family: var(--ds-font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      color: rgba(243, 240, 234, 0.72);
+      padding: 0 6px;
+    }
+
+    /* Índice de âncoras internas */
+    .dsc-toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+    }
+
+    .dsc-toc a {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--ds-border-subtle);
+      font-family: var(--ds-font-mono);
+      font-size: 9px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ds-text-secondary);
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .dsc-toc a:hover {
+      border-color: var(--ds-text-primary);
+      color: var(--ds-text-primary);
+    }
+
+    /* Estrutura principal alinhada ao Grid 80u */
+    .dsc-main {
+      width: 100%;
+      max-width: calc(var(--ds-content-max-w) + (2 * var(--ds-page-margin-x)));
+      margin: 0 auto;
+      padding: clamp(96px, calc(7 * var(--u)), 132px) var(--ds-page-margin-x) 96px;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(44px, calc(4 * var(--u)), 76px);
+    }
+
+    .dsc-section {
+      border-top: 1px solid var(--ds-border-subtle);
+      padding-top: clamp(28px, calc(2.4 * var(--u)), 44px);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .dsc-section.is-hidden-by-filter,
+    .dsc-item.is-hidden-by-filter {
+      display: none !important;
+    }
+
+    .dsc-section__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dsc-section__title {
+      margin: 0;
+      font-family: var(--ds-font-display);
+      font-weight: 400;
+      font-size: clamp(24px, calc(1.9 * var(--u)), 36px);
+      letter-spacing: 0.02em;
+      color: var(--ds-text-primary);
+    }
+
+    .dsc-section__file {
+      font-family: var(--ds-font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.16em;
+      color: var(--ds-accent-primary);
+    }
+
+    .dsc-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1px;
+      background: var(--ds-border-subtle);
+      border: 1px solid var(--ds-border-subtle);
+    }
+
+    .dsc-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--ds-border-subtle);
+      border: 1px solid var(--ds-border-subtle);
+    }
+
+    .dsc-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--ds-border-subtle);
+      border: 1px solid var(--ds-border-subtle);
+    }
+
+    .dsc-item {
+      background: var(--ds-bg-page);
+      padding: clamp(18px, calc(1.6 * var(--u)), 28px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: background-color 0.25s ease;
+    }
+
+    .dsc-item--full {
+      background: var(--ds-bg-page);
+      border: 1px solid var(--ds-border-subtle);
+      padding: clamp(20px, calc(1.8 * var(--u)), 32px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .dsc-item__top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dsc-code-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(229, 169, 112, 0.42);
+      background: rgba(229, 169, 112, 0.10);
+      color: var(--ds-accent-primary);
+      font-family: var(--ds-font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dsc-code-btn:hover {
+      background: var(--ds-accent-primary);
+      color: #090a0d;
+    }
+
+    .dsc-token-tag {
+      font-family: var(--ds-font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      color: var(--ds-text-muted);
+      word-break: break-all;
+    }
+
+    .dsc-item__meta {
+      font-family: var(--ds-font-mono);
+      font-size: 9.5px;
+      line-height: 1.65;
+      letter-spacing: 0.08em;
+      color: var(--ds-text-muted);
+      border-top: 1px solid var(--ds-border-subtle);
+      padding-top: 10px;
+    }
+
+    /* Amostras de cor */
+    .dsc-swatch {
+      width: 100%;
+      height: 54px;
+      border-radius: 8px;
+      border: 1px solid var(--ds-border-default);
+    }
+
+    /* Réguas de espaçamento --u */
+    .dsc-ruler-bar {
+      height: 14px;
+      background: var(--ds-accent-primary);
+      border-radius: 3px;
+      opacity: 0.85;
+    }
+
+    /* Palcos de preview isolados para componentes que usam position: fixed no site */
+    .dsc-stage-box {
+      position: relative;
+      padding: 22px;
+      border-radius: 10px;
+      border: 1px dashed var(--ds-border-default);
+      background: rgba(127, 127, 127, 0.04);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      overflow: visible;
+    }
+
+    .dsc-stage-box--dark {
+      background: #090a0d;
+      color: #f3f0ea;
+      --ojo-ink: #f3f0ea;
+      --ojo-bg-ink: #141413;
+      --ojo-muted: rgba(243, 240, 234, 0.72);
+      --ojo-line: rgba(243, 240, 234, 0.38);
+      --ojo-line-strong: rgba(243, 240, 234, 0.85);
+      --ojo-ring: rgba(243, 240, 234, 0.20);
+      --ojo-accent: #e5a970;
+    }
+
+    .dsc-stage-box--light {
+      background: #cbc4ba;
+      color: #161514;
+      --ojo-ink: #161514;
+      --ojo-bg-ink: #d5cfc7;
+      --ojo-muted: rgba(22, 21, 20, 0.72);
+      --ojo-line: rgba(22, 21, 20, 0.38);
+      --ojo-line-strong: rgba(22, 21, 20, 0.85);
+      --ojo-ring: rgba(255, 255, 255, 0.46);
+      --ojo-accent: #9a5220;
+    }
+
+    /* Overrides apenas para conter elementos fixed dentro dos quadros de demonstração */
+    .dsc-stage-box .ojo-global-topbar {
+      position: relative !important;
+      z-index: 10 !important;
+      width: 100%;
+    }
+
+    .dsc-stage-box .ojo-gnav__dropdown {
+      position: relative !important;
+      top: 0 !important;
+      left: 0 !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      transform: none !important;
+    }
+
+    .dsc-stage-box .ojo-gnav__audio-group {
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      transform: none !important;
+    }
+
+    .dsc-stage-box .ojo-gnav__volume-drawer {
+      width: 78px !important;
+      margin-right: 12px !important;
+      padding: 0 5px !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+
+    .dsc-stage-box .ojo-case-card {
+      position: relative !important;
+      top: auto !important;
+      left: auto !important;
+    }
+
+    .dsc-stage-box .ojo-scroll-guide {
+      position: relative !important;
+      left: auto !important;
+      bottom: auto !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+      filter: none !important;
+    }
+
+    .dsc-stage-box .ds-loader {
+      position: relative !important;
+      inset: auto !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      width: 100%;
+      border-radius: 8px;
+    }
+
+    .dsc-stage-box .ojo-portfolio {
+      position: relative !important;
+      inset: auto !important;
+      width: 100% !important;
+      height: auto !important;
+      padding: 20px;
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .dsc-stage-box .pview-scroll-cta,
+    .dsc-stage-box .pview-cover-back-btn {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    /* Toast de cópia de código */
+    .dsc-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: #e5a970;
+      color: #090a0d;
+      font-family: var(--ds-font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .dsc-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Grid 80u sempre acima do conteúdo quando ativado */
+    #ojoDevGrid.ojo-dev-grid {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 9990 !important;
+      pointer-events: none !important;
+    }
+
+    body[data-ds-theme="light"] #ojoDevGrid.ojo-dev-grid {
+      background-image:
+        linear-gradient(to right, rgba(0, 0, 0, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 1px, transparent 1px);
+    }
+
+    @media (max-width: 1080px) {
+      .dsc-grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .dsc-grid-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 760px) {
+      .dsc-grid-4,
+      .dsc-grid-3,
+      .dsc-grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="ds-catalog-body" data-ds-theme="dark">
+  <!-- Malha Oficial de 80 Colunas (--u) -->
+  <div class="ojo-dev-grid visible" id="ojoDevGrid" aria-hidden="true"></div>
+
+  <!-- Barra de Inspeção Privada -->
+  <header class="dsc-toolbar">
+    <div class="dsc-toolbar__left">
+      <span class="dsc-badge-private">INTERNAL SPEC · /DESIGN-SYSTEM</span>
+      <span class="dsc-u-readout" id="dscGridReadout">1u = --px · 80 COLUNAS</span>
+    </div>
+
+    <div class="dsc-toolbar__right">
+      <input
+        type="search"
+        class="dsc-search"
+        id="dscSearchInput"
+        placeholder="Filtrar por #código ou classe..."
+        aria-label="Filtrar elementos por código ou nome"
+      />
+      <button type="button" class="dsc-tool-btn is-on" id="btnToggleGrid">GRID 80u [F9] · ON</button>
+      <button type="button" class="dsc-tool-btn" id="btnToggleTheme">TEMA: DARK</button>
+    </div>
+  </header>
+
+  <main class="dsc-main">
+    <!-- ABERTURA -->
+    <section class="inst-hero inst-hero--wide" style="gap: 16px;">
+      <span class="ds-eyebrow">OJO STUDIO · SINGLE SOURCE OF TRUTH</span>
+      <h1 class="ds-display-xl">Catálogo Oficial de Design &amp; Componentes</h1>
+      <p class="ds-body-editorial">
+        Todos os tokens, tipografias, botões, menus, formulários, cards e estruturas de rodapé ativos no site.
+        Clique em qualquer código <strong>#XXXXX</strong> para copiá-lo e referenciar exatamente o elemento que deseja ajustar.
+      </p>
+      <nav class="dsc-toc" aria-label="Seções do Design System">
+        <a href="#sec-grid">#10 · Grid &amp; Espaçamento</a>
+        <a href="#sec-colors">#20 · Cores</a>
+        <a href="#sec-typo">#30 · Tipografia</a>
+        <a href="#sec-buttons">#40 · Botões &amp; CTAs</a>
+        <a href="#sec-menus">#50 · Menus &amp; Controles</a>
+        <a href="#sec-forms">#60 · Formulários</a>
+        <a href="#sec-cards">#70 · Cards &amp; Overlays</a>
+        <a href="#sec-footer">#80 · Rodapé Unificado</a>
+      </nav>
+    </section>
+
+    <!-- ====================================================================
+         #10 · GRID & ESPAÇAMENTO (tokens.css / tokens.js)
+         ==================================================================== -->
+    <section class="dsc-section" id="sec-grid">
+      <div class="dsc-section__head">
+        <h2 class="dsc-section__title">10 · Master Grid 80u &amp; Escala de Espaçamento</h2>
+        <span class="dsc-section__file">design-system/tokens.css · design-system/tokens.js</span>
+      </div>
+
+      <div class="dsc-grid-4">
+        <article class="dsc-item" data-search="#10101 --u unidade base grid 80 colunas">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#10101 · --u">#10101</button>
+            <span class="dsc-token-tag">--u</span>
+          </div>
+          <div>
+            <div class="dsc-ruler-bar" style="width: calc(4 * var(--u));"></div>
+            <p class="ds-body-mono" style="margin-top:8px;">Barra = 4u (--ds-page-margin-x)</p>
+          </div>
+          <div class="dsc-item__meta">Desktop: calc(100vw / 80) · Margem lateral: 4u · Área segura ciano: 4u..79u · Trilho rosa: 78u</div>
+        </article>
+
+        <article class="dsc-item" data-search="#10102 --ds-content-max-w largura maxima conteudo 72u">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#10102 · --ds-content-max-w">#10102</button>
+            <span class="dsc-token-tag">--ds-content-max-w</span>
+          </div>
+          <p class="ds-body-editorial">Largura útil máxima do conteúdo institucional centralizado entre as margens de 4u.</p>
+          <div class="dsc-item__meta">Desktop: calc(72 * var(--u)) · Tablet (&le;1080px): 90vw · Mobile (&le;860px): calc(100vw - 40px)</div>
+        </article>
+
+        <article class="dsc-item" data-search="#10103 --ds-space-xs --ds-space-sm --ds-space-md --ds-space-lg --ds-space-xl --ds-space-2xl">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#10103 · --ds-space-*">#10103</button>
+            <span class="dsc-token-tag">--ds-space-2xs .. 2xl</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div class="dsc-ruler-bar" style="width: var(--ds-space-xs);"></div>
+            <div class="dsc-ruler-bar" style="width: var(--ds-space-sm);"></div>
+            <div class="dsc-ruler-bar" style="width: var(--ds-space-md);"></div>
+            <div class="dsc-ruler-bar" style="width: var(--ds-space-lg);"></div>
+            <div class="dsc-ruler-bar" style="width: var(--ds-space-xl);"></div>
+            <div class="dsc-ruler-bar" style="width: var(--ds-space-2xl);"></div>
+          </div>
+          <div class="dsc-item__meta">2xs: 0.25u · xs: 0.5u · sm: 1u · md: 2u · lg: 3u · xl: 4u · 2xl: 6u</div>
+        </article>
+
+        <article class="dsc-item" data-search="#10104 --ds-radius-sm --ds-radius-md --ds-radius-pill">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#10104 · --ds-radius-*">#10104</button>
+            <span class="dsc-token-tag">--ds-radius-*</span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div style="width:44px;height:34px;border:1px solid var(--ds-border-strong);border-radius:var(--ds-radius-sm);"></div>
+            <div style="width:44px;height:34px;border:1px solid var(--ds-border-strong);border-radius:var(--ds-radius-md);"></div>
+            <div style="width:64px;height:34px;border:1px solid var(--ds-border-strong);border-radius:var(--ds-radius-pill);"></div>
+          </div>
+          <div class="dsc-item__meta">sm: 6px · md: 10px · pill: 999px</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         #20 · PALETA DE CORES & TOKENS SEMÂNTICOS
+         ==================================================================== -->
+    <section class="dsc-section" id="sec-colors">
+      <div class="dsc-section__head">
+        <h2 class="dsc-section__title">20 · Cores Primitivas &amp; Tokens Semânticos</h2>
+        <span class="dsc-section__file">design-system/tokens.css</span>
+      </div>
+
+      <div class="dsc-grid-4">
+        <article class="dsc-item" data-search="#20101 --ds-palette-obsidian #090a0d">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20101 · --ds-palette-obsidian">#20101</button>
+            <span class="dsc-token-tag">--ds-palette-obsidian</span>
+          </div>
+          <div class="dsc-swatch" style="background:#090a0d;"></div>
+          <div class="dsc-item__meta">#090a0d · Fundo base escuro (--ds-bg-page dark)</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20102 --ds-palette-charcoal #12141a">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20102 · --ds-palette-charcoal">#20102</button>
+            <span class="dsc-token-tag">--ds-palette-charcoal</span>
+          </div>
+          <div class="dsc-swatch" style="background:#12141a;"></div>
+          <div class="dsc-item__meta">#12141a · Superfície elevada escura</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20103 --ds-palette-slate-dark #1a1d26">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20103 · --ds-palette-slate-dark">#20103</button>
+            <span class="dsc-token-tag">--ds-palette-slate-dark</span>
+          </div>
+          <div class="dsc-swatch" style="background:#1a1d26;"></div>
+          <div class="dsc-item__meta">#1a1d26 · Ardósia escura</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20104 --ds-palette-taupe #cbc4ba">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20104 · --ds-palette-taupe">#20104</button>
+            <span class="dsc-token-tag">--ds-palette-taupe</span>
+          </div>
+          <div class="dsc-swatch" style="background:#cbc4ba;"></div>
+          <div class="dsc-item__meta">#cbc4ba · Fundo tema claro (Cena 01)</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20105 --ds-palette-taupe-light #dcd6cd">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20105 · --ds-palette-taupe-light">#20105</button>
+            <span class="dsc-token-tag">--ds-palette-taupe-light</span>
+          </div>
+          <div class="dsc-swatch" style="background:#dcd6cd;"></div>
+          <div class="dsc-item__meta">#dcd6cd · Texto inverso tema claro</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20106 --ds-palette-ivory #f3f0ea">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20106 · --ds-palette-ivory">#20106</button>
+            <span class="dsc-token-tag">--ds-palette-ivory</span>
+          </div>
+          <div class="dsc-swatch" style="background:#f3f0ea;"></div>
+          <div class="dsc-item__meta">#f3f0ea · Tinta principal clara (--ds-text-primary)</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20107 --ds-palette-amber #e5a970">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20107 · --ds-palette-amber">#20107</button>
+            <span class="dsc-token-tag">--ds-palette-amber</span>
+          </div>
+          <div class="dsc-swatch" style="background:#e5a970;"></div>
+          <div class="dsc-item__meta">#e5a970 · Destaque primário dark (--ds-accent-primary)</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20108 --ds-palette-amber-deep #9a5220">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20108 · --ds-palette-amber-deep">#20108</button>
+            <span class="dsc-token-tag">--ds-palette-amber-deep</span>
+          </div>
+          <div class="dsc-swatch" style="background:#9a5220;"></div>
+          <div class="dsc-item__meta">#9a5220 · Destaque primário light / editorial branco</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20109 --ds-palette-cyan #38bdf8">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20109 · --ds-palette-cyan">#20109</button>
+            <span class="dsc-token-tag">--ds-palette-cyan</span>
+          </div>
+          <div class="dsc-swatch" style="background:#38bdf8;"></div>
+          <div class="dsc-item__meta">#38bdf8 · Feedback / Área segura Grid (--ds-accent-feedback)</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20110 --ds-palette-crimson #fb7185">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20110 · --ds-palette-crimson">#20110</button>
+            <span class="dsc-token-tag">--ds-palette-crimson</span>
+          </div>
+          <div class="dsc-swatch" style="background:#fb7185;"></div>
+          <div class="dsc-item__meta">#fb7185 · Alerta / Trilho scrollbar Grid (--ds-accent-danger)</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20111 --ds-border-subtle --ds-border-default --ds-border-strong">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20111 · --ds-border-*">#20111</button>
+            <span class="dsc-token-tag">--ds-border-subtle / default / strong</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="border-bottom:1px solid var(--ds-border-subtle);padding-bottom:4px;font-family:var(--ds-font-mono);font-size:9px;">subtle (0.12)</div>
+            <div style="border-bottom:1px solid var(--ds-border-default);padding-bottom:4px;font-family:var(--ds-font-mono);font-size:9px;">default (0.34)</div>
+            <div style="border-bottom:1px solid var(--ds-border-strong);padding-bottom:4px;font-family:var(--ds-font-mono);font-size:9px;">strong (0.82)</div>
+          </div>
+          <div class="dsc-item__meta">Hierarquia de linhas e divisores semânticos</div>
+        </article>
+
+        <article class="dsc-item" data-search="#20112 --ds-text-primary --ds-text-secondary --ds-text-muted">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#20112 · --ds-text-*">#20112</button>
+            <span class="dsc-token-tag">--ds-text-primary / secondary / muted</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <span style="color:var(--ds-text-primary);font-size:13px;">Primary (1.0)</span>
+            <span style="color:var(--ds-text-secondary);font-size:13px;">Secondary (0.72)</span>
+            <span style="color:var(--ds-text-muted);font-size:13px;">Muted (0.48)</span>
+          </div>
+          <div class="dsc-item__meta">Contraste tipográfico primário, secundário e discreto</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         #30 · TIPOGRAFIA (components.css + ui.css + portfolio.css)
+         ==================================================================== -->
+    <section class="dsc-section" id="sec-typo">
+      <div class="dsc-section__head">
+        <h2 class="dsc-section__title">30 · Escala Tipográfica Oficial</h2>
+        <span class="dsc-section__file">Gloock · Adobe Azo Mono · System Sans</span>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <article class="dsc-item--full" data-search="#30101 .ds-eyebrow kicker sobrancelha">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#30101 · .ds-eyebrow">#30101</button>
+            <span class="dsc-token-tag">.ds-eyebrow · components.css</span>
+          </div>
+          <span class="ds-eyebrow">OJO STUDIO · DESIGN &amp; CREATIVE DIRECTION</span>
+          <div class="dsc-item__meta">Azo Mono · --ds-size-mono-sm (8.5px..10px) · tracking: 0.20em · linha lateral 2u</div>
+        </article>
+
+        <article class="dsc-item--full" data-search="#30102 .ds-display-hero titulo principal home">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#30102 · .ds-display-hero">#30102</button>
+            <span class="dsc-token-tag">.ds-display-hero · components.css</span>
+          </div>
+          <p class="ds-display-hero">Some things can only be understood by experiencing them.</p>
+          <div class="dsc-item__meta">Gloock Regular · clamp(34px, 2.85u, 68px) · line-height: 1.08 · tracking: 0.055em</div>
+        </article>
+
+        <article class="dsc-item--full" data-search="#30103 .ds-display-xl titulo paginas institucionais">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#30103 · .ds-display-xl">#30103</button>
+            <span class="dsc-token-tag">.ds-display-xl · components.css</span>
+          </div>
+          <p class="ds-display-xl">Brands for a world in motion.</p>
+          <div class="dsc-item__meta">Gloock Regular · clamp(28px, 2.15u, 52px) · line-height: 1.08 · tracking: 0.055em</div>
+        </article>
+
+        <article class="dsc-item--full" data-search="#30104 .ds-heading-md subtitulo">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#30104 · .ds-heading-md">#30104</button>
+            <span class="dsc-token-tag">.ds-heading-md · components.css</span>
+          </div>
+          <p class="ds-heading-md">What we create and how each practice serves the project.</p>
+          <div class="dsc-item__meta">Gloock Regular · clamp(18px, 1.15u, 24px) · line-height: 1.25 · tracking: 0.03em</div>
+        </article>
+
+        <div class="dsc-grid-2">
+          <article class="dsc-item" data-search="#30105 .ds-body-editorial paragrafo texto corrido">
+            <div class="dsc-item__top">
+              <button type="button" class="dsc-code-btn" data-copy="#30105 · .ds-body-editorial">#30105</button>
+              <span class="dsc-token-tag">.ds-body-editorial · components.css</span>
+            </div>
+            <p class="ds-body-editorial">
+              We’re a design and creative direction studio. We create immersive experiences, films and animation, websites, and brand identities.
+            </p>
+            <div class="dsc-item__meta">System Sans · clamp(15px, 0.88u, 18px) · line-height: 1.75 · tracking: 0.01em</div>
+          </article>
+
+          <article class="dsc-item" data-search="#30106 .ds-body-mono texto tecnico mono">
+            <div class="dsc-item__top">
+              <button type="button" class="dsc-code-btn" data-copy="#30106 · .ds-body-mono">#30106</button>
+              <span class="dsc-token-tag">.ds-body-mono · components.css</span>
+            </div>
+            <p class="ds-body-mono">
+              INTERNATIONAL RECOGNITION · RED DOT AWARD · THE WEBBY AWARDS · W3 AWARDS BEST IN SHOW.
+            </p>
+            <div class="dsc-item__meta">Azo Mono · clamp(9.5px, 0.54u, 11px) · line-height: 1.95 · tracking: 0.13em · uppercase</div>
+          </article>
+
+          <article class="dsc-item" data-search="#30107 .ojo-title .ojo-body hyperbody">
+            <div class="dsc-item__top">
+              <button type="button" class="dsc-code-btn" data-copy="#30107 · .ojo-title / .ojo-body">#30107</button>
+              <span class="dsc-token-tag">.ojo-title &amp; .ojo-body · css/ui.css</span>
+            </div>
+            <div>
+              <p class="ojo-title" style="min-height:auto;margin-bottom:10px;">ENCOUNTER</p>
+              <p class="ojo-body" style="margin:0;">MOVE SLOWLY. SEE HOW THE FORM RESPONDS TO YOUR ARRIVAL.</p>
+            </div>
+            <div class="dsc-item__meta">HUD do HYPERBODY (/experience) · Coluna 4u..20u · Largura 16u</div>
+          </article>
+
+          <article class="dsc-item" data-search="#30108 .pview-wheel-title .pview-cover-title portfolio">
+            <div class="dsc-item__top">
+              <button type="button" class="dsc-code-btn" data-copy="#30108 · .pview-wheel-title">#30108</button>
+              <span class="dsc-token-tag">.pview-wheel-title · css/portfolio.css</span>
+            </div>
+            <p style="margin:0;font-family:var(--ds-font-display);font-size:clamp(28px, calc(3.35 * var(--u)), 66px);line-height:1.06;">
+              BMW Global Brand Identity
+            </p>
+            <div class="dsc-item__meta">Roleta &amp; Capa do Portfólio (/work) · Gloock clamp(28px, 3.35u, 66px)</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         #40 · BOTÕES & CTAs (components.css · ui.css · portfolio.css)
+         ==================================================================== -->
+    <section class="dsc-section" id="sec-buttons">
+      <div class="dsc-section__head">
+        <h2 class="dsc-section__title">40 · Botões &amp; Chamadas para Ação (CTAs)</h2>
+        <span class="dsc-section__file">components.css · ui.css · portfolio.css</span>
+      </div>
+
+      <div class="dsc-grid-3">
+        <!-- #40101 -->
+        <article class="dsc-item" data-search="#40101 .ds-btn-circle botao circular seta arpao">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#40101 · .ds-btn-circle">#40101</button>
+            <span class="dsc-token-tag">.ds-btn-circle (md) · components.css</span>
+          </div>
+          <div class="dsc-stage-box">
+            <button type="button" class="ds-btn-circle">
+              <span class="ds-btn-circle__icon">
+                <svg class="ds-btn-circle__svg ojo-arrow-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5.5 13.5H18.5L14.2 9.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="ds-btn-circle__label">TRY HYPERBODY</span>
+            </button>
+          </div>
+          <div class="dsc-item__meta">Círculo clamp(36px, 2u, 46px) + Seta Arpão · Index, About, Work, Contact</div>
+        </article>
+
+        <!-- #40102 -->
+        <article class="dsc-item" data-search="#40102 .ds-btn-circle--sm botao circular pequeno">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#40102 · .ds-btn-circle--sm">#40102</button>
+            <span class="dsc-token-tag">.ds-btn-circle--sm · components.css</span>
+          </div>
+          <div class="dsc-stage-box">
+            <button type="button" class="ds-btn-circle ds-btn-circle--sm">
+              <span class="ds-btn-circle__icon">
+                <svg class="ds-btn-circle__svg ojo-arrow-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5.5 13.5H18.5L14.2 9.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="ds-btn-circle__label">COMPACT CTA</span>
+            </button>
+          </div>
+          <div class="dsc-item__meta">Círculo 28px · Variante compacta do componente createCircleCTA({ size: 'sm' })</div>
+        </article>
+
+        <!-- #40103 -->
+        <article class="dsc-item" data-search="#40103 .ds-btn-pill botao pilula">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#40103 · .ds-btn-pill">#40103</button>
+            <span class="dsc-token-tag">.ds-btn-pill · components.css</span>
+          </div>
+          <div class="dsc-stage-box">
+            <button type="button" class="ds-btn-pill">ABOUT OJO ↗</button>
+            <button type="button" class="ds-btn-pill is-active">ACTIVE PILL</button>
+          </div>
+          <div class="dsc-item__meta">Altura min 34px · Padding 0 16px · Radius 999px · Links secundários e LPs</div>
+        </article>
+
+        <!-- #40104 -->
+        <article class="dsc-item" data-search="#40104 .ojo-circle-cta botao circular experience">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#40104 · .ojo-circle-cta">#40104</button>
+            <span class="dsc-token-tag">.ojo-circle-cta · css/ui.css</span>
+          </div>
+          <div class="dsc-stage-box dsc-stage-box--dark">
+            <button type="button" class="ojo-circle-cta">
+              <span class="ojo-circle-icon">
+                <svg class="ojo-arrow-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5.5 13.5H18.5L14.2 9.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="ojo-cta-label">BEGIN ENCOUNTER</span>
+            </button>
+          </div>
+          <div class="dsc-item__meta">Versão acoplada à grade 2u × 2u do HUD de HYPERBODY (/experience)</div>
+        </article>
+
+        <!-- #40105 -->
+        <article class="dsc-item" data-search="#40105 .ojo-circle-cta--case .ojo-pill-btn">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#40105 · .ojo-pill-btn">#40105</button>
+            <span class="dsc-token-tag">.ojo-pill-btn &amp; --case · css/ui.css</span>
+          </div>
+          <div class="dsc-stage-box dsc-stage-box--dark">
+            <button type="button" class="ojo-pill-btn">CONTINUE WITH MOUSE</button>
+            <button type="button" class="ojo-circle-cta ojo-circle-cta--case">
+              <span class="ojo-circle-icon">↗</span>
+              <span class="ojo-cta-label">SEE PROJECT</span>
+            </button>
+          </div>
+          <div class="dsc-item__meta">Ações secundárias de ato (1.5u) e CTA de card lateral</div>
+        </article>
+
+        <!-- #40106 -->
+        <article class="dsc-item" data-search="#40106 .pview-rect-cta .pview-back-btn .pview-scroll-cta portfolio">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#40106 · .pview-rect-cta / .pview-back-btn">#40106</button>
+            <span class="dsc-token-tag">.pview-* · css/portfolio.css</span>
+          </div>
+          <div class="dsc-stage-box dsc-stage-box--dark">
+            <div class="ojo-portfolio">
+              <button type="button" class="pview-rect-cta">SEE PROJECT</button>
+              <button type="button" class="pview-rect-cta is-disabled">COMING SOON</button>
+              <button type="button" class="pview-back-btn pview-cover-back-btn">
+                <span class="pview-back-circle">←</span>
+                <span class="pview-back-label">BACK TO PROJECTS</span>
+              </button>
+            </div>
+          </div>
+          <div class="dsc-item__meta">Botões retangular da roleta e retorno circular do Portfólio (/work)</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         #50 · NAVEGAÇÃO, MENUS & CONTROLES
+         ==================================================================== -->
+    <section class="dsc-section" id="sec-menus">
+      <div class="dsc-section__head">
+        <h2 class="dsc-section__title">50 · Navegação, Menus &amp; Controles</h2>
+        <span class="dsc-section__file">main.css · globalTopbar.js · components.css · ui.css</span>
+      </div>
+
+      <!-- #50101 -->
+      <article class="dsc-item--full" data-search="#50101 .ojo-global-topbar header menu principal">
+        <div class="dsc-item__top">
+          <button type="button" class="dsc-code-btn" data-copy="#50101 · .ojo-global-topbar">#50101</button>
+          <span class="dsc-token-tag">.ojo-global-topbar · css/main.css + ui/globalTopbar.js</span>
+        </div>
+        <div class="dsc-stage-box dsc-stage-box--dark" style="padding:0;">
+          <div class="ojo-global-topbar" data-topbar-theme="dark">
+            <div class="ojo-gnav__inner">
+              <nav class="ojo-gnav__links">
+                <a href="#sec-menus" class="ojo-gnav__link" onclick="return false;">EXPERIENCE</a>
+                <a href="#sec-menus" class="ojo-gnav__link is-active" onclick="return false;">ABOUT</a>
+                <a href="#sec-menus" class="ojo-gnav__link" onclick="return false;">WORK</a>
+                <button type="button" class="ojo-gnav__link ojo-gnav__link--has-caret">
+                  <span>SERVICES</span><span class="ojo-gnav__caret">▾</span>
+                </button>
+                <a href="#sec-menus" class="ojo-gnav__link" onclick="return false;">CONTACT</a>
+              </nav>
+              <a href="#sec-menus" class="ojo-gnav__brand" onclick="return false;">
+                <img src="./assets/logoOJO.svg" alt="OJO" width="90" height="38" class="ojo-gnav__logo" />
+              </a>
+              <div class="ojo-gnav__right">
+                <div class="ojo-gnav__audio-group is-visible is-open">
+                  <div class="ojo-gnav__volume-drawer" style="--vol-pct: 75%;">
+                    <div class="ojo-gnav__volume-track">
+                      <span class="ojo-gnav__volume-fill"></span>
+                      <span class="ojo-gnav__volume-thumb"></span>
+                    </div>
+                  </div>
+                  <button type="button" class="ojo-gnav__audio" aria-pressed="true">
+                    <span class="ojo-gnav__audio-circle">
+                      <svg class="ojo-gnav__icon-unmuted" viewBox="0 0 24 24" width="13" height="13" fill="none">
+                        <path d="M11 5L6.5 9H3V15H6.5L11 19V5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                        <path d="M14.5 9.2C15.5 10 16 11 16 12C16 13 15.5 14 14.5 14.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      </svg>
+                    </span>
+                    <span class="ojo-gnav__audio-label">SOUND ON</span>
+                  </button>
+                </div>
+                <div class="ds-lang-switch">
+                  <button type="button" class="ds-lang-switch__btn" aria-pressed="true">PT</button>
+                  <span class="ds-lang-switch__sep">/</span>
+                  <button type="button" class="ds-lang-switch__btn" aria-pressed="false">EN</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="dsc-item__meta">Altura clamp(56px, 3.8u, 82px) · Temas dark/light · Sublinhado ativo · Controle de volume expansível</div>
+      </article>
+
+      <div class="dsc-grid-3">
+        <!-- #50102 -->
+        <article class="dsc-item" data-search="#50102 .ojo-gnav__dropdown submenu servicos">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#50102 · .ojo-gnav__dropdown">#50102</button>
+            <span class="dsc-token-tag">.ojo-gnav__dropdown · css/main.css</span>
+          </div>
+          <div class="dsc-stage-box dsc-stage-box--dark">
+            <div class="ojo-global-topbar" data-topbar-theme="dark" style="height:auto;">
+              <div class="ojo-gnav__dropdown" style="width:100%;">
+                <div class="ojo-gnav__dropdown-list">
+                  <a href="#sec-menus" class="ojo-gnav__drop-item is-current" onclick="return false;">
+                    <span class="ojo-gnav__drop-num">01</span>
+                    <span class="ojo-gnav__drop-body">
+                      <strong class="ojo-gnav__drop-title">Experiências Imersivas</strong>
+                      <span class="ojo-gnav__drop-sub">O público participa e a experiência responde.</span>
+                    </span>
+                    <span class="ojo-gnav__drop-arrow">↗</span>
+                  </a>
+                  <a href="#sec-menus" class="ojo-gnav__drop-item" onclick="return false;">
+                    <span class="ojo-gnav__drop-num">02</span>
+                    <span class="ojo-gnav__drop-body">
+                      <strong class="ojo-gnav__drop-title">Motion &amp; CGI</strong>
+                      <span class="ojo-gnav__drop-sub">Damos movimento a produtos, histórias e marcas.</span>
+                    </span>
+                    <span class="ojo-gnav__drop-arrow">↗</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dsc-item__meta">Largura clamp(310px, 23u, 400px) · Radius 12px · Blur 18px</div>
+        </article>
+
+        <!-- #50103 -->
+        <article class="dsc-item" data-search="#50103 .ds-lang-switch seletor idioma pt en">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#50103 · .ds-lang-switch">#50103</button>
+            <span class="dsc-token-tag">.ds-lang-switch · components.css</span>
+          </div>
+          <div class="dsc-stage-box">
+            <div class="ds-lang-switch">
+              <button type="button" class="ds-lang-switch__btn" aria-pressed="true">PT</button>
+              <span class="ds-lang-switch__sep">/</span>
+              <button type="button" class="ds-lang-switch__btn" aria-pressed="false">EN</button>
+            </div>
+          </div>
+          <div class="dsc-item__meta">Seletor PT / EN sincronizado com i18n.setLanguage()</div>
+        </article>
+
+        <!-- #50104 -->
+        <article class="dsc-item" data-search="#50104 .ojo-scrollbar arco lateral curved scrollbar">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#50104 · .ojo-scrollbar">#50104</button>
+            <span class="dsc-token-tag">.ojo-scrollbar · ui.css + curvedScrollbar.js</span>
+          </div>
+          <div class="dsc-stage-box dsc-stage-box--dark" style="min-height:140px;justify-content:space-between;">
+            <div>
+              <p class="ds-body-mono" style="color:#f3f0ea;">ARCO DE NAVEGAÇÃO Z-AXIS</p>
+              <p class="ds-body-mono" style="font-size:9px;margin-top:6px;">Largura 160px · Eixo direito em 78u · Mola gaussiana</p>
+            </div>
+            <svg width="70" height="120" viewBox="0 0 70 120" fill="none" aria-hidden="true">
+              <path d="M58 6 L58 34 Q24 60 58 86 L58 114" stroke="#f3f0ea" stroke-opacity="0.55" stroke-width="1"/>
+              <path d="M58 6 L58 28 Q38 60 58 92 L58 114" stroke="#f3f0ea" stroke-opacity="0.22" stroke-width="0.75"/>
+              <circle cx="58" cy="60" r="2.6" fill="#f3f0ea"/>
+              <text x="20" y="63" fill="#f3f0ea" font-family="monospace" font-size="9" font-weight="600">03</text>
+            </svg>
+          </div>
+          <div class="dsc-item__meta">Ativo em /experience (8 atos) e /about (11 estações)</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         #60 · FORMULÁRIOS & CAMPOS (components.css)
+         ==================================================================== -->
+    <section class="dsc-section" id="sec-forms">
+      <div class="dsc-section__head">
+        <h2 class="dsc-section__title">60 · Formulários &amp; Campos de Entrada</h2>
+        <span class="dsc-section__file">design-system/components.css</span>
+      </div>
+
+      <article class="dsc-item--full" data-search="#60101 .ds-form .ds-field .ds-input .ds-textarea formulario">
+        <div class="dsc-item__top">
+          <button type="button" class="dsc-code-btn" data-copy="#60101 · .ds-form / .ds-input / .ds-textarea">#60101</button>
+          <span class="dsc-token-tag">.ds-form · .ds-field · .ds-input · .ds-textarea</span>
+        </div>
+
+        <form class="ds-form" style="max-width:560px;" onsubmit="return false;">
+          <label class="ds-field">
+            <span class="ds-field__label">NOME (.ds-field__label)</span>
+            <input type="text" class="ds-input" placeholder="Fred Breslau (.ds-input)" />
+          </label>
+          <label class="ds-field">
+            <span class="ds-field__label">SOBRE O PROJETO</span>
+            <textarea class="ds-textarea" rows="3" placeholder="Conte o que você está planejando... (.ds-textarea)"></textarea>
+          </label>
+        </form>
+
+        <div class="dsc-item__meta">Fundo transparente · Borda inferior 1px solid --ds-border-default · Foco em --ds-accent-primary</div>
+      </article>
+    </section>
+
+    <!-- ====================================================================
+         #70 · CARDS, HUDs & OVERLAYS (components.css · ui.css · main.css)
+         ==================================================================== -->
+    <section class="dsc-section" id="sec-cards">
+      <div class="dsc-section__head">
+        <h2 class="dsc-section__title">70 · Cards Editoriais, HUDs &amp; Overlays</h2>
+        <span class="dsc-section__file">components.css · ui.css · main.css</span>
+      </div>
+
+      <div class="dsc-grid-2">
+        <!-- #70101 -->
+        <article class="dsc-item" data-search="#70101 .inst-cap-card card premio frente servico">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#70101 · .inst-cap-card">#70101</button>
+            <span class="dsc-token-tag">.inst-cap-card · css/main.css</span>
+          </div>
+          <div class="inst-capabilities-grid" style="grid-template-columns:1fr;">
+            <div class="inst-cap-card">
+              <span class="inst-cap-num">2021 · RED DOT AWARD</span>
+              <h3 class="inst-cap-title">BMW Global Brand Identity</h3>
+              <p class="inst-cap-desc">Sistema visual global unificado para BMW, BMW M e BMW i.</p>
+            </div>
+          </div>
+          <div class="dsc-item__meta">Grid com separador 1px (--ds-border-subtle) · Padding clamp(24px, 2.2u, 38px)</div>
+        </article>
+
+        <!-- #70102 -->
+        <article class="dsc-item" data-search="#70102 .ojo-case-card card lateral experience">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#70102 · .ojo-case-card">#70102</button>
+            <span class="dsc-token-tag">.ojo-case-card · css/ui.css</span>
+          </div>
+          <div class="dsc-stage-box dsc-stage-box--dark">
+            <div class="ojo-case-card">
+              <div class="ojo-case-thumb">
+                <div class="ojo-thumb-art"><span class="ojo-thumb-num">02</span></div>
+              </div>
+              <div class="ojo-case-content">
+                <div>
+                  <h4 class="ojo-case-title">Devenir</h4>
+                  <p class="ojo-case-body">SINAIS CAPTADOS POR UM HEADSET TRANSFORMAM A PAISAGEM.</p>
+                </div>
+                <div class="ojo-case-footer">
+                  <button type="button" class="ojo-circle-cta ojo-circle-cta--case">
+                    <span class="ojo-circle-icon">↗</span>
+                    <span class="ojo-cta-label">VER PROJETO</span>
+                  </button>
+                  <div class="ojo-case-bar"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dsc-item__meta">Proporção fixa na grade: Thumb 5u × 8u + Coluna 14u (gap 1u)</div>
+        </article>
+
+        <!-- #70103 -->
+        <article class="dsc-item" data-search="#70103 .ojo-scroll-guide pilula guia rodape">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#70103 · .ojo-scroll-guide">#70103</button>
+            <span class="dsc-token-tag">.ojo-scroll-guide · css/ui.css</span>
+          </div>
+          <div class="dsc-stage-box dsc-stage-box--dark">
+            <div class="ojo-scroll-guide">
+              <span class="ojo-scroll-guide__dot"></span>
+              <span class="ojo-scroll-guide__text">USE O ARCO À DIREITA OU</span>
+              <button type="button" class="ojo-scroll-guide__btn">
+                <span>INICIAR ENCONTRO</span>
+                <span class="ojo-scroll-guide__arrow">→</span>
+              </button>
+            </div>
+          </div>
+          <div class="dsc-item__meta">Pílula flutuante da Cena 01 · Radius 999px · Backdrop blur 16px</div>
+        </article>
+
+        <!-- #70104 -->
+        <article class="dsc-item" data-search="#70104 .ds-loader tela carregamento">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#70104 · .ds-loader">#70104</button>
+            <span class="dsc-token-tag">.ds-loader · components.css</span>
+          </div>
+          <div class="dsc-stage-box dsc-stage-box--dark">
+            <div class="ds-loader" style="padding:20px;">
+              <div class="ds-loader__inner" style="gap:12px;">
+                <div class="ds-loader__lens" style="width:52px;height:52px;">
+                  <div class="ds-loader__ring-outer"></div>
+                  <div class="ds-loader__ring-inner" style="inset:10px;"></div>
+                </div>
+                <span class="ds-eyebrow">HYPERBODY · INITIALIZATION</span>
+                <h3 class="ds-heading-md">Preparing the interactive space</h3>
+              </div>
+            </div>
+          </div>
+          <div class="dsc-item__meta">Overlay z-index 800 · Anéis concêntricos animados sem porcentagem artificial</div>
+        </article>
+
+        <!-- #70105 -->
+        <article class="dsc-item" data-search="#70105 .inst-client-cell logo cliente">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#70105 · .inst-client-cell">#70105</button>
+            <span class="dsc-token-tag">.inst-clients-grid / .inst-client-cell · main.css</span>
+          </div>
+          <div class="inst-clients-grid" style="grid-template-columns:repeat(3, 1fr);">
+            <div class="inst-client-cell"><img src="./assets/client_logos/bmw.png" alt="BMW" class="inst-client-logo" /></div>
+            <div class="inst-client-cell"><img src="./assets/client_logos/siemens.png" alt="Siemens" class="inst-client-logo" /></div>
+            <div class="inst-client-cell"><img src="./assets/client_logos/dentsu.png" alt="dentsu" class="inst-client-logo" /></div>
+          </div>
+          <div class="dsc-item__meta">Célula altura clamp(118px, 8.6u, 152px) · Logo mix-blend-mode: screen · Opacidade 0.64 &rarr; 1.0</div>
+        </article>
+
+        <!-- #70106 -->
+        <article class="dsc-item" data-search="#70106 .ojo-ft-session-badge badge cristal assinatura">
+          <div class="dsc-item__top">
+            <button type="button" class="dsc-code-btn" data-copy="#70106 · .ojo-ft-session-badge">#70106</button>
+            <span class="dsc-token-tag">.ojo-ft-session-badge · main.css</span>
+          </div>
+          <div class="dsc-stage-box dsc-stage-box--dark">
+            <div class="ojo-site-footer" style="border:none;padding:0;">
+              <div class="ojo-ft-session-badge">
+                <span class="ojo-ft-col-title">SESSION SIGNATURE</span>
+                <div class="ojo-ft-hash">#OJO-842</div>
+                <div class="ojo-ft-meta">48S RECORDED · 12 SPIRES</div>
+                <a href="#sec-cards" class="ojo-pill-btn" onclick="return false;">VIEW MEMORY CRYSTAL ↗</a>
+              </div>
+            </div>
+          </div>
+          <div class="dsc-item__meta">Card de assinatura da sessão / atalho do Cristal de Memória no rodapé</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         #80 · RODAPÉ UNIFICADO (institutionalPages.js + main.css)
+         ==================================================================== -->
+    <section class="dsc-section" id="sec-footer">
+      <div class="dsc-section__head">
+        <h2 class="dsc-section__title">80 · Rodapé Unificado</h2>
+        <span class="dsc-section__file">pages/institutionalPages.js · css/main.css</span>
+      </div>
+
+      <article class="dsc-item--full" data-search="#80101 .ojo-site-footer rodape footer">
+        <div class="dsc-item__top">
+          <button type="button" class="dsc-code-btn" data-copy="#80101 · .ojo-site-footer">#80101</button>
+          <span class="dsc-token-tag">.ojo-site-footer · css/main.css</span>
+        </div>
+
+        <footer class="ojo-site-footer" style="border-top:none;padding-top:12px;">
+          <div class="ojo-ft-top">
+            <div class="ojo-ft-cta-block">
+              <span class="ojo-ft-kicker">— CONTACT</span>
+              <h2 class="ojo-ft-headline">LET’S TALK ABOUT YOUR PROJECT.</h2>
+              <a href="mailto:hello@ojo-studio.com" class="ojo-ft-mail">
+                <span class="ojo-circle-icon">↗</span>
+                <span>hello@ojo-studio.com</span>
+              </a>
+            </div>
+            <div class="ojo-ft-session-badge">
+              <span class="ojo-ft-col-title">HYPERBODY</span>
+              <div class="ojo-ft-hash">OJO · 01—04</div>
+              <div class="ojo-ft-meta">DIGITAL SCULPTURE &amp; MEMORY CRYSTAL</div>
+              <a href="#sec-footer" class="ojo-pill-btn" onclick="return false;">TRY HYPERBODY ↗</a>
+            </div>
+          </div>
+
+          <div class="ojo-ft-grid ojo-ft-grid--4col">
+            <div class="ojo-ft-col">
+              <span class="ojo-ft-col-title">NAVIGATION</span>
+              <ul class="ojo-ft-list">
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Experience</a></li>
+                <li><a href="#sec-footer" class="ojo-ft-link is-current" onclick="return false;">About</a></li>
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Work</a></li>
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Services</a></li>
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Contact</a></li>
+              </ul>
+            </div>
+            <div class="ojo-ft-col">
+              <span class="ojo-ft-col-title">SERVICES</span>
+              <ul class="ojo-ft-list">
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Immersive Experiences</a></li>
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Motion &amp; CGI</a></li>
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Web</a></li>
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Branding</a></li>
+              </ul>
+            </div>
+            <div class="ojo-ft-col">
+              <span class="ojo-ft-col-title">SOCIAL</span>
+              <ul class="ojo-ft-list">
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Instagram ↗</a></li>
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">LinkedIn ↗</a></li>
+              </ul>
+            </div>
+            <div class="ojo-ft-col">
+              <span class="ojo-ft-col-title">STUDIO &amp; LEGAL</span>
+              <ul class="ojo-ft-list">
+                <li class="ojo-ft-item">Working internationally</li>
+                <li><a href="#sec-footer" class="ojo-ft-link" onclick="return false;">Impressum &amp; Privacy</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="ojo-ft-bottom">
+            <span>© 2026 OJO STUDIO</span>
+            <span>WORKING INTERNATIONALLY</span>
+            <button type="button" class="ojo-circle-cta ojo-circle-cta--sm" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+              <span class="ojo-cta-label">TOP</span>
+              <span class="ojo-circle-icon">↑</span>
+            </button>
+          </div>
+        </footer>
+
+        <div class="dsc-item__meta">Grade de 4 colunas + CTA superior + Assinatura de sessão + Barra legal e botão TOP</div>
+      </article>
+    </section>
+  </main>
+
+  <div class="dsc-toast" id="dscToast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import { DS_TOKENS, syncMasterGridVars } from './design-system/tokens.js';
+
+    const gridEl = document.getElementById('ojoDevGrid');
+    const readoutEl = document.getElementById('dscGridReadout');
+    const btnGrid = document.getElementById('btnToggleGrid');
+    const btnTheme = document.getElementById('btnToggleTheme');
+    const searchInput = document.getElementById('dscSearchInput');
+    const toastEl = document.getElementById('dscToast');
+
+    function updateGridMetrics() {
+      syncMasterGridVars();
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vh = window.innerHeight;
+      const u = vw / DS_TOKENS.grid.desktopColumns;
+      const cols = vw <= DS_TOKENS.breakpoints.mobileMax ? 12 : vw <= DS_TOKENS.breakpoints.tabletMax ? 40 : 80;
+      readoutEl.textContent = `1u = ${u.toFixed(2)}px · ${vw}×${vh} · ${cols} COLUNAS`;
+    }
+
+    updateGridMetrics();
+    window.addEventListener('resize', updateGridMetrics);
+
+    function toggleGrid() {
+      const visible = gridEl.classList.toggle('visible');
+      btnGrid.classList.toggle('is-on', visible);
+      btnGrid.textContent = `GRID 80u [F9] · ${visible ? 'ON' : 'OFF'}`;
+    }
+
+    btnGrid.addEventListener('click', toggleGrid);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F9' || e.code === 'F9') {
+        e.preventDefault();
+        toggleGrid();
+      }
+    });
+
+    btnTheme.addEventListener('click', () => {
+      const next = document.body.dataset.dsTheme === 'light' ? 'dark' : 'light';
+      document.body.dataset.dsTheme = next;
+      btnTheme.textContent = `TEMA: ${next.toUpperCase()}`;
+    });
+
+    // Cópia rápida do código #XXXXX
+    let toastTimer = null;
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const val = btn.dataset.copy;
+        try {
+          await navigator.clipboard.writeText(val);
+        } catch {}
+        toastEl.textContent = `COPIADO: ${val}`;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 1800);
+      });
+    });
+
+    // Filtro instantâneo por #código ou nome
+    const items = Array.from(document.querySelectorAll('[data-search]'));
+    const sections = Array.from(document.querySelectorAll('.dsc-section'));
+
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      items.forEach((el) => {
+        const hay = `${el.dataset.search || ''} ${el.textContent || ''}`.toLowerCase();
+        el.classList.toggle('is-hidden-by-filter', Boolean(q) && !hay.includes(q));
+      });
+      sections.forEach((sec) => {
+        const visibleCount = sec.querySelectorAll('[data-search]:not(.is-hidden-by-filter)').length;
+        sec.classList.toggle('is-hidden-by-filter', Boolean(q) && visibleCount === 0);
+      });
+    });
+  </script>
+</body>
+</html>
