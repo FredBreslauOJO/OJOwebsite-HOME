@@ -326,6 +326,14 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
         return;
       }
       character = inst;
+      for (const side of ['R_', 'L_']) {
+        const axis = (a,b) => inst.getBoneWorldPos(side+b).sub(inst.getBoneWorldPos(side+a)).normalize();
+        bindAxes[side] = {
+          upper: axis('Shoulder_Ball','Elbow'), forearm: axis('Elbow','Wrist'),
+          hand: axis('Wrist','Hand_End'), shin: axis('Knee_Down','Ankle'),
+          foot: axis('Ankle','Ball'), toes: axis('Ball','Foot_End'),
+        };
+      }
       character.material.emissive.setHex(0xfde68a);
       character.material.emissiveIntensity = 0;
 
@@ -642,6 +650,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     spineNodes.push({ pos: new THREE.Vector3(0, accY, 0), prev: new THREE.Vector3(0, accY, 0), vel: new THREE.Vector3(), baseMass: SPINE_NODE_MASS[i] });
     if (i < 8) accY += SPINE_SEG_LENS[i];
   }
+  const opposition = new SpringScalar();
   const twistSprings = Array.from({ length: 8 }, () => new SpringScalar(0));
   const spineBoneQuats = Array.from({ length: 8 }, () => new THREE.Quaternion());
 
@@ -1064,13 +1073,23 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       for (let i = 0; i < 8; i++) { postP[i] = THREE.MathUtils.lerp(postP[i], sovP[i], sovW); goalTw[i] *= (1 - sovW); }
     }
 
+    // Contrapeso em S: a bacia cede e o tórax responde na direção oposta.
+    const heldLeft = state.lastActiveId?.endsWith('L') ?? false;
+    const freeSide = /[LR]$/.test(state.lastActiveId) ? (heldLeft ? 1 : -1) : (pullDir.x > 0 ? -1 : 1);
+    const resistance = state.mode === 'STRUGGLING' ? grabW * (0.60 + 0.4 * intensity) : 0;
+    const counter = opposition.step(freeSide * resistance, 6.5, dt, -1, 1);
+    const arc = DEG(4.5) * counter + DEG(1.4) * Math.sin(t * 0.72) * (1 - sovW);
+    restPelvis.x -= 0.15 * counter;
+    goalTw[1] -= DEG(6) * counter;
+    goalTw[4] += DEG(7) * counter;
+    postP[3] -= DEG(5) * Math.abs(counter);
     const twOmega = THREE.MathUtils.lerp((4.4 / visc) * (1 + intensity * 0.5), 12.0 / visc, burst);
     const curTw = twistSprings.map((sp, i) => sp.step(goalTw[i], twOmega, dt, -SPINE_SEG_ROM[i].twist, SPINE_SEG_ROM[i].twist));
 
     idealNodes[0].copy(restPelvis);
     let idQ = new THREE.Quaternion().setFromAxisAngle(UP, curTw[0]);
     for (let i = 0; i < 8; i++) {
-      idQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(postP[i], i === 0 ? 0 : curTw[i], 0, 'YXZ')));
+      idQ.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(postP[i], i === 0 ? 0 : curTw[i], arc * (i < 2 ? 1 : i < 5 ? -1.3 : 0.55), 'YXZ')));
       idealNodes[i + 1].copy(idealNodes[i]).addScaledVector(UP.clone().applyQuaternion(idQ), SPINE_SEG_LENS[i]);
     }
     const idealCOM = new THREE.Vector3();
@@ -1254,20 +1273,32 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
         const contested = uPos.clone().lerp(capSh, baseTug).lerp(isL ? gHL : gHR, yankEnv * 0.94);
         if (isL) tgtHL.lerp(contested, actW); else tgtHR.lerp(contested, actW);
 
-        const capElb = isL ? dancer.elbowL : dancer.elbowR, capHnd = isL ? dancer.handL : dancer.handR;
-        const assist = capElb.clone().lerp(capHnd, 0.65).addScaledVector(tFwd, 0.09).lerp(isL ? gHR : gHL, yankEnv * 0.9 + irritation * 0.25);
-        const defW = Math.max(remapSmooth(intensity, 0.18, 0.55) * actW, yankEnv * actW);
-        if (isL) tgtHR.lerp(assist, defW); else tgtHL.lerp(assist, defW);
-        tgtFR.lerp(gFR, yankEnv * actW * 0.85);
+        // O braço livre prolonga a diagonal em vez de agarrar o outro pulso.
+        const sweep = Math.sin(state.holdDuration * 1.65);
+        const freeShoulder = isL ? dancer.shoulderR : dancer.shoulderL;
+        const extension = new THREE.Vector3(freeSide * (0.75 - 0.22 * sweep), 0.56 + 0.42 * sweep, 0.16)
+          .setLength(reach * 0.985).applyQuaternion(dancer.upperThoraxQuat).add(freeShoulder);
+        (isL ? tgtHR : tgtHL).lerp(extension, actW * (1 - yankEnv * 0.42));
+        const trailingHip = isL ? dancer.hipL : dancer.hipR;
+        const trail = trailingHip.clone().addScaledVector(pRight, -freeSide * stride * 0.46)
+          .addScaledVector(pUp, -stride * 0.78).addScaledVector(pFwd, -stride * 0.32);
+        (isL ? tgtFL : tgtFR).lerp(trail, actW);
       } else if (gId === 'footL' || gId === 'footR') {
         const isL = gId === 'footL';
         const contestedF = uPos.clone().lerp(dancer.pelvis, baseTug * 0.75).lerp(isL ? gFL : gFR, yankEnv * 0.94);
         if (isL) tgtFL.lerp(contestedF, actW); else tgtFR.lerp(contestedF, actW);
-        const shld = Math.max(remapSmooth(intensity, 0.22, 0.60), yankEnv) * actW;
-        tgtHL.lerp(gHL, shld); tgtHR.lerp(gHR, shld);
-      } else {
-        const shld = Math.max(remapSmooth(intensity, 0.20, 0.55), yankEnv) * actW;
-        tgtHL.lerp(gHL, shld); tgtHR.lerp(gHR, shld); tgtFR.lerp(gFR, shld * 0.75);
+      }
+      if (gId !== 'handL' && gId !== 'handR') {
+        const high = freeSide > 0 ? tgtHR : tgtHL;
+        const low = freeSide > 0 ? tgtHL : tgtHR;
+        const lift = freeSide > 0 ? dancer.shoulderR : dancer.shoulderL;
+        const reachBack = freeSide > 0 ? dancer.shoulderL : dancer.shoulderR;
+        high.lerp(lift.clone().addScaledVector(tRight, freeSide * reach * 0.52)
+          .addScaledVector(tUp, reach * 0.82).addScaledVector(tFwd, 0.12), actW);
+        low.lerp(reachBack.clone().addScaledVector(tRight, -freeSide * reach * 0.84)
+          .addScaledVector(tUp, -reach * 0.34).addScaledVector(tFwd, 0.18), actW);
+        tgtHL.lerp(gHL, yankEnv * actW * 0.55);
+        tgtHR.lerp(gHR, yankEnv * actW * 0.55);
       }
     }
 
@@ -1417,7 +1448,40 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   // Transfere direções locais dos segmentos, sem mirar juntas de outro esqueleto.
   const tmpPoleL = new THREE.Vector3();
   const tmpPoleR = new THREE.Vector3();
-  const tmpToeDir = new THREE.Vector3();
+  const bindAxes = {};
+  // Transporta a orientação do segmento pai pelo arco mais curto. Um polo
+  // fixo no mundo inverteria a palma ao passar pela direção desse polo.
+  function followAxis(parentDelta, axis, target) {
+    const from = axis.clone().applyQuaternion(parentDelta);
+    return new THREE.Quaternion().setFromUnitVectors(from, target.normalize()).multiply(parentDelta);
+  }
+
+  function poseArm(side, elbow, shoulder, wrist, close, t) {
+    const axes = bindAxes[side];
+    const upper = followAxis(dancer.upperThoraxQuat, axes.upper, elbow.clone().sub(shoulder));
+    character.applyWorldDeltaToBone(side+'Shoulder_Ball', upper);
+    const line = wrist.clone().sub(elbow).normalize();
+    const forearm = followAxis(upper, axes.forearm, line);
+    character.applyWorldDeltaToBone(side+'Elbow', forearm);
+    const neutral = followAxis(forearm, axes.hand, line);
+    const bend = DEG(6 + 3 * Math.sin(t * 1.2 + (side === 'R_' ? 0 : 1.2)) + 11 * close);
+    const lateral = new THREE.Vector3(1,0,0).applyQuaternion(neutral);
+    neutral.premultiply(new THREE.Quaternion().setFromAxisAngle(lateral, bend));
+    character.applyWorldDeltaToBone(side+'Wrist', neutral);
+  }
+
+  function pointFoot(side, shin, t) {
+    const axes = bindAxes[side];
+    const lower = character.bones[side+'Knee_Down'].getWorldQuaternion(new THREE.Quaternion())
+      .multiply(character.restWorldQuats[side+'Knee_Down'].clone().invert());
+    const pitch = DEG(16 + 3 * Math.sin(0.95 * t + (side === 'R_' ? 0 : 1.4)));
+    const lateral = axes.foot.clone().cross(axes.shin).normalize().applyQuaternion(lower);
+    const line = shin.clone().normalize().applyAxisAngle(lateral, -pitch);
+    const ankle = followAxis(lower, axes.foot, line);
+    character.applyWorldDeltaToBone(side+'Ankle', ankle);
+    const toeLine = line.clone().applyAxisAngle(lateral, -DEG(6));
+    character.applyWorldDeltaToBone(side+'Ball', followAxis(ankle, axes.toes, toeLine));
+  }
 
   function syncCharacterRigToSolver(t = 0, yankActive = false) {
     if (!character) return;
@@ -1436,25 +1500,11 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     character.applyWorldDeltaToBone('Neck', spineBoneQuats[5]);
     character.applyWorldDeltaToBone('Head', dancer.headQuat);
 
-    const tFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(dancer.upperThoraxQuat);
     const pRight = new THREE.Vector3(1, 0, 0).applyQuaternion(dancer.pelvisQuat);
     const pFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(dancer.pelvisQuat);
 
-    // 2. Braço Esquerdo (Ombro -> Cotovelo -> Punho)
-    tmpDir.subVectors(dancer.elbowL, dancer.shoulderL);
-    character.aimBoneWithPole('R_Shoulder_Ball', tmpDir, tFwd);
-
-    tmpDir.subVectors(dancer.handL, dancer.elbowL);
-    character.aimBoneWithPole('R_Elbow', tmpDir, tFwd);
-    character.setBoneOffsetEuler('R_Wrist', state.handCloseL * 0.35, 0, 0);
-
-    // 3. Braço Direito (Ombro -> Cotovelo -> Punho)
-    tmpDir.subVectors(dancer.elbowR, dancer.shoulderR);
-    character.aimBoneWithPole('L_Shoulder_Ball', tmpDir, tFwd);
-
-    tmpDir.subVectors(dancer.handR, dancer.elbowR);
-    character.aimBoneWithPole('L_Elbow', tmpDir, tFwd);
-    character.setBoneOffsetEuler('L_Wrist', state.handCloseR * 0.35, 0, 0);
+    poseArm('R_', dancer.elbowL, dancer.shoulderL, dancer.handL, state.handCloseL, t);
+    poseArm('L_', dancer.elbowR, dancer.shoulderR, dancer.handR, state.handCloseR, t);
 
     // 4. Perna Esquerda (Quadril -> Joelho -> Tornozelo -> Pé) com polo de joelho para frente/fora
     tmpPoleL.copy(pFwd).addScaledVector(pRight, -0.24).normalize();
@@ -1469,11 +1519,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       tmpDir.subVectors(dancer.footL, dancer.kneeL);
       character.aimBoneWithPole('R_Knee_Down', tmpDir, tmpPoleL);
     }
-    if (character.bones['R_Ankle']) {
-      const pointAng = (yankActive ? -0.22 : -0.45) + Math.sin(t * 0.9) * 0.04;
-      tmpToeDir.copy(pFwd).addScaledVector(pRight, -0.14).addScaledVector(UP, pointAng).normalize();
-      character.aimBoneWithPole('R_Ankle', tmpToeDir, UP);
-    }
+    pointFoot('R_', tmpDir, t);
 
     // 5. Perna Direita (Quadril -> Joelho -> Tornozelo -> Pé) com polo de joelho para frente/fora
     tmpPoleR.copy(pFwd).addScaledVector(pRight, 0.24).normalize();
@@ -1488,11 +1534,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       tmpDir.subVectors(dancer.footR, dancer.kneeR);
       character.aimBoneWithPole('L_Knee_Down', tmpDir, tmpPoleR);
     }
-    if (character.bones['L_Ankle']) {
-      const pointAng = (yankActive ? -0.22 : -0.45) + Math.sin(t * 0.9 + 1.4) * 0.04;
-      tmpToeDir.copy(pFwd).addScaledVector(pRight, 0.14).addScaledVector(UP, pointAng).normalize();
-      character.aimBoneWithPole('L_Ankle', tmpToeDir, UP);
-    }
+    pointFoot('L_', tmpDir, t);
 
     character.root.updateMatrixWorld(true);
   }
