@@ -21,15 +21,15 @@ const STAGE_MANIFEST = [
   },
   {
     index: 2,
-    id: 'hand',
-    domId: 'sec-hand',
-    load: () => import('../experiences/handGame.js').then((m) => ({ factory: m.createHandExperience })),
-  },
-  {
-    index: 3,
     id: 'face',
     domId: 'sec-face',
     load: () => import('../experiences/faceAvatar.js').then((m) => ({ factory: m.createFaceExperience })),
+  },
+  {
+    index: 3,
+    id: 'hand',
+    domId: 'sec-hand',
+    load: () => import('../experiences/handGame.js').then((m) => ({ factory: m.createHandExperience })),
   },
   {
     index: 4,

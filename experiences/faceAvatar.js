@@ -178,15 +178,61 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
       if (stats.syncProgress >= 100) {
         stats.completedOnce = true;
-        statusText.textContent = 'Sincronia concluída! Desbloqueando Ato III...';
+        statusText.textContent = 'Sincronia concluída!';
         telemetry.updateMetrics({
           faceCompleted: true,
           headYawRange: THREE.MathUtils.clamp(stats.maxYaw, 0.2, 1.1),
           headPitchRange: THREE.MathUtils.clamp(stats.maxPitch, 0.2, 0.8),
           expressionPeak: THREE.MathUtils.clamp(stats.maxExpr, 0.2, 1.0),
         });
-        setTimeout(() => onComplete(), 1100);
+        beginPOV();
       }
+    }
+  }
+
+  let flight = null;
+
+  function beginPOV() {
+    if (!character || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      onComplete();
+      return;
+    }
+    const rotation = smoothRotations.get('Head')?.clone() ?? new THREE.Quaternion();
+    const pivot = character.getBoneWorldPos('Head', controls.target.clone())
+      .add(new THREE.Vector3(0, 0.075, 0).applyQuaternion(rotation));
+    const offset = camera.position.clone().sub(pivot).applyQuaternion(rotation.clone().invert());
+    const start = new THREE.Spherical().setFromVector3(offset);
+    controls.enabled = false;
+    flight = {
+      position: camera.position.clone(), fov: camera.fov, pivot, rotation, start,
+      began: performance.now(), sent: false, aim: new THREE.Vector3(),
+    };
+  }
+
+  function animatePOV() {
+    const f = flight;
+    const elapsed = (performance.now() - f.began) / 1000;
+    const orbit = THREE.MathUtils.smoothstep(elapsed, 0, 0.92);
+    const enter = THREE.MathUtils.smoothstep(elapsed, 0.86, 1.24);
+    const { lerp } = THREE.MathUtils;
+    const endYaw = f.start.theta < 0 ? -Math.PI : Math.PI;
+    camera.position.setFromSphericalCoords(
+      lerp(f.start.radius, 0.42, orbit),
+      lerp(f.start.phi, Math.PI / 2, orbit) - 0.16 * Math.sin(Math.PI * orbit),
+      lerp(f.start.theta, endYaw, orbit)
+    );
+    camera.position.z += 0.51 * enter;
+    camera.position.applyQuaternion(f.rotation).add(f.pivot);
+    f.aim.set(0, 0, enter).applyQuaternion(f.rotation).add(f.pivot);
+    camera.lookAt(f.aim.lerpVectors(controls.target, f.aim, orbit));
+    camera.fov = lerp(f.fov, 40, enter);
+    camera.updateProjectionMatrix();
+
+    // Inicie a mistura óptica antes de atravessar a nuca.
+    if (enter > 0.36) character.root.visible = false;
+    if (!f.sent && elapsed >= 0.75) {
+      f.sent = true;
+      onComplete();
     }
   }
 
@@ -249,7 +295,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
     const vid = cameraManager.videoEl;
-    if (cameraReady && faceLandmarker && vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.currentTime !== lastVideoTime) {
+    if (!flight && cameraReady && faceLandmarker && vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.currentTime !== lastVideoTime) {
       lastVideoTime = vid.currentTime;
       const ts = Math.max(performance.now(), lastTsMs + 1);
       lastTsMs = ts;
@@ -265,7 +311,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       }
     }
 
-    if (character) {
+    if (!flight && character) {
       const alpha = 1 - Math.exp(-dt * 16);
       const breath = Math.sin(t * 1.4);
       const { pitch, yaw, roll, jawOpen, browUp } = targetHeadPose;
@@ -277,7 +323,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       character.dampBoneOffsetEuler('L_Shoulder_Ball', 0, 0, breath * 0.014, alpha);
     }
 
-    controls.update();
+    if (flight) animatePOV();
+    else controls.update();
     followGarden(character, dt);
     renderer.render(scene, camera);
   }
@@ -295,6 +342,23 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     },
     pause() {
       running = false;
+      if (flight) {
+        character.root.visible = true;
+        camera.position.copy(flight.position);
+        camera.fov = flight.fov;
+        camera.updateProjectionMatrix();
+        controls.enabled = true;
+        controls.update();
+        flight = null;
+      }
+      if (stats.completedOnce) {
+        stats.completedOnce = false;
+        stats.syncProgress = 0;
+        neutralInvQuat = null;
+        syncPctEl.textContent = '0';
+        syncBarEl.style.width = '0%';
+        statusText.textContent = 'Vire o rosto devagar para sincronizar.';
+      }
       cameraManager.hidePreview();
     },
     destroy() {

@@ -36,7 +36,7 @@ const HAND_CONNECTIONS = [
 export function createHandExperience({ container, telemetry, cameraManager, onComplete }) {
   container.innerHTML = `
     <div class="exp-hud">
-      <span class="exp-step">Ato I · Captura de Mão & Espaço</span>
+      <span class="exp-step">Ato II · Captura de Mão & Espaço</span>
       <h2>Alinhamento Cinético (<span id="handAlignedCount">0</span>/3)</h2>
       <p id="handStatusText">Ative a câmera e use o movimento de pinça (polegar + indicador) para alinhar os 3 artefatos nos anéis centrais.</p>
       <div class="exp-actions">
@@ -308,7 +308,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
 
         if (stats.alignedCount === 3) {
           alignBeam.material.color.setHex(0xb8ff57);
-          statusText.textContent = 'Alinhamento completo! Avançando para o Ato II...';
+          statusText.textContent = 'Alinhamento completo!';
           const entropy = THREE.MathUtils.clamp(((stats.maxX - stats.minX) + (stats.maxY - stats.minY)) * 0.35, 0.15, 1.0);
           telemetry.updateMetrics({
             handCompleted: true,
@@ -427,7 +427,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       cameraReady = true;
       btnCam.textContent = 'Câmera Ativa';
       btnCalib.disabled = false;
-      if (running) cameraManager.showPreview('Ato I · Mão');
+      if (running) cameraManager.showPreview('Ato II · Mão');
       statusText.textContent = 'Pinça pronta! Alinhe os 3 objetos nos anéis azuis.';
     } catch (err) {
       statusText.textContent = `Erro na câmera: ${err.message}`;
@@ -502,7 +502,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
         resize();
         clock.getDelta();
         if (cameraManager.stream && !cameraReady) activateHandTracking();
-        else if (cameraReady) cameraManager.showPreview('Ato I · Mão');
+        else if (cameraReady) cameraManager.showPreview('Ato II · Mão');
         loop();
       }
     },
