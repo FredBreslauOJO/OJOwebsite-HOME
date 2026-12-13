@@ -1,11 +1,7 @@
 import * as THREE from 'three';
+import { createCharacterInstance } from '../core/characterAsset.js';
 
 const DEG = THREE.MathUtils.degToRad;
-
-function smoothstep(edge0, edge1, x) {
-  const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0 || 0.0001), 0, 1);
-  return t * t * (3 - 2 * t);
-}
 
 export function createArchiveExperience({ container, telemetry, eventBus, i18n, onComplete }) {
   const prefersReducedMotion =
@@ -23,8 +19,8 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   scene.background = new THREE.Color(0x0b0d12);
   scene.fog = new THREE.FogExp2(0x0b0d12, 0.036);
 
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
-  camera.position.set(0, 0.25, 8.8);
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
+  camera.position.set(0, 0.25, 7.6);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -38,11 +34,15 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x111318, 0.65);
   scene.add(hemiLight);
 
+  const keyLight = new THREE.DirectionalLight(0xfff4e4, 1.35);
+  keyLight.position.set(3.2, 4.5, 4.0);
+  scene.add(keyLight);
+
   const corePointLight = new THREE.PointLight(0xfde68a, 4.2, 18, 1.4);
-  corePointLight.position.set(0, 0, 0.4);
+  corePointLight.position.set(0, 0.25, 0.45);
   scene.add(corePointLight);
 
-  const rimLight = new THREE.DirectionalLight(0xcbd5e1, 1.35);
+  const rimLight = new THREE.DirectionalLight(0xcbd5e1, 1.45);
   rimLight.position.set(-4.5, 4.0, -4.0);
   scene.add(rimLight);
 
@@ -76,7 +76,6 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
     } catch {}
   }
 
-  // Lê assinatura da sessão para modular a forma (garante coerência mesmo se atos foram pulados)
   function readSessionSignature() {
     const dna = telemetry?.computeCrystalDNA ? telemetry.computeCrystalDNA() : {};
     const facets = Math.max(5, Math.min(14, Number(dna.facets) || 8));
@@ -85,21 +84,44 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
     return { facets, tension, activeSec };
   }
 
-  // Grupo principal da Forma em Transformação
+  // Grupo principal da Personagem + Forma em Transformação
   const formGroup = new THREE.Group();
   scene.add(formGroup);
 
+  let character = null;
+  let destroyed = false;
+
+  createCharacterInstance({
+    targetHeight: 2.35,
+    anchor: 'center',
+  })
+    .then((inst) => {
+      if (destroyed) {
+        inst.dispose();
+        return;
+      }
+      character = inst;
+      character.material.emissive.setHex(0xfde68a);
+      character.material.emissiveIntensity = 0.08;
+      formGroup.add(character.root);
+    })
+    .catch((err) => {
+      console.error('[OJO Archive 04] Erro ao carregar Character.fbx:', err);
+    });
+
   // Núcleo luminoso vindo da aura do peito
   const nucleusMesh = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.32, 2),
+    new THREE.OctahedronGeometry(0.11, 2),
     new THREE.MeshBasicMaterial({
       color: 0xfffbeb,
       transparent: true,
       opacity: 0.92,
     })
   );
+  nucleusMesh.position.set(0, 0.34, 0.24);
+
   const nucleusHalo = new THREE.Mesh(
-    new THREE.SphereGeometry(0.78, 32, 32),
+    new THREE.SphereGeometry(0.46, 32, 32),
     new THREE.MeshBasicMaterial({
       color: 0xfde68a,
       transparent: true,
@@ -108,14 +130,15 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       depthWrite: false,
     })
   );
+  nucleusHalo.position.set(0, 0.34, 0.22);
   formGroup.add(nucleusMesh, nucleusHalo);
 
   // Anéis estruturais que se reorganizam entre dispersão, sintonia e expansão
   const ringEntries = [];
   const ringConfigs = [
-    { r: 1.15, tube: 0.011, tiltX: DEG(64), tiltZ: DEG(18), color: 0xfde68a, opacity: 0.46 },
-    { r: 1.58, tube: 0.009, tiltX: DEG(-48), tiltZ: DEG(36), color: 0xd6b48c, opacity: 0.34 },
-    { r: 2.04, tube: 0.008, tiltX: DEG(28), tiltZ: DEG(-52), color: 0xe2e8f0, opacity: 0.24 },
+    { r: 1.38, tube: 0.011, tiltX: DEG(64), tiltZ: DEG(18), color: 0xfde68a, opacity: 0.46 },
+    { r: 1.78, tube: 0.009, tiltX: DEG(-48), tiltZ: DEG(36), color: 0xd6b48c, opacity: 0.34 },
+    { r: 2.22, tube: 0.008, tiltX: DEG(28), tiltZ: DEG(-52), color: 0xe2e8f0, opacity: 0.24 },
   ];
 
   ringConfigs.forEach((cfg, idx) => {
@@ -129,6 +152,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
         depthWrite: false,
       })
     );
+    mesh.position.set(0, 0.24, 0);
     mesh.rotation.set(cfg.tiltX, 0, cfg.tiltZ);
     formGroup.add(mesh);
     ringEntries.push({ mesh, cfg, idx });
@@ -165,13 +189,13 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       mat,
       dir,
       phase: i * 0.55,
-      baseRadius: 1.35 + (i % 5) * 0.26,
+      baseRadius: 1.55 + (i % 5) * 0.26,
       orbitSpeed: (i % 2 === 0 ? 1 : -1) * (0.38 + (i % 4) * 0.11),
       scaleBase: 0.72 + (i % 4) * 0.22,
     });
   }
 
-  // Campo ambiental de partículas (corpo e ambiente se transformam juntos)
+  // Campo ambiental de partículas
   const ENV_PARTICLE_COUNT = 220;
   const envPositions = new Float32Array(ENV_PARTICLE_COUNT * 3);
   const envSeeds = [];
@@ -260,7 +284,6 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
     syncHudCopyForPhase(nextPhase);
   }
 
-  // Sincroniza quando o visitante usa o botão circular principal do HUD (#ojoPrimaryCta)
   const primaryCtaBtn = document.getElementById('ojoPrimaryCta');
   const onExternalCtaClick = () => {
     if (!running) return;
@@ -272,7 +295,6 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   };
   primaryCtaBtn?.addEventListener('click', onExternalCtaClick);
 
-  // Interação direta no palco 3D: segurar para acompanhar, soltar para deixar seguir
   container.addEventListener('pointerdown', (e) => {
     if (!running || e.button !== 0) return;
     state.pointerDown = true;
@@ -302,7 +324,6 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   window.addEventListener('pointerup', () => {
     if (!state.pointerDown) return;
     state.pointerDown = false;
-    // Se o visitante acompanhou a forma por pelo menos 0.9s e soltou, ela se desprende e expande
     if (state.phase === 'following' && state.followHoldSec >= 0.9) {
       setPhase('released');
     }
@@ -322,7 +343,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   const clock = new THREE.Clock();
 
   function loop() {
-    if (!running) return;
+    if (!running || destroyed) return;
     requestAnimationFrame(loop);
 
     const rawDt = clock.getDelta();
@@ -341,31 +362,52 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
 
     state.smoothPtr.lerp(state.pointerNdc, 1 - Math.exp(-dt * 5.0));
 
-    // Câmera recua suavemente no momento em que a forma se desprende ("abrir espaço na composição")
-    const targetCamZ = THREE.MathUtils.lerp(8.8, 10.6, state.releaseBlend);
-    const targetCamY = THREE.MathUtils.lerp(0.25, 0.12, state.releaseBlend);
+    // Câmera recua suavemente no momento em que a forma se desprende
+    const targetCamZ = THREE.MathUtils.lerp(7.6, 9.4, state.releaseBlend);
+    const targetCamY = THREE.MathUtils.lerp(0.25, 0.14, state.releaseBlend);
     camera.position.z += (targetCamZ - camera.position.z) * (1 - Math.exp(-dt * 2.4));
     camera.position.y += (targetCamY - camera.position.y) * (1 - Math.exp(-dt * 2.4));
     camera.position.x += (state.smoothPtr.x * 0.45 * (1 - state.releaseBlend * 0.5) - camera.position.x) * 0.05;
-    camera.lookAt(0, 0.05, 0);
+    camera.lookAt(0, 0.1, 0);
 
-    // Movimento do grupo central: acompanha o visitante na sintonia e ganha autonomia ao soltar
-    const followOffsetX = state.smoothPtr.x * 1.15 * state.followBlend * motionScale;
-    const followOffsetY = state.smoothPtr.y * 0.72 * state.followBlend * motionScale;
-    const autonomousFloatY = Math.sin(t * 0.85) * 0.16 * state.releaseBlend * motionScale;
+    const followOffsetX = state.smoothPtr.x * 1.05 * state.followBlend * motionScale;
+    const followOffsetY = state.smoothPtr.y * 0.65 * state.followBlend * motionScale;
+    const autonomousFloatY = Math.sin(t * 0.85) * 0.18 * state.releaseBlend * motionScale;
 
     formGroup.position.x += (followOffsetX - formGroup.position.x) * (1 - Math.exp(-dt * 4.5));
     formGroup.position.y += (followOffsetY + autonomousFloatY - formGroup.position.y) * (1 - Math.exp(-dt * 4.5));
 
-    const rotSpeed = THREE.MathUtils.lerp(0.24, 0.42, state.releaseBlend) * motionScale;
+    const rotSpeed = THREE.MathUtils.lerp(0.18, 0.34, state.releaseBlend) * motionScale;
     formGroup.rotation.y += dt * rotSpeed + state.smoothPtr.x * 0.008 * state.followBlend;
     formGroup.rotation.x = THREE.MathUtils.lerp(
       formGroup.rotation.x,
-      -state.smoothPtr.y * 0.32 * state.followBlend * motionScale,
+      -state.smoothPtr.y * 0.24 * state.followBlend * motionScale,
       0.06
     );
 
-    // Núcleo luminoso vindo do peito da marionete
+    // Postura de microgravidade da Character.fbx evoluindo até braços abertos na liberação
+    if (character) {
+      const breath = Math.sin(t * 1.45) * motionScale;
+      const openAmt = Math.max(state.followBlend * 0.35, state.releaseBlend);
+
+      character.setBoneOffsetEuler('Spine_1', -0.04 * openAmt + breath * 0.012, 0, 0);
+      character.setBoneOffsetEuler('Spine_2', -0.06 * openAmt + breath * 0.018, 0, 0);
+      character.setBoneOffsetEuler('Neck', -0.06 * openAmt, state.smoothPtr.x * 0.14 * state.followBlend, 0);
+      character.setBoneOffsetEuler('Head', -0.08 * openAmt - state.smoothPtr.y * 0.16 * state.followBlend, state.smoothPtr.x * 0.22 * state.followBlend, 0);
+
+      character.setBoneOffsetEuler('R_Shoulder_Ball', -0.18 * openAmt, 0.15 * openAmt, -0.45 * openAmt - breath * 0.02);
+      character.setBoneOffsetEuler('R_Elbow', -0.16 * (1 - openAmt * 0.5), 0, 0);
+      character.setBoneOffsetEuler('L_Shoulder_Ball', -0.18 * openAmt, -0.15 * openAmt, 0.45 * openAmt + breath * 0.02);
+      character.setBoneOffsetEuler('L_Elbow', -0.16 * (1 - openAmt * 0.5), 0, 0);
+
+      character.setBoneOffsetEuler('R_Thigh_Ball', -0.22 * openAmt + breath * 0.02, 0, -0.04);
+      character.setBoneOffsetEuler('R_Knee_Up', 0.34 * openAmt, 0, 0);
+      character.setBoneOffsetEuler('L_Thigh_Ball', 0.06 * openAmt - breath * 0.015, 0, 0.04);
+
+      character.material.emissiveIntensity = THREE.MathUtils.lerp(0.08, 0.18, state.releaseBlend);
+    }
+
+    // Núcleo luminoso vindo do peito
     const pulse = 1 + Math.sin(t * 2.2) * 0.09 * motionScale;
     const nucleusScale = THREE.MathUtils.lerp(0.85, 1.35, state.releaseBlend) * pulse;
     nucleusMesh.scale.setScalar(nucleusScale);
@@ -376,33 +418,31 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
     nucleusHalo.material.opacity = THREE.MathUtils.lerp(0.22, 0.36, state.releaseBlend);
     corePointLight.intensity = THREE.MathUtils.lerp(3.8, 6.4, state.releaseBlend);
 
-    // Anéis orbitais se alinham na sintonia e expandem na liberação
     ringEntries.forEach(({ mesh, cfg, idx }) => {
-      const expandScale = THREE.MathUtils.lerp(1.0, 1.48 + idx * 0.16, state.releaseBlend);
-      const gatherScale = THREE.MathUtils.lerp(1.0, 0.88, state.followBlend);
+      const expandScale = THREE.MathUtils.lerp(1.0, 1.42 + idx * 0.15, state.releaseBlend);
+      const gatherScale = THREE.MathUtils.lerp(1.0, 0.90, state.followBlend);
       mesh.scale.setScalar(expandScale * gatherScale);
       mesh.rotation.z = cfg.tiltZ + t * 0.16 * (idx % 2 === 0 ? 1 : -1) * motionScale;
       mesh.material.opacity = cfg.opacity * THREE.MathUtils.lerp(1.0, 1.25, state.releaseBlend);
     });
 
-    // Fragmentos: dispersos -> organizados em torno do núcleo -> expandidos em órbita ampla
     const sigFactor = 0.85 + (state.signature.facets / 14) * 0.35;
     fragments.forEach((f) => {
       const orbitAngle = t * f.orbitSpeed * motionScale + f.phase;
       const radialMult =
-        THREE.MathUtils.lerp(1.0, 0.66, state.followBlend) *
-        THREE.MathUtils.lerp(1.0, 1.68, state.releaseBlend) *
+        THREE.MathUtils.lerp(1.0, 0.72, state.followBlend) *
+        THREE.MathUtils.lerp(1.0, 1.62, state.releaseBlend) *
         sigFactor;
 
       const r = f.baseRadius * radialMult + Math.sin(t * 1.4 + f.phase) * 0.12 * motionScale;
       const pos = f.dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), orbitAngle).multiplyScalar(r);
+      pos.y += 0.24;
       f.mesh.position.copy(pos);
       f.mesh.rotation.set(orbitAngle, orbitAngle * 1.3, f.phase);
       f.mesh.scale.setScalar(f.scaleBase * THREE.MathUtils.lerp(1.0, 0.82, state.releaseBlend));
       f.mat.emissiveIntensity = THREE.MathUtils.lerp(0.26, 0.58, Math.max(state.followBlend, state.releaseBlend));
     });
 
-    // Ambiente acompanha a transformação e expansão da forma
     const posAttr = envGeo.attributes.position;
     const envExpand = THREE.MathUtils.lerp(1.0, 1.38, state.releaseBlend);
     const envContract = THREE.MathUtils.lerp(1.0, 0.86, state.followBlend);
@@ -448,6 +488,13 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       if (state.phase === 'idle') setPhase('following');
       else if (state.phase === 'following') setPhase('released');
       else onComplete?.();
+    },
+    destroy() {
+      destroyed = true;
+      running = false;
+      primaryCtaBtn?.removeEventListener('click', onExternalCtaClick);
+      window.removeEventListener('resize', resize);
+      character?.dispose();
     },
   };
 }

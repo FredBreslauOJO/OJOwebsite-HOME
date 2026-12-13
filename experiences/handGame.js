@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createCharacterInstance } from '../core/characterAsset.js';
 
 class OneEuroFilter {
   constructor(minCutoff = 1.5, beta = 0.05) {
@@ -55,6 +56,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0e14);
+  scene.fog = new THREE.FogExp2(0x0b0e14, 0.018);
 
   const FLOOR_Y = -6.5;
   const grid = new THREE.GridHelper(46, 46, 0x26354d, 0x151d2a);
@@ -71,14 +73,40 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;';
   container.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 2.2));
-  const dirLight = new THREE.DirectionalLight(0xffffff, 3.0);
+  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 2.0));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 2.8);
   dirLight.position.set(-6, 14, 14);
   scene.add(dirLight);
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+  rimLight.position.set(8, 10, -10);
+  scene.add(rimLight);
+
+  // Personagem oficial (Character.fbx) acompanhando os gestos e o alinhamento cinético
+  let character = null;
+  let destroyed = false;
+  const charStageGroup = new THREE.Group();
+  charStageGroup.position.set(0, FLOOR_Y, -4.6);
+  scene.add(charStageGroup);
+
+  createCharacterInstance({
+    targetHeight: 11.4,
+    anchor: 'feet',
+  })
+    .then((inst) => {
+      if (destroyed) {
+        inst.dispose();
+        return;
+      }
+      character = inst;
+      charStageGroup.add(character.root);
+    })
+    .catch((err) => {
+      console.warn('[OJO Hand 02] Character.fbx não carregado:', err);
+    });
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.enableZoom = false; // Mantém a roda do mouse livre para rolar a página!
+  controls.enableZoom = false;
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 
   function createShadow(radius, color = 0x000000, opacity = 0.45) {
@@ -455,7 +483,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
 
   const clock = new THREE.Clock();
   function loop() {
-    if (!running) return;
+    if (!running || destroyed) return;
     requestAnimationFrame(loop);
 
     const vid = cameraManager.videoEl;
@@ -475,6 +503,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     }
 
     const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
     const alpha = 1 - Math.exp(-dt * 18);
 
     if (pinchCursor.visible) {
@@ -487,6 +516,26 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       obj.quaternion.slerp(obj.userData.targetQuat, alpha);
       obj.userData.shadow.position.x = obj.position.x;
       obj.userData.shadow.position.z = obj.position.z;
+    }
+
+    // Personagem acompanha o cursor da mão e ergue os braços conforme o progresso
+    if (character) {
+      const progressRatio = stats.alignedCount / 3;
+      const breath = Math.sin(t * 1.4);
+      const lookX = pointerNDC.x * 0.24;
+      const lookY = pointerNDC.y * 0.16;
+
+      character.dampBoneOffsetEuler('Spine_1', breath * 0.012, lookX * 0.35, 0, 0.08);
+      character.dampBoneOffsetEuler('Spine_2', breath * 0.018, lookX * 0.45, 0, 0.08);
+      character.dampBoneOffsetEuler('Neck', -lookY * 0.35, lookX * 0.5, 0, 0.10);
+      character.dampBoneOffsetEuler('Head', -lookY * 0.55, lookX * 0.75, 0, 0.12);
+
+      const armLift = -0.18 - progressRatio * 0.34 - (pinchState.isPinching ? 0.10 : 0);
+      const elbowBend = -0.22 - progressRatio * 0.28;
+      character.dampBoneOffsetEuler('R_Shoulder_Ball', armLift, 0.12, -0.16 - progressRatio * 0.25, 0.08);
+      character.dampBoneOffsetEuler('R_Elbow', elbowBend, 0, 0, 0.08);
+      character.dampBoneOffsetEuler('L_Shoulder_Ball', armLift, -0.12, 0.16 + progressRatio * 0.25, 0.08);
+      character.dampBoneOffsetEuler('L_Elbow', elbowBend, 0, 0, 0.08);
     }
 
     controls.update();
@@ -507,6 +556,12 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     pause() {
       running = false;
       cameraManager.hidePreview();
+    },
+    destroy() {
+      destroyed = true;
+      running = false;
+      window.removeEventListener('resize', resize);
+      character?.dispose();
     },
   };
 }

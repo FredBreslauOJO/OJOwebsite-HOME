@@ -1,25 +1,23 @@
 import * as THREE from 'three';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { createCharacterInstance } from '../core/characterAsset.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
 import { telemetry } from '../core/telemetry.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 /**
  * CAPÍTULO 02 · AUGMENTED SENSES
- * Descoberta tátil guiada em 3 atos (Torso -> Mãos -> Cabeça) sobre female_mannequin.fbx
- * com Auto-Rig de 9 ossos, pintura persistente e consistência mineral com o Cristal Final.
+ * Descoberta tátil guiada em 3 atos (Torso -> Mãos -> Cabeça) sobre Character.fbx
+ * usando o esqueleto real (SkinnedMesh), texturas PBR externas de CharacterTexture/
+ * e crescimento orgânico/mineral acoplado diretamente aos ossos da personagem.
  */
 export const CONCEPT_SENSES_CONFIG = {
-  externalFbxUrl: './assets/3D_Objects/female_mannequin.fbx',
   autoAdvanceDelayMs: 680,
   completionThreshold: 0.72,
   tactileAudioEnabled: true,
   tactileAudioGain: 0.024,
 };
 
-const BONE_COUNT = 9;
 const CHECKPOINTS_PER_ZONE = 16;
-const TOTAL_CHECKPOINTS = CHECKPOINTS_PER_ZONE * 3; // 48 vec4 uniforms
 
 // Paletas minerais alinhadas às famílias do Capítulo 07 (crystalToken.js)
 const ZONE_MINERAL_PALETTES = [
@@ -75,7 +73,7 @@ const FOCUS_STAGES = [
     hintEn: 'PAINT THE HAND · CRYSTAL GLOVE',
     haloCol: '#112542',
     accentCol: '#4de8ff',
-    brushRadius: 0.088,
+    brushRadius: 0.092,
   },
   {
     index: 2,
@@ -87,33 +85,25 @@ const FOCUS_STAGES = [
     hintEn: 'CARESS THE HEAD · CROWN FUSION',
     haloCol: '#221433',
     accentCol: '#e9a8ff',
-    brushRadius: 0.098,
+    brushRadius: 0.105,
   },
+];
+
+// Mapeamento das submalhas do Character.fbx aos ossos que as controlam
+const ZONE_PART_BINDINGS = [
+  // Zona 0 · Torso
+  { zone: 0, meshName: 'Torso', boneName: 'Spine_2', weight: 1.0 },
+  { zone: 0, meshName: 'Abdomen', boneName: 'Spine_1', weight: 0.85 },
+  // Zona 1 · Mãos
+  { zone: 1, meshName: 'Hand_R', boneName: 'R_Wrist', weight: 1.8 },
+  { zone: 1, meshName: 'Hand_L', boneName: 'L_Wrist', weight: 0.7 },
+  // Zona 2 · Cabeça
+  { zone: 2, meshName: 'Head_2', boneName: 'Head', weight: 1.4 },
+  { zone: 2, meshName: 'Neck_2', boneName: 'Neck', weight: 0.65 },
 ];
 
 function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
-}
-
-function smoothstepJS(e0, e1, x) {
-  const t = clamp((x - e0) / (e1 - e0 || 1e-5), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-// Cria FBXLoader que resolve texturas internas do FBX (ex: skincolor.png) em memória sem gerar 404
-function createSilentTextureFBXLoader() {
-  const manager = new THREE.LoadingManager();
-  const transparentPixel =
-    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-
-  manager.setURLModifier((url) => {
-    if (/\.(png|jpe?g|webp|tga|bmp|gif)(\?.*)?$/i.test(url)) {
-      return transparentPixel;
-    }
-    return url;
-  });
-
-  return new FBXLoader(manager);
 }
 
 // Evita o aviso WAI-ARIA do Chrome quando #ojoScrollGuide recebe aria-hidden="true" com botão focado
@@ -153,595 +143,56 @@ function installAriaHiddenFocusGuard() {
 installAriaHiddenFocusGuard();
 
 // ============================================================================
-// SOLDAGEM & ORIENTAÇÃO AUTOMÁTICA DO MODELO EXTERNO FBX
+// AMBIENTE DE ILUMINAÇÃO DE ESTÚDIO PARA MATERIAIS PBR (CharacterTexture/)
 // ============================================================================
-function extractAndNormalizeFBXGeometry(fbxRoot) {
-  fbxRoot.updateMatrixWorld(true);
+function createStudioEnvironment(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
 
-  const rawTriangles = [];
-  const p0 = new THREE.Vector3();
-  const p1 = new THREE.Vector3();
-  const p2 = new THREE.Vector3();
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x0b0e16);
 
-  fbxRoot.traverse((child) => {
-    if (!child.isMesh || !child.geometry) return;
-    const g = child.geometry;
-    const pos = g.getAttribute('position');
-    if (!pos || pos.count < 3) return;
-    const idx = g.getIndex();
-    const m = child.matrixWorld;
+  const planeGeo = new THREE.PlaneGeometry(1, 1);
 
-    if (idx) {
-      for (let i = 0; i <= idx.count - 3; i += 3) {
-        p0.fromBufferAttribute(pos, idx.getX(i)).applyMatrix4(m);
-        p1.fromBufferAttribute(pos, idx.getX(i + 1)).applyMatrix4(m);
-        p2.fromBufferAttribute(pos, idx.getX(i + 2)).applyMatrix4(m);
-        rawTriangles.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
-      }
-    } else {
-      for (let i = 0; i <= pos.count - 3; i += 3) {
-        p0.fromBufferAttribute(pos, i).applyMatrix4(m);
-        p1.fromBufferAttribute(pos, i + 1).applyMatrix4(m);
-        p2.fromBufferAttribute(pos, i + 2).applyMatrix4(m);
-        rawTriangles.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
-      }
-    }
-  });
-
-  if (rawTriangles.length < 9) {
-    throw new Error('FBX sem triângulos válidos.');
-  }
-
-  let minX = Infinity, maxX = -Infinity;
-  let minY = Infinity, maxY = -Infinity;
-  let minZ = Infinity, maxZ = -Infinity;
-  for (let i = 0; i < rawTriangles.length; i += 3) {
-    const x = rawTriangles[i], y = rawTriangles[i + 1], z = rawTriangles[i + 2];
-    if (x < minX) minX = x; if (x > maxX) maxX = x;
-    if (y < minY) minY = y; if (y > maxY) maxY = y;
-    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
-  }
-
-  let sx = maxX - minX, sy = maxY - minY, sz = maxZ - minZ;
-  if (sz > sy && sz > sx) {
-    for (let i = 0; i < rawTriangles.length; i += 3) {
-      const y = rawTriangles[i + 1];
-      const z = rawTriangles[i + 2];
-      rawTriangles[i + 1] = z;
-      rawTriangles[i + 2] = -y;
-    }
-  }
-
-  minX = minY = minZ = Infinity;
-  maxX = maxY = maxZ = -Infinity;
-  for (let i = 0; i < rawTriangles.length; i += 3) {
-    const x = rawTriangles[i], y = rawTriangles[i + 1], z = rawTriangles[i + 2];
-    if (x < minX) minX = x; if (x > maxX) maxX = x;
-    if (y < minY) minY = y; if (y > maxY) maxY = y;
-    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
-  }
-  sx = maxX - minX; sy = maxY - minY; sz = maxZ - minZ;
-
-  if (sz > sx * 1.25) {
-    for (let i = 0; i < rawTriangles.length; i += 3) {
-      const x = rawTriangles[i];
-      const z = rawTriangles[i + 2];
-      rawTriangles[i] = z;
-      rawTriangles[i + 2] = -x;
-    }
-    minX = minZ = Infinity; maxX = maxZ = -Infinity;
-    for (let i = 0; i < rawTriangles.length; i += 3) {
-      const x = rawTriangles[i], z = rawTriangles[i + 2];
-      if (x < minX) minX = x; if (x > maxX) maxX = x;
-      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
-    }
-  }
-
-  const cx = (minX + maxX) * 0.5;
-  const cy = (minY + maxY) * 0.5;
-  const cz = (minZ + maxZ) * 0.5;
-  const targetH = 1.80;
-  const scale = targetH / Math.max(1e-5, maxY - minY);
-
-  for (let i = 0; i < rawTriangles.length; i += 3) {
-    rawTriangles[i] = (rawTriangles[i] - cx) * scale;
-    rawTriangles[i + 1] = (rawTriangles[i + 1] - cy) * scale;
-    rawTriangles[i + 2] = (rawTriangles[i + 2] - cz) * scale;
-  }
-
-  // Garante orientação frontal (+Z) pela projeção dos pés e do busto
-  let feetZ = 0, feetN = 0, ankleZ = 0, ankleN = 0;
-  let chestZ = 0, chestN = 0, neckZ = 0, neckN = 0;
-  for (let i = 0; i < rawTriangles.length; i += 3) {
-    const x = rawTriangles[i], y = rawTriangles[i + 1], z = rawTriangles[i + 2];
-    const yNorm = (y + 0.90) / 1.80;
-    if (yNorm < 0.045) { feetZ += z; feetN++; }
-    else if (yNorm >= 0.065 && yNorm <= 0.12) { ankleZ += z; ankleN++; }
-    else if (yNorm >= 0.69 && yNorm <= 0.76 && Math.abs(x) < 0.14) { chestZ += z; chestN++; }
-    else if (yNorm >= 0.84 && yNorm <= 0.875 && Math.abs(x) < 0.09) { neckZ += z; neckN++; }
-  }
-
-  const toeForward = (feetN > 0 && ankleN > 0) ? (feetZ / feetN - ankleZ / ankleN) : 0;
-  const bustForward = (chestN > 0 && neckN > 0) ? (chestZ / chestN - neckZ / neckN) : 0;
-  if (toeForward * 1.8 + bustForward < -0.004) {
-    for (let i = 0; i < rawTriangles.length; i += 3) {
-      rawTriangles[i] = -rawTriangles[i];
-      rawTriangles[i + 2] = -rawTriangles[i + 2];
-    }
-  }
-
-  // Solda vértices duplicados de costura para normais acetinadas contínuas
-  const vertMap = new Map();
-  const weldedPos = [];
-  const indices = [];
-  const invQuant = 7500;
-
-  for (let i = 0; i < rawTriangles.length; i += 3) {
-    const x = rawTriangles[i];
-    const y = rawTriangles[i + 1];
-    const z = rawTriangles[i + 2];
-    const key = `${Math.round(x * invQuant)}_${Math.round(y * invQuant)}_${Math.round(z * invQuant)}`;
-    let vIdx = vertMap.get(key);
-    if (vIdx === undefined) {
-      vIdx = weldedPos.length / 3;
-      vertMap.set(key, vIdx);
-      weldedPos.push(x, y, z);
-    }
-    indices.push(vIdx);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(weldedPos, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
-  return geo;
-}
-
-function buildFallbackMannequinGeometry() {
-  const parts = [];
-  const pushCapsule = (ax, ay, az, bx, by, bz, rTop, rBot, radial = 20, heightSeg = 10) => {
-    const dir = new THREE.Vector3(bx - ax, by - ay, bz - az);
-    const len = dir.length();
-    const cyl = new THREE.CylinderGeometry(rTop, rBot, len, radial, heightSeg, false);
-    const mid = new THREE.Vector3((ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-    const m = new THREE.Matrix4().compose(mid, q, new THREE.Vector3(1, 1, 1));
-    cyl.applyMatrix4(m);
-    parts.push(cyl);
-  };
-
-  pushCapsule(0, 0.42, 0, 0, 0.10, 0, 0.145, 0.115, 28, 12);
-  pushCapsule(0, 0.10, 0, 0, -0.14, 0, 0.115, 0.145, 28, 8);
-  pushCapsule(0, 0.43, 0, 0, 0.58, 0, 0.052, 0.062, 20, 6);
-  const head = new THREE.SphereGeometry(0.115, 28, 22);
-  head.scale(0.84, 1.12, 0.95);
-  head.translate(0, 0.72, 0.015);
-  parts.push(head);
-
-  pushCapsule(-0.15, 0.40, 0, -0.32, 0.14, 0.03, 0.046, 0.038, 16, 8);
-  pushCapsule(-0.32, 0.14, 0.03, -0.46, -0.14, 0.09, 0.037, 0.024, 16, 10);
-  pushCapsule(0.15, 0.40, 0, 0.32, 0.14, 0.03, 0.046, 0.038, 16, 8);
-  pushCapsule(0.32, 0.14, 0.03, 0.46, -0.14, 0.09, 0.037, 0.024, 16, 10);
-  pushCapsule(-0.08, -0.14, 0, -0.09, -0.88, 0, 0.072, 0.042, 16, 10);
-  pushCapsule(0.08, -0.14, 0, 0.09, -0.88, 0, 0.072, 0.042, 16, 10);
-
-  const pos = [];
-  const idx = [];
-  let offset = 0;
-  for (const g of parts) {
-    const p = g.getAttribute('position');
-    const gi = g.getIndex();
-    for (let i = 0; i < p.count; i++) pos.push(p.getX(i), p.getY(i), p.getZ(i));
-    if (gi) {
-      for (let i = 0; i < gi.count; i++) idx.push(gi.getX(i) + offset);
-    }
-    offset += p.count;
-    g.dispose();
-  }
-  const merged = new THREE.BufferGeometry();
-  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  merged.setIndex(idx);
-  merged.computeVertexNormals();
-  merged.computeBoundingBox();
-  return merged;
-}
-
-// ============================================================================
-// ANÁLISE ANATÔMICA POR FATIAS & AUTO-RIG DE 9 OSSOS (ZERO ESTICAMENTO DE MALHA)
-// ============================================================================
-function analyzeAndRigMannequin(geometry) {
-  geometry.computeBoundingBox();
-  const box = geometry.boundingBox;
-  const minY = box.min.y;
-  const maxY = box.max.y;
-  const H = Math.max(0.01, maxY - minY);
-  const posAttr = geometry.getAttribute('position');
-  const normAttr = geometry.getAttribute('normal');
-  const vCount = posAttr.count;
-
-  let centerLegHits = 0;
-  let outerLegHits = 0;
-  for (let i = 0; i < vCount; i++) {
-    const x = posAttr.getX(i);
-    const yNorm = (posAttr.getY(i) - minY) / H;
-    if (yNorm >= 0.08 && yNorm <= 0.34) {
-      if (Math.abs(x) < H * 0.016) centerLegHits++;
-      else if (Math.abs(x) < H * 0.16) outerLegHits++;
-    }
-  }
-  const isFullBody = outerLegHits > 30 && centerLegHits < outerLegHits * 0.06;
-
-  const yHipNorm = isFullBody ? 0.50 : 0.08;
-  const yWaistNorm = isFullBody ? 0.62 : 0.26;
-  const yChestNorm = isFullBody ? 0.73 : 0.48;
-  const yArmpitNorm = isFullBody ? 0.768 : 0.57;
-  const yShoulderNorm = isFullBody ? 0.812 : 0.63;
-  const yNeckNorm = isFullBody ? 0.852 : 0.71;
-  const yHeadNorm = isFullBody ? 0.925 : 0.86;
-
-  const SLICE_COUNT = 26;
-  const sliceYMin = isFullBody ? 0.28 : 0.02;
-  const sliceYMax = yArmpitNorm;
-  const BINS = 52;
-  const maxScanX = H * 0.34;
-  const sliceHist = Array.from({ length: SLICE_COUNT }, () => new Uint32Array(BINS));
-
-  for (let i = 0; i < vCount; i++) {
-    const ax = Math.abs(posAttr.getX(i));
-    const yNorm = (posAttr.getY(i) - minY) / H;
-    if (yNorm < sliceYMin || yNorm > sliceYMax || ax >= maxScanX) continue;
-    const s = clamp(
-      Math.floor(((yNorm - sliceYMin) / (sliceYMax - sliceYMin)) * SLICE_COUNT),
-      0,
-      SLICE_COUNT - 1
-    );
-    const b = Math.min(BINS - 1, Math.floor((ax / maxScanX) * BINS));
-    sliceHist[s][b]++;
-  }
-
-  const sliceTrunkLimit = new Float32Array(SLICE_COUNT);
-  let lastValidLimit = H * 0.105;
-  for (let s = 0; s < SLICE_COUNT; s++) {
-    const hRow = sliceHist[s];
-    let seenBody = false;
-    let foundGapX = -1;
-    for (let b = 3; b < BINS - 2; b++) {
-      if (hRow[b] > 0) {
-        seenBody = true;
-      } else if (seenBody && hRow[b] === 0) {
-        foundGapX = ((b + 0.45) / BINS) * maxScanX;
-        break;
-      }
-    }
-    if (foundGapX > 0) {
-      lastValidLimit = foundGapX;
-    }
-    sliceTrunkLimit[s] = lastValidLimit;
-  }
-
-  const chestHalfWidth = sliceTrunkLimit[SLICE_COUNT - 1] || H * 0.10;
-  const waistSliceIdx = clamp(
-    Math.floor(((yWaistNorm - sliceYMin) / (sliceYMax - sliceYMin)) * SLICE_COUNT),
-    0,
-    SLICE_COUNT - 1
+  const keyBox = new THREE.Mesh(
+    planeGeo,
+    new THREE.MeshBasicMaterial({ color: 0xfff5e8, side: THREE.DoubleSide })
   );
-  const waistMaxX = sliceTrunkLimit[waistSliceIdx] || chestHalfWidth * 0.88;
+  keyBox.position.set(5, 6, 5);
+  keyBox.lookAt(0, 0, 0);
+  keyBox.scale.set(8, 8, 1);
+  envScene.add(keyBox);
 
-  const headCenter = new THREE.Vector3();
-  const neckPivot = new THREE.Vector3();
-  const chestPivot = new THREE.Vector3();
-  let headN = 0, neckN = 0, chestN = 0;
-  let faceFrontZ = -Infinity;
+  const coolRim = new THREE.Mesh(
+    planeGeo,
+    new THREE.MeshBasicMaterial({ color: 0x8fd3ff, side: THREE.DoubleSide })
+  );
+  coolRim.position.set(-6, 3, -4);
+  coolRim.lookAt(0, 0, 0);
+  coolRim.scale.set(6, 10, 1);
+  envScene.add(coolRim);
 
-  for (let i = 0; i < vCount; i++) {
-    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
-    const yNorm = (y - minY) / H;
-    if (yNorm >= yNeckNorm + 0.025) {
-      headCenter.x += x; headCenter.y += y; headCenter.z += z; headN++;
-      if (Math.abs(x) < H * 0.035 && yNorm < 0.96 && z > faceFrontZ) faceFrontZ = z;
-    } else if (yNorm >= yNeckNorm - 0.018 && yNorm < yNeckNorm + 0.025 && Math.abs(x) < waistMaxX * 0.85) {
-      neckPivot.x += x; neckPivot.y += y; neckPivot.z += z; neckN++;
-    } else if (yNorm >= yChestNorm - 0.04 && yNorm <= yChestNorm + 0.04 && Math.abs(x) <= chestHalfWidth) {
-      chestPivot.x += x; chestPivot.y += y; chestPivot.z += z; chestN++;
-    }
-  }
+  const warmRim = new THREE.Mesh(
+    planeGeo,
+    new THREE.MeshBasicMaterial({ color: 0xf4c49c, side: THREE.DoubleSide })
+  );
+  warmRim.position.set(4, -2, -5);
+  warmRim.lookAt(0, 0, 0);
+  warmRim.scale.set(6, 8, 1);
+  envScene.add(warmRim);
 
-  if (headN > 0) headCenter.divideScalar(headN);
-  else headCenter.set(0, minY + yHeadNorm * H, 0);
+  const envRT = pmrem.fromScene(envScene, 0.04);
+  planeGeo.dispose();
+  keyBox.material.dispose();
+  coolRim.material.dispose();
+  warmRim.material.dispose();
+  pmrem.dispose();
 
-  if (neckN > 0) neckPivot.divideScalar(neckN);
-  else neckPivot.set(0, minY + yNeckNorm * H, 0);
-
-  if (chestN > 0) chestPivot.divideScalar(chestN);
-  else chestPivot.set(0, minY + yChestNorm * H, 0);
-
-  if (!Number.isFinite(faceFrontZ)) faceFrontZ = headCenter.z + H * 0.06;
-
-  const pelvisPivot = new THREE.Vector3(0, minY + yHipNorm * H, chestPivot.z * 0.5);
-  const waistPivot = new THREE.Vector3(0, minY + yWaistNorm * H, chestPivot.z * 0.8);
-  const shoulderY = minY + yShoulderNorm * H;
-  const shoulderX = chestHalfWidth * 0.94;
-  const shoulderR = new THREE.Vector3(-shoulderX, shoulderY, chestPivot.z * 0.7);
-  const shoulderL = new THREE.Vector3(shoulderX, shoulderY, chestPivot.z * 0.7);
-
-  function isArmCandidate(x, yNorm) {
-    const ax = Math.abs(x);
-    if (yNorm < sliceYMin || yNorm > yNeckNorm + 0.012) return false;
-    if (yNorm <= sliceYMax) {
-      const s = clamp(
-        Math.floor(((yNorm - sliceYMin) / (sliceYMax - sliceYMin)) * SLICE_COUNT),
-        0,
-        SLICE_COUNT - 1
-      );
-      return ax > sliceTrunkLimit[s];
-    }
-    const tSh = clamp((yNorm - sliceYMax) / (yNeckNorm - sliceYMax), 0, 1);
-    const upperLimit = THREE.MathUtils.lerp(chestHalfWidth * 1.02, waistMaxX * 0.78, tSh);
-    return ax > upperLimit;
-  }
-
-  const tipR = shoulderR.clone().add(new THREE.Vector3(-0.28, -0.35, 0.06));
-  const tipL = shoulderL.clone().add(new THREE.Vector3(0.28, -0.35, 0.06));
-  let maxDistR = -1;
-  let maxDistL = -1;
-  const tmpV = new THREE.Vector3();
-
-  for (let i = 0; i < vCount; i++) {
-    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
-    const yNorm = (y - minY) / H;
-    if (!isArmCandidate(x, yNorm)) continue;
-    tmpV.set(x, y, z);
-    if (x < 0) {
-      const d = tmpV.distanceTo(shoulderR);
-      if (d > maxDistR) { maxDistR = d; tipR.copy(tmpV); }
-    } else {
-      const d = tmpV.distanceTo(shoulderL);
-      if (d > maxDistL) { maxDistL = d; tipL.copy(tmpV); }
-    }
-  }
-
-  const armLenR = Math.max(0.18, tipR.distanceTo(shoulderR));
-  const armLenL = Math.max(0.18, tipL.distanceTo(shoulderL));
-
-  const armRestAngleR = Math.atan2(tipR.y - shoulderR.y, Math.max(0.01, -(tipR.x - shoulderR.x)));
-  const naturalArmDropZ = armRestAngleR > -0.60 ? clamp(0.82 + armRestAngleR, 0.0, 0.88) : 0.0;
-
-  const elbowR = new THREE.Vector3(), elbowL = new THREE.Vector3();
-  const handCenterR = new THREE.Vector3();
-  let eCountR = 0, eCountL = 0, hCountR = 0;
-  const gloveReach = H * 0.215;
-
-  for (let i = 0; i < vCount; i++) {
-    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
-    const yNorm = (y - minY) / H;
-    if (!isArmCandidate(x, yNorm)) continue;
-    tmpV.set(x, y, z);
-
-    if (x < 0) {
-      const dS = tmpV.distanceTo(shoulderR) / armLenR;
-      const dTip = tmpV.distanceTo(tipR);
-      if (dS > 0.38 && dS < 0.56) { elbowR.add(tmpV); eCountR++; }
-      if (dTip <= gloveReach * 0.82) {
-        handCenterR.add(tmpV);
-        hCountR++;
-      }
-    } else {
-      const dS = tmpV.distanceTo(shoulderL) / armLenL;
-      if (dS > 0.38 && dS < 0.56) { elbowL.add(tmpV); eCountL++; }
-    }
-  }
-
-  if (eCountR > 0) elbowR.divideScalar(eCountR);
-  else elbowR.lerpVectors(shoulderR, tipR, 0.47);
-
-  if (eCountL > 0) elbowL.divideScalar(eCountL);
-  else elbowL.lerpVectors(shoulderL, tipL, 0.47);
-
-  if (hCountR > 0) handCenterR.divideScalar(hCountR);
-  else handCenterR.lerpVectors(elbowR, tipR, 0.68);
-
-  const boneRestPivots = [
-    pelvisPivot,
-    waistPivot,
-    chestPivot,
-    neckPivot,
-    headCenter,
-    shoulderR,
-    elbowR,
-    shoulderL,
-    elbowL,
-  ];
-  const boneParents = [-1, 0, 1, 2, 3, 2, 5, 2, 7];
-
-  const aSkin = new Float32Array(vCount * 4);
-  const aFaceMask = new Float32Array(vCount);
-  const vertexZones = new Int8Array(vCount);
-  const vertexFeaturedHand = new Uint8Array(vCount);
-
-  const segR = new THREE.Vector3().subVectors(tipR, shoulderR);
-  const segLenSqR = Math.max(1e-5, segR.lengthSq());
-  const segL = new THREE.Vector3().subVectors(tipL, shoulderL);
-  const segLenSqL = Math.max(1e-5, segL.lengthSq());
-
-  for (let i = 0; i < vCount; i++) {
-    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
-    const yNorm = (y - minY) / H;
-    tmpV.set(x, y, z);
-
-    const faceEllip = Math.sqrt(
-      ((x - headCenter.x) / (H * 0.044)) ** 2 +
-      ((y - (headCenter.y - H * 0.008)) / (H * 0.048)) ** 2 +
-      ((z - faceFrontZ) / (H * 0.042)) ** 2
-    );
-    aFaceMask[i] = clamp((faceEllip - 0.76) / 0.38, 0.0, 1.0);
-
-    let b0 = 0, w0 = 1, b1 = 0, w1 = 0;
-    let zone = -1;
-
-    if (isArmCandidate(x, yNorm)) {
-      if (x < 0) {
-        const tArm = clamp(tmpV.clone().sub(shoulderR).dot(segR) / segLenSqR, 0, 1);
-        const shoulderBlend = 1.0 - smoothstepJS(0.0, 0.24, tArm);
-        const forearmBlend = smoothstepJS(0.36, 0.58, tArm);
-        if (shoulderBlend > 0.01) {
-          b0 = 5; w0 = 1.0 - shoulderBlend; b1 = 2; w1 = shoulderBlend;
-        } else {
-          b0 = 5; w0 = 1.0 - forearmBlend; b1 = 6; w1 = forearmBlend;
-        }
-        if (tmpV.distanceTo(tipR) <= gloveReach) {
-          zone = 1;
-          vertexFeaturedHand[i] = 1;
-        }
-      } else {
-        const tArm = clamp(tmpV.clone().sub(shoulderL).dot(segL) / segLenSqL, 0, 1);
-        const shoulderBlend = 1.0 - smoothstepJS(0.0, 0.24, tArm);
-        const forearmBlend = smoothstepJS(0.36, 0.58, tArm);
-        if (shoulderBlend > 0.01) {
-          b0 = 7; w0 = 1.0 - shoulderBlend; b1 = 2; w1 = shoulderBlend;
-        } else {
-          b0 = 7; w0 = 1.0 - forearmBlend; b1 = 8; w1 = forearmBlend;
-        }
-        if (tmpV.distanceTo(tipL) <= gloveReach) {
-          zone = 1;
-        }
-      }
-    } else if (yNorm >= yNeckNorm - 0.025) {
-      const tNeck = smoothstepJS(yNeckNorm - 0.025, yNeckNorm + 0.015, yNorm);
-      const tHead = smoothstepJS(yNeckNorm + 0.005, yNeckNorm + 0.048, yNorm);
-      if (tHead > 0.01) {
-        b0 = 3; w0 = 1.0 - tHead; b1 = 4; w1 = tHead;
-      } else {
-        b0 = 2; w0 = 1.0 - tNeck; b1 = 3; w1 = tNeck;
-      }
-      zone = 2;
-    } else if (yNorm >= (isFullBody ? 0.545 : 0.14)) {
-      if (yNorm < yWaistNorm) {
-        const t = smoothstepJS(yHipNorm, yWaistNorm, yNorm);
-        b0 = 0; w0 = 1.0 - t; b1 = 1; w1 = t;
-      } else {
-        const t = smoothstepJS(yWaistNorm, yChestNorm, yNorm);
-        b0 = 1; w0 = 1.0 - t; b1 = 2; w1 = t;
-      }
-      zone = 0;
-    } else {
-      b0 = 0; w0 = 1.0; b1 = 1; w1 = 0.0;
-      if (!isFullBody && yNorm > 0.06) zone = 0;
-    }
-
-    const sum = w0 + w1 || 1;
-    aSkin[i * 4] = b0;
-    aSkin[i * 4 + 1] = w0 / sum;
-    aSkin[i * 4 + 2] = b1;
-    aSkin[i * 4 + 3] = w1 / sum;
-    vertexZones[i] = zone;
-  }
-
-  geometry.setAttribute('aSkin', new THREE.Float32BufferAttribute(aSkin, 4));
-  geometry.setAttribute('aFaceMask', new THREE.Float32BufferAttribute(aFaceMask, 1));
-
-  const idxAttr = geometry.getIndex();
-  const triCount = idxAttr.count / 3;
-  const boneTriBuckets = Array.from({ length: BONE_COUNT }, () => []);
-  const zoneCandidatePoints = [[], [], []];
-
-  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
-  const nA = new THREE.Vector3(), nB = new THREE.Vector3(), nC = new THREE.Vector3();
-
-  for (let t = 0; t < triCount; t++) {
-    const i0 = idxAttr.getX(t * 3);
-    const i1 = idxAttr.getX(t * 3 + 1);
-    const i2 = idxAttr.getX(t * 3 + 2);
-
-    const domBone = aSkin[i0 * 4 + 1] >= aSkin[i0 * 4 + 3] ? aSkin[i0 * 4] : aSkin[i0 * 4 + 2];
-    boneTriBuckets[domBone].push(i0, i1, i2);
-
-    const z0 = vertexZones[i0];
-    if (z0 < 0 || z0 !== vertexZones[i1] || z0 !== vertexZones[i2]) continue;
-
-    vA.fromBufferAttribute(posAttr, i0);
-    vB.fromBufferAttribute(posAttr, i1);
-    vC.fromBufferAttribute(posAttr, i2);
-    nA.fromBufferAttribute(normAttr, i0);
-    nB.fromBufferAttribute(normAttr, i1);
-    nC.fromBufferAttribute(normAttr, i2);
-
-    const cx = (vA.x + vB.x + vC.x) / 3;
-    const cy = (vA.y + vB.y + vC.y) / 3;
-    const cz = (vA.z + vB.z + vC.z) / 3;
-    const nz = (nA.z + nB.z + nC.z) / 3;
-
-    if (z0 === 0 && nz > 0.46) {
-      zoneCandidatePoints[0].push(new THREE.Vector3(cx, cy, cz));
-    } else if (z0 === 1 && vertexFeaturedHand[i0] === 1 && nz > -0.35) {
-      zoneCandidatePoints[1].push(new THREE.Vector3(cx, cy, cz));
-    } else if (z0 === 2 && nz > 0.12 && aFaceMask[i0] > 0.45) {
-      zoneCandidatePoints[2].push(new THREE.Vector3(cx, cy, cz));
-    }
-  }
-
-  const checkpoints = [];
-  for (let z = 0; z < 3; z++) {
-    const pool = zoneCandidatePoints[z];
-    const picked = [];
-    if (pool.length > 0) {
-      picked.push(pool[0]);
-      while (picked.length < CHECKPOINTS_PER_ZONE) {
-        let bestPt = pool[0];
-        let bestMinDist = -1;
-        const step = Math.max(1, Math.floor(pool.length / 220));
-        for (let k = 0; k < pool.length; k += step) {
-          const cand = pool[k];
-          let minD = Infinity;
-          for (let j = 0; j < picked.length; j++) {
-            const d = cand.distanceToSquared(picked[j]);
-            if (d < minD) minD = d;
-          }
-          if (minD > bestMinDist) {
-            bestMinDist = minD;
-            bestPt = cand;
-          }
-        }
-        picked.push(bestPt.clone());
-      }
-    } else {
-      const fallbackCenter = z === 0 ? chestPivot : z === 1 ? handCenterR : headCenter;
-      for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) picked.push(fallbackCenter.clone());
-    }
-    for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
-      checkpoints.push({ zone: z, restPos: picked[j], energy: 0 });
-    }
-  }
-
-  return {
-    H,
-    minY,
-    isFullBody,
-    naturalArmDropZ,
-    boneRestPivots,
-    boneParents,
-    boneTriBuckets,
-    vertexZones,
-    vertexFeaturedHand,
-    aSkin,
-    aFaceMask,
-    landmarks: {
-      chestPivot,
-      neckPivot,
-      headCenter,
-      shoulderR,
-      elbowR,
-      tipR,
-      handCenterR,
-      gloveReach,
-    },
-    checkpoints,
-  };
+  return envRT;
 }
 
 // ============================================================================
-// GEOMETRIAS CONSISTENTES COM O CRISTAL FINAL + ROSETAS FLORAIS MULTIPÉTALAS
+// GEOMETRIAS DOS CRISTAIS, ROSETAS FLORAIS E FILIGRANAS
 // ============================================================================
 function buildChiseledShardGeometry() {
   const N = 6;
@@ -925,119 +376,304 @@ function buildFiligreeTendrilGeometry() {
 }
 
 // ============================================================================
-// AMOSTRAGEM ESTRATIFICADA POR ZONA (TORSO FLORAL · LUVA DE CRISTAL · COROA)
+// AMOSTRAGEM NAS SUBMALHAS DO CHARACTER.FBX ACOPLADA AOS OSSOS REAIS
 // ============================================================================
-function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
-  const posAttr = geometry.getAttribute('position');
-  const normAttr = geometry.getAttribute('normal');
-  const idxAttr = geometry.getIndex();
-  const { vertexZones, vertexFeaturedHand, aSkin, aFaceMask, landmarks } = rigInfo;
-
-  const zoneTris = [[], [], []];
-  const zoneCdfs = [[], [], []];
-  const zoneTotals = [0, 0, 0];
+function buildBoneAttachedZoneLayers(character, materials) {
+  character.root.updateMatrixWorld(true);
 
   const pA = new THREE.Vector3(), pB = new THREE.Vector3(), pC = new THREE.Vector3();
-  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), cr = new THREE.Vector3();
-
-  const triCount = idxAttr.count / 3;
-  for (let t = 0; t < triCount; t++) {
-    const i0 = idxAttr.getX(t * 3);
-    const i1 = idxAttr.getX(t * 3 + 1);
-    const i2 = idxAttr.getX(t * 3 + 2);
-
-    const z = vertexZones[i0];
-    if (z < 0 || z !== vertexZones[i1] || z !== vertexZones[i2]) continue;
-
-    pA.fromBufferAttribute(posAttr, i0);
-    pB.fromBufferAttribute(posAttr, i1);
-    pC.fromBufferAttribute(posAttr, i2);
-    v1.subVectors(pB, pA);
-    v2.subVectors(pC, pA);
-    let weight = cr.crossVectors(v1, v2).length() * 0.5;
-    if (weight < 1e-8) continue;
-
-    if (z === 1) {
-      weight *= vertexFeaturedHand[i0] === 1 ? 3.8 : 1.0;
-    } else if (z === 2) {
-      const fm = (aFaceMask[i0] + aFaceMask[i1] + aFaceMask[i2]) / 3;
-      if (fm < 0.22) continue;
-      weight *= fm * fm;
-    }
-
-    zoneTris[z].push(i0, i1, i2);
-    zoneTotals[z] += weight;
-    zoneCdfs[z].push(zoneTotals[z]);
-  }
-
   const nA = new THREE.Vector3(), nB = new THREE.Vector3(), nC = new THREE.Vector3();
+  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), cr = new THREE.Vector3();
   const upVec = new THREE.Vector3(0, 1, 0);
   const altVec = new THREE.Vector3(1, 0, 0);
-  const gloveFlowR = new THREE.Vector3().subVectors(landmarks.elbowR, landmarks.tipR).normalize();
 
-  function sampleInZone(zoneIdx, outPos, outNorm, outTan, outSkin) {
-    const tris = zoneTris[zoneIdx];
-    const cdf = zoneCdfs[zoneIdx];
-    const total = zoneTotals[zoneIdx];
-    if (!cdf.length || total <= 0) {
-      outPos.set(0, 0.2, 0.1);
-      outNorm.set(0, 0, 1);
-      outTan.set(1, 0, 0);
-      outSkin.set(2, 1, 2, 0);
-      return 1.0;
+  // Prepara tabela de triângulos ponderados por zona
+  const zoneSamplers = [
+    { entries: [], cdf: [], total: 0 },
+    { entries: [], cdf: [], total: 0 },
+    { entries: [], cdf: [], total: 0 },
+  ];
+
+  // Determina a frente (+Z ou -Z) no mundo para filtrar rosto/peito na geração de checkpoints
+  const rootBox = new THREE.Box3().setFromObject(character.root);
+  const rootCenter = new THREE.Vector3();
+  rootBox.getCenter(rootCenter);
+
+  const checkpoints = [];
+  const candidatePoints = [[], [], []];
+
+  ZONE_PART_BINDINGS.forEach((bind) => {
+    const mesh = character.parts[bind.meshName];
+    const bone = character.bones[bind.boneName] || character.rigRoot;
+    if (!mesh || !mesh.geometry) return;
+
+    const geo = mesh.geometry;
+    const posAttr = geo.getAttribute('position');
+    const normAttr = geo.getAttribute('normal');
+    const idxAttr = geo.getIndex();
+    if (!posAttr || !normAttr) return;
+
+    const sampler = zoneSamplers[bind.zone];
+    const triCount = idxAttr ? idxAttr.count / 3 : Math.floor(posAttr.count / 3);
+
+    const invBoneRot = new THREE.Matrix4().extractRotation(bone.matrixWorld).invert();
+    const boneScale = bone.getWorldScale(new THREE.Vector3()).x || 1;
+
+    for (let t = 0; t < triCount; t++) {
+      const i0 = idxAttr ? idxAttr.getX(t * 3) : t * 3;
+      const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
+
+      pA.fromBufferAttribute(posAttr, i0).applyMatrix4(mesh.matrixWorld);
+      pB.fromBufferAttribute(posAttr, i1).applyMatrix4(mesh.matrixWorld);
+      pC.fromBufferAttribute(posAttr, i2).applyMatrix4(mesh.matrixWorld);
+
+      v1.subVectors(pB, pA);
+      v2.subVectors(pC, pA);
+      const area = cr.crossVectors(v1, v2).length() * 0.5;
+      if (area < 1e-9) continue;
+
+      nA.fromBufferAttribute(normAttr, i0).transformDirection(mesh.matrixWorld);
+      nB.fromBufferAttribute(normAttr, i1).transformDirection(mesh.matrixWorld);
+      nC.fromBufferAttribute(normAttr, i2).transformDirection(mesh.matrixWorld);
+
+      const cx = (pA.x + pB.x + pC.x) / 3;
+      const cy = (pA.y + pB.y + pC.y) / 3;
+      const cz = (pA.z + pB.z + pC.z) / 3;
+      const nz = (nA.z + nB.z + nC.z) / 3;
+
+      const weight = area * bind.weight;
+      sampler.entries.push({
+        bone,
+        boneScale,
+        invBoneRot,
+        pA: pA.clone(),
+        pB: pB.clone(),
+        pC: pC.clone(),
+        nA: nA.clone().normalize(),
+        nB: nB.clone().normalize(),
+        nC: nC.clone().normalize(),
+      });
+      sampler.total += weight;
+      sampler.cdf.push(sampler.total);
+
+      // Candidatos de checkpoints para progresso de pintura
+      if (bind.zone === 0 && nz > 0.35) {
+        candidatePoints[0].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
+      } else if (bind.zone === 1 && bind.meshName === 'Hand_R') {
+        candidatePoints[1].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
+      } else if (bind.zone === 2 && nz > 0.15) {
+        candidatePoints[2].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
+      }
+    }
+  });
+
+  // Distribui 16 checkpoints uniformemente em cada uma das 3 zonas
+  for (let z = 0; z < 3; z++) {
+    const pool = candidatePoints[z];
+    const picked = [];
+    if (pool.length > 0) {
+      picked.push(pool[0]);
+      while (picked.length < CHECKPOINTS_PER_ZONE) {
+        let best = pool[0];
+        let bestDist = -1;
+        const step = Math.max(1, Math.floor(pool.length / 180));
+        for (let k = 0; k < pool.length; k += step) {
+          const cand = pool[k];
+          let minD = Infinity;
+          for (let j = 0; j < picked.length; j++) {
+            const d = cand.worldPt.distanceToSquared(picked[j].worldPt);
+            if (d < minD) minD = d;
+          }
+          if (minD > bestDist) {
+            bestDist = minD;
+            best = cand;
+          }
+        }
+        picked.push(best);
+      }
+    } else {
+      const fallbackBone =
+        z === 0
+          ? character.bones['Spine_2']
+          : z === 1
+            ? character.bones['R_Wrist']
+            : character.bones['Head'];
+      const b = fallbackBone || character.rigRoot;
+      const bScale = b.getWorldScale(new THREE.Vector3()).x || 1;
+      for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
+        picked.push({ bone: b, boneScale: bScale, worldPt: rootCenter.clone() });
+      }
     }
 
-    const r = Math.random() * total;
-    let lo = 0, hi = cdf.length - 1;
+    for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
+      const item = picked[j];
+      checkpoints.push({
+        zone: z,
+        bone: item.bone,
+        boneScale: item.boneScale,
+        boneLocalPos: item.bone.worldToLocal(item.worldPt.clone()),
+        energy: 0,
+      });
+    }
+  }
+
+  // Agrupa specs de instâncias por osso para anexar cada InstancedMesh diretamente ao osso
+  const boneBuckets = new Map();
+  function getBoneBucket(bone, boneScale) {
+    if (!boneBuckets.has(bone)) {
+      boneBuckets.set(bone, {
+        bone,
+        boneScale,
+        crystals: [],
+        flowers: [],
+        tendrils: [],
+      });
+    }
+    return boneBuckets.get(bone);
+  }
+
+  function samplePointInZone(zoneIdx, outBonePos, outBoneNorm, outBoneTan) {
+    const sampler = zoneSamplers[zoneIdx];
+    if (!sampler.cdf.length || sampler.total <= 0) return null;
+
+    const r = Math.random() * sampler.total;
+    let lo = 0, hi = sampler.cdf.length - 1;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if (cdf[mid] < r) lo = mid + 1;
+      if (sampler.cdf[mid] < r) lo = mid + 1;
       else hi = mid;
     }
 
-    const i0 = tris[lo * 3], i1 = tris[lo * 3 + 1], i2 = tris[lo * 3 + 2];
+    const tri = sampler.entries[lo];
     let u = Math.random(), v = Math.random();
     if (u + v > 1) { u = 1 - u; v = 1 - v; }
     const w = 1 - u - v;
 
-    pA.fromBufferAttribute(posAttr, i0);
-    pB.fromBufferAttribute(posAttr, i1);
-    pC.fromBufferAttribute(posAttr, i2);
-    outPos.set(
-      pA.x * w + pB.x * u + pC.x * v,
-      pA.y * w + pB.y * u + pC.y * v,
-      pA.z * w + pB.z * u + pC.z * v
+    const wp = new THREE.Vector3(
+      tri.pA.x * w + tri.pB.x * u + tri.pC.x * v,
+      tri.pA.y * w + tri.pB.y * u + tri.pC.y * v,
+      tri.pA.z * w + tri.pB.z * u + tri.pC.z * v
     );
-
-    nA.fromBufferAttribute(normAttr, i0);
-    nB.fromBufferAttribute(normAttr, i1);
-    nC.fromBufferAttribute(normAttr, i2);
-    outNorm.set(
-      nA.x * w + nB.x * u + nC.x * v,
-      nA.y * w + nB.y * u + nC.y * v,
-      nA.z * w + nB.z * u + nC.z * v
+    const wn = new THREE.Vector3(
+      tri.nA.x * w + tri.nB.x * u + tri.nC.x * v,
+      tri.nA.y * w + tri.nB.y * u + tri.nC.y * v,
+      tri.nA.z * w + tri.nB.z * u + tri.nC.z * v
     ).normalize();
 
-    if (zoneIdx === 1 && outPos.x < 0) {
-      outTan.copy(gloveFlowR).addScaledVector(outNorm, -gloveFlowR.dot(outNorm));
-      if (outTan.lengthSq() < 1e-5) outTan.crossVectors(upVec, outNorm);
-      outTan.normalize();
-    } else {
-      const ref = Math.abs(outNorm.y) > 0.9 ? altVec : upVec;
-      outTan.crossVectors(ref, outNorm).normalize();
-      const bitan = v1.crossVectors(outNorm, outTan).normalize();
-      const ang = Math.random() * Math.PI * 2;
-      outTan.multiplyScalar(Math.cos(ang) * 0.6).addScaledVector(bitan, Math.sin(ang) * 0.8 + 0.3).normalize();
-    }
+    const ref = Math.abs(wn.y) > 0.9 ? altVec : upVec;
+    const wt = new THREE.Vector3().crossVectors(ref, wn).normalize();
+    const wb = new THREE.Vector3().crossVectors(wn, wt).normalize();
+    const ang = Math.random() * Math.PI * 2;
+    wt.multiplyScalar(Math.cos(ang) * 0.6).addScaledVector(wb, Math.sin(ang) * 0.8 + 0.3).normalize();
 
-    const domV = w >= u && w >= v ? i0 : u >= v ? i1 : i2;
-    outSkin.set(aSkin[domV * 4], aSkin[domV * 4 + 1], aSkin[domV * 4 + 2], aSkin[domV * 4 + 3]);
+    outBonePos.copy(tri.bone.worldToLocal(wp));
+    outBoneNorm.copy(wn).applyMatrix4(tri.invBoneRot).normalize();
+    outBoneTan.copy(wt).applyMatrix4(tri.invBoneRot).normalize();
 
-    return zoneIdx === 2 ? (aFaceMask[i0] * w + aFaceMask[i1] * u + aFaceMask[i2] * v) : 1.0;
+    return { bone: tri.bone, boneScale: tri.boneScale };
   }
 
-  function buildTrackableInstancedMesh(baseGeo, specsList, material) {
-    const count = specsList.length;
+  const bPos = new THREE.Vector3();
+  const bNorm = new THREE.Vector3();
+  const bTan = new THREE.Vector3();
+  const bBitan = new THREE.Vector3();
+
+  // Cristais por zona (convertendo escala de metros para a escala local do osso)
+  const addCrystals = (zoneIdx, clusters, perCluster, minScMeters, maxScMeters, sweepAmt) => {
+    for (let c = 0; c < clusters; c++) {
+      const hit = samplePointInZone(zoneIdx, bPos, bNorm, bTan);
+      if (!hit) continue;
+      const bucket = getBoneBucket(hit.bone, hit.boneScale);
+      const invScale = 1 / hit.boneScale;
+      bBitan.crossVectors(bNorm, bTan).normalize();
+
+      for (let s = 0; s < perCluster; s++) {
+        const isMain = s === 0;
+        const ang = (s / perCluster) * Math.PI * 2 + Math.random() * 0.5;
+        const spreadLocal = (isMain ? 0 : 0.005 + Math.random() * 0.011) * invScale;
+
+        const px = bPos.x + (bTan.x * Math.cos(ang) + bBitan.x * Math.sin(ang)) * spreadLocal;
+        const py = bPos.y + (bTan.y * Math.cos(ang) + bBitan.y * Math.sin(ang)) * spreadLocal;
+        const pz = bPos.z + (bTan.z * Math.cos(ang) + bBitan.z * Math.sin(ang)) * spreadLocal;
+
+        const splay = isMain ? 0.08 : 0.34 + Math.random() * 0.28;
+        const nx = bNorm.x + (bTan.x * Math.cos(ang) + bBitan.x * Math.sin(ang)) * splay + bTan.x * sweepAmt;
+        const ny = bNorm.y + (bTan.y * Math.cos(ang) + bBitan.y * Math.sin(ang)) * splay + bTan.y * sweepAmt;
+        const nz = bNorm.z + (bTan.z * Math.cos(ang) + bBitan.z * Math.sin(ang)) * splay + bTan.z * sweepAmt;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+
+        const scMeters = isMain
+          ? maxScMeters
+          : minScMeters + Math.random() * (maxScMeters - minScMeters) * 0.72;
+
+        bucket.crystals.push({
+          px, py, pz,
+          nx: nx / nl, ny: ny / nl, nz: nz / nl,
+          tx: bTan.x, ty: bTan.y, tz: bTan.z,
+          seed: Math.random(),
+          scale: scMeters * invScale,
+          variant: zoneIdx,
+        });
+      }
+    }
+  };
+
+  addCrystals(0, 36, 4, 0.036, 0.078, 0.10);
+  addCrystals(1, 180, 3, 0.034, 0.076, 0.65);
+  addCrystals(2, 56, 4, 0.028, 0.064, 0.22);
+
+  // Rosetas Florais
+  const addFlowers = (zoneIdx, count, minScMeters, maxScMeters) => {
+    for (let i = 0; i < count; i++) {
+      const hit = samplePointInZone(zoneIdx, bPos, bNorm, bTan);
+      if (!hit) continue;
+      const bucket = getBoneBucket(hit.bone, hit.boneScale);
+      const scMeters = minScMeters + Math.random() * (maxScMeters - minScMeters);
+      bucket.flowers.push({
+        px: bPos.x, py: bPos.y, pz: bPos.z,
+        nx: bNorm.x, ny: bNorm.y, nz: bNorm.z,
+        tx: bTan.x, ty: bTan.y, tz: bTan.z,
+        seed: Math.random(),
+        scale: scMeters / hit.boneScale,
+        variant: zoneIdx === 2 ? 0.6 + Math.random() * 0.4 : Math.random() * 0.75,
+      });
+    }
+  };
+
+  addFlowers(0, 360, 0.036, 0.078);
+  addFlowers(2, 210, 0.022, 0.046);
+
+  // Filigranas e Ramos
+  const addTendrils = (zoneIdx, count, minScMeters, maxScMeters, metallicFlag) => {
+    for (let i = 0; i < count; i++) {
+      const hit = samplePointInZone(zoneIdx, bPos, bNorm, bTan);
+      if (!hit) continue;
+      const bucket = getBoneBucket(hit.bone, hit.boneScale);
+      const scMeters = minScMeters + Math.random() * (maxScMeters - minScMeters);
+      bucket.tendrils.push({
+        px: bPos.x, py: bPos.y, pz: bPos.z,
+        nx: bNorm.x, ny: bNorm.y, nz: bNorm.z,
+        tx: bTan.x, ty: bTan.y, tz: bTan.z,
+        seed: Math.random(),
+        scale: scMeters / hit.boneScale,
+        variant: metallicFlag,
+      });
+    }
+  };
+
+  addTendrils(0, 220, 0.08, 0.15, 0.85);
+  addTendrils(1, 220, 0.06, 0.12, 0.15);
+  addTendrils(2, 110, 0.05, 0.09, 0.45);
+
+  const shardGeo = buildChiseledShardGeometry();
+  const flowerGeo = buildCoutureRosetteFlowerGeometry();
+  const tendrilGeo = buildFiligreeTendrilGeometry();
+
+  function buildInstancedForBone(baseGeo, specs, material) {
+    const count = specs.length;
+    if (!count) return null;
+
     const instGeo = new THREE.InstancedBufferGeometry();
     instGeo.index = baseGeo.index;
     Object.keys(baseGeo.attributes).forEach((k) => {
@@ -1047,31 +683,39 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
     const aRootPos = new Float32Array(count * 3);
     const aRootNorm = new Float32Array(count * 3);
     const aRootTan = new Float32Array(count * 3);
-    const aInstSkin = new Float32Array(count * 4);
-    const aMeta = new Float32Array(count * 4);
+    const aMeta = new Float32Array(count * 3);
     const aState = new Float32Array(count * 2);
 
-    const restCoords = new Float32Array(count * 3);
+    const localCoords = new Float32Array(count * 3);
     const targetReveal = new Float32Array(count);
-    const instanceZone = new Uint8Array(count);
 
     for (let i = 0; i < count; i++) {
-      const s = specsList[i];
-      aRootPos[i * 3] = s.px; aRootPos[i * 3 + 1] = s.py; aRootPos[i * 3 + 2] = s.pz;
-      restCoords[i * 3] = s.px; restCoords[i * 3 + 1] = s.py; restCoords[i * 3 + 2] = s.pz;
+      const s = specs[i];
+      aRootPos[i * 3] = s.px;
+      aRootPos[i * 3 + 1] = s.py;
+      aRootPos[i * 3 + 2] = s.pz;
 
-      aRootNorm[i * 3] = s.nx; aRootNorm[i * 3 + 1] = s.ny; aRootNorm[i * 3 + 2] = s.nz;
-      aRootTan[i * 3] = s.tx; aRootTan[i * 3 + 1] = s.ty; aRootTan[i * 3 + 2] = s.tz;
-      aInstSkin[i * 4] = s.sb0; aInstSkin[i * 4 + 1] = s.sw0; aInstSkin[i * 4 + 2] = s.sb1; aInstSkin[i * 4 + 3] = s.sw1;
-      aMeta[i * 4] = s.seed; aMeta[i * 4 + 1] = s.scale; aMeta[i * 4 + 2] = s.variant; aMeta[i * 4 + 3] = s.sweep;
-      instanceZone[i] = s.zone;
+      localCoords[i * 3] = s.px;
+      localCoords[i * 3 + 1] = s.py;
+      localCoords[i * 3 + 2] = s.pz;
+
+      aRootNorm[i * 3] = s.nx;
+      aRootNorm[i * 3 + 1] = s.ny;
+      aRootNorm[i * 3 + 2] = s.nz;
+
+      aRootTan[i * 3] = s.tx;
+      aRootTan[i * 3 + 1] = s.ty;
+      aRootTan[i * 3 + 2] = s.tz;
+
+      aMeta[i * 3] = s.seed;
+      aMeta[i * 3 + 1] = s.scale;
+      aMeta[i * 3 + 2] = s.variant;
     }
 
     instGeo.setAttribute('aRootPos', new THREE.InstancedBufferAttribute(aRootPos, 3));
     instGeo.setAttribute('aRootNorm', new THREE.InstancedBufferAttribute(aRootNorm, 3));
     instGeo.setAttribute('aRootTan', new THREE.InstancedBufferAttribute(aRootTan, 3));
-    instGeo.setAttribute('aInstSkin', new THREE.InstancedBufferAttribute(aInstSkin, 4));
-    instGeo.setAttribute('aMeta', new THREE.InstancedBufferAttribute(aMeta, 4));
+    instGeo.setAttribute('aMeta', new THREE.InstancedBufferAttribute(aMeta, 3));
 
     const stateAttr = new THREE.InstancedBufferAttribute(aState, 2);
     stateAttr.setUsage(THREE.DynamicDrawUsage);
@@ -1081,125 +725,55 @@ function buildStratifiedZoneInstances(geometry, rigInfo, materials) {
     const mesh = new THREE.Mesh(instGeo, material);
     mesh.frustumCulled = false;
 
-    return {
-      mesh,
-      count,
-      restCoords,
-      targetReveal,
-      aState,
-      stateAttr,
-      instanceZone,
-    };
+    return { mesh, count, localCoords, targetReveal, aState, stateAttr };
   }
 
-  const pos = new THREE.Vector3();
-  const norm = new THREE.Vector3();
-  const tan = new THREE.Vector3();
-  const bitan = new THREE.Vector3();
-  const skin = new THREE.Vector4();
+  const attachedGroups = [];
+  const allLayers = [];
 
-  const crystalSpecs = [];
-  const pushCrystalClusters = (zoneIdx, clusters, perCluster, minScale, maxScale, sweepAmt) => {
-    for (let c = 0; c < clusters; c++) {
-      const mask = sampleInZone(zoneIdx, pos, norm, tan, skin);
-      bitan.crossVectors(norm, tan).normalize();
+  boneBuckets.forEach((bucket) => {
+    const group = new THREE.Group();
+    const layers = [];
 
-      for (let s = 0; s < perCluster; s++) {
-        const isMain = s === 0;
-        const ang = (s / perCluster) * Math.PI * 2 + Math.random() * 0.5;
-        const spreadR = isMain ? 0 : 0.005 + Math.random() * 0.011;
-        const px = pos.x + (tan.x * Math.cos(ang) + bitan.x * Math.sin(ang)) * spreadR;
-        const py = pos.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * spreadR;
-        const pz = pos.z + (tan.z * Math.cos(ang) + bitan.z * Math.sin(ang)) * spreadR;
+    const cLayer = buildInstancedForBone(shardGeo, bucket.crystals, materials.crystal);
+    const fLayer = buildInstancedForBone(flowerGeo, bucket.flowers, materials.flower);
+    const tLayer = buildInstancedForBone(tendrilGeo, bucket.tendrils, materials.tendril);
 
-        const splay = isMain ? 0.08 : 0.34 + Math.random() * 0.28;
-        const nx = norm.x + (tan.x * Math.cos(ang) + bitan.x * Math.sin(ang)) * splay + tan.x * sweepAmt;
-        const ny = norm.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * splay + tan.y * sweepAmt;
-        const nz = norm.z + (tan.z * Math.cos(ang) + bitan.z * Math.sin(ang)) * splay + tan.z * sweepAmt;
-        const nl = Math.hypot(nx, ny, nz) || 1;
+    if (tLayer) { group.add(tLayer.mesh); layers.push(tLayer); allLayers.push(tLayer); }
+    if (fLayer) { group.add(fLayer.mesh); layers.push(fLayer); allLayers.push(fLayer); }
+    if (cLayer) { group.add(cLayer.mesh); layers.push(cLayer); allLayers.push(cLayer); }
 
-        const sc = (isMain ? maxScale : minScale + Math.random() * (maxScale - minScale) * 0.72) * (0.55 + 0.45 * mask);
-        crystalSpecs.push({
-          zone: zoneIdx,
-          px, py, pz,
-          nx: nx / nl, ny: ny / nl, nz: nz / nl,
-          tx: tan.x, ty: tan.y, tz: tan.z,
-          sb0: skin.x, sw0: skin.y, sb1: skin.z, sw1: skin.w,
-          seed: Math.random(),
-          scale: sc,
-          variant: zoneIdx,
-          sweep: sweepAmt,
-        });
-      }
-    }
-  };
+    bucket.bone.add(group);
+    attachedGroups.push({
+      bone: bucket.bone,
+      boneScale: bucket.boneScale,
+      group,
+      layers,
+    });
+  });
 
-  pushCrystalClusters(0, 34, 4, 0.036, 0.078, 0.10);  // Torso: toques minerais entre as flores
-  pushCrystalClusters(1, 185, 3, 0.034, 0.076, 0.72); // Mãos: Luva de Cristal Safira densa
-  pushCrystalClusters(2, 56, 4, 0.028, 0.064, 0.22);  // Cabeça: Coroa delicada de Ametista
-
-  const flowerSpecs = [];
-  const pushFlowers = (zoneIdx, count, minSc, maxSc) => {
-    for (let i = 0; i < count; i++) {
-      const mask = sampleInZone(zoneIdx, pos, norm, tan, skin);
-      flowerSpecs.push({
-        zone: zoneIdx,
-        px: pos.x, py: pos.y, pz: pos.z,
-        nx: norm.x, ny: norm.y, nz: norm.z,
-        tx: tan.x, ty: tan.y, tz: tan.z,
-        sb0: skin.x, sw0: skin.y, sb1: skin.z, sw1: skin.w,
-        seed: Math.random(),
-        scale: (minSc + Math.random() * (maxSc - minSc)) * (0.5 + 0.5 * mask),
-        variant: zoneIdx === 2 ? 0.6 + Math.random() * 0.4 : Math.random() * 0.75,
-        sweep: 0,
-      });
-    }
-  };
-
-  pushFlowers(0, 360, 0.036, 0.078); // Torso: tema floral principal
-  pushFlowers(2, 210, 0.022, 0.046); // Cabeça: microflores delicadas
-
-  const tendrilSpecs = [];
-  const pushTendrils = (zoneIdx, count, minSc, maxSc, metallicFlag) => {
-    for (let i = 0; i < count; i++) {
-      const mask = sampleInZone(zoneIdx, pos, norm, tan, skin);
-      tendrilSpecs.push({
-        zone: zoneIdx,
-        px: pos.x, py: pos.y, pz: pos.z,
-        nx: norm.x, ny: norm.y, nz: norm.z,
-        tx: tan.x, ty: tan.y, tz: tan.z,
-        sb0: skin.x, sw0: skin.y, sb1: skin.z, sw1: skin.w,
-        seed: Math.random(),
-        scale: (minSc + Math.random() * (maxSc - minSc)) * (0.6 + 0.4 * mask),
-        variant: metallicFlag,
-        sweep: 0,
-      });
-    }
-  };
-
-  pushTendrils(0, 220, 0.08, 0.15, 0.85); // Torso: caules botânicos
-  pushTendrils(1, 220, 0.06, 0.12, 0.15); // Mãos: filigrana de cromo líquido
-  pushTendrils(2, 110, 0.05, 0.09, 0.45); // Cabeça: ramos finos mistos
+  shardGeo.dispose();
+  flowerGeo.dispose();
+  tendrilGeo.dispose();
 
   return {
-    crystals: buildTrackableInstancedMesh(buildChiseledShardGeometry(), crystalSpecs, materials.crystal),
-    flowers: buildTrackableInstancedMesh(buildCoutureRosetteFlowerGeometry(), flowerSpecs, materials.flower),
-    tendrils: buildTrackableInstancedMesh(buildFiligreeTendrilGeometry(), tendrilSpecs, materials.tendril),
+    checkpoints,
+    attachedGroups,
+    allLayers,
+    dispose() {
+      attachedGroups.forEach(({ bone, group, layers }) => {
+        bone.remove(group);
+        layers.forEach((l) => l.mesh.geometry.dispose());
+      });
+    },
   };
 }
 
 // ============================================================================
-// BLOCO GLSL DE SKINNING DOS 9 OSSOS + RUÍDO 3D
+// RUÍDO 3D GLSL COMPARTILHADO PELOS SHADERS DE CRISTAIS E FLORES
 // ============================================================================
-const GLSL_SKIN_AND_NOISE = /* glsl */ `
+const GLSL_NOISE_BLOCK = /* glsl */ `
   uniform float uTime;
-  uniform mat4 uBoneMatrices[${BONE_COUNT}];
-
-  mat4 evalSkinMatrix(vec4 skin) {
-    int i0 = int(skin.x + 0.5);
-    int i1 = int(skin.z + 0.5);
-    return uBoneMatrices[i0] * skin.y + uBoneMatrices[i1] * skin.w;
-  }
 
   float hash31(vec3 p) {
     p = fract(p * 0.1031);
@@ -1509,7 +1083,6 @@ export function createConceptExperience(arg1, arg2) {
   if (!container) return null;
 
   injectConceptHudStyles();
-
   container.querySelectorAll('.aug-hud-wrap').forEach((n) => n.remove());
 
   const scene = new THREE.Scene();
@@ -1534,24 +1107,18 @@ export function createConceptExperience(arg1, arg2) {
   renderer.setSize?.(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
   if (renderer.domElement && !renderer.domElement.parentElement) {
     container.appendChild(renderer.domElement);
   }
 
-  const audio = createSensoryAudio();
+  const studioEnvRT = createStudioEnvironment(renderer);
+  scene.environment = studioEnvRT.texture;
 
-  const boneMatrices = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
-  const paintCheckpointsUniform = Array.from(
-    { length: TOTAL_CHECKPOINTS },
-    () => new THREE.Vector4(0, 0, 0, 0)
-  );
+  const audio = createSensoryAudio();
 
   const sharedUniforms = {
     uTime: { value: 0 },
-    uBoneMatrices: { value: boneMatrices },
-    uPaintNodes: { value: paintCheckpointsUniform },
-    uLiveCursor: { value: new THREE.Vector4(0, 0, 0, 0) },
     uHaloCol: { value: new THREE.Color(FOCUS_STAGES[0].haloCol) },
     uAccentCol: { value: new THREE.Color(FOCUS_STAGES[0].accentCol) },
   };
@@ -1603,133 +1170,36 @@ export function createConceptExperience(arg1, arg2) {
   backdropMesh.renderOrder = -10;
   scene.add(backdropMesh);
 
+  // Iluminação de Estúdio sobre o Character.fbx
+  const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.55);
+  scene.add(ambientLight);
+
+  const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.3);
+  keyLight.position.set(2.4, 2.8, 2.6);
+  scene.add(keyLight);
+
+  const coolRimLight = new THREE.DirectionalLight(0x7cc8ff, 1.55);
+  coolRimLight.position.set(-2.8, 1.6, -2.0);
+  scene.add(coolRimLight);
+
+  const warmRimLight = new THREE.DirectionalLight(0xf3b888, 1.05);
+  warmRimLight.position.set(2.0, -1.2, -2.4);
+  scene.add(warmRimLight);
+
+  // Ponto de luz tátil que acompanha o cursor sobre a pele da personagem
+  const touchCursorLight = new THREE.PointLight(0x9beeff, 0, 0.45, 1.6);
+  scene.add(touchCursorLight);
+
   const rigGroup = new THREE.Group();
-  rigGroup.position.set(0.11, 0.0, 0.0);
+  // Como character.root tem anchor: 'feet' (Y=0 nos pés e Y=1.8 no topo),
+  // deslocamos rigGroup em -0.9 no Y para manter o centro vertical do corpo em Y=0
+  rigGroup.position.set(0.11, -0.9, 0.0);
   scene.add(rigGroup);
 
-  // 2. Shader da Pele Escultural
-  const skinMaterial = new THREE.ShaderMaterial({
-    uniforms: {
-      uTime: sharedUniforms.uTime,
-      uBoneMatrices: sharedUniforms.uBoneMatrices,
-      uPaintNodes: sharedUniforms.uPaintNodes,
-      uLiveCursor: sharedUniforms.uLiveCursor,
-    },
-    vertexShader: /* glsl */ `
-      ${GLSL_SKIN_AND_NOISE}
-      uniform vec4 uPaintNodes[${TOTAL_CHECKPOINTS}];
-      uniform vec4 uLiveCursor;
-
-      attribute vec4 aSkin;
-      attribute float aFaceMask;
-
-      varying vec3 vRestPos;
-      varying vec3 vWorldPos;
-      varying vec3 vWorldNorm;
-      varying float vPaintEnergy;
-      varying float vHotCursor;
-      varying float vFaceMask;
-
-      void main() {
-        vRestPos = position;
-        vFaceMask = aFaceMask;
-
-        float painted = 0.0;
-        for (int i = 0; i < ${TOTAL_CHECKPOINTS}; i++) {
-          vec4 cp = uPaintNodes[i];
-          if (cp.w <= 0.001) continue;
-          float d = length(position - cp.xyz);
-          painted = max(painted, (1.0 - smoothstep(0.03, 0.21, d)) * cp.w);
-        }
-        vPaintEnergy = clamp(painted, 0.0, 1.0);
-
-        float liveD = length(position - uLiveCursor.xyz);
-        vHotCursor = (1.0 - smoothstep(0.0, 0.11, liveD)) * uLiveCursor.w;
-
-        vec3 localPos = position + normal * (sin(uTime * 38.0 + position.y * 40.0) * 0.0014 * vHotCursor);
-
-        mat4 skinMat = evalSkinMatrix(aSkin);
-        vec4 posedPos = skinMat * vec4(localPos, 1.0);
-        vec3 posedNorm = normalize(mat3(skinMat) * normal);
-
-        vec4 wp = modelMatrix * posedPos;
-        vWorldPos = wp.xyz;
-        vWorldNorm = normalize(mat3(modelMatrix) * posedNorm);
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      ${GLSL_SKIN_AND_NOISE}
-      varying vec3 vRestPos;
-      varying vec3 vWorldPos;
-      varying vec3 vWorldNorm;
-      varying float vPaintEnergy;
-      varying float vHotCursor;
-      varying float vFaceMask;
-
-      void main() {
-        vec3 V = normalize(cameraPosition - vWorldPos);
-        vec3 N = normalize(vWorldNorm);
-
-        float n1 = vnoise(vRestPos * 12.0);
-        float n2 = vnoise(vRestPos * 25.0 - vec3(n1 * 1.3));
-        float veinRaw = 1.0 - abs(n2 * 2.0 - 1.0);
-        float veins = pow(clamp(veinRaw, 0.0, 1.0), 6.0);
-
-        float topo = 0.5 + 0.5 * sin(vRestPos.y * 52.0 + n1 * 5.0 + vRestPos.x * 18.0);
-        float topoLine = smoothstep(0.76, 0.98, topo);
-
-        float reveal = smoothstep(0.02, 0.85, vPaintEnergy) * (0.35 + 0.65 * vFaceMask);
-
-        float bump = (veins * 0.65 + topoLine * 0.30) * reveal;
-        vec3 dPdx = dFdx(vWorldPos);
-        vec3 dPdy = dFdy(vWorldPos);
-        float dBdx = dFdx(bump);
-        float dBdy = dFdy(bump);
-        vec3 c1 = cross(dPdy, N);
-        vec3 c2 = cross(N, dPdx);
-        vec3 grad = (length(c1) > 1e-6 ? normalize(c1) : vec3(0.0)) * dBdx
-                  + (length(c2) > 1e-6 ? normalize(c2) : vec3(0.0)) * dBdy;
-        N = normalize(N - grad * 0.48);
-
-        vec3 matteObsidian = vec3(0.052, 0.059, 0.074);
-        vec3 warmMineral = mix(vec3(0.18, 0.48, 0.54), vec3(0.68, 0.42, 0.38), smoothstep(0.2, 0.8, n1));
-        warmMineral = mix(warmMineral, vec3(0.86, 0.84, 0.80), topoLine * 0.55);
-
-        vec3 albedo = mix(matteObsidian, warmMineral * 0.46, reveal);
-
-        vec3 L_key = normalize(vec3(0.64, 0.68, 0.54));
-        vec3 L_rimCool = normalize(vec3(-0.84, 0.38, -0.45));
-        vec3 L_rimWarm = normalize(vec3(0.55, -0.35, -0.75));
-
-        float diffKey = max(dot(N, L_key), 0.0);
-        float diffCool = max(dot(N, L_rimCool), 0.0);
-        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.8);
-
-        vec3 H_key = normalize(L_key + V);
-        float satinSpec = pow(max(dot(N, H_key), 0.0), mix(48.0, 82.0, reveal)) * mix(0.08, 0.32, reveal);
-
-        vec3 col = albedo * (0.24 + diffKey * 0.88);
-        col += albedo * diffCool * vec3(0.45, 0.82, 0.96) * 0.55;
-        col += vec3(0.98, 0.92, 0.85) * satinSpec;
-
-        vec3 rimTint = mix(vec3(0.32, 0.66, 0.84), vec3(0.82, 0.62, 0.48), max(dot(N, L_rimWarm), 0.0));
-        col += rimTint * fresnel * 0.36;
-
-        vec3 veinCol = mix(vec3(0.22, 0.88, 0.96), vec3(0.95, 0.65, 0.44), n1);
-        col += veinCol * veins * reveal * 0.72;
-        col += vec3(0.75, 0.94, 1.0) * vHotCursor * (0.20 + fresnel * 0.45);
-
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-
-  // 3. Shader dos Cristais Lapidados
+  // 2. Shader dos Cristais Lapidados (acoplados diretamente aos ossos)
   const crystalMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
-      uBoneMatrices: sharedUniforms.uBoneMatrices,
       uDeepCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.deep) },
       uBodyCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.body) },
       uCoreCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.core) },
@@ -1738,13 +1208,11 @@ export function createConceptExperience(arg1, arg2) {
       uPyriteCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.pyrite) },
     },
     vertexShader: /* glsl */ `
-      ${GLSL_SKIN_AND_NOISE}
       attribute vec3 aOptics;
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
-      attribute vec4 aInstSkin;
-      attribute vec4 aMeta;
+      attribute vec3 aMeta;
       attribute vec2 aState;
 
       varying vec3 vWorldPos;
@@ -1757,7 +1225,7 @@ export function createConceptExperience(arg1, arg2) {
       void main() {
         float g = aState.x;
         float maxScale = aMeta.y;
-        if (g <= 0.003 || maxScale <= 0.0005) {
+        if (g <= 0.003 || maxScale <= 0.0001) {
           vWorldPos = vec3(0.0);
           vWorldNorm = vec3(0.0, 1.0, 0.0);
           vLocalPos = vec3(0.0);
@@ -1788,18 +1256,17 @@ export function createConceptExperience(arg1, arg2) {
         p.xz *= maxScale * (0.42 + 0.58 * elastic);
         p.y *= maxScale * 1.48 * elastic * (1.0 + vShimmer * 0.08);
 
-        vec3 restVertex = aRootPos + T2 * p.x + N * p.y + B2 * p.z;
-        vec3 restNorm = normalize(T2 * normal.x + N * normal.y + B2 * normal.z);
+        vec3 boneVertex = aRootPos + T2 * p.x + N * p.y + B2 * p.z;
+        vec3 boneNorm = normalize(T2 * normal.x + N * normal.y + B2 * normal.z);
 
-        mat4 skinMat = evalSkinMatrix(aInstSkin);
-        vec4 wp = modelMatrix * (skinMat * vec4(restVertex, 1.0));
+        vec4 wp = modelMatrix * vec4(boneVertex, 1.0);
         vWorldPos = wp.xyz;
-        vWorldNorm = normalize(mat3(modelMatrix) * (mat3(skinMat) * restNorm));
+        vWorldNorm = normalize(mat3(modelMatrix) * boneNorm);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: /* glsl */ `
-      ${GLSL_SKIN_AND_NOISE}
+      ${GLSL_NOISE_BLOCK}
       uniform vec3 uDeepCols[3];
       uniform vec3 uBodyCols[3];
       uniform vec3 uCoreCols[3];
@@ -1873,21 +1340,19 @@ export function createConceptExperience(arg1, arg2) {
     `,
   });
 
-  // 4. Shader das Rosetas Florais Multipétalas
+  // 3. Shader das Rosetas Florais Multipétalas
   const flowerMaterial = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
       uTime: sharedUniforms.uTime,
-      uBoneMatrices: sharedUniforms.uBoneMatrices,
     },
     vertexShader: /* glsl */ `
-      ${GLSL_SKIN_AND_NOISE}
+      uniform float uTime;
       attribute vec4 aPetal;
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
-      attribute vec4 aInstSkin;
-      attribute vec4 aMeta;
+      attribute vec3 aMeta;
       attribute vec2 aState;
 
       varying vec3 vWorldNorm;
@@ -1899,7 +1364,7 @@ export function createConceptExperience(arg1, arg2) {
       void main() {
         float g = aState.x;
         float maxScale = aMeta.y;
-        if (g <= 0.003 || maxScale <= 0.0005) {
+        if (g <= 0.003 || maxScale <= 0.0001) {
           vWorldNorm = vec3(0.0, 1.0, 0.0);
           vWorldPos = vec3(0.0);
           vPetalUv = vec2(0.0);
@@ -1934,11 +1399,10 @@ export function createConceptExperience(arg1, arg2) {
           P_side * normal.x + (N * ca + P_dir * sa) * normal.y + (P_dir * ca - N * sa) * normal.z
         );
 
-        vec3 restVertex = aRootPos + flowerVec;
-        mat4 skinMat = evalSkinMatrix(aInstSkin);
-        vec4 wp = modelMatrix * (skinMat * vec4(restVertex, 1.0));
+        vec3 boneVertex = aRootPos + flowerVec;
+        vec4 wp = modelMatrix * vec4(boneVertex, 1.0);
         vWorldPos = wp.xyz;
-        vWorldNorm = normalize(mat3(modelMatrix) * (mat3(skinMat) * flowerNorm));
+        vWorldNorm = normalize(mat3(modelMatrix) * flowerNorm);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
@@ -1982,19 +1446,16 @@ export function createConceptExperience(arg1, arg2) {
     `,
   });
 
-  // 5. Shader dos Ramos Botânicos & Filigrana de Cromo Líquido
+  // 4. Shader dos Ramos Botânicos & Filigrana de Cromo Líquido
   const tendrilMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
-      uBoneMatrices: sharedUniforms.uBoneMatrices,
     },
     vertexShader: /* glsl */ `
-      ${GLSL_SKIN_AND_NOISE}
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
-      attribute vec4 aInstSkin;
-      attribute vec4 aMeta;
+      attribute vec3 aMeta;
       attribute vec2 aState;
 
       varying vec3 vWorldNorm;
@@ -2005,7 +1466,7 @@ export function createConceptExperience(arg1, arg2) {
       void main() {
         float g = aState.x;
         float maxScale = aMeta.y;
-        if (g <= 0.003 || maxScale <= 0.0005) {
+        if (g <= 0.003 || maxScale <= 0.0001) {
           vWorldNorm = vec3(0.0, 1.0, 0.0);
           vWorldPos = vec3(0.0);
           vVariant = 0.0;
@@ -2028,13 +1489,12 @@ export function createConceptExperience(arg1, arg2) {
         p.z = crawl * 0.95 * maxScale * 1.35;
         p.xy *= maxScale * (0.65 + 0.35 * g) * taper;
 
-        vec3 restVertex = aRootPos + B * p.x + N * p.y + T * p.z;
-        vec3 restNorm = normalize(B * normal.x + N * normal.y + T * normal.z);
+        vec3 boneVertex = aRootPos + B * p.x + N * p.y + T * p.z;
+        vec3 boneNorm = normalize(B * normal.x + N * normal.y + T * normal.z);
 
-        mat4 skinMat = evalSkinMatrix(aInstSkin);
-        vec4 wp = modelMatrix * (skinMat * vec4(restVertex, 1.0));
+        vec4 wp = modelMatrix * vec4(boneVertex, 1.0);
         vWorldPos = wp.xyz;
-        vWorldNorm = normalize(mat3(modelMatrix) * (mat3(skinMat) * restNorm));
+        vWorldNorm = normalize(mat3(modelMatrix) * boneNorm);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
@@ -2065,11 +1525,10 @@ export function createConceptExperience(arg1, arg2) {
   });
 
   // ==========================================================================
-  // ESTADO DO RIG, CÂMERAS DE FOCO (TORSO · MÃOS · CABEÇA) E PROGRESSO
+  // ESTADO DA PERSONAGEM (Character.fbx), CÂMERAS DE FOCO E PROGRESSO
   // ==========================================================================
-  let bodyMesh = null;
-  let rigData = null;
-  let instLayers = null;
+  let character = null;
+  let zoneSystem = null;
 
   const zoneProgress = [0, 0, 0];
   const zoneCompleted = [false, false, false];
@@ -2079,61 +1538,45 @@ export function createConceptExperience(arg1, arg2) {
   let gentleStrokeAccum = 0;
   let strokeSamples = 0;
 
-  const currentBoneEulers = Array.from({ length: BONE_COUNT }, () => new THREE.Vector3());
-  const targetBoneEulers = Array.from({ length: BONE_COUNT }, () => new THREE.Vector3());
-  const boneWorldMatrices = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
-  const boneBindInverse = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
+  // Offsets de rotação Euler aplicados sobre os ossos reais do Character.fbx
+  const poseGoals = {
+    Spine_1: new THREE.Vector3(),
+    Spine_2: new THREE.Vector3(),
+    Neck: new THREE.Vector3(),
+    Head: new THREE.Vector3(),
+    R_Shoulder_Ball: new THREE.Vector3(),
+    R_Elbow: new THREE.Vector3(),
+    L_Shoulder_Ball: new THREE.Vector3(),
+    L_Elbow: new THREE.Vector3(),
+  };
+
+  const poseCurrent = {
+    Spine_1: new THREE.Vector3(),
+    Spine_2: new THREE.Vector3(),
+    Neck: new THREE.Vector3(),
+    Head: new THREE.Vector3(),
+    R_Shoulder_Ball: new THREE.Vector3(),
+    R_Elbow: new THREE.Vector3(),
+    L_Shoulder_Ball: new THREE.Vector3(),
+    L_Elbow: new THREE.Vector3(),
+  };
 
   const camRig = {
-    pos: new THREE.Vector3(0.18, 0.28, 1.55),
-    target: new THREE.Vector3(0.08, 0.24, 0.02),
-    goalPos: new THREE.Vector3(0.18, 0.28, 1.55),
-    goalTarget: new THREE.Vector3(0.08, 0.24, 0.02),
+    pos: new THREE.Vector3(0.35, 0.45, 1.45),
+    target: new THREE.Vector3(0.05, 0.35, 0.0),
+    goalPos: new THREE.Vector3(0.35, 0.45, 1.45),
+    goalTarget: new THREE.Vector3(0.05, 0.35, 0.0),
     fov: 26,
     goalFov: 26,
     orbitOffsetTheta: 0,
     orbitOffsetPhi: 0,
   };
 
-  const tmpQuat = new THREE.Quaternion();
-  const tmpEuler = new THREE.Euler();
-  const tmpLocalMat = new THREE.Matrix4();
-  const tmpScaleOne = new THREE.Vector3(1, 1, 1);
-  const tmpVecA = new THREE.Vector3();
-  const tmpVecB = new THREE.Vector3();
-
-  function updateBoneMatricesFromEulers(eulers, elapsedSec) {
-    if (!rigData) return;
-    const { boneRestPivots, boneParents } = rigData;
-    const breath = Math.sin(elapsedSec * 1.45);
-
-    for (let b = 0; b < BONE_COUNT; b++) {
-      const pIdx = boneParents[b];
-      const restP = boneRestPivots[b];
-      const localOffset = pIdx < 0
-        ? restP.clone()
-        : tmpVecA.subVectors(restP, boneRestPivots[pIdx]);
-
-      let rx = eulers[b].x;
-      let ry = eulers[b].y;
-      let rz = eulers[b].z;
-
-      if (b === 2) rx += breath * 0.013;
-      if (b === 4) rx += Math.sin(elapsedSec * 1.1) * 0.011;
-      if (b === 6) rz += breath * 0.010;
-
-      tmpEuler.set(rx, ry, rz, 'YXZ');
-      tmpQuat.setFromEuler(tmpEuler);
-      tmpLocalMat.compose(localOffset, tmpQuat, tmpScaleOne);
-
-      if (pIdx < 0) {
-        boneWorldMatrices[b].copy(tmpLocalMat);
-      } else {
-        boneWorldMatrices[b].multiplyMatrices(boneWorldMatrices[pIdx], tmpLocalMat);
-      }
-
-      boneMatrices[b].multiplyMatrices(boneWorldMatrices[b], boneBindInverse[b]);
-    }
+  function getBoneWorldPos(boneName, fallbackY = 0.3) {
+    const bone = character?.bones?.[boneName];
+    if (!bone) return new THREE.Vector3(rigGroup.position.x, fallbackY, rigGroup.position.z);
+    bone.updateWorldMatrix(true, false);
+    return bone.getWorldPosition(new THREE.Vector3());
   }
 
   function applyPoseAndCameraForStage(stageIdx) {
@@ -2144,135 +1587,74 @@ export function createConceptExperience(arg1, arg2) {
     const stCfg = FOCUS_STAGES[activeStageIdx];
     sharedUniforms.uHaloCol.value.set(stCfg.haloCol);
     sharedUniforms.uAccentCol.value.set(stCfg.accentCol);
+    touchCursorLight.color.set(stCfg.accentCol);
 
-    for (let b = 0; b < BONE_COUNT; b++) targetBoneEulers[b].set(0, 0, 0);
-
-    if (!rigData) return;
-    const { landmarks, H, naturalArmDropZ } = rigData;
+    Object.keys(poseGoals).forEach((k) => poseGoals[k].set(0, 0, 0));
 
     if (activeStageIdx === 0) {
-      targetBoneEulers[1].set(-0.02, 0.07, -0.025);
-      targetBoneEulers[2].set(-0.03, 0.08, 0.02);
-      targetBoneEulers[3].set(0.03, -0.08, 0.03);
-      targetBoneEulers[4].set(0.05, -0.14, 0.04);
-      targetBoneEulers[5].set(-0.08, 0.0, naturalArmDropZ + 0.05);
-      targetBoneEulers[6].set(-0.14, 0.0, 0.06);
-      targetBoneEulers[7].set(0.04, 0.0, -(naturalArmDropZ + 0.05));
+      // Ato 01: Torso erguido em 3/4 sutil com respiração natural
+      poseGoals.Spine_1.set(-0.02, 0.08, -0.02);
+      poseGoals.Spine_2.set(-0.03, 0.10, 0.02);
+      poseGoals.Neck.set(0.02, -0.08, 0.02);
+      poseGoals.Head.set(0.04, -0.14, 0.03);
+      poseGoals.R_Shoulder_Ball.set(0.04, 0.0, -0.06);
+      poseGoals.R_Elbow.set(-0.12, 0.0, 0.0);
+      poseGoals.L_Shoulder_Ball.set(0.04, 0.0, 0.06);
     } else if (activeStageIdx === 1) {
-      targetBoneEulers[1].set(0.0, -0.06, 0.015);
-      targetBoneEulers[2].set(0.02, -0.10, 0.0);
-      targetBoneEulers[3].set(0.08, 0.12, -0.03);
-      targetBoneEulers[4].set(0.14, 0.16, -0.04);
-      targetBoneEulers[5].set(-0.28, 0.08, naturalArmDropZ * 0.65 + 0.12);
-      targetBoneEulers[6].set(-0.42, 0.16, 0.18);
-      targetBoneEulers[7].set(0.04, 0.0, -(naturalArmDropZ + 0.06));
+      // Ato 02: Mão direita trazida levemente à frente para revelar a Luva de Cristal
+      poseGoals.Spine_1.set(0.0, -0.06, 0.015);
+      poseGoals.Spine_2.set(0.02, -0.10, 0.0);
+      poseGoals.Neck.set(0.06, 0.10, -0.03);
+      poseGoals.Head.set(0.12, 0.16, -0.04);
+      poseGoals.R_Shoulder_Ball.set(-0.28, 0.12, -0.10);
+      poseGoals.R_Elbow.set(-0.46, 0.14, 0.0);
+      poseGoals.L_Shoulder_Ball.set(0.04, 0.0, 0.06);
     } else {
-      targetBoneEulers[1].set(-0.02, 0.05, 0.0);
-      targetBoneEulers[2].set(-0.04, 0.12, -0.02);
-      targetBoneEulers[3].set(-0.03, -0.14, 0.04);
-      targetBoneEulers[4].set(-0.05, -0.22, 0.065);
-      targetBoneEulers[5].set(-0.05, 0.0, naturalArmDropZ + 0.04);
-      targetBoneEulers[7].set(-0.04, 0.0, -(naturalArmDropZ + 0.04));
+      // Ato 03: Rosto e pescoço inclinados com delicadeza para a Coroa Floral/Ametista
+      poseGoals.Spine_1.set(-0.02, 0.05, 0.0);
+      poseGoals.Spine_2.set(-0.03, 0.11, -0.02);
+      poseGoals.Neck.set(-0.03, -0.12, 0.04);
+      poseGoals.Head.set(-0.05, -0.20, 0.06);
+      poseGoals.R_Shoulder_Ball.set(0.03, 0.0, -0.05);
+      poseGoals.L_Shoulder_Ball.set(0.03, 0.0, 0.05);
     }
 
-    const previewWorld = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
-    const previewSkin = Array.from({ length: BONE_COUNT }, () => new THREE.Matrix4());
-    for (let b = 0; b < BONE_COUNT; b++) {
-      const pIdx = rigData.boneParents[b];
-      const localOff = pIdx < 0
-        ? rigData.boneRestPivots[b].clone()
-        : tmpVecA.subVectors(rigData.boneRestPivots[b], rigData.boneRestPivots[pIdx]);
-      tmpEuler.set(targetBoneEulers[b].x, targetBoneEulers[b].y, targetBoneEulers[b].z, 'YXZ');
-      tmpQuat.setFromEuler(tmpEuler);
-      tmpLocalMat.compose(localOff, tmpQuat, tmpScaleOne);
-      previewWorld[b].copy(pIdx < 0 ? tmpLocalMat : previewWorld[pIdx].clone().multiply(tmpLocalMat));
-      previewSkin[b].multiplyMatrices(previewWorld[b], boneBindInverse[b]);
-    }
+    if (character) {
+      // Aplica temporariamente a pose alvo para calcular o ponto exato de foco da câmera
+      Object.keys(poseGoals).forEach((bName) => {
+        const g = poseGoals[bName];
+        character.setBoneOffsetEuler(bName, g.x, g.y, g.z);
+      });
+      character.root.updateMatrixWorld(true);
 
-    const gx = rigGroup.position.x;
-    const gy = rigGroup.position.y;
-    const gz = rigGroup.position.z;
+      if (activeStageIdx === 0) {
+        const chestPos = getBoneWorldPos('Spine_2', 0.32);
+        camRig.goalTarget.set(chestPos.x - 0.06, chestPos.y + 0.02, chestPos.z);
+        camRig.goalPos.set(chestPos.x + 0.24, chestPos.y + 0.08, chestPos.z + 1.32);
+        camRig.goalFov = 26;
+      } else if (activeStageIdx === 1) {
+        const wristPos = getBoneWorldPos('R_Wrist', 0.02);
+        const handEndPos = getBoneWorldPos('R_Hand_End', -0.04);
+        const focusPt = wristPos.clone().lerp(handEndPos, 0.42);
+        camRig.goalTarget.set(focusPt.x - 0.045, focusPt.y, focusPt.z);
+        camRig.goalPos.set(focusPt.x - 0.18, focusPt.y + 0.14, focusPt.z + 0.66);
+        camRig.goalFov = 24;
+      } else {
+        const headPos = getBoneWorldPos('Head', 0.72);
+        camRig.goalTarget.set(headPos.x - 0.045, headPos.y + 0.03, headPos.z);
+        camRig.goalPos.set(headPos.x + 0.22, headPos.y + 0.07, headPos.z + 0.72);
+        camRig.goalFov = 24;
+      }
 
-    if (activeStageIdx === 0) {
-      const chestPosed = landmarks.chestPivot.clone().applyMatrix4(previewSkin[2]);
-      camRig.goalTarget.set(gx + chestPosed.x - 0.06, gy + chestPosed.y + H * 0.01, gz + chestPosed.z);
-      camRig.goalPos.set(gx + chestPosed.x + 0.24, gy + chestPosed.y + H * 0.04, gz + chestPosed.z + H * 0.74);
-      camRig.goalFov = 26;
-    } else if (activeStageIdx === 1) {
-      const handPosed = landmarks.handCenterR.clone().applyMatrix4(previewSkin[6]);
-      const tipPosed = landmarks.tipR.clone().applyMatrix4(previewSkin[6]);
-      const focusPt = handPosed.clone().lerp(tipPosed, 0.18);
-      const handSpan = Math.max(0.16, landmarks.gloveReach);
-      const dist = clamp(handSpan * 2.15, 0.56, 0.84);
-
-      camRig.goalTarget.set(gx + focusPt.x - 0.045, gy + focusPt.y, gz + focusPt.z);
-      camRig.goalPos.set(
-        gx + focusPt.x - dist * 0.26,
-        gy + focusPt.y + dist * 0.18,
-        gz + focusPt.z + dist * 0.94
-      );
-      camRig.goalFov = 24;
-    } else {
-      const headPosed = landmarks.headCenter.clone().applyMatrix4(previewSkin[4]);
-      const dist = clamp(H * 0.41, 0.64, 0.84);
-      camRig.goalTarget.set(gx + headPosed.x - 0.045, gy + headPosed.y - H * 0.008, gz + headPosed.z);
-      camRig.goalPos.set(
-        gx + headPosed.x + dist * 0.30,
-        gy + headPosed.y + dist * 0.06,
-        gz + headPosed.z + dist * 0.95
-      );
-      camRig.goalFov = 24;
+      // Restaura a pose interpolada atual para transição suave entre atos
+      Object.keys(poseCurrent).forEach((bName) => {
+        const c = poseCurrent[bName];
+        character.setBoneOffsetEuler(bName, c.x, c.y, c.z);
+      });
+      character.root.updateMatrixWorld(true);
     }
 
     updateHudDOM();
-  }
-
-  function mountMannequinGeometry(geo) {
-    if (bodyMesh) {
-      rigGroup.remove(bodyMesh);
-      bodyMesh.geometry?.dispose?.();
-    }
-    if (instLayers) {
-      rigGroup.remove(instLayers.crystals.mesh, instLayers.flowers.mesh, instLayers.tendrils.mesh);
-      instLayers.crystals.mesh.geometry.dispose();
-      instLayers.flowers.mesh.geometry.dispose();
-      instLayers.tendrils.mesh.geometry.dispose();
-    }
-
-    rigData = analyzeAndRigMannequin(geo);
-    for (let b = 0; b < BONE_COUNT; b++) {
-      const p = rigData.boneRestPivots[b];
-      boneBindInverse[b].makeTranslation(-p.x, -p.y, -p.z);
-    }
-
-    for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
-      const cp = rigData.checkpoints[i];
-      cp.energy = 0;
-      paintCheckpointsUniform[i].set(cp.restPos.x, cp.restPos.y, cp.restPos.z, 0.0);
-    }
-
-    bodyMesh = new THREE.Mesh(geo, skinMaterial);
-    bodyMesh.frustumCulled = false;
-    rigGroup.add(bodyMesh);
-
-    instLayers = buildStratifiedZoneInstances(geo, rigData, {
-      crystal: crystalMaterial,
-      flower: flowerMaterial,
-      tendril: tendrilMaterial,
-    });
-
-    rigGroup.add(instLayers.tendrils.mesh, instLayers.flowers.mesh, instLayers.crystals.mesh);
-
-    applyPoseAndCameraForStage(activeStageIdx);
-    for (let b = 0; b < BONE_COUNT; b++) currentBoneEulers[b].copy(targetBoneEulers[b]);
-    camRig.pos.copy(camRig.goalPos);
-    camRig.target.copy(camRig.goalTarget);
-    camRig.fov = camRig.goalFov;
-    camera.fov = camRig.fov;
-    camera.updateProjectionMatrix();
-    updateBoneMatricesFromEulers(currentBoneEulers, 0);
-
-    stepScene(performance.now(), true);
   }
 
   // Poeira atmosférica sutil
@@ -2284,7 +1666,7 @@ export function createConceptExperience(arg1, arg2) {
     const a = Math.random() * Math.PI * 2;
     const rad = 0.35 + Math.random() * 0.85;
     dustPos[i * 3] = Math.cos(a) * rad;
-    dustPos[i * 3 + 1] = (Math.random() - 0.5) * 1.8;
+    dustPos[i * 3 + 1] = Math.random() * 1.8;
     dustPos[i * 3 + 2] = Math.sin(a) * rad;
     dustSeed[i] = Math.random();
   }
@@ -2304,8 +1686,8 @@ export function createConceptExperience(arg1, arg2) {
       varying float vAlpha;
       void main() {
         vec3 p = position;
-        p.y = mod(p.y + 0.9 + uTime * (0.025 + aSeed * 0.03), 1.8) - 0.9;
-        vAlpha = smoothstep(-0.9, -0.4, p.y) * (1.0 - smoothstep(0.4, 0.9, p.y)) * 0.28;
+        p.y = mod(p.y + uTime * (0.025 + aSeed * 0.03), 1.8);
+        vAlpha = smoothstep(0.0, 0.45, p.y) * (1.0 - smoothstep(1.35, 1.8, p.y)) * 0.28;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_PointSize = clamp((7.0 + aSeed * 8.0) / max(0.4, -mv.z), 1.2, 4.5);
         gl_Position = projectionMatrix * mv;
@@ -2429,18 +1811,15 @@ export function createConceptExperience(arg1, arg2) {
       zoneProgress[z] = 0;
       zoneCompleted[z] = false;
     }
-    if (rigData) {
-      for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
-        rigData.checkpoints[i].energy = 0;
-        paintCheckpointsUniform[i].w = 0;
-      }
-    }
-    if (instLayers) {
-      for (const layer of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
+    if (zoneSystem) {
+      zoneSystem.checkpoints.forEach((cp) => {
+        cp.energy = 0;
+      });
+      zoneSystem.allLayers.forEach((layer) => {
         layer.targetReveal.fill(0);
         layer.aState.fill(0);
         layer.stateAttr.needsUpdate = true;
-      }
+      });
     }
     applyPoseAndCameraForStage(0);
   }
@@ -2451,143 +1830,74 @@ export function createConceptExperience(arg1, arg2) {
   langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
   // ==========================================================================
-  // RAYCAST SKINNED RÁPIDO POR BUCKET DE OSSO + PINTURA PERSISTENTE
+  // RAYCAST NATIVO NO SKINNEDMESH + PINTURA ACOPLADA AOS OSSOS DO CHARACTER.FBX
   // ==========================================================================
   const raycaster = new THREE.Raycaster();
   const ndcVec = new THREE.Vector2();
-  const rayTriA = new THREE.Vector3();
-  const rayTriB = new THREE.Vector3();
-  const rayTriC = new THREE.Vector3();
-  const rayRestA = new THREE.Vector3();
-  const rayRestB = new THREE.Vector3();
-  const rayRestC = new THREE.Vector3();
-  const rayHitWorld = new THREE.Vector3();
-  const rayBary = new THREE.Vector3();
-  const boneSphere = new THREE.Sphere();
+  const localBrushPt = new THREE.Vector3();
 
-  function raycastPosedMannequin(outRestPos) {
-    if (!bodyMesh || !rigData) return false;
-    const posAttr = bodyMesh.geometry.getAttribute('position');
-    const { boneTriBuckets, boneRestPivots, aSkin, H } = rigData;
-
-    ndcVec.set(pointerNdcX, pointerNdcY);
-    raycaster.setFromCamera(ndcVec, camera);
-    const ray = raycaster.ray;
-
-    let closestDist = Infinity;
-    let found = false;
-    const gx = rigGroup.position.x, gy = rigGroup.position.y, gz = rigGroup.position.z;
-
-    for (let b = 0; b < BONE_COUNT; b++) {
-      const bucket = boneTriBuckets[b];
-      if (!bucket.length) continue;
-
-      boneSphere.center.copy(boneRestPivots[b]).applyMatrix4(boneMatrices[b]);
-      boneSphere.center.x += gx;
-      boneSphere.center.y += gy;
-      boneSphere.center.z += gz;
-      boneSphere.radius = H * 0.34;
-      if (!ray.intersectsSphere(boneSphere)) continue;
-
-      for (let i = 0; i < bucket.length; i += 3) {
-        const i0 = bucket[i], i1 = bucket[i + 1], i2 = bucket[i + 2];
-
-        const transformVert = (vi, out) => {
-          out.fromBufferAttribute(posAttr, vi);
-          const b0 = aSkin[vi * 4], w0 = aSkin[vi * 4 + 1];
-          const b1 = aSkin[vi * 4 + 2], w1 = aSkin[vi * 4 + 3];
-          tmpVecA.copy(out).applyMatrix4(boneMatrices[b0]).multiplyScalar(w0);
-          if (w1 > 0.001) {
-            tmpVecB.copy(out).applyMatrix4(boneMatrices[b1]).multiplyScalar(w1);
-            tmpVecA.add(tmpVecB);
-          }
-          out.set(tmpVecA.x + gx, tmpVecA.y + gy, tmpVecA.z + gz);
-        };
-
-        transformVert(i0, rayTriA);
-        transformVert(i1, rayTriB);
-        transformVert(i2, rayTriC);
-
-        const hit = ray.intersectTriangle(rayTriA, rayTriB, rayTriC, true, rayHitWorld);
-        if (!hit) continue;
-
-        const dist = ray.origin.distanceTo(rayHitWorld);
-        if (dist < closestDist) {
-          closestDist = dist;
-          THREE.Triangle.getBarycoord(rayHitWorld, rayTriA, rayTriB, rayTriC, rayBary);
-          rayRestA.fromBufferAttribute(posAttr, i0);
-          rayRestB.fromBufferAttribute(posAttr, i1);
-          rayRestC.fromBufferAttribute(posAttr, i2);
-
-          outRestPos
-            .set(0, 0, 0)
-            .addScaledVector(rayRestA, rayBary.x)
-            .addScaledVector(rayRestB, rayBary.y)
-            .addScaledVector(rayRestC, rayBary.z);
-          found = true;
-        }
-      }
-    }
-
-    return found;
-  }
-
-  function paintAtRestPosition(restPt, velocityNorm) {
-    if (!rigData || !instLayers) return;
+  function paintAtWorldHit(worldHitPoint, velocityNorm) {
+    if (!character || !zoneSystem) return;
 
     const stCfg = FOCUS_STAGES[activeStageIdx];
-    const brushR = stCfg.brushRadius;
-    const brushRSq = brushR * brushR;
+    const brushMeters = stCfg.brushRadius;
 
     telemetryTouches++;
     strokeSamples++;
     gentleStrokeAccum += 1.0 - clamp(velocityNorm, 0, 1);
 
-    const layers = [instLayers.crystals, instLayers.flowers, instLayers.tendrils];
-    for (let l = 0; l < layers.length; l++) {
-      const lay = layers[l];
-      const coords = lay.restCoords;
-      const targets = lay.targetReveal;
-      const state = lay.aState;
-      const count = lay.count;
+    // Pinta instâncias no espaço local de cada osso
+    zoneSystem.attachedGroups.forEach(({ bone, boneScale, layers }) => {
+      localBrushPt.copy(worldHitPoint);
+      bone.worldToLocal(localBrushPt);
 
-      for (let i = 0; i < count; i++) {
-        const dx = coords[i * 3] - restPt.x;
-        const dy = coords[i * 3 + 1] - restPt.y;
-        const dz = coords[i * 3 + 2] - restPt.z;
-        const dSq = dx * dx + dy * dy + dz * dz;
-        if (dSq > brushRSq) continue;
+      const brushLocal = brushMeters / (boneScale || 1);
+      const brushLocalSq = brushLocal * brushLocal;
 
-        const falloff = 1.0 - Math.sqrt(dSq) / brushR;
-        const nextVal = clamp(targets[i] + falloff * 0.72, 0, 1);
-        if (nextVal > targets[i]) targets[i] = nextVal;
-        state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.95);
+      for (let l = 0; l < layers.length; l++) {
+        const lay = layers[l];
+        const coords = lay.localCoords;
+        const targets = lay.targetReveal;
+        const state = lay.aState;
+        const count = lay.count;
+
+        for (let i = 0; i < count; i++) {
+          const dx = coords[i * 3] - localBrushPt.x;
+          const dy = coords[i * 3 + 1] - localBrushPt.y;
+          const dz = coords[i * 3 + 2] - localBrushPt.z;
+          const dSq = dx * dx + dy * dy + dz * dz;
+          if (dSq > brushLocalSq) continue;
+
+          const falloff = 1.0 - Math.sqrt(dSq) / brushLocal;
+          const nextVal = clamp(targets[i] + falloff * 0.72, 0, 1);
+          if (nextVal > targets[i]) targets[i] = nextVal;
+          state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.95);
+        }
       }
-    }
+    });
 
-    const cps = rigData.checkpoints;
-    const cpRadius = brushR * 1.45;
+    // Atualiza checkpoints de progresso
     let activeZoneChanged = false;
-
-    for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
-      const cp = cps[i];
-      const d = cp.restPos.distanceTo(restPt);
-      if (d < cpRadius) {
-        const gain = (1.0 - d / cpRadius) * 0.72;
+    zoneSystem.checkpoints.forEach((cp) => {
+      localBrushPt.copy(worldHitPoint);
+      cp.bone.worldToLocal(localBrushPt);
+      const cpRadiusLocal = (brushMeters * 1.45) / (cp.boneScale || 1);
+      const d = cp.boneLocalPos.distanceTo(localBrushPt);
+      if (d < cpRadiusLocal) {
+        const gain = (1.0 - d / cpRadiusLocal) * 0.72;
         const prev = cp.energy;
         cp.energy = clamp(prev + gain, 0, 1);
-        paintCheckpointsUniform[i].w = cp.energy;
         if (cp.zone === activeStageIdx && cp.energy > prev + 0.002) {
           activeZoneChanged = true;
         }
       }
-    }
+    });
 
     for (let z = 0; z < 3; z++) {
       let sum = 0;
       const base = z * CHECKPOINTS_PER_ZONE;
       for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
-        sum += cps[base + j].energy;
+        sum += zoneSystem.checkpoints[base + j].energy;
       }
       const raw = sum / CHECKPOINTS_PER_ZONE;
       const normProg = clamp(raw / CONCEPT_SENSES_CONFIG.completionThreshold, 0, 1);
@@ -2746,7 +2056,7 @@ export function createConceptExperience(arg1, arg2) {
   window.addEventListener('resize', onResize);
 
   // ==========================================================================
-  // LOOP DE ANIMAÇÃO (60 FPS + CARREGAMENTO DO FBX + AUTO-TIERING GPU)
+  // LOOP DE ANIMAÇÃO (60 FPS + CARREGAMENTO DO CHARACTER.FBX)
   // ==========================================================================
   let destroyed = false;
   let rafScheduled = false;
@@ -2754,7 +2064,6 @@ export function createConceptExperience(arg1, arg2) {
   let fpsSampleCount = 0;
   let fpsAccumDt = 0;
   let lastTimeMs = performance.now();
-  const hitRestPoint = new THREE.Vector3();
   const camOffsetVec = new THREE.Vector3();
   const sphericalTmp = new THREE.Spherical();
 
@@ -2778,11 +2087,36 @@ export function createConceptExperience(arg1, arg2) {
     const poseDamp = 1.0 - Math.exp(-rawDt * 4.8);
     const camDamp = 1.0 - Math.exp(-rawDt * 5.2);
 
-    if (rigData) {
-      for (let b = 0; b < BONE_COUNT; b++) {
-        currentBoneEulers[b].lerp(targetBoneEulers[b], poseDamp);
-      }
-      updateBoneMatricesFromEulers(currentBoneEulers, elapsed);
+    // Animação orgânica dos ossos reais do Character.fbx (respiração + pose de foco)
+    if (character) {
+      const breath = Math.sin(elapsed * 1.45);
+      const microSway = Math.cos(elapsed * 0.72);
+
+      Object.keys(poseGoals).forEach((bName) => {
+        poseCurrent[bName].lerp(poseGoals[bName], poseDamp);
+        const c = poseCurrent[bName];
+
+        let rx = c.x;
+        let ry = c.y;
+        let rz = c.z;
+
+        if (bName === 'Spine_1') {
+          rx += breath * 0.010;
+          ry += microSway * 0.012;
+        } else if (bName === 'Spine_2') {
+          rx += breath * 0.016;
+          ry += microSway * 0.014;
+        } else if (bName === 'Head') {
+          rx += -breath * 0.008 + Math.sin(elapsed * 0.9) * 0.010;
+          ry += -microSway * 0.016;
+        } else if (bName === 'R_Shoulder_Ball') {
+          rz += -breath * 0.012;
+        } else if (bName === 'L_Shoulder_Ball') {
+          rz += breath * 0.012;
+        }
+
+        character.setBoneOffsetEuler(bName, rx, ry, rz);
+      });
     }
 
     camRig.pos.lerp(camRig.goalPos, camDamp);
@@ -2807,21 +2141,30 @@ export function createConceptExperience(arg1, arg2) {
     camera.up.set(0, 1, 0);
     camera.lookAt(camRig.target);
 
-    if (!forceWarmupFrame && pointerDirty && rigData) {
+    if (!forceWarmupFrame && pointerDirty && character) {
       pointerDirty = false;
-      if (raycastPosedMannequin(hitRestPoint)) {
-        sharedUniforms.uLiveCursor.value.set(hitRestPoint.x, hitRestPoint.y, hitRestPoint.z, 1.0);
-        paintAtRestPosition(hitRestPoint, pointerSpeed);
+      ndcVec.set(pointerNdcX, pointerNdcY);
+      raycaster.setFromCamera(ndcVec, camera);
+      const hits = raycaster.intersectObjects(character.allMeshes, false);
+      if (hits.length > 0) {
+        const hitPt = hits[0].point;
+        touchCursorLight.position.copy(hitPt).addScaledVector(
+          camera.position.clone().sub(hitPt).normalize(),
+          0.08
+        );
+        touchCursorLight.intensity = 1.6;
+        paintAtWorldHit(hitPt, pointerSpeed);
       }
     }
 
-    sharedUniforms.uLiveCursor.value.w *= Math.exp(-rawDt * 7.5);
+    touchCursorLight.intensity *= Math.exp(-rawDt * 7.5);
 
-    if (instLayers) {
+    if (zoneSystem) {
       const growLerp = 1.0 - Math.exp(-rawDt * 7.2);
       const shimmerDecay = Math.exp(-rawDt * 5.5);
 
-      for (const lay of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
+      for (let l = 0; l < zoneSystem.allLayers.length; l++) {
+        const lay = zoneSystem.allLayers[l];
         const targets = lay.targetReveal;
         const state = lay.aState;
         const n = lay.count;
@@ -2876,26 +2219,42 @@ export function createConceptExperience(arg1, arg2) {
     requestAnimationFrame(tickLoop);
   }
 
-  // Monta primeiro o fallback instantâneo para não haver frame vazio e substitui assim que o FBX carrega
-  mountMannequinGeometry(buildFallbackMannequinGeometry());
-
-  const fbxLoader = createSilentTextureFBXLoader();
-  fbxLoader.load(
-    CONCEPT_SENSES_CONFIG.externalFbxUrl,
-    (fbxGroup) => {
-      if (destroyed) return;
-      try {
-        const cleanGeo = extractAndNormalizeFBXGeometry(fbxGroup);
-        mountMannequinGeometry(cleanGeo);
-      } catch (err) {
-        console.warn('[OJO Concept 02] Mantendo escultura base (erro ao normalizar FBX):', err);
+  // Instancia a personagem oficial (Character.fbx + texturas PBR externas de CharacterTexture/)
+  createCharacterInstance({
+    targetHeight: 1.8,
+    anchor: 'feet',
+  })
+    .then((inst) => {
+      if (destroyed) {
+        inst.dispose();
+        return;
       }
-    },
-    undefined,
-    (err) => {
-      console.warn('[OJO Concept 02] Mantendo escultura base (FBX não encontrado):', err);
-    }
-  );
+      character = inst;
+      rigGroup.add(character.root);
+      character.root.updateMatrixWorld(true);
+
+      zoneSystem = buildBoneAttachedZoneLayers(character, {
+        crystal: crystalMaterial,
+        flower: flowerMaterial,
+        tendril: tendrilMaterial,
+      });
+
+      applyPoseAndCameraForStage(activeStageIdx);
+      Object.keys(poseGoals).forEach((bName) => {
+        poseCurrent[bName].copy(poseGoals[bName]);
+        character.setBoneOffsetEuler(bName, poseCurrent[bName].x, poseCurrent[bName].y, poseCurrent[bName].z);
+      });
+      camRig.pos.copy(camRig.goalPos);
+      camRig.target.copy(camRig.goalTarget);
+      camRig.fov = camRig.goalFov;
+      camera.fov = camRig.fov;
+      camera.updateProjectionMatrix();
+
+      stepScene(performance.now(), true);
+    })
+    .catch((err) => {
+      console.error('[OJO Concept 02] Erro ao carregar Character.fbx:', err);
+    });
 
   onResize();
   stepScene(performance.now(), true);
@@ -2963,6 +2322,9 @@ export function createConceptExperience(arg1, arg2) {
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', onResize);
+      zoneSystem?.dispose();
+      character?.dispose();
+      studioEnvRT.dispose();
       hudWrap.remove();
     },
     dispose() {

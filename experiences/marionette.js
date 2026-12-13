@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { eventBus } from '../core/eventBus.js';
+import { createCharacterInstance } from '../core/characterAsset.js';
 
 const DEG = THREE.MathUtils.degToRad;
 const MAX_RUPTURES = 4;
@@ -93,7 +94,6 @@ const ROM = {
   elbow:    { minFlexion: DEG(4), maxFlexion: DEG(144) },
   hip:      { internalRot: DEG(-30), externalRot: DEG(50) },
   knee:     { minFlexion: DEG(4), maxFlexion: DEG(138) },
-  ankle:    { dorsiflexion: DEG(18), plantarflexion: DEG(58) },
 };
 
 const ANATOMY = { uArm: 0.66, fArm: 0.64, handLen: 0.21, thigh: 0.98, calf: 0.98, footLen: 0.28 };
@@ -265,7 +265,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;';
   container.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xdbe4f0, 0x18181b, 0.8));
+  scene.add(new THREE.HemisphereLight(0xdbe4f0, 0x18181b, 0.85));
   const windowSpot = new THREE.SpotLight(0xfff5ea, 62, 32, Math.PI * 0.25, 0.6, 1.4);
   windowSpot.position.set(2.8, 8.5, 4.8);
   windowSpot.castShadow = true;
@@ -303,145 +303,41 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   controls.target.set(0, 0, 0);
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 
-  // Construção da Coluna SkinnedMesh de 8 Vértebras + Membros Rígidos
-  const porcelainMat = new THREE.MeshStandardMaterial({
-    color: 0xe7e2dc,
-    roughness: 0.42,
-    metalness: 0.06,
-    emissive: new THREE.Color(0xfde68a),
-    emissiveIntensity: 0,
-  });
-  const bodiceMat = new THREE.MeshStandardMaterial({
-    color: 0x1c1d22,
-    roughness: 0.65,
-    metalness: 0.04,
-    emissive: new THREE.Color(0xf59e0b),
-    emissiveIntensity: 0,
-  });
+  // ==========================================================================
+  // PERSONAGEM OFICIAL (Character.fbx + CharacterTexture/) DIRIGIDA PELO SOLVER XPBD
+  // ==========================================================================
+  let character = null;
+  let destroyed = false;
+  let charPelvisRestLocalY = 0.94;
+  const characterHolder = new THREE.Group();
+  scene.add(characterHolder);
 
-  const BONE_CENTERS = [
-    { y: 0.04, sigma: 0.16 }, { y: 0.28, sigma: 0.15 }, { y: 0.48, sigma: 0.15 }, { y: 0.68, sigma: 0.15 },
-    { y: 0.86, sigma: 0.12 }, { y: 0.99, sigma: 0.08 }, { y: 1.10, sigma: 0.08 }, { y: 1.22, sigma: 0.08 },
-  ];
+  createCharacterInstance({
+    targetHeight: 3.15,
+    anchor: 'feet',
+  })
+    .then((inst) => {
+      if (destroyed) {
+        inst.dispose();
+        return;
+      }
+      character = inst;
+      character.material.emissive.setHex(0xfde68a);
+      character.material.emissiveIntensity = 0;
 
-  function buildSkinnedLathe(ctrlPts, radSegs, hSegs, ellipseFn) {
-    const curve = new THREE.SplineCurve(ctrlPts.map(([y, r]) => new THREE.Vector2(r, y)));
-    const geo = new THREE.LatheGeometry(curve.getPoints(hSegs), radSegs);
-    const pos = geo.attributes.position;
-    const count = pos.count;
-    const sIdx = new Uint16Array(count * 4), sWgt = new Float32Array(count * 4);
-    for (let i = 0; i < count; i++) {
-      const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
-      const [sx, sz] = ellipseFn(vy);
-      pos.setXYZ(i, vx * sx, vy, vz * sz);
-      const raw = BONE_CENTERS.map((b, idx) => ({ idx, w: Math.exp(-0.5 * Math.pow((vy - b.y) / b.sigma, 2)) }));
-      raw.sort((a, b) => b.w - a.w);
-      const top4 = raw.slice(0, 4);
-      const sum = top4.reduce((acc, it) => acc + it.w, 0) || 1;
-      for (let k = 0; k < 4; k++) { sIdx[i * 4 + k] = top4[k].idx; sWgt[i * 4 + k] = top4[k].w / sum; }
-    }
-    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sIdx, 4));
-    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sWgt, 4));
-    geo.computeVertexNormals();
-    return geo;
-  }
+      const pelvisWorld = character.getBoneWorldPos('Pelvis', new THREE.Vector3(0, 1.65, 0));
+      charPelvisRestLocalY = pelvisWorld.y;
+      characterHolder.add(character.root);
+      syncVisuals(0, 1 / 60, false);
+      renderer.render(scene, camera);
+    })
+    .catch((err) => {
+      console.error('[OJO Marionette 03] Erro ao carregar Character.fbx:', err);
+    });
 
-  const spineRigGroup = new THREE.Group();
-  scene.add(spineRigGroup);
-  const spineBones = [];
-  for (let i = 0; i <= 7; i++) {
-    const b = new THREE.Bone();
-    if (i === 0) { b.position.set(0, 0, 0); spineRigGroup.add(b); }
-    else { b.position.set(0, SPINE_SEG_LENS[i - 1], 0); spineBones[i - 1].add(b); }
-    spineBones.push(b);
-  }
-
-  const torsoMesh = new THREE.SkinnedMesh(
-    buildSkinnedLathe(
-      [[-0.14,0.015],[-0.09,0.135],[0.02,0.202],[0.16,0.188],[0.30,0.148],[0.44,0.125],[0.58,0.150],[0.74,0.188],[0.85,0.164],[0.90,0.092],[0.92,0.068]],
-      30, 56, (vy) => [THREE.MathUtils.lerp(1.08, 0.98, remapSmooth(vy, 0.78, 0.92)), THREE.MathUtils.lerp(0.72, 0.92, remapSmooth(vy, 0.78, 0.92))]
-    ),
-    bodiceMat
-  );
-  const neckMesh = new THREE.SkinnedMesh(
-    buildSkinnedLathe(
-      [[0.88,0.080],[0.95,0.065],[1.06,0.055],[1.18,0.058],[1.22,0.045]],
-      24, 24, (vy) => [THREE.MathUtils.lerp(0.98, 0.96, remapSmooth(vy, 0.88, 1.02)), THREE.MathUtils.lerp(0.92, 0.98, remapSmooth(vy, 0.88, 1.02))]
-    ),
-    porcelainMat
-  );
-  [torsoMesh, neckMesh].forEach((sm) => { sm.castShadow = true; sm.receiveShadow = true; sm.frustumCulled = false; spineRigGroup.add(sm); });
-  spineRigGroup.updateMatrixWorld(true);
-  const sharedSkel = new THREE.Skeleton(spineBones);
-  torsoMesh.bind(sharedSkel); neckMesh.bind(sharedSkel);
-  spineBones[0].position.set(0, FLOAT_PELVIS_Y, 0);
-  spineRigGroup.updateMatrixWorld(true);
-
-  const headGroup = new THREE.Group();
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.19, 26, 22), porcelainMat);
-  cranium.scale.set(0.84, 1.12, 0.96); cranium.position.set(0, 0.08, 0); cranium.castShadow = true;
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.11, 12), porcelainMat);
-  nose.rotation.x = Math.PI * 0.45; nose.position.set(0, 0.07, 0.185);
-  headGroup.add(cranium, nose);
-  scene.add(headGroup);
-
-  function createSeg(profile, len, mat = porcelainMat, sx = 1, sz = 1) {
-    const geo = new THREE.LatheGeometry(profile.map(([t, r]) => new THREE.Vector2(r, t * len)), 24);
-    if (sx !== 1 || sz !== 1) geo.scale(sx, 1, sz);
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
-  }
-  function createCap(r, mat = porcelainMat) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat); m.castShadow = true; scene.add(m); return m;
-  }
-
-  const shoulderCapL = createCap(0.066, bodiceMat), shoulderCapR = createCap(0.066, bodiceMat);
-  const elbowCapL = createCap(0.045), elbowCapR = createCap(0.045);
-  const upperArmL = createSeg([[0,0.066],[0.3,0.062],[0.8,0.049],[1,0.044]], ANATOMY.uArm, bodiceMat);
-  const upperArmR = createSeg([[0,0.066],[0.3,0.062],[0.8,0.049],[1,0.044]], ANATOMY.uArm, bodiceMat);
-  const foreArmL  = createSeg([[0,0.045],[0.25,0.047],[0.85,0.032],[1,0.027]], ANATOMY.fArm);
-  const foreArmR  = createSeg([[0,0.045],[0.25,0.047],[0.85,0.032],[1,0.027]], ANATOMY.fArm);
-  const handMeshL = createSeg([[0,0.027],[0.45,0.035],[0.85,0.019],[1,0.005]], ANATOMY.handLen, porcelainMat, 1, 0.55);
-  const handMeshR = createSeg([[0,0.027],[0.45,0.035],[0.85,0.019],[1,0.005]], ANATOMY.handLen, porcelainMat, 1, 0.55);
-
-  // Dedos articulados que se fecham sobre a palma ao capturar o cursor
-  function createFingerClasp() {
-    const grp = new THREE.Group();
-    const fingers = [];
-    for (let f = 0; f < 4; f++) {
-      const fPivot = new THREE.Group();
-      const spread = (f - 1.5) * 0.012;
-      fPivot.position.set(spread, 0.088, 0.004);
-      const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.048, 4, 8), porcelainMat);
-      seg.position.set(0, 0.026, 0);
-      fPivot.add(seg);
-      grp.add(fPivot);
-      fingers.push(fPivot);
-    }
-    const thumbPivot = new THREE.Group();
-    thumbPivot.position.set(0.02, 0.045, 0.012);
-    const thumbSeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.036, 4, 8), porcelainMat);
-    thumbSeg.position.set(0, 0.02, 0);
-    thumbPivot.add(thumbSeg);
-    grp.add(thumbPivot);
-    scene.add(grp);
-    return { grp, fingers, thumbPivot };
-  }
-  const claspL = createFingerClasp();
-  const claspR = createFingerClasp();
-
-  const hipCapL = createCap(0.112, bodiceMat), hipCapR = createCap(0.112, bodiceMat);
-  const kneeCapL = createCap(0.064), kneeCapR = createCap(0.064);
-  const thighL = createSeg([[0,0.116],[0.35,0.110],[0.85,0.072],[1,0.064]], ANATOMY.thigh);
-  const thighR = createSeg([[0,0.116],[0.35,0.110],[0.85,0.072],[1,0.064]], ANATOMY.thigh);
-  const calfL  = createSeg([[0,0.063],[0.32,0.070],[0.75,0.043],[1,0.035]], ANATOMY.calf);
-  const calfR  = createSeg([[0,0.063],[0.32,0.070],[0.75,0.043],[1,0.035]], ANATOMY.calf);
-  const footMeshL = createSeg([[0,0.037],[0.35,0.041],[0.82,0.023],[1,0.008]], ANATOMY.footLen);
-  const footMeshR = createSeg([[0,0.037],[0.35,0.041],[0.82,0.023],[1,0.008]], ANATOMY.footLen);
-
-  // ============================================================================
+  // ==========================================================================
   // ORBE DO CURSOR ROUBADO, FRAGMENTOS CRISTALINOS E AURA NO PEITO
-  // ============================================================================
+  // ==========================================================================
   const stolenOrbGroup = new THREE.Group();
   stolenOrbGroup.visible = false;
   scene.add(stolenOrbGroup);
@@ -463,7 +359,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const orbPointLight = new THREE.PointLight(0xfde047, 0, 3.2, 1.5);
   stolenOrbGroup.add(orbCoreMesh, orbHaloMesh, orbPointLight);
 
-  // 16 fragmentos cristalinos que surgem ao incorporar o cursor no peito
   const SHARD_COUNT = 16;
   const shards = [];
   const shardGeo = new THREE.OctahedronGeometry(0.022, 0);
@@ -490,7 +385,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     });
   }
 
-  // Aura luminosa incorporada no esterno / peito
   const chestAuraGroup = new THREE.Group();
   chestAuraGroup.visible = false;
   scene.add(chestAuraGroup);
@@ -554,7 +448,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const chestOuterAuraMesh = new THREE.Mesh(new THREE.SphereGeometry(0.44, 32, 32), chestOuterAuraMat);
   const chestLight = new THREE.PointLight(0xfde68a, 0, 6.2, 1.4);
 
-  // Partículas orbitais permanentes da aura após a incorporação
   const auraMotes = [];
   for (let i = 0; i < 10; i++) {
     const m = new THREE.Mesh(
@@ -578,22 +471,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   }
 
   chestAuraGroup.add(chestCoreMesh, chestInnerGlowMesh, chestOuterAuraMesh, chestLight);
-
-  function orientLimb(mesh, pA, pB) {
-    mesh.position.copy(pA);
-    mesh.quaternion.setFromUnitVectors(UP, safeNormalize(new THREE.Vector3().subVectors(pB, pA), UP));
-  }
-  function orientFramed(mesh, pStart, yDir, zNorm, curlRad = 0) {
-    const y = safeNormalize(yDir.clone(), DOWN);
-    const x = new THREE.Vector3().crossVectors(y, zNorm);
-    if (x.lengthSq() < 1e-6) x.set(1, 0, 0); else x.normalize();
-    const z = safeNormalize(new THREE.Vector3().crossVectors(x, y), new THREE.Vector3(0, 0, 1));
-    mesh.position.copy(pStart);
-    mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-    if (curlRad !== 0) {
-      mesh.rotateX(curlRad);
-    }
-  }
 
   const projHelper = new THREE.Vector3();
   function worldToScreen(worldPos) {
@@ -625,7 +502,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const safeTgt = new THREE.Vector3(tLat * side, raw.y, smoothMax(raw.z, THREE.MathUtils.lerp(-0.78, 0.28, crossT), 0.07));
 
     const d = THREE.MathUtils.clamp(safeTgt.length() || 0.001, distForFlex(L1, L2, ROM.elbow.maxFlexion), distForFlex(L1, L2, ROM.elbow.minFlexion));
-    const goalFlex = THREE.MathUtils.clamp(Math.PI - Math.acos(THREE.MathUtils.clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)), ROM.elbow.minFlexion, ROM.elbow.maxFlexion);
+    const goalFlex = THREE.MathUtils.clamp(Math.PI - Math.acos(THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), ROM.elbow.minFlexion, ROM.elbow.maxFlexion);
 
     const highT = remapSmooth(safeTgt.y, 0.05, 0.85);
     const pole = safeNormalize(new THREE.Vector3(
@@ -714,7 +591,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     return { clampedLocal: cL, clampedWorld: safeNormalize(cL.clone().applyQuaternion(parentQ), UP), wasClamped: r > 1 };
   }
 
-  // Estado da Coluna e Bailarina
+  // Cadeia cinemática da coluna e articulações
   const spineNodes = [];
   let accY = FLOAT_PELVIS_Y;
   for (let i = 0; i <= 8; i++) {
@@ -722,6 +599,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     if (i < 8) accY += SPINE_SEG_LENS[i];
   }
   const twistSprings = Array.from({ length: 8 }, () => new SpringScalar(0));
+  const spineBoneQuats = Array.from({ length: 8 }, () => new THREE.Quaternion());
 
   const dancer = {
     pelvis: new THREE.Vector3(0, FLOAT_PELVIS_Y, 0), chest: new THREE.Vector3(), head: new THREE.Vector3(), headCenter: new THREE.Vector3(),
@@ -741,36 +619,19 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   };
 
   function syncBones() {
-    spineRigGroup.updateMatrixWorld(true);
-    spineBones[0].getWorldPosition(dancer.pelvis);
-    spineBones[0].getWorldQuaternion(dancer.pelvisQuat);
-    dancer.chest.set(0, 0.10, 0.05).applyMatrix4(spineBones[3].matrixWorld);
-    spineBones[4].getWorldQuaternion(dancer.upperThoraxQuat);
-    dancer.shoulderL.set(-0.29, 0.02, -0.01).applyMatrix4(spineBones[4].matrixWorld);
-    dancer.shoulderR.set( 0.29, 0.02, -0.01).applyMatrix4(spineBones[4].matrixWorld);
-    dancer.hipL.set(-0.165, -0.04, 0).applyMatrix4(spineBones[0].matrixWorld);
-    dancer.hipR.set( 0.165, -0.04, 0).applyMatrix4(spineBones[0].matrixWorld);
-    spineBones[7].getWorldPosition(dancer.head);
-    spineBones[7].getWorldQuaternion(dancer.headQuat);
-    dancer.headCenter.set(0, 0.08, 0.02).applyMatrix4(spineBones[7].matrixWorld);
+    dancer.pelvis.copy(spineNodes[0].pos);
+    dancer.pelvisQuat.copy(spineBoneQuats[0]);
+    dancer.chest.set(0, 0.10, 0.05).applyQuaternion(spineBoneQuats[3]).add(spineNodes[3].pos);
+    dancer.upperThoraxQuat.copy(spineBoneQuats[4]);
+    dancer.shoulderL.set(-0.29, 0.02, -0.01).applyQuaternion(spineBoneQuats[4]).add(spineNodes[4].pos);
+    dancer.shoulderR.set( 0.29, 0.02, -0.01).applyQuaternion(spineBoneQuats[4]).add(spineNodes[4].pos);
+    dancer.hipL.set(-0.165, -0.04, 0).applyQuaternion(spineBoneQuats[0]).add(spineNodes[0].pos);
+    dancer.hipR.set( 0.165, -0.04, 0).applyQuaternion(spineBoneQuats[0]).add(spineNodes[0].pos);
+    dancer.head.copy(spineNodes[7].pos);
+    dancer.headQuat.copy(spineBoneQuats[7]);
+    dancer.headCenter.set(0, 0.08, 0.02).applyQuaternion(spineBoneQuats[7]).add(spineNodes[7].pos);
   }
   syncBones();
-
-  // Cabelos em Microgravidade
-  const hairStrands = [];
-  const hairMat = new THREE.LineBasicMaterial({ color: 0x272422, transparent: true, opacity: 0.78 });
-  for (let s = 0; s < 12; s++) {
-    const ang = (s / 11 - 0.5) * Math.PI * 0.85;
-    const offset = new THREE.Vector3(Math.sin(ang) * 0.13, 0.14, -0.12 - Math.cos(ang) * 0.05);
-    const rootInit = offset.clone().applyQuaternion(dancer.headQuat).add(dancer.head);
-    const pts = Array.from({ length: 7 }, (_, i) => ({
-      pos: new THREE.Vector3(rootInit.x, rootInit.y - i * 0.105, rootInit.z - i * 0.02),
-      prev: new THREE.Vector3(rootInit.x, rootInit.y - i * 0.105, rootInit.z - i * 0.02),
-    }));
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map((p) => p.pos)), hairMat);
-    scene.add(line);
-    hairStrands.push({ offset, pts, line, segLen: 0.105, phase: s * 0.7 });
-  }
 
   // Hotspots
   const HOTSPOTS = [
@@ -801,13 +662,13 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   scene.add(tetherLine);
 
   const state = {
-    mode: 'SERENE', // 'SERENE' | 'STRUGGLING' | 'RUPTURE_RECOIL' | 'CURSOR_THEFT' | 'LIBERATED_FINAL'
+    mode: 'SERENE',
     ruptureCount: 0,
     patience: 1.0,
     recoilTimer: 0,
     recoilDuration: 2.4,
     theftElapsed: 0,
-    theftHand: 'R', // 'L' ou 'R'
+    theftHand: 'R',
     theftStartPos: new THREE.Vector3(),
     theftAbsorbSoundPlayed: false,
     cursorReleasedAfterTheft: false,
@@ -873,7 +734,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     state.patience = 1;
     state.lingeringGuard = 0;
 
-    // Escolhe a mão que estava sendo puxada ou a mais próxima do cursor
     if (state.lastActiveId === 'handL') {
       state.theftHand = 'L';
     } else if (state.lastActiveId === 'handR') {
@@ -995,10 +855,9 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     if (state.yankTimer > 0) state.yankTimer = Math.max(0, state.yankTimer - dt);
     if (state.yankCooldown > 0) state.yankCooldown = Math.max(0, state.yankCooldown - dt);
 
-    // Progresso da sequência de roubo e incorporação do cursor
-    let theftHandPhase = 0;     // 0 = na captura -> 0.5 = perto do rosto -> 1.0 = no peito
-    let theftReleaseArms = 0;   // 0 = segurando no peito -> 1 = abrindo os braços
-    let absorbProgress = 0;     // 0 = orbe inteiro -> 1 = fragmentos absorvidos no peito
+    let theftHandPhase = 0;
+    let theftReleaseArms = 0;
+    let absorbProgress = 0;
 
     if (state.mode === 'CURSOR_THEFT') {
       state.theftElapsed += dt;
@@ -1011,12 +870,10 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       state.handCloseL = state.theftHand === 'L' ? closeVal : 0;
       state.handCloseR = state.theftHand === 'R' ? closeVal : 0;
 
-      // 0.35s -> 1.15s: leva perto do rosto; 1.15s -> 1.85s: encosta no peito
       const toFace = remapSmooth(te, 0.32, 1.12);
       const toChest = remapSmooth(te, 1.12, 1.82);
       theftHandPhase = 0.5 * toFace + 0.5 * toChest;
 
-      // 1.82s -> 2.65s: estilhaça em fragmentos e incorpora no peito
       absorbProgress = remapSmooth(te, 1.82, 2.65);
       if (absorbProgress > 0.05 && !state.theftAbsorbSoundPlayed) {
         state.theftAbsorbSoundPlayed = true;
@@ -1138,7 +995,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       }
     }
 
-    // Durante o roubo do cursor, ela inclina suavemente o olhar/cabeça na direção da mão que segura a luz
     if (state.mode === 'CURSOR_THEFT' && theftReleaseArms < 0.8) {
       const lookWeight = (1 - theftReleaseArms);
       const sideSign = state.theftHand === 'L' ? 1 : -1;
@@ -1272,13 +1128,17 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       const uS = safeNormalize(new THREE.Vector3().subVectors(spineNodes[i + 1].pos, spineNodes[i].pos), UP);
       const { clampedLocal } = clampVertebra(uS, pWQ, SPINE_SEG_ROM[i]);
       const qLoc = new THREE.Quaternion().setFromUnitVectors(UP, clampedLocal).multiply(new THREE.Quaternion().setFromAxisAngle(UP, i === 0 ? 0 : curTw[i]));
-      if (i === 0) { spineBones[0].quaternion.copy(pWQ).multiply(qLoc); pWQ.copy(spineBones[0].quaternion); }
-      else { spineBones[i].quaternion.copy(qLoc); pWQ.multiply(qLoc); }
+      if (i === 0) {
+        spineBoneQuats[0].copy(pWQ).multiply(qLoc);
+        pWQ.copy(spineBoneQuats[0]);
+      } else {
+        pWQ.multiply(qLoc);
+        spineBoneQuats[i].copy(pWQ);
+      }
     }
-    spineBones[0].position.copy(spineNodes[0].pos);
     syncBones();
 
-    // Alvos de Membros e Poses (Proteção -> Roubo do Cursor -> Flutuação de Braços Abertos)
+    // Alvos de Membros e Poses
     const tUp = new THREE.Vector3(0, 1, 0).applyQuaternion(dancer.upperThoraxQuat);
     const tRight = new THREE.Vector3(1, 0, 0).applyQuaternion(dancer.upperThoraxQuat);
     const tFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(dancer.upperThoraxQuat);
@@ -1302,7 +1162,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       natFL.lerp(gFL, passShield * 0.7); natFR.lerp(gFR, passShield * 0.7);
     }
 
-    // Pose final soberana: flutua serena com os braços abertos e palmas voltadas para cima
     if (sovW > 0.002) {
       const sb = Math.sin(t * 1.05) * 0.035;
       const openArmL = dancer.shoulderL.clone().addScaledVector(tRight, -1.16).addScaledVector(tUp, -0.18 + sb).addScaledVector(tFwd, 0.20);
@@ -1347,7 +1206,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       }
     }
 
-    // Coreografia da mão que roubou o cursor: Captura -> Rosto -> Peito -> Libera para Braços Abertos
     if (state.mode === 'CURSOR_THEFT') {
       const isL = state.theftHand === 'L';
       const sideSign = isL ? -1 : 1;
@@ -1386,7 +1244,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     stepLeg(dancer.legL, dancer.hipL, tgtFL, dancer.pelvisQuat, -1, limbOm * 0.9, maxW, dt, dancer.kneeL, dancer.footL);
     stepLeg(dancer.legR, dancer.hipR, tgtFR, dancer.pelvisQuat, +1, limbOm * 0.9, maxW, dt, dancer.kneeR, dancer.footR);
 
-    // Sincroniza o Orbe do Cursor Roubado dentro da palma fechada + Fragmentos + Aura no Peito
+    // Orbe do Cursor Roubado + Fragmentos + Aura no Peito
     const activeHandPos = state.theftHand === 'L' ? dancer.handL : dancer.handR;
     const activeForearmDir = state.theftHand === 'L' ? dancer.forearmDirL : dancer.forearmDirR;
     const activePalmNorm = state.theftHand === 'L' ? dancer.palmNormL : dancer.palmNormR;
@@ -1414,7 +1272,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
         });
       }
 
-      // Fragmentos espiralando para dentro do peito durante a incorporação
       if (absorbProgress > 0.01 && absorbProgress < 0.99) {
         const burstArc = Math.sin(absorbProgress * Math.PI);
         const inward = 1 - Math.pow(absorbProgress, 1.35);
@@ -1445,7 +1302,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       });
     }
 
-    // Atualiza a aura no peito após a incorporação
     const aura = state.auraStrength;
     if (aura > 0.005) {
       chestAuraGroup.visible = true;
@@ -1466,8 +1322,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       chestLight.position.set(0, 0.02, 0.18);
       chestLight.intensity = aura * (4.6 + Math.sin(t * 2.4) * 0.45);
 
-      porcelainMat.emissiveIntensity = aura * 0.09;
-      bodiceMat.emissiveIntensity = aura * 0.14;
+      if (character) character.material.emissiveIntensity = aura * 0.10;
 
       auraMotes.forEach((m) => {
         const a = t * m.speed + m.phase;
@@ -1482,8 +1337,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     } else {
       chestAuraGroup.visible = false;
       chestLight.intensity = 0;
-      porcelainMat.emissiveIntensity = 0;
-      bodiceMat.emissiveIntensity = 0;
+      if (character) character.material.emissiveIntensity = 0;
     }
 
     patienceBarEl.style.transform = `scaleX(${state.patience.toFixed(3)})`;
@@ -1491,43 +1345,70 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     return burst > 0.15;
   }
 
-  function updateHandClasp(claspObj, handPos, forearmDir, palmNorm, closeAmt) {
-    orientFramed(claspObj.grp, handPos, forearmDir, palmNorm);
-    claspObj.fingers.forEach((fPivot, idx) => {
-      // Curva os dedos para dentro da palma (+Z) conforme closeAmt -> 1
-      fPivot.rotation.x = 0.14 + closeAmt * (1.28 + idx * 0.06);
-    });
-    claspObj.thumbPivot.rotation.z = -0.25 - closeAmt * 0.85;
-    claspObj.thumbPivot.rotation.x = 0.2 + closeAmt * 0.75;
+  // Sincroniza os ossos reais do Character.fbx com o solver biomecânico XPBD
+  const tmpDir = new THREE.Vector3();
+  const tmpBonePos = new THREE.Vector3();
+  function syncCharacterRigToSolver() {
+    if (!character) return;
+
+    // 1. Raiz posicionada pelo quadril (Pelvis)
+    characterHolder.position.set(
+      dancer.pelvis.x,
+      dancer.pelvis.y - charPelvisRestLocalY,
+      dancer.pelvis.z
+    );
+    character.root.updateMatrixWorld(true);
+
+    // 2. Pelve, Coluna Torácica, Pescoço e Cabeça
+    character.applyWorldDeltaToBone('Pelvis', dancer.pelvisQuat);
+    character.applyWorldDeltaToBone('Spine_1', spineBoneQuats[1]);
+    character.applyWorldDeltaToBone('Spine_2', dancer.upperThoraxQuat);
+    character.applyWorldDeltaToBone('Neck', spineBoneQuats[5]);
+    character.applyWorldDeltaToBone('Head', dancer.headQuat);
+
+    // 3. Braço Esquerdo (Ombro -> Cotovelo -> Punho)
+    character.getBoneWorldPos('L_Shoulder_Ball', tmpBonePos);
+    tmpDir.subVectors(dancer.elbowL, tmpBonePos);
+    character.aimBoneWorld('L_Shoulder_Ball', tmpDir, 0);
+
+    character.getBoneWorldPos('L_Elbow', tmpBonePos);
+    tmpDir.subVectors(dancer.handL, tmpBonePos);
+    character.aimBoneWorld('L_Elbow', tmpDir, 0);
+    character.setBoneOffsetEuler('L_Wrist', state.handCloseL * 0.35, 0, 0);
+
+    // 4. Braço Direito (Ombro -> Cotovelo -> Punho)
+    character.getBoneWorldPos('R_Shoulder_Ball', tmpBonePos);
+    tmpDir.subVectors(dancer.elbowR, tmpBonePos);
+    character.aimBoneWorld('R_Shoulder_Ball', tmpDir, 0);
+
+    character.getBoneWorldPos('R_Elbow', tmpBonePos);
+    tmpDir.subVectors(dancer.handR, tmpBonePos);
+    character.aimBoneWorld('R_Elbow', tmpDir, 0);
+    character.setBoneOffsetEuler('R_Wrist', state.handCloseR * 0.35, 0, 0);
+
+    // 5. Perna Esquerda (Quadril -> Joelho -> Tornozelo)
+    character.getBoneWorldPos('L_Thigh_Ball', tmpBonePos);
+    tmpDir.subVectors(dancer.kneeL, tmpBonePos);
+    character.aimBoneWorld('L_Thigh_Ball', tmpDir, 0);
+
+    const kneeBoneL = character.bones['L_Knee_Down'] ? 'L_Knee_Down' : 'L_Knee_Up';
+    character.getBoneWorldPos(kneeBoneL, tmpBonePos);
+    tmpDir.subVectors(dancer.footL, tmpBonePos);
+    character.aimBoneWorld(kneeBoneL, tmpDir, 0);
+
+    // 6. Perna Direita (Quadril -> Joelho -> Tornozelo)
+    character.getBoneWorldPos('R_Thigh_Ball', tmpBonePos);
+    tmpDir.subVectors(dancer.kneeR, tmpBonePos);
+    character.aimBoneWorld('R_Thigh_Ball', tmpDir, 0);
+
+    const kneeBoneR = character.bones['R_Knee_Down'] ? 'R_Knee_Down' : 'R_Knee_Up';
+    character.getBoneWorldPos(kneeBoneR, tmpBonePos);
+    tmpDir.subVectors(dancer.footR, tmpBonePos);
+    character.aimBoneWorld(kneeBoneR, tmpDir, 0);
   }
 
   function syncVisuals(t, dt, yankActive) {
-    headGroup.position.copy(dancer.head); headGroup.quaternion.copy(dancer.headQuat);
-    shoulderCapL.position.copy(dancer.shoulderL); shoulderCapR.position.copy(dancer.shoulderR);
-    elbowCapL.position.copy(dancer.elbowL); elbowCapR.position.copy(dancer.elbowR);
-    orientLimb(upperArmL, dancer.shoulderL, dancer.elbowL); orientLimb(upperArmR, dancer.shoulderR, dancer.elbowR);
-    orientLimb(foreArmL, dancer.elbowL, dancer.handL); orientLimb(foreArmR, dancer.elbowR, dancer.handR);
-
-    orientFramed(handMeshL, dancer.handL, dancer.forearmDirL, dancer.palmNormL, state.handCloseL * 0.42);
-    orientFramed(handMeshR, dancer.handR, dancer.forearmDirR, dancer.palmNormR, state.handCloseR * 0.42);
-    updateHandClasp(claspL, dancer.handL, dancer.forearmDirL, dancer.palmNormL, state.handCloseL);
-    updateHandClasp(claspR, dancer.handR, dancer.forearmDirR, dancer.palmNormR, state.handCloseR);
-
-    hipCapL.position.copy(dancer.hipL); hipCapR.position.copy(dancer.hipR);
-    kneeCapL.position.copy(dancer.kneeL); kneeCapR.position.copy(dancer.kneeR);
-    orientLimb(thighL, dancer.hipL, dancer.kneeL); orientLimb(thighR, dancer.hipR, dancer.kneeR);
-    orientLimb(calfL, dancer.kneeL, dancer.footL); orientLimb(calfR, dancer.kneeR, dancer.footR);
-
-    const pFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(dancer.pelvisQuat);
-    const pRight = new THREE.Vector3(1, 0, 0).applyQuaternion(dancer.pelvisQuat);
-    [[footMeshL, dancer.kneeL, dancer.footL, -0.12, 0], [footMeshR, dancer.kneeR, dancer.footR, 0.12, 1.4]].forEach(([fM, kn, ank, turn, ph]) => {
-      const shinD = safeNormalize(ank.clone().sub(kn), DOWN);
-      const ref = safeNormalize(pFwd.clone().addScaledVector(pRight, turn), new THREE.Vector3(0, 0, 1));
-      const nToe = safeNormalize(ref.clone().addScaledVector(shinD, -ref.dot(shinD)), new THREE.Vector3(0, 0, 1));
-      const bAx = safeNormalize(new THREE.Vector3().crossVectors(nToe, shinD), new THREE.Vector3(1, 0, 0));
-      const ang = (yankActive ? DEG(24) : DEG(45)) + Math.sin(t * 0.9 + ph) * DEG(3);
-      orientLimb(fM, ank, ank.clone().addScaledVector(nToe.applyAxisAngle(bAx, ang), ANATOMY.footLen));
-    });
+    syncCharacterRigToSolver();
 
     if (state.waveAlpha > 0.01) {
       state.waveScale += dt * (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT' ? 5.5 : 8.5);
@@ -1540,31 +1421,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const hFloor = Math.max(0.5, dancer.pelvis.y - FLOOR_Y);
     levitationShadow.position.set(dancer.pelvis.x, FLOOR_Y + 0.006, dancer.pelvis.z);
     levitationShadow.scale.setScalar(THREE.MathUtils.clamp(0.65 + hFloor * 0.18, 0.7, 1.6));
-
-    for (const st of hairStrands) {
-      const rootW = st.offset.clone().applyQuaternion(headGroup.quaternion).add(dancer.head);
-      st.pts[0].pos.copy(rootW); st.pts[0].prev.copy(rootW);
-      for (let i = 1; i < st.pts.length; i++) {
-        const p = st.pts[i];
-        const vx = (p.pos.x - p.prev.x) * 0.9, vy = (p.pos.y - p.prev.y) * 0.9, vz = (p.pos.z - p.prev.z) * 0.9;
-        p.prev.copy(p.pos);
-        p.pos.set(p.pos.x + vx + Math.sin(t * 1.1 + st.phase + i * 0.4) * 0.0005, p.pos.y + vy - 0.0007, p.pos.z + vz - 0.0005);
-      }
-      for (let it = 0; it < 4; it++) {
-        for (let i = 0; i < st.pts.length - 1; i++) {
-          const a = st.pts[i], b = st.pts[i + 1];
-          const dV = b.pos.clone().sub(a.pos), d = dV.length();
-          if (d > 1e-6) {
-            const diff = (d - st.segLen) / d;
-            if (i === 0) b.pos.addScaledVector(dV, -diff);
-            else { a.pos.addScaledVector(dV, diff * 0.5); b.pos.addScaledVector(dV, -diff * 0.5); }
-          }
-        }
-      }
-      const attr = st.line.geometry.attributes.position;
-      st.pts.forEach((pt, idx) => attr.setXYZ(idx, pt.pos.x, pt.pos.y, pt.pos.z));
-      attr.needsUpdate = true;
-    }
 
     const canInteract = state.mode === 'SERENE' || state.mode === 'STRUGGLING';
     Object.values(hotspotById).forEach((h) => {
@@ -1670,7 +1526,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   renderer.render(scene, camera);
 
   function loop() {
-    if (!running) return;
+    if (!running || destroyed) return;
     requestAnimationFrame(loop);
     const rawDt = clock.getDelta();
     const dt = THREE.MathUtils.clamp(rawDt > 0 ? rawDt : 1 / 60, 1 / 240, 0.033);
@@ -1695,6 +1551,12 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       running = false;
       eventBus.emit('cursor:release');
       updateAudio(0, 1, 0, 0);
+    },
+    destroy() {
+      destroyed = true;
+      running = false;
+      window.removeEventListener('resize', resize);
+      character?.dispose();
     },
   };
 }

@@ -1,166 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-// Mesclador leve sem dependências externas para unir as partes do SkinnedMesh
-function mergeRigParts(geometries) {
-  let totalVerts = 0;
-  for (const g of geometries) totalVerts += g.attributes.position.count;
-
-  const position = new Float32Array(totalVerts * 3);
-  const normal = new Float32Array(totalVerts * 3);
-  const color = new Float32Array(totalVerts * 3);
-  const skinIndex = new Uint16Array(totalVerts * 4);
-  const skinWeight = new Float32Array(totalVerts * 4);
-
-  let offset = 0;
-  for (const g of geometries) {
-    const count = g.attributes.position.count;
-    position.set(g.attributes.position.array, offset * 3);
-    normal.set(g.attributes.normal.array, offset * 3);
-    color.set(g.attributes.color.array, offset * 3);
-    skinIndex.set(g.attributes.skinIndex.array, offset * 4);
-    skinWeight.set(g.attributes.skinWeight.array, offset * 4);
-    offset += count;
-    g.dispose();
-  }
-
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(position, 3));
-  out.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
-  out.setAttribute('color', new THREE.BufferAttribute(color, 3));
-  out.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
-  out.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
-  return out;
-}
-
-function buildAvatarRig() {
-  const root = new THREE.Group();
-  const bTorso = new THREE.Bone(); bTorso.name = 'Torso'; bTorso.position.set(0, -3.5, 0);
-  const bNeck  = new THREE.Bone(); bNeck.name  = 'Neck';  bNeck.position.set(0, 2.1, 0);
-  const bHead  = new THREE.Bone(); bHead.name  = 'Head';  bHead.position.set(0, 1.4, 0);
-  const bJaw   = new THREE.Bone(); bJaw.name   = 'Jaw';   bJaw.position.set(0, -0.35, 0.25);
-  const bEyeL  = new THREE.Bone(); bEyeL.name  = 'EyeL';  bEyeL.position.set(-0.56, 0.42, 1.18);
-  const bEyeR  = new THREE.Bone(); bEyeR.name  = 'EyeR';  bEyeR.position.set( 0.56, 0.42, 1.18);
-  const bBrowL = new THREE.Bone(); bBrowL.name = 'BrowL'; bBrowL.position.set(-0.58, 0.88, 1.38);
-  const bBrowR = new THREE.Bone(); bBrowR.name = 'BrowR'; bBrowR.position.set( 0.58, 0.88, 1.38);
-  const bLidL  = new THREE.Bone(); bLidL.name  = 'LidL';  bLidL.position.set(-0.56, 0.42, 1.18);
-  const bLidR  = new THREE.Bone(); bLidR.name  = 'LidR';  bLidR.position.set( 0.56, 0.42, 1.18);
-
-  bTorso.add(bNeck);
-  bNeck.add(bHead);
-  bHead.add(bJaw, bEyeL, bEyeR, bBrowL, bBrowR, bLidL, bLidR);
-  const boneList = [bTorso, bNeck, bHead, bJaw, bEyeL, bEyeR, bBrowL, bBrowR, bLidL, bLidR];
-
-  function tagPart(geo, colorHex, weightFn) {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    g.computeVertexNormals();
-    const count = g.attributes.position.count;
-    const pos = g.attributes.position;
-    const colors = new Float32Array(count * 3);
-    const sIdx = new Uint16Array(count * 4);
-    const sWgt = new Float32Array(count * 4);
-    const c = new THREE.Color(colorHex);
-
-    for (let i = 0; i < count; i++) {
-      colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
-      const [j0, w0, j1, w1, j2, w2] = weightFn(pos.getX(i), pos.getY(i), pos.getZ(i));
-      sIdx[i * 4] = j0; sWgt[i * 4] = w0;
-      sIdx[i * 4 + 1] = j1; sWgt[i * 4 + 1] = w1;
-      sIdx[i * 4 + 2] = j2; sWgt[i * 4 + 2] = w2;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(sIdx, 4));
-    g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sWgt, 4));
-    return g;
-  }
-
-  const parts = [];
-  const torsoGeo = new THREE.CylinderGeometry(1.05, 2.3, 2.1, 36, 6);
-  torsoGeo.scale(1.25, 1, 0.72); torsoGeo.translate(0, -2.55, -0.05);
-  parts.push(tagPart(torsoGeo, 0x334155, () => [0, 1, 0, 0, 0, 0]));
-
-  const collarGeo = new THREE.TorusGeometry(0.92, 0.15, 14, 36);
-  collarGeo.rotateX(Math.PI / 2); collarGeo.scale(1.05, 0.85, 1); collarGeo.translate(0, -1.5, 0);
-  parts.push(tagPart(collarGeo, 0x38bdf8, () => [0, 0.85, 1, 0.15, 0, 0]));
-
-  const neckGeo = new THREE.CylinderGeometry(0.68, 0.82, 1.75, 32, 16, true);
-  neckGeo.translate(0, -0.75, -0.02);
-  parts.push(tagPart(neckGeo, 0xd4a373, (x, y) => {
-    const t = THREE.MathUtils.clamp((y + 1.55) / 1.55, 0, 1);
-    const w0 = Math.pow(1 - t, 2), w2 = Math.pow(t, 2.2), w1 = Math.max(0, 1 - w0 - w2);
-    const s = w0 + w1 + w2 || 1;
-    return [0, w0 / s, 1, w1 / s, 2, w2 / s];
-  }));
-
-  const headGeo = new THREE.SphereGeometry(1.52, 44, 36);
-  headGeo.scale(0.96, 1.16, 1.02); headGeo.translate(0, 0.55, 0.05);
-  parts.push(tagPart(headGeo, 0xe9bc94, (x, y, z) => {
-    if (z > 0.35 && y < 0.02) {
-      const jf = THREE.MathUtils.smoothstep(-y, -0.02, 0.55) * THREE.MathUtils.smoothstep(z, 0.35, 0.95) * 0.92;
-      return [3, jf, 2, 1 - jf, 0, 0];
-    }
-    return [2, 1, 0, 0, 0, 0];
-  }));
-
-  const mouthIn = new THREE.SphereGeometry(0.46, 20, 14);
-  mouthIn.scale(1.15, 0.65, 0.55); mouthIn.translate(0, -0.22, 1.16);
-  parts.push(tagPart(mouthIn, 0x450a0a, () => [2, 0.5, 3, 0.5, 0, 0]));
-
-  const lowerLip = new THREE.BoxGeometry(0.66, 0.12, 0.25);
-  lowerLip.translate(0, -0.32, 1.42);
-  parts.push(tagPart(lowerLip, 0xc97b63, () => [3, 1, 0, 0, 0, 0]));
-
-  const nose = new THREE.ConeGeometry(0.24, 0.68, 18);
-  nose.rotateX(Math.PI * 0.42); nose.translate(0, 0.22, 1.62);
-  parts.push(tagPart(nose, 0xdfa97e, () => [2, 1, 0, 0, 0, 0]));
-
-  [-1, 1].forEach((s) => {
-    const ear = new THREE.SphereGeometry(0.36, 16, 14);
-    ear.scale(0.38, 0.85, 0.55); ear.translate(s * 1.46, 0.38, 0);
-    parts.push(tagPart(ear, 0xdca77c, () => [2, 1, 0, 0, 0, 0]));
-  });
-
-  [[-0.56, 4], [0.56, 5]].forEach(([x, bIdx]) => {
-    const sc = new THREE.SphereGeometry(0.29, 20, 16); sc.translate(x, 0.42, 1.18);
-    parts.push(tagPart(sc, 0xf8fafc, () => [bIdx, 1, 0, 0, 0, 0]));
-    const ir = new THREE.SphereGeometry(0.14, 16, 12); ir.scale(1, 1, 0.5); ir.translate(x, 0.42, 1.43);
-    parts.push(tagPart(ir, 0x0284c7, () => [bIdx, 1, 0, 0, 0, 0]));
-    const pu = new THREE.SphereGeometry(0.075, 14, 10); pu.scale(1, 1, 0.5); pu.translate(x, 0.42, 1.47);
-    parts.push(tagPart(pu, 0x090d16, () => [bIdx, 1, 0, 0, 0, 0]));
-  });
-
-  [[-0.56, 8], [0.56, 9]].forEach(([x, bIdx]) => {
-    const lid = new THREE.SphereGeometry(0.315, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.48);
-    lid.rotateX(-0.35); lid.translate(x, 0.42, 1.18);
-    parts.push(tagPart(lid, 0xd49f75, () => [bIdx, 1, 0, 0, 0, 0]));
-  });
-
-  [[-0.58, 6, -0.06], [0.58, 7, 0.06]].forEach(([x, bIdx, tilt]) => {
-    const br = new THREE.BoxGeometry(0.56, 0.12, 0.18);
-    br.rotateZ(tilt); br.translate(x, 0.88, 1.38);
-    parts.push(tagPart(br, 0x27272a, () => [bIdx, 1, 0, 0, 0, 0]));
-  });
-
-  const hair = new THREE.SphereGeometry(1.56, 36, 24, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  hair.scale(0.98, 1.15, 1.05); hair.rotateX(-0.22); hair.translate(0, 0.62, 0);
-  parts.push(tagPart(hair, 0x1e293b, () => [2, 1, 0, 0, 0, 0]));
-
-  const merged = mergeRigParts(parts);
-  const mesh = new THREE.SkinnedMesh(
-    merged,
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.08 })
-  );
-  mesh.frustumCulled = false;
-  mesh.add(bTorso);
-  root.add(mesh);
-  root.updateMatrixWorld(true);
-  mesh.bind(new THREE.Skeleton(boneList));
-
-  return {
-    root,
-    bones: { Torso: bTorso, Neck: bNeck, Head: bHead, Jaw: bJaw, EyeL: bEyeL, EyeR: bEyeR, BrowL: bBrowL, BrowR: bBrowR, LidL: bLidL, LidR: bLidR },
-  };
-}
+import { createCharacterInstance } from '../core/characterAsset.js';
 
 export function createFaceExperience({ container, telemetry, cameraManager, onComplete }) {
   container.innerHTML = `
@@ -187,51 +27,59 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0e14);
+  scene.fog = new THREE.FogExp2(0x0b0e14, 0.08);
 
-  const grid = new THREE.GridHelper(30, 30, 0x243044, 0x141b26);
-  grid.position.y = -3.6;
-  scene.add(grid);
-
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  camera.position.set(0, 1.1, 12.5);
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 40);
+  camera.position.set(0.06, 1.56, 1.18);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;';
   container.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 2.0));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
-  keyLight.position.set(4, 7, 10);
+  scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 1.1));
+  const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.4);
+  keyLight.position.set(1.4, 2.4, 2.6);
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
-  rimLight.position.set(-7, 4, -6);
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.85);
+  rimLight.position.set(-2.0, 1.8, -1.8);
   scene.add(rimLight);
+  const warmBack = new THREE.DirectionalLight(0xf3b888, 0.95);
+  warmBack.position.set(1.8, 0.9, -2.0);
+  scene.add(warmBack);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.enableZoom = false;
-  controls.target.set(0, 0.7, 0);
+  controls.target.set(0, 1.54, 0);
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 
-  const avatar = buildAvatarRig();
-  scene.add(avatar.root);
+  let character = null;
+  let destroyed = false;
 
-  const restQuats = new Map(), restPos = new Map();
-  const targetQuats = new Map(), targetPos = new Map();
-  Object.entries(avatar.bones).forEach(([name, b]) => {
-    restQuats.set(name, b.quaternion.clone());
-    restPos.set(name, b.position.clone());
-    targetQuats.set(name, b.quaternion.clone());
-    targetPos.set(name, b.position.clone());
-  });
+  createCharacterInstance({
+    targetHeight: 1.8,
+    anchor: 'feet',
+  })
+    .then((inst) => {
+      if (destroyed) {
+        inst.dispose();
+        return;
+      }
+      character = inst;
+      scene.add(character.root);
 
-  function setTargetEuler(name, rx, ry, rz) {
-    const base = restQuats.get(name);
-    if (base) targetQuats.set(name, base.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ'))));
-  }
+      const headPos = character.getBoneWorldPos('Head', new THREE.Vector3(0, 1.52, 0));
+      controls.target.set(headPos.x, headPos.y + 0.05, headPos.z);
+      camera.position.set(headPos.x + 0.05, headPos.y + 0.07, headPos.z + 1.08);
+      renderer.render(scene, camera);
+    })
+    .catch((err) => {
+      console.error('[OJO Face 02] Erro ao carregar Character.fbx:', err);
+    });
 
   function getShape(shapes, key) {
     return shapes?.find((s) => s.categoryName === key)?.score || 0;
@@ -240,6 +88,14 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   let neutralInvQuat = null;
   let latestRawQuat = null;
   let lastTsMs = 0;
+
+  const targetHeadPose = {
+    pitch: 0,
+    yaw: 0,
+    roll: 0,
+    jawOpen: 0,
+    browUp: 0,
+  };
 
   const stats = {
     maxYaw: 0.1,
@@ -254,7 +110,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     const vid = cameraManager.videoEl;
     if (!cvs || !vid) return;
     if (cvs.width !== vid.videoWidth && vid.videoWidth > 0) {
-      cvs.width = vid.videoWidth; cvs.height = vid.videoHeight;
+      cvs.width = vid.videoWidth;
+      cvs.height = vid.videoHeight;
     }
     const ctx = cvs.getContext('2d');
     ctx.clearRect(0, 0, cvs.width, cvs.height);
@@ -264,7 +121,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     for (let i = 0; i < landmarks.length; i += 4) {
       ctx.fillRect(landmarks[i].x * cvs.width - 1, landmarks[i].y * cvs.height - 1, 2, 2);
     }
-    ctx.strokeStyle = '#b8ff57'; ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#b8ff57';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(landmarks[10].x * cvs.width, landmarks[10].y * cvs.height);
     ctx.lineTo(landmarks[4].x * cvs.width, landmarks[4].y * cvs.height);
@@ -285,27 +143,14 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     const yaw   = THREE.MathUtils.clamp(-euler.y * 1.15, -1.15, 1.15);
     const roll  = THREE.MathUtils.clamp(-euler.z * 1.15, -0.6, 0.6);
 
-    setTargetEuler('Neck', pitch * 0.35, yaw * 0.35, roll * 0.4);
-    setTargetEuler('Head', pitch * 0.65, yaw * 0.65, roll * 0.6);
-
     const jawOpen = getShape(shapes, 'jawOpen');
-    const blinkL  = getShape(shapes, 'eyeBlinkRight');
-    const blinkR  = getShape(shapes, 'eyeBlinkLeft');
     const browUp  = getShape(shapes, 'browInnerUp');
-    const gazeH   = getShape(shapes, 'eyeLookInLeft') - getShape(shapes, 'eyeLookOutLeft');
-    const gazeV   = getShape(shapes, 'eyeLookUpLeft') - getShape(shapes, 'eyeLookDownLeft');
 
-    setTargetEuler('Jaw', jawOpen * 0.58, 0, 0);
-    setTargetEuler('LidL', blinkL * 1.15, 0, 0);
-    setTargetEuler('LidR', blinkR * 1.15, 0, 0);
-    setTargetEuler('EyeL', -gazeV * 0.42, gazeH * 0.52, 0);
-    setTargetEuler('EyeR', -gazeV * 0.42, gazeH * 0.52, 0);
-
-    ['BrowL', 'BrowR'].forEach((bName) => {
-      const p = restPos.get(bName).clone();
-      p.y += browUp * 0.22;
-      targetPos.set(bName, p);
-    });
+    targetHeadPose.pitch = pitch;
+    targetHeadPose.yaw = yaw;
+    targetHeadPose.roll = roll;
+    targetHeadPose.jawOpen = jawOpen;
+    targetHeadPose.browUp = browUp;
 
     stats.maxYaw   = Math.max(stats.maxYaw, Math.abs(yaw));
     stats.maxPitch = Math.max(stats.maxPitch, Math.abs(pitch));
@@ -385,10 +230,11 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
   const clock = new THREE.Clock();
   function loop() {
-    if (!running) return;
+    if (!running || destroyed) return;
     requestAnimationFrame(loop);
 
     const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
     const vid = cameraManager.videoEl;
     if (cameraReady && faceLandmarker && vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.currentTime !== lastVideoTime) {
       lastVideoTime = vid.currentTime;
@@ -406,11 +252,17 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       }
     }
 
-    const alpha = 1 - Math.exp(-dt * 18);
-    Object.entries(avatar.bones).forEach(([name, b]) => {
-      b.quaternion.slerp(targetQuats.get(name), alpha);
-      b.position.lerp(targetPos.get(name), alpha);
-    });
+    if (character) {
+      const alpha = 1 - Math.exp(-dt * 16);
+      const breath = Math.sin(t * 1.4);
+      const { pitch, yaw, roll, jawOpen, browUp } = targetHeadPose;
+
+      character.dampBoneOffsetEuler('Spine_2', breath * 0.015 - browUp * 0.04, yaw * 0.14, roll * 0.12, alpha);
+      character.dampBoneOffsetEuler('Neck', pitch * 0.35 - jawOpen * 0.05, yaw * 0.35, roll * 0.38, alpha);
+      character.dampBoneOffsetEuler('Head', pitch * 0.65 + jawOpen * 0.08 - browUp * 0.06, yaw * 0.65, roll * 0.62, alpha);
+      character.dampBoneOffsetEuler('R_Shoulder_Ball', 0, 0, -breath * 0.014, alpha);
+      character.dampBoneOffsetEuler('L_Shoulder_Ball', 0, 0, breath * 0.014, alpha);
+    }
 
     controls.update();
     renderer.render(scene, camera);
@@ -430,6 +282,12 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     pause() {
       running = false;
       cameraManager.hidePreview();
+    },
+    destroy() {
+      destroyed = true;
+      running = false;
+      window.removeEventListener('resize', resize);
+      character?.dispose();
     },
   };
 }
