@@ -14,7 +14,6 @@ export const SCROLLBAR_PARAMS = {
   echoOmega: 5.2,
 };
 
-// Mapeia as 8 cenas internas para a sequência pública: 4 atos (01–04), cristal (✦) e colofão (OJO)
 const PUBLIC_ACT_LABELS = ['01', '02', '02', '02', '03', '04', '✦', 'OJO'];
 
 export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }) {
@@ -45,13 +44,14 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   let lastSoundHoverIdx = -1;
   let lastDragIdx = -1;
   const maxIdx = Math.max(1, chapters.length - 1);
+  const isExperienceList = chapters.length === 8 && chapters[0]?.id === 'hero';
 
   const labelItems = chapters.map((rawCh, idx) => {
     const loc = resolveLocalizedChapter(rawCh);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ojo-scroll-num';
-    btn.textContent = PUBLIC_ACT_LABELS[idx] || rawCh.num;
+    btn.textContent = isExperienceList ? (PUBLIC_ACT_LABELS[idx] || rawCh.num) : rawCh.num;
     btn.setAttribute('aria-label', loc.hoverLabel || loc.title);
 
     const hoverTag = document.createElement('span');
@@ -80,7 +80,8 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     return { btn, hoverTag, rawCh };
   });
 
-  i18n.onChange(() => {
+  const offLang = i18n.onChange(() => {
+    if (!host.isConnected) return;
     labelItems.forEach(({ btn, hoverTag, rawCh }) => {
       const loc = resolveLocalizedChapter(rawCh);
       const label = loc.hoverLabel || loc.title;
@@ -101,23 +102,27 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   let trackHoverIdx = -1;
   let isDragging = false;
 
-  eventBus.on('transition:start', ({ to }) => {
+  const offTrans = eventBus.on('transition:start', ({ to }) => {
+    if (!host.isConnected) return;
     if (to && typeof to.index === 'number') {
       targetProgress = to.index / maxIdx;
     }
   });
 
-  eventBus.on('stage:active', ({ index }) => {
+  const offStage = eventBus.on('stage:active', ({ index }) => {
+    if (!host.isConnected) return;
     if (!isDragging && typeof index === 'number') {
       targetProgress = index / maxIdx;
     }
   });
 
-  window.addEventListener('resize', () => {
+  const onResize = () => {
+    if (!host.isConnected) return;
     winW = document.documentElement.clientWidth || window.innerWidth;
     winH = window.innerHeight;
     svg.setAttribute('viewBox', `0 0 ${SCROLLBAR_PARAMS.svgWidth} ${winH}`);
-  });
+  };
+  window.addEventListener('resize', onResize);
   svg.setAttribute('viewBox', `0 0 ${SCROLLBAR_PARAMS.svgWidth} ${winH}`);
 
   function indexFromClientY(clientY) {
@@ -208,8 +213,18 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   let lastTime = performance.now();
 
   function animateLoop(now) {
+    if (!host.isConnected && now - lastTime > 500) {
+      offLang?.();
+      offTrans?.();
+      offStage?.();
+      window.removeEventListener('resize', onResize);
+      return;
+    }
     requestAnimationFrame(animateLoop);
-    if (!document.body.classList.contains('is-experience-route')) return;
+
+    const isExp = document.body.classList.contains('is-experience-route');
+    const isAboutZ = document.body.classList.contains('is-spatial-about-active');
+    if (!isExp && !isAboutZ) return;
 
     const dt = Math.min(Math.max((now - lastTime) / 1000, 1 / 240), 0.05);
     lastTime = now;

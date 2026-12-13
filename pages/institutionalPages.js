@@ -4,6 +4,7 @@ import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 import { telemetry } from '../core/telemetry.js';
 import { router as globalRouter } from '../core/router.js';
 import { i18n as globalI18n } from '../i18n/index.js';
+import { renderSpatialAboutView } from './aboutSpatialView.js';
 
 export const OJO_STUDIO_INFO = {
   email: 'hello@ojo-studio.com',
@@ -334,9 +335,17 @@ function installLegacyColophonUpgrader() {
 installLegacyColophonUpgrader();
 
 /**
- * ROTA: /about — Apresentação autossuficiente da OJO + 4 prêmios + 4 frentes + método curto
+ * ROTA: /about — Experiência espacial no eixo Z no desktop + fallback editorial no mobile
  */
 export function renderAboutPage({ container, router, i18n }) {
+  if (!isMobileExperienceBypass()) {
+    try {
+      return renderSpatialAboutView({ container, router, i18n });
+    } catch (err) {
+      console.warn('[OJO About] Ativando fallback editorial:', err);
+    }
+  }
+
   const wrap = document.createElement('div');
   wrap.className = 'inst-page inst-page--about';
 
