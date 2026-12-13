@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { gsap } from 'gsap';
 import { syncMasterGridVars } from '../design-system/tokens.js';
@@ -23,7 +24,6 @@ window.addEventListener('resize', syncMasterGridVars);
 initUIAudio({ eventBus });
 initCursorController();
 
-// Roteador compatível com o sandbox (redireciona para as rotas reais do site ao clicar)
 const sandboxRouter = {
   current: { name: 'about', path: '/about', params: {} },
   resolveHref(targetPath = '/') {
@@ -39,7 +39,6 @@ const sandboxRouter = {
   },
 };
 
-// Monta a mesma Topbar global do site
 const headerSlot = document.getElementById('global-header-slot');
 const globalTopbar = createGlobalTopbar({ router: sandboxRouter, i18n, eventBus });
 globalTopbar.setTheme('dark');
@@ -47,14 +46,42 @@ globalTopbar.setActiveRoute('about');
 headerSlot.appendChild(globalTopbar.el);
 
 /**
- * HOOK PARA OS MODELOS 3D DOS PRÊMIOS:
- * Preencha `glbUrl` com o caminho do arquivo .glb de cada prêmio quando estiver pronto.
+ * MODELOS 3D DOS PRÊMIOS NO FUNDO ATRÁS DO TEXTO:
+ * Aceita tanto .fbx quanto .glb e normaliza automaticamente centro e escala.
  */
 const AWARD_3D_SLOTS = {
-  'red-dot-siemens': { glbUrl: null, scale: 1.0, accentColor: 0xe6c39c },
-  'red-dot-bmw': { glbUrl: null, scale: 1.0, accentColor: 0xd8e2f0 },
-  'webby-devenir': { glbUrl: null, scale: 1.0, accentColor: 0xc9b6e4 },
-  'w3-devenir': { glbUrl: null, scale: 1.0, accentColor: 0x9fd3c7 },
+  'red-dot-siemens': {
+    modelUrl: './assets/3D_Objects/reddot.fbx',
+    targetSize: 4.0,
+    offset: [0, 0.05, -2.5],
+    tintColor: 0xb91c26,
+    emissiveColor: 0x3b070b,
+    rotYOffset: 0,
+  },
+  'red-dot-bmw': {
+    modelUrl: './assets/3D_Objects/reddot.fbx',
+    targetSize: 4.0,
+    offset: [0, 0.05, -2.5],
+    tintColor: 0xb91c26,
+    emissiveColor: 0x3b070b,
+    rotYOffset: 0.18,
+  },
+  'webby-devenir': {
+    modelUrl: null,
+    targetSize: 2.6,
+    offset: [0, 0.05, -2.5],
+    tintColor: 0xc9b6e4,
+    emissiveColor: 0x1e1633,
+    rotYOffset: 0,
+  },
+  'w3-devenir': {
+    modelUrl: null,
+    targetSize: 2.6,
+    offset: [0, 0.05, -2.5],
+    tintColor: 0x9fd3c7,
+    emissiveColor: 0x102824,
+    rotYOffset: 0,
+  },
 };
 
 const STATION_SPACING = 16;
@@ -255,8 +282,6 @@ const STATIONS = [
   },
 ];
 
-// Registra os rótulos das 11 paradas (10 estações 3D + 11º passo do painel de clientes) no i18n
-// para que o mountCurvedScrollbar oficial traduza automaticamente em PT / EN
 LOCALES['pt-BR'].aboutZ = {};
 LOCALES.en.aboutZ = {};
 STATIONS.forEach((st, idx) => {
@@ -282,7 +307,7 @@ const SCROLLBAR_CHAPTERS = [
   },
 ];
 
-const SHEET_STOP_INDEX = STATIONS.length; // 10 (11º item)
+const SHEET_STOP_INDEX = STATIONS.length;
 const MAX_STOP_INDEX = SHEET_STOP_INDEX;
 
 function resolveLangKey() {
@@ -291,32 +316,38 @@ function resolveLangKey() {
 }
 
 // ============================================================================
-// 1. CENA THREE.JS + POST-PROCESSING ÓPTICO (DISTORÇÃO + ABERRAÇÃO CROMÁTICA)
+// 1. CENA THREE.JS + POST-PROCESSING ÓPTICO + MODELO 3D RED DOT
 // ============================================================================
 const canvas = document.getElementById('about-z-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080a0f);
-scene.fog = new THREE.FogExp2(0x080a0f, 0.02);
+scene.fog = new THREE.FogExp2(0x080a0f, 0.019);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 180);
 camera.position.set(0, 0, CAMERA_START_Z);
 
-const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.78);
+const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.85);
 scene.add(ambientLight);
 
-const keyLight = new THREE.DirectionalLight(0xffe6c7, 2.4);
-keyLight.position.set(5, 7, 6);
+const keyLight = new THREE.DirectionalLight(0xfff1e0, 2.8);
+keyLight.position.set(4.5, 6.5, 7);
 scene.add(keyLight);
 
-const rimLight = new THREE.DirectionalLight(0x7aa2f7, 1.5);
-rimLight.position.set(-6, -3, -4);
+const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.8);
+rimLight.position.set(-5.5, -2.5, 4.5);
 scene.add(rimLight);
 
-// Anéis espaciais e partículas de profundidade
+// Luz dedicada que acende quando a câmera chega nas estações do Red Dot
+const awardAccentLight = new THREE.PointLight(0xff4d5a, 0, 14, 1.5);
+scene.add(awardAccentLight);
+
 const corridorGroup = new THREE.Group();
 scene.add(corridorGroup);
 
@@ -338,7 +369,7 @@ const particleCount = 460;
 const pPositions = new Float32Array(particleCount * 3);
 for (let i = 0; i < particleCount; i++) {
   const angle = Math.random() * Math.PI * 2;
-  const radius = 2.3 + Math.random() * 8.5;
+  const radius = 2.5 + Math.random() * 8.5;
   pPositions[i * 3] = Math.cos(angle) * radius;
   pPositions[i * 3 + 1] = Math.sin(angle) * radius;
   pPositions[i * 3 + 2] = 12 - Math.random() * 178;
@@ -349,69 +380,140 @@ const pMat = new THREE.PointsMaterial({
   color: 0xd6b48c,
   size: 0.055,
   transparent: true,
-  opacity: 0.45,
+  opacity: 0.42,
 });
 scene.add(new THREE.Points(pGeo, pMat));
 
-// Artefatos 3D dos Prêmios (substituíveis por .glb via AWARD_3D_SLOTS)
-const awardMeshes = [];
+// ============================================================================
+// LOADER NORMALIZADO PARA FBX E GLB (CENTRALIZA, AJUSTA ESCALA E MATERIAIS)
+// ============================================================================
+const fbxLoader = new FBXLoader();
 const gltfLoader = new GLTFLoader();
+const rawModelCache = new Map();
 
-function createProceduralAwardMesh(accentHex) {
-  const group = new THREE.Group();
+function fetchRawModel(url) {
+  if (rawModelCache.has(url)) return rawModelCache.get(url);
 
-  const coreGeo = new THREE.OctahedronGeometry(0.95, 1);
-  const coreMat = new THREE.MeshPhysicalMaterial({
-    color: accentHex,
-    metalness: 0.18,
-    roughness: 0.14,
-    transmission: 0.62,
-    thickness: 1.1,
-    ior: 1.48,
-    clearcoat: 1.0,
+  const isFbx = url.toLowerCase().endsWith('.fbx');
+  const promise = new Promise((resolve, reject) => {
+    if (isFbx) {
+      fbxLoader.load(url, resolve, undefined, reject);
+    } else {
+      gltfLoader.load(url, (gltf) => resolve(gltf.scene), undefined, reject);
+    }
   });
-  group.add(new THREE.Mesh(coreGeo, coreMat));
 
-  const haloGeo = new THREE.TorusGeometry(1.42, 0.022, 16, 84);
-  const haloMat = new THREE.MeshStandardMaterial({
-    color: accentHex,
-    metalness: 0.85,
-    roughness: 0.22,
-  });
-  const halo = new THREE.Mesh(haloGeo, haloMat);
-  halo.rotation.x = Math.PI * 0.36;
-  group.add(halo);
-
-  return group;
+  rawModelCache.set(url, promise);
+  return promise;
 }
 
+function buildNormalizedAwardObject(rawTemplate, spec) {
+  const cloned = rawTemplate.clone(true);
+
+  const customMat = new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(spec.tintColor ?? 0xb91c26),
+    emissive: new THREE.Color(spec.emissiveColor ?? 0x2a0508),
+    emissiveIntensity: 0.55,
+    metalness: 0.34,
+    roughness: 0.24,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.18,
+  });
+
+  cloned.traverse((child) => {
+    if (!child.isMesh) return;
+    if (child.geometry && !child.geometry.attributes.normal) {
+      child.geometry.computeVertexNormals();
+    }
+    child.material = customMat;
+  });
+
+  // Centraliza o pivô no centro geométrico e normaliza a maior dimensão para targetSize
+  cloned.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(cloned);
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  box.getCenter(center);
+  box.getSize(size);
+
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const scaleFactor = (spec.targetSize || 3.8) / maxDim;
+
+  const pivotGroup = new THREE.Group();
+  cloned.position.set(-center.x * scaleFactor, -center.y * scaleFactor, -center.z * scaleFactor);
+  cloned.scale.setScalar(scaleFactor);
+  pivotGroup.add(cloned);
+
+  return { pivotGroup, material: customMat };
+}
+
+function createProceduralFallbackAward(spec) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: spec.tintColor ?? 0xc9b6e4,
+    emissive: new THREE.Color(spec.emissiveColor ?? 0x1a122b),
+    emissiveIntensity: 0.35,
+    metalness: 0.22,
+    roughness: 0.18,
+    transmission: 0.52,
+    thickness: 0.9,
+    clearcoat: 1.0,
+  });
+
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 1), mat);
+  const halo = new THREE.Mesh(
+    new THREE.TorusGeometry(1.35, 0.018, 16, 84),
+    new THREE.MeshStandardMaterial({ color: spec.tintColor ?? 0xd6b48c, metalness: 0.8, roughness: 0.25 })
+  );
+  halo.rotation.x = Math.PI * 0.36;
+  group.add(core, halo);
+  return { pivotGroup: group, material: mat };
+}
+
+const awardMeshes = [];
+
 STATIONS.forEach((st, idx) => {
-  const stationZ = -idx * STATION_SPACING;
   if (!st.awardSlot) return;
-  const spec = AWARD_3D_SLOTS[st.awardSlot] || { glbUrl: null, scale: 1, accentColor: 0xd6b48c };
+  const spec = AWARD_3D_SLOTS[st.awardSlot];
+  if (!spec) return;
+
+  const stationZ = -idx * STATION_SPACING;
+  const [ox, oy, oz] = spec.offset || [0, 0, -2.5];
+
   const holder = new THREE.Group();
-  const side = idx % 2 === 0 ? 1 : -1;
-  holder.position.set(side * 2.2, 0.15, stationZ - 1.2);
+  holder.position.set(ox, oy, stationZ + oz);
+  holder.rotation.y = spec.rotYOffset || 0;
   scene.add(holder);
 
-  const fallbackObj = createProceduralAwardMesh(spec.accentColor);
-  holder.add(fallbackObj);
+  const entry = {
+    holder,
+    stationZ,
+    baseY: oy,
+    baseRotY: spec.rotYOffset || 0,
+    phase: idx * 1.15,
+    material: null,
+    isRedDot: st.awardSlot.startsWith('red-dot'),
+  };
+  awardMeshes.push(entry);
 
-  if (spec.glbUrl) {
-    gltfLoader.load(
-      spec.glbUrl,
-      (gltf) => {
-        holder.remove(fallbackObj);
-        const model = gltf.scene;
-        model.scale.setScalar(spec.scale || 1);
-        holder.add(model);
-      },
-      undefined,
-      () => {}
-    );
+  if (spec.modelUrl) {
+    fetchRawModel(spec.modelUrl)
+      .then((rawTemplate) => {
+        const { pivotGroup, material } = buildNormalizedAwardObject(rawTemplate, spec);
+        holder.add(pivotGroup);
+        entry.material = material;
+      })
+      .catch((err) => {
+        console.warn('[Sandbox About] Fallback 3D ativado para:', spec.modelUrl, err);
+        const { pivotGroup, material } = createProceduralFallbackAward(spec);
+        holder.add(pivotGroup);
+        entry.material = material;
+      });
+  } else {
+    const { pivotGroup, material } = createProceduralFallbackAward(spec);
+    holder.add(pivotGroup);
+    entry.material = material;
   }
-
-  awardMeshes.push({ holder, phase: idx * 1.3 });
 });
 
 // Post-processing óptico (Barrel Distortion + Aberração Cromática)
@@ -527,7 +629,6 @@ function renderDOMLayers() {
     `;
   }).join('');
 
-  // Cartão final usa exatamente os componentes e o rodapé unificado do site
   sheetInnerEl.innerHTML = `
     <div class="az-sheet-top-bar">
       <span class="ds-body-mono inst-kicker">${i18n.t('about.clientsTitle')}</span>
@@ -561,7 +662,6 @@ function renderDOMLayers() {
 
   bindInstitutionalFooter(sheetInnerEl, sandboxRouter);
 
-  // Intercepta o botão TOPO do rodapé para recolher o cartão se já estiver no topo da rolagem
   sheetInnerEl.querySelectorAll('[data-ft-top]').forEach((topBtn) => {
     topBtn.addEventListener('click', (e) => {
       if (sheetOverlayEl.scrollTop <= 24) {
@@ -655,11 +755,9 @@ function goToStop(targetIdx, { fromWheel = false } = {}) {
     playSliderHoverSound();
   }
 
-  // Sincroniza a barra lateral curva oficial
   eventBus.emit('transition:start', { to: { index: clamped } });
   eventBus.emit('stage:active', { index: clamped });
 
-  // Pulso óptico durante o salto entre estações
   gsap.fromTo(
     navState,
     { warpPulse: 0.85 },
@@ -754,7 +852,6 @@ function feedScrollDelta(rawDeltaPx) {
   navState.reboundTimer = setTimeout(triggerRebound, DETENT_CFG.reboundDelayMs);
 }
 
-// Monta a barra lateral curva oficial do Experience
 mountCurvedScrollbar({
   host: scrollbarHostEl,
   chapters: SCROLLBAR_CHAPTERS,
@@ -785,8 +882,6 @@ window.addEventListener(
 window.addEventListener(
   'wheel',
   (e) => {
-    // Quando o cartão de clientes/rodapé está aberto, permite rolagem normal nele;
-    // ao rolar para cima no topo do cartão, recolhe de volta para a estação 10.
     if (navState.anchor === SHEET_STOP_INDEX && !navState.isSnapping) {
       if (e.deltaY < 0 && sheetOverlayEl.scrollTop <= 2) {
         e.preventDefault();
@@ -868,7 +963,6 @@ function animate() {
   requestAnimationFrame(animate);
   const t = clock.getElapsedTime();
 
-  // Atualiza resistência elástica antes do snap
   if (!navState.isSnapping && !navState.isRebounding) {
     const targetTension = Math.max(-1, Math.min(1, navState.rawAccum / DETENT_CFG.breakThresholdPx));
     navState.smoothTension += (targetTension - navState.smoothTension) * 0.28;
@@ -889,7 +983,6 @@ function animate() {
   pointer.x += (pointer.tx - pointer.x) * 0.06;
   pointer.y += (pointer.ty - pointer.y) * 0.06;
 
-  // Separa progresso no corredor 3D (0..9) da subida do cartão final (9..10)
   const tunnelPos = Math.min(SHEET_STOP_INDEX - 1, navState.pos);
   const sheetProgress = Math.max(0, Math.min(1, navState.pos - (SHEET_STOP_INDEX - 1)));
 
@@ -899,13 +992,30 @@ function animate() {
   camera.position.y = pointer.y * 0.35;
   camera.lookAt(pointer.x * 0.15, pointer.y * 0.1, camZ - 14);
 
-  awardMeshes.forEach((item) => {
-    item.holder.rotation.y = t * 0.55 + item.phase;
-    item.holder.rotation.x = Math.sin(t * 0.4 + item.phase) * 0.22;
-    item.holder.position.y = 0.15 + Math.sin(t * 1.1 + item.phase) * 0.18;
-  });
+  const focusZ = camZ - 10;
 
-  // Distorção óptica reativa ao pulso do snap + tensão da rolagem
+  // Animação e iluminação da logo 3D do Red Dot atrás do texto
+  let maxRedDotProximity = 0;
+  awardMeshes.forEach((item) => {
+    const distFromFocus = Math.abs(item.stationZ - focusZ);
+    const proximity = Math.max(0, 1 - distFromFocus / 14);
+    if (item.isRedDot && proximity > maxRedDotProximity) {
+      maxRedDotProximity = proximity;
+      awardAccentLight.position.set(pointer.x * 1.4, pointer.y * 1.1 + 0.4, item.stationZ + 1.8);
+    }
+
+    // Movimento escultural sutil para manter a leitura da logo sempre frontal atrás do título
+    item.holder.rotation.y =
+      item.baseRotY + Math.sin(t * 0.65 + item.phase) * 0.22 + pointer.x * 0.28;
+    item.holder.rotation.x = Math.cos(t * 0.5 + item.phase) * 0.08 - pointer.y * 0.18;
+    item.holder.position.y = item.baseY + Math.sin(t * 0.95 + item.phase) * 0.12;
+
+    if (item.material) {
+      item.material.emissiveIntensity = 0.25 + proximity * 0.65;
+    }
+  });
+  awardAccentLight.intensity = maxRedDotProximity * 7.5;
+
   const tensionBoost = Math.abs(navState.smoothTension) * 0.12;
   const dynamicWarp = baseOptics * 0.24 + navState.warpPulse * 0.34 + tensionBoost;
   const dynamicChroma = baseOptics * 0.007 + navState.warpPulse * 0.015 + tensionBoost * 0.03;
@@ -921,13 +1031,12 @@ function animate() {
   renderer.render(postScene, postCamera);
 
   // Atualiza títulos no eixo Z
-  const focusZ = camZ - 10;
   STATIONS.forEach((_, idx) => {
     const nodeEl = zNodeEls[idx];
     if (!nodeEl) return;
 
     const stationZ = -idx * STATION_SPACING;
-    const dz = stationZ - focusZ; // 0 = travado no centro focal
+    const dz = stationZ - focusZ;
 
     if (dz < -24 || dz > 11 || sheetProgress > 0.78) {
       nodeEl.style.opacity = '0';
@@ -956,7 +1065,6 @@ function animate() {
     nodeEl.style.filter = blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : 'none';
   });
 
-  // Legendas laterais aparecem apenas quando estabilizado próximo à estação ativa
   const distToAnchor = Math.abs(tunnelPos - navState.anchor);
   const showSubtitles =
     navState.anchor < SHEET_STOP_INDEX && sheetProgress < 0.25 && distToAnchor < 0.28;
@@ -967,7 +1075,6 @@ function animate() {
 
   scrollCueEl.style.opacity = navState.pos < 0.15 ? '1' : '0';
 
-  // Sobe o cartão convencional de clientes + rodapé no passo 11
   const sheetTranslatePct = (1 - sheetProgress) * 100;
   sheetOverlayEl.style.transform = `translate3d(0, ${sheetTranslatePct.toFixed(2)}%, 0)`;
   sheetOverlayEl.setAttribute('aria-hidden', String(sheetProgress < 0.5));
