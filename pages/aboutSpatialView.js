@@ -18,7 +18,7 @@ const AWARD_3D_SLOTS = {
   'red-dot-bmw': {
     modelUrl: './assets/3D_Objects/reddot.fbx',
     materialType: 'lacquer',
-    targetSize: 4.1,
+    targetSize: 5.35,
     offset: [0, 0.05, -3.1],
     tintColor: 0xb91c26,
     emissiveColor: 0x3b070b,
@@ -27,7 +27,7 @@ const AWARD_3D_SLOTS = {
   'webby-devenir': {
     modelUrl: './assets/3D_Objects/Webby.fbx',
     materialType: 'chrome',
-    targetSize: 3.9,
+    targetSize: 5.1,
     offset: [0, 0.05, -3.1],
     tintColor: 0xf4f6fa,
     emissiveColor: 0x161a24,
@@ -36,7 +36,7 @@ const AWARD_3D_SLOTS = {
   'w3-devenir': {
     modelUrl: './assets/3D_Objects/w3.fbx',
     materialType: 'w3-duo',
-    targetSize: 4.15,
+    targetSize: 5.4,
     offset: [0, 0.05, -3.1],
     tintColor: 0xc69c46,
     emissiveColor: 0x261904,
@@ -45,7 +45,7 @@ const AWARD_3D_SLOTS = {
   'red-dot-siemens': {
     modelUrl: './assets/3D_Objects/reddot.fbx',
     materialType: 'lacquer',
-    targetSize: 4.1,
+    targetSize: 5.35,
     offset: [0, 0.05, -3.1],
     tintColor: 0xb91c26,
     emissiveColor: 0x3b070b,
@@ -621,6 +621,25 @@ function createStudioChromeEnvMap(renderer) {
   leftStrip.scale.set(3.0, 12, 1);
   envScene.add(leftStrip);
 
+  // Faixas traseiras de recorte para delinear a silhueta de modelos escuros e chanfros
+  const backRimLeft = new THREE.Mesh(
+    softboxGeo,
+    new THREE.MeshBasicMaterial({ color: 0xdce6f7, side: THREE.DoubleSide })
+  );
+  backRimLeft.position.set(-6.2, 3.6, -6.5);
+  backRimLeft.lookAt(0, 0, 0);
+  backRimLeft.scale.set(4.5, 14, 1);
+  envScene.add(backRimLeft);
+
+  const backRimRight = new THREE.Mesh(
+    softboxGeo,
+    new THREE.MeshBasicMaterial({ color: 0xf7e5cc, side: THREE.DoubleSide })
+  );
+  backRimRight.position.set(6.2, -2.4, -6.5);
+  backRimRight.lookAt(0, 0, 0);
+  backRimRight.scale.set(4.5, 14, 1);
+  envScene.add(backRimRight);
+
   const frontFill = new THREE.Mesh(
     softboxGeo,
     new THREE.MeshBasicMaterial({ color: 0x9aa6b8, side: THREE.DoubleSide })
@@ -635,6 +654,8 @@ function createStudioChromeEnvMap(renderer) {
   topBox.material.dispose();
   rightStrip.material.dispose();
   leftStrip.material.dispose();
+  backRimLeft.material.dispose();
+  backRimRight.material.dispose();
   frontFill.material.dispose();
   pmrem.dispose();
 
@@ -659,7 +680,7 @@ function createAwardMaterial(spec, chromeEnvTexture) {
       metalness: 1.0,
       roughness: 0.11,
       envMap: chromeEnvTexture || null,
-      envMapIntensity: 1.45,
+      envMapIntensity: 1.5,
       clearcoat: 1.0,
       clearcoatRoughness: 0.07,
     });
@@ -671,6 +692,8 @@ function createAwardMaterial(spec, chromeEnvTexture) {
     emissiveIntensity: 0.55,
     metalness: 0.34,
     roughness: 0.24,
+    envMap: chromeEnvTexture || null,
+    envMapIntensity: 0.75,
     clearcoat: 0.85,
     clearcoatRoughness: 0.18,
   });
@@ -681,17 +704,17 @@ function buildNormalizedAwardObject(rawTemplate, spec, chromeEnvTexture) {
   let activeMaterial = null;
 
   if (spec.materialType === 'w3-duo') {
-    // Base do troféu W3: plástico preto fosco
+    // Base do troféu W3: plástico preto fosco com micro-reflexo rasante para recortar a silhueta
     const mattePlasticMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x16181d),
-      emissive: new THREE.Color(0x000000),
-      emissiveIntensity: 0,
-      metalness: 0.04,
-      roughness: 0.78,
+      color: new THREE.Color(0x181b21),
+      emissive: new THREE.Color(0x050608),
+      emissiveIntensity: 0.12,
+      metalness: 0.06,
+      roughness: 0.64,
       envMap: chromeEnvTexture || null,
-      envMapIntensity: 0.35,
-      clearcoat: 0.05,
-      clearcoatRoughness: 0.75,
+      envMapIntensity: 0.85,
+      clearcoat: 0.26,
+      clearcoatRoughness: 0.42,
     });
 
     // Cubos superiores e emblema W3: ouro envelhecido escovado
@@ -702,7 +725,7 @@ function buildNormalizedAwardObject(rawTemplate, spec, chromeEnvTexture) {
       metalness: 0.94,
       roughness: 0.26,
       envMap: chromeEnvTexture || null,
-      envMapIntensity: 1.38,
+      envMapIntensity: 1.45,
       clearcoat: 0.35,
       clearcoatRoughness: 0.28,
     });
@@ -887,16 +910,21 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 180);
   camera.position.set(0, 0, CAMERA_START_Z);
 
-  const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.85);
+  const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.82);
   scene.add(ambientLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfff1e0, 2.8);
+  const keyLight = new THREE.DirectionalLight(0xfff1e0, 2.5);
   keyLight.position.set(4.5, 6.5, 7);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.8);
-  rimLight.position.set(-5.5, -2.5, 4.5);
+  // Rimlights traseiras discretas para recortar a silhueta dos modelos escuros e chanfros
+  const rimLight = new THREE.DirectionalLight(0xdce6f7, 2.4);
+  rimLight.position.set(-5.2, 4.2, -7.5);
   scene.add(rimLight);
+
+  const counterRimLight = new THREE.DirectionalLight(0xf6e3c8, 1.45);
+  counterRimLight.position.set(5.4, -2.8, -6.8);
+  scene.add(counterRimLight);
 
   const awardAccentLight = new THREE.PointLight(0xff4d5a, 0, 14, 1.5);
   scene.add(awardAccentLight);
