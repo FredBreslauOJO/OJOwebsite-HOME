@@ -34,13 +34,13 @@ const AWARD_3D_SLOTS = {
     rotYOffset: -0.16,
   },
   'w3-devenir': {
-    modelUrl: null,
-    materialType: 'glass',
-    targetSize: 2.6,
-    offset: [0, 0.05, -2.8],
-    tintColor: 0x9fd3c7,
-    emissiveColor: 0x102824,
-    rotYOffset: 0.25,
+    modelUrl: './assets/3D_Objects/w3.fbx',
+    materialType: 'w3-duo',
+    targetSize: 4.15,
+    offset: [0, 0.05, -3.1],
+    tintColor: 0xc69c46,
+    emissiveColor: 0x261904,
+    rotYOffset: -0.22,
   },
   'red-dot-siemens': {
     modelUrl: './assets/3D_Objects/reddot.fbx',
@@ -678,15 +678,65 @@ function createAwardMaterial(spec, chromeEnvTexture) {
 
 function buildNormalizedAwardObject(rawTemplate, spec, chromeEnvTexture) {
   const cloned = rawTemplate.clone(true);
-  const customMat = createAwardMaterial(spec, chromeEnvTexture);
+  let activeMaterial = null;
 
-  cloned.traverse((child) => {
-    if (!child.isMesh) return;
-    if (child.geometry && !child.geometry.attributes.normal) {
-      child.geometry.computeVertexNormals();
-    }
-    child.material = customMat;
-  });
+  if (spec.materialType === 'w3-duo') {
+    // Base do troféu W3: plástico preto fosco
+    const mattePlasticMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(0x16181d),
+      emissive: new THREE.Color(0x000000),
+      emissiveIntensity: 0,
+      metalness: 0.04,
+      roughness: 0.78,
+      envMap: chromeEnvTexture || null,
+      envMapIntensity: 0.35,
+      clearcoat: 0.05,
+      clearcoatRoughness: 0.75,
+    });
+
+    // Cubos superiores e emblema W3: ouro envelhecido escovado
+    const agedGoldMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(spec.tintColor ?? 0xc69c46),
+      emissive: new THREE.Color(spec.emissiveColor ?? 0x261904),
+      emissiveIntensity: 0.16,
+      metalness: 0.94,
+      roughness: 0.26,
+      envMap: chromeEnvTexture || null,
+      envMapIntensity: 1.38,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.28,
+    });
+
+    cloned.traverse((child) => {
+      if (!child.isMesh) return;
+      if (child.geometry && !child.geometry.attributes.normal) {
+        child.geometry.computeVertexNormals();
+      }
+      const meshName = String(child.name || '');
+      const origMatName = Array.isArray(child.material)
+        ? child.material.map((m) => m?.name || '').join(' ')
+        : String(child.material?.name || '');
+      const tag = `${meshName} ${origMatName}`.toLowerCase();
+
+      if (tag.includes('plastic') || tag.includes('black')) {
+        child.material = mattePlasticMat;
+      } else {
+        child.material = agedGoldMat;
+      }
+    });
+
+    activeMaterial = agedGoldMat;
+  } else {
+    const customMat = createAwardMaterial(spec, chromeEnvTexture);
+    cloned.traverse((child) => {
+      if (!child.isMesh) return;
+      if (child.geometry && !child.geometry.attributes.normal) {
+        child.geometry.computeVertexNormals();
+      }
+      child.material = customMat;
+    });
+    activeMaterial = customMat;
+  }
 
   cloned.updateMatrixWorld(true);
   const box = new THREE.Box3();
@@ -719,7 +769,7 @@ function buildNormalizedAwardObject(rawTemplate, spec, chromeEnvTexture) {
   cloned.scale.setScalar(scaleFactor);
   pivotGroup.add(cloned);
 
-  return { pivotGroup, material: customMat };
+  return { pivotGroup, material: activeMaterial };
 }
 
 function createProceduralFallbackAward(spec) {
@@ -814,7 +864,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   let rafId = null;
 
   // ==========================================================================
-  // 1. CENA THREE.JS + POST-PROCESSING ÓPTICO + MODELOS 3D (RED DOT & WEBBY)
+  // 1. CENA THREE.JS + POST-PROCESSING ÓPTICO + MODELOS 3D (RED DOT, WEBBY, W3)
   // ==========================================================================
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -853,6 +903,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
   const webbyAccentLight = new THREE.PointLight(0xf1f5f9, 0, 15, 1.4);
   scene.add(webbyAccentLight);
+
+  const w3AccentLight = new THREE.PointLight(0xffcf70, 0, 15, 1.45);
+  scene.add(w3AccentLight);
 
   const corridorGroup = new THREE.Group();
   scene.add(corridorGroup);
@@ -914,6 +967,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
       material: null,
       isRedDot: st.awardSlot.startsWith('red-dot'),
       isChrome: spec.materialType === 'chrome',
+      isAgedGold: spec.materialType === 'w3-duo',
     };
     awardMeshes.push(entry);
 
@@ -1420,6 +1474,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
     let maxRedDotProximity = 0;
     let maxChromeProximity = 0;
+    let maxGoldProximity = 0;
 
     awardMeshes.forEach((item) => {
       const distFromFocus = Math.abs(item.stationZ - focusZ);
@@ -1435,20 +1490,30 @@ export function renderSpatialAboutView({ container, router, i18n }) {
         webbyAccentLight.position.set(pointer.x * 1.8 + 0.8, pointer.y * 1.2 + 1.1, item.stationZ + 2.4);
       }
 
+      if (item.isAgedGold && proximity > maxGoldProximity) {
+        maxGoldProximity = proximity;
+        w3AccentLight.position.set(pointer.x * 1.7 - 0.6, pointer.y * 1.1 + 1.0, item.stationZ + 2.3);
+      }
+
       item.holder.rotation.y =
         item.baseRotY + Math.sin(t * 0.65 + item.phase) * 0.22 + pointer.x * 0.28;
       item.holder.rotation.x = Math.cos(t * 0.5 + item.phase) * 0.08 - pointer.y * 0.18;
       item.holder.position.y = item.baseY + Math.sin(t * 0.95 + item.phase) * 0.12;
 
       if (item.material) {
-        item.material.emissiveIntensity = item.isChrome
-          ? 0.12 + proximity * 0.28
-          : 0.25 + proximity * 0.65;
+        if (item.isChrome) {
+          item.material.emissiveIntensity = 0.12 + proximity * 0.28;
+        } else if (item.isAgedGold) {
+          item.material.emissiveIntensity = 0.10 + proximity * 0.24;
+        } else {
+          item.material.emissiveIntensity = 0.25 + proximity * 0.65;
+        }
       }
     });
 
     awardAccentLight.intensity = maxRedDotProximity * 7.5;
     webbyAccentLight.intensity = maxChromeProximity * 8.5;
+    w3AccentLight.intensity = maxGoldProximity * 8.0;
 
     const tensionBoost = Math.abs(navState.smoothTension) * 0.12;
     const dynamicWarp = baseOptics * 0.24 + navState.warpPulse * 0.34 + tensionBoost;
