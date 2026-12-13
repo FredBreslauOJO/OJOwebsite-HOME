@@ -5,7 +5,6 @@ import { gsap } from 'gsap';
 import { syncMasterGridVars } from '../design-system/tokens.js';
 import { createCircleCTA } from '../design-system/components.js';
 import { LOCALES } from '../i18n/locales.js';
-import { eventBus } from '../core/eventBus.js';
 import { playSliderHoverSound, playSliderClickSound, playTransitionSound } from '../ui/uiAudio.js';
 import { mountCurvedScrollbar } from '../ui/curvedScrollbar.js';
 import {
@@ -287,7 +286,6 @@ function injectSpatialAboutStyles() {
       height: 100dvh !important;
     }
 
-    /* Anula perspective: 1050px do #institutional-view para não achatar position: fixed para 0px */
     body.is-spatial-about-active #institutional-view {
       perspective: none !important;
       transform: none !important;
@@ -664,6 +662,19 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
   document.body.classList.add('is-spatial-about-active');
   document.body.dataset.cursorTheme = 'dark';
+
+  // Barramento isolado da vista /about para evitar disparo no uiController do HYPERBODY
+  const localListeners = new Map();
+  const localBus = {
+    on(evt, fn) {
+      if (!localListeners.has(evt)) localListeners.set(evt, new Set());
+      localListeners.get(evt).add(fn);
+      return () => localListeners.get(evt)?.delete(fn);
+    },
+    emit(evt, payload) {
+      localListeners.get(evt)?.forEach((fn) => fn(payload));
+    },
+  };
 
   const root = document.createElement('div');
   root.className = 'az-spatial-root';
@@ -1051,8 +1062,11 @@ export function renderSpatialAboutView({ container, router, i18n }) {
       playSliderHoverSound();
     }
 
-    eventBus.emit('transition:start', { to: { index: clamped } });
-    eventBus.emit('stage:active', { index: clamped });
+    localBus.emit('transition:start', {
+      from: { index: prevAnchor },
+      to: { index: clamped },
+    });
+    localBus.emit('stage:active', { index: clamped });
 
     gsap.fromTo(
       navState,
@@ -1070,7 +1084,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
       onComplete: () => {
         navState.pos = clamped;
         navState.isSnapping = false;
-        eventBus.emit('stage:active', { index: clamped });
+        localBus.emit('stage:active', { index: clamped });
       },
     });
   }
@@ -1151,7 +1165,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   mountCurvedScrollbar({
     host: scrollbarHostEl,
     chapters: SCROLLBAR_CHAPTERS,
-    eventBus,
+    eventBus: localBus,
     onSelectIndex: (index) => {
       if (index < SHEET_STOP_INDEX) {
         sheetOverlayEl.scrollTop = 0;
@@ -1384,6 +1398,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     clearTimeout(navState.reboundTimer);
     navState.tween?.kill();
     offLang?.();
+    localListeners.clear();
 
     sheetOverlayEl.removeEventListener('scroll', onSheetScroll);
     window.removeEventListener('pointermove', onPointerMove);
