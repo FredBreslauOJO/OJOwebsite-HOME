@@ -152,7 +152,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     const relQuat = neutralInvQuat.clone().multiply(rawQuat);
     const euler = new THREE.Euler().setFromQuaternion(relQuat, 'YXZ');
 
-    const pitch = THREE.MathUtils.clamp(-euler.x * 1.15, -0.7, 0.7);
+    const pitch = THREE.MathUtils.clamp(euler.x * 1.15, -0.7, 0.7);
     const yaw   = THREE.MathUtils.clamp(-euler.y * 1.15, -1.15, 1.15);
     const roll  = THREE.MathUtils.clamp(-euler.z * 1.15, -0.6, 0.6);
 
