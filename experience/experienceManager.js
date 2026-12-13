@@ -169,6 +169,7 @@ class HyperbodyExperienceManager {
         router: this.router,
         i18n: this.i18n,
         onComplete: () => {
+          if (!this.isActive || this.activeStage.id !== meta.id) return;
           this.eventBus.emit('stage:completed', { index: meta.index, id: meta.id });
           this.navigateToIndex(meta.index + 1);
         },
@@ -178,7 +179,11 @@ class HyperbodyExperienceManager {
     })();
 
     this.stageLoadPromises.set(meta.id, p);
-    return p;
+    try {
+      return await p;
+    } finally {
+      this.stageLoadPromises.delete(meta.id);
+    }
   }
 
   schedulePriority2Queue() {
@@ -296,7 +301,14 @@ class HyperbodyExperienceManager {
     if (!nextStage || nextStage.id === this.activeStage.id) return;
     if (this.opticalEngine.isTransitioning) return;
 
-    const nextInst = await this.ensureStageMounted(clampedIdx);
+    let nextInst;
+    try {
+      nextInst = await this.ensureStageMounted(clampedIdx);
+    } catch (error) {
+      console.error('[OJO] Falha ao abrir ' + nextStage.id, error);
+      return;
+    }
+    if (!this.isActive || this.opticalEngine.isTransitioning || nextStage.id === this.activeStage.id) return;
     const prevStage = this.activeStage;
     const prevInst = this.instances.get(prevStage.id);
 

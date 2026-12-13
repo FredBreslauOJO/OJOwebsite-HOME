@@ -46,6 +46,8 @@ export function createHeroExperience(arg1, arg2) {
   if (!container) return null;
 
   const scene = new THREE.Scene();
+  const lookEuler = new THREE.Euler();
+  const lookDelta = new THREE.Quaternion();
   scene.background = new THREE.Color(0x07090e);
   scene.fog = new THREE.FogExp2(0x07090e, 0.035);
 
@@ -140,9 +142,12 @@ export function createHeroExperience(arg1, arg2) {
     if (charInst) {
       charInst.resetPose(1);
       charInst.applyNaturalBreath(elapsedSec, 0.85);
-      charInst.setBoneOffsetEuler('Head_2', -pointerY * 0.14, pointerX * 0.24, -pointerX * 0.05);
-      charInst.setBoneOffsetEuler('Neck_2', -pointerY * 0.08, pointerX * 0.12, 0);
-      charInst.setBoneOffsetEuler('Spine_2', -pointerY * 0.04, pointerX * 0.07, 0);
+      lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.04, pointerX * 0.07, 0, 'YXZ'));
+      charInst.applyWorldDeltaToBone('Spine_2', lookDelta);
+      lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.12, pointerX * 0.19, 0, 'YXZ'));
+      charInst.applyWorldDeltaToBone('Neck', lookDelta);
+      lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.26, pointerX * 0.43, -pointerX * 0.05, 'YXZ'));
+      charInst.applyWorldDeltaToBone('Head', lookDelta);
     }
 
     camera.position.x = THREE.MathUtils.lerp(

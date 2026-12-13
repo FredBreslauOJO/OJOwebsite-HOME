@@ -323,15 +323,6 @@ function analyzeCharacterRigAndSurface(charInst) {
   const { root, parts } = charInst;
   const rig = root.parent;
   rig.updateMatrixWorld(true);
-  // O FBX tem inversas incompatíveis nos braços. Isole o bind desta instância.
-  for (const mesh of charInst.allMeshes) {
-    if (!mesh.isSkinnedMesh) continue;
-    const skeleton = new THREE.Skeleton(mesh.skeleton.bones);
-    mesh.bind(skeleton, mesh.matrixWorld);
-    mesh.boundingSphere = null;
-    mesh.boundingBox = null;
-  }
-  rig.updateMatrixWorld(true);
   const rootInv = rig.matrixWorld.clone().invert();
   const zones = focusParts.map(names => names.map(name => parts[name]));
   const bounds = zones.map(meshes => {
