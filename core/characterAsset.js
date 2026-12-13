@@ -5,6 +5,8 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 export const CHARACTER_ASSET_CONFIG = {
   fbxUrl: './assets/3D_Objects/Character.fbx',
   textureDir: './assets/3D_Objects/CharacterTexture',
+  // Altere para true assim que salvar os PNGs exportados do Substance Painter em CharacterTexture/
+  useExternalTextures: false,
   textures: {
     baseColor: 'character_BaseColor.png',
     normal: 'character_Normal.png',
@@ -75,7 +77,17 @@ function loadOptionalTexture(url, { srgb = false } = {}) {
   });
 }
 
-export function loadCharacterTextures({ bustCache = false } = {}) {
+export function loadCharacterTextures({ bustCache = false, forceLoad = false } = {}) {
+  if (!CHARACTER_ASSET_CONFIG.useExternalTextures && !forceLoad) {
+    return Promise.resolve({
+      baseColor: null,
+      normal: null,
+      roughness: null,
+      metallic: null,
+      emissive: null,
+    });
+  }
+
   if (!bustCache && cachedTexturesPromise) return cachedTexturesPromise;
 
   const suffix = bustCache ? `?v=${Date.now()}` : '';
@@ -137,7 +149,7 @@ export function createCharacterPBRMaterial(texSet, overrides = {}) {
 }
 
 export async function reloadCharacterTextures() {
-  const nextSet = await loadCharacterTextures({ bustCache: true });
+  const nextSet = await loadCharacterTextures({ bustCache: true, forceLoad: true });
   activeMaterials.forEach((mat) => {
     applyTexturesToCharacterMaterial(mat, nextSet);
   });
@@ -187,6 +199,18 @@ export function preloadCharacterAssets() {
   return Promise.all([fetchCharacterTemplate(), loadCharacterTextures()]);
 }
 
+function makeOrthonormalBasis(primaryY, hintPole) {
+  const y = primaryY.clone().normalize();
+  const z = hintPole.clone().addScaledVector(y, -hintPole.dot(y));
+  if (z.lengthSq() < 1e-8) {
+    z.set(0, 0, 1).addScaledVector(y, -y.z);
+    if (z.lengthSq() < 1e-8) z.set(1, 0, 0);
+  }
+  z.normalize();
+  const x = new THREE.Vector3().crossVectors(y, z).normalize();
+  return new THREE.Matrix4().makeBasis(x, y, z);
+}
+
 export async function createCharacterInstance({
   targetHeight = CHARACTER_ASSET_CONFIG.defaultHeightMeters,
   anchor = 'feet',
@@ -200,9 +224,10 @@ export async function createCharacterInstance({
   const bones = {};
   const restQuats = {};
   const restWorldQuats = {};
-  const restWorldDirs = {};
+  const restBasisQuats = {};
   const parts = {};
   const allMeshes = [];
+  const skinnedMeshes = [];
 
   rigRoot.traverse((node) => {
     if (node.isBone) {
@@ -216,9 +241,13 @@ export async function createCharacterInstance({
       node.material = sharedMaterial;
       parts[node.name] = node;
       allMeshes.push(node);
+      if (node.isSkinnedMesh) {
+        skinnedMeshes.push(node);
+      }
     }
   });
 
+  // Normaliza escala e âncora na pose de repouso
   rigRoot.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(rigRoot);
   const size = new THREE.Vector3();
@@ -239,9 +268,27 @@ export async function createCharacterInstance({
   root.add(rigRoot);
   root.updateMatrixWorld(true);
 
-  // Grava quaternions e vetores direcionais de repouso no espaço do mundo
+  // Recalcula o bindMatrix e boneInverses na escala normalizada para manter
+  // todas as 23 submalhas (incluindo UpperArm_R/L) travadas nos encaixes e o raycast preciso
+  const boundSkeletons = new Set();
+  skinnedMeshes.forEach((sm) => {
+    if (!sm.skeleton) return;
+    sm.updateWorldMatrix(true, false);
+    if (!boundSkeletons.has(sm.skeleton)) {
+      boundSkeletons.add(sm.skeleton);
+      sm.skeleton.bones.forEach((b) => b.updateWorldMatrix(true, false));
+      sm.skeleton.calculateInverses();
+    }
+    sm.bind(sm.skeleton, sm.matrixWorld);
+    sm.geometry.computeBoundingBox();
+    sm.geometry.computeBoundingSphere();
+  });
+
+  // Grava orientações e vetores direcionais estabilizados por polo de cada osso em repouso
   const pSelf = new THREE.Vector3();
   const pChild = new THREE.Vector3();
+  const defaultPole = new THREE.Vector3(0, 0, 1);
+
   Object.keys(restQuats).forEach((name) => {
     const bone = bones[name];
     if (!bone) return;
@@ -252,7 +299,8 @@ export async function createCharacterInstance({
       childBone.getWorldPosition(pChild);
       const dir = pChild.clone().sub(pSelf);
       if (dir.lengthSq() > 1e-8) {
-        restWorldDirs[name] = dir.normalize();
+        const basisMat = makeOrthonormalBasis(dir, defaultPole);
+        restBasisQuats[name] = new THREE.Quaternion().setFromRotationMatrix(basisMat);
       }
     }
   });
@@ -261,7 +309,7 @@ export async function createCharacterInstance({
   const tmpQuat = new THREE.Quaternion();
   const tmpParentQ = new THREE.Quaternion();
   const tmpDeltaQ = new THREE.Quaternion();
-  const tmpTwistQ = new THREE.Quaternion();
+  const tmpTargetBasisQ = new THREE.Quaternion();
 
   function setBoneOffsetEuler(boneName, rx = 0, ry = 0, rz = 0, order = 'YXZ') {
     const bone = bones[boneName];
@@ -293,27 +341,23 @@ export async function createCharacterInstance({
     bone.quaternion.copy(tmpParentQ).invert().multiply(tmpQuat);
   }
 
-  function aimBoneWorld(boneName, targetWorldDir, twistRad = 0) {
+  // Orienta um osso na direção desejada usando um vetor de polo (joelho/cotovelo) para evitar torção axial
+  function aimBoneWithPole(boneName, targetWorldDir, poleWorldDir = defaultPole) {
     const bone = bones[boneName];
-    const restDir = restWorldDirs[boneName];
+    const restBasisQ = restBasisQuats[boneName];
     const restWorldQ = restWorldQuats[boneName];
-    if (!bone || !restDir || !restWorldQ || !bone.parent) return;
+    if (!bone || !restBasisQ || !restWorldQ || !bone.parent) return;
 
-    const tgt = targetWorldDir.clone();
-    if (tgt.lengthSq() < 1e-8) return;
-    tgt.normalize();
+    if (targetWorldDir.lengthSq() < 1e-8) return;
 
     bone.parent.updateWorldMatrix(true, false);
     bone.parent.getWorldQuaternion(tmpParentQ);
 
-    tmpDeltaQ.setFromUnitVectors(restDir, tgt);
+    const targetBasisMat = makeOrthonormalBasis(targetWorldDir, poleWorldDir);
+    tmpTargetBasisQ.setFromRotationMatrix(targetBasisMat);
+
+    tmpDeltaQ.copy(tmpTargetBasisQ).multiply(restBasisQ.clone().invert());
     tmpQuat.copy(tmpDeltaQ).multiply(restWorldQ);
-
-    if (twistRad !== 0) {
-      tmpTwistQ.setFromAxisAngle(tgt, twistRad);
-      tmpQuat.premultiply(tmpTwistQ);
-    }
-
     bone.quaternion.copy(tmpParentQ).invert().multiply(tmpQuat);
   }
 
@@ -367,13 +411,12 @@ export async function createCharacterInstance({
     bones,
     restQuats,
     restWorldQuats,
-    restWorldDirs,
     parts,
     allMeshes,
     setBoneOffsetEuler,
     dampBoneOffsetEuler,
     applyWorldDeltaToBone,
-    aimBoneWorld,
+    aimBoneWithPole,
     getBoneWorldPos,
     resetPose,
     applyNaturalBreath,

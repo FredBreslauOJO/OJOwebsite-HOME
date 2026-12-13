@@ -22,7 +22,6 @@ export function createHeroExperience({ container }) {
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
   container.appendChild(renderer.domElement);
 
-  // Iluminação arquitetural clara alinhada ao tema light da Cena 01
   const hemiLight = new THREE.HemisphereLight(0xfffaf2, 0x8a8277, 1.35);
   scene.add(hemiLight);
 
@@ -38,7 +37,6 @@ export function createHeroExperience({ container }) {
   rimLight.position.set(-3.2, 2.5, -2.8);
   scene.add(rimLight);
 
-  // Sombra suave no plano de apoio
   const groundShadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.68, 36),
     new THREE.MeshBasicMaterial({

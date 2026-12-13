@@ -63,7 +63,7 @@ const FOCUS_STAGES = [
     hintEn: 'PAINT THE HAND · CRYSTAL GLOVE',
     haloCol: '#112542',
     accentCol: '#4de8ff',
-    brushRadius: 0.092,
+    brushRadius: 0.095,
   },
   {
     index: 2,
@@ -312,7 +312,6 @@ function buildBoneAttachedZoneLayers(character, materials) {
   character.root.updateMatrixWorld(true);
 
   const pA = new THREE.Vector3(), pB = new THREE.Vector3(), pC = new THREE.Vector3();
-  const nA = new THREE.Vector3(), nB = new THREE.Vector3(), nC = new THREE.Vector3();
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), cr = new THREE.Vector3();
   const upVec = new THREE.Vector3(0, 1, 0);
   const altVec = new THREE.Vector3(1, 0, 0);
@@ -335,16 +334,19 @@ function buildBoneAttachedZoneLayers(character, materials) {
     const bone = character.bones[bind.boneName] || character.rigRoot;
     if (!mesh || !mesh.geometry) return;
 
+    mesh.updateWorldMatrix(true, false);
+    bone.updateWorldMatrix(true, false);
+
     const geo = mesh.geometry;
     const posAttr = geo.getAttribute('position');
-    const normAttr = geo.getAttribute('normal');
     const idxAttr = geo.getIndex();
-    if (!posAttr || !normAttr) return;
+    if (!posAttr) return;
 
     const sampler = zoneSamplers[bind.zone];
     const triCount = idxAttr ? idxAttr.count / 3 : Math.floor(posAttr.count / 3);
+    const isSkinned = Boolean(mesh.isSkinnedMesh && typeof mesh.getVertexPosition === 'function');
 
-    const invBoneRot = new THREE.Matrix4().extractRotation(bone.matrixWorld).invert();
+    const invBoneWorld = bone.matrixWorld.clone().invert();
     const boneScale = bone.getWorldScale(new THREE.Vector3()).x || 1;
 
     for (let t = 0; t < triCount; t++) {
@@ -352,44 +354,46 @@ function buildBoneAttachedZoneLayers(character, materials) {
       const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
       const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
 
-      pA.fromBufferAttribute(posAttr, i0).applyMatrix4(mesh.matrixWorld);
-      pB.fromBufferAttribute(posAttr, i1).applyMatrix4(mesh.matrixWorld);
-      pC.fromBufferAttribute(posAttr, i2).applyMatrix4(mesh.matrixWorld);
+      if (isSkinned) {
+        mesh.getVertexPosition(i0, pA).applyMatrix4(mesh.matrixWorld);
+        mesh.getVertexPosition(i1, pB).applyMatrix4(mesh.matrixWorld);
+        mesh.getVertexPosition(i2, pC).applyMatrix4(mesh.matrixWorld);
+      } else {
+        pA.fromBufferAttribute(posAttr, i0).applyMatrix4(mesh.matrixWorld);
+        pB.fromBufferAttribute(posAttr, i1).applyMatrix4(mesh.matrixWorld);
+        pC.fromBufferAttribute(posAttr, i2).applyMatrix4(mesh.matrixWorld);
+      }
 
       v1.subVectors(pB, pA);
       v2.subVectors(pC, pA);
-      const area = cr.crossVectors(v1, v2).length() * 0.5;
+      cr.crossVectors(v1, v2);
+      const area = cr.length() * 0.5;
       if (area < 1e-9) continue;
 
-      nA.fromBufferAttribute(normAttr, i0).transformDirection(mesh.matrixWorld);
-      nB.fromBufferAttribute(normAttr, i1).transformDirection(mesh.matrixWorld);
-      nC.fromBufferAttribute(normAttr, i2).transformDirection(mesh.matrixWorld);
-
+      const faceNormWorld = cr.clone().normalize();
       const cx = (pA.x + pB.x + pC.x) / 3;
       const cy = (pA.y + pB.y + pC.y) / 3;
       const cz = (pA.z + pB.z + pC.z) / 3;
-      const nz = (nA.z + nB.z + nC.z) / 3;
+      const nz = faceNormWorld.z;
 
       const weight = area * bind.weight;
       sampler.entries.push({
         bone,
         boneScale,
-        invBoneRot,
+        invBoneWorld,
         pA: pA.clone(),
         pB: pB.clone(),
         pC: pC.clone(),
-        nA: nA.clone().normalize(),
-        nB: nB.clone().normalize(),
-        nC: nC.clone().normalize(),
+        faceNormWorld,
       });
       sampler.total += weight;
       sampler.cdf.push(sampler.total);
 
-      if (bind.zone === 0 && nz > 0.35) {
+      if (bind.zone === 0 && nz > 0.25) {
         candidatePoints[0].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
       } else if (bind.zone === 1 && bind.meshName === 'Hand_R') {
         candidatePoints[1].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
-      } else if (bind.zone === 2 && nz > 0.15) {
+      } else if (bind.zone === 2 && nz > 0.1) {
         candidatePoints[2].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
       }
     }
@@ -480,11 +484,7 @@ function buildBoneAttachedZoneLayers(character, materials) {
       tri.pA.y * w + tri.pB.y * u + tri.pC.y * v,
       tri.pA.z * w + tri.pB.z * u + tri.pC.z * v
     );
-    const wn = new THREE.Vector3(
-      tri.nA.x * w + tri.nB.x * u + tri.nC.x * v,
-      tri.nA.y * w + tri.nB.y * u + tri.nC.y * v,
-      tri.nA.z * w + tri.nB.z * u + tri.nC.z * v
-    ).normalize();
+    const wn = tri.faceNormWorld;
 
     const ref = Math.abs(wn.y) > 0.9 ? altVec : upVec;
     const wt = new THREE.Vector3().crossVectors(ref, wn).normalize();
@@ -492,9 +492,9 @@ function buildBoneAttachedZoneLayers(character, materials) {
     const ang = Math.random() * Math.PI * 2;
     wt.multiplyScalar(Math.cos(ang) * 0.6).addScaledVector(wb, Math.sin(ang) * 0.8 + 0.3).normalize();
 
-    outBonePos.copy(tri.bone.worldToLocal(wp));
-    outBoneNorm.copy(wn).applyMatrix4(tri.invBoneRot).normalize();
-    outBoneTan.copy(wt).applyMatrix4(tri.invBoneRot).normalize();
+    outBonePos.copy(wp).applyMatrix4(tri.invBoneWorld);
+    outBoneNorm.copy(wn).transformDirection(tri.invBoneWorld).normalize();
+    outBoneTan.copy(wt).transformDirection(tri.invBoneWorld).normalize();
 
     return { bone: tri.bone, boneScale: tri.boneScale };
   }
@@ -543,9 +543,9 @@ function buildBoneAttachedZoneLayers(character, materials) {
     }
   };
 
-  addCrystals(0, 36, 4, 0.036, 0.078, 0.10);
-  addCrystals(1, 180, 3, 0.034, 0.076, 0.65);
-  addCrystals(2, 56, 4, 0.028, 0.064, 0.22);
+  addCrystals(0, 38, 4, 0.036, 0.078, 0.10);
+  addCrystals(1, 185, 3, 0.034, 0.076, 0.65);
+  addCrystals(2, 58, 4, 0.028, 0.064, 0.22);
 
   const addFlowers = (zoneIdx, count, minScMeters, maxScMeters) => {
     for (let i = 0; i < count; i++) {
@@ -564,8 +564,8 @@ function buildBoneAttachedZoneLayers(character, materials) {
     }
   };
 
-  addFlowers(0, 360, 0.036, 0.078);
-  addFlowers(2, 210, 0.022, 0.046);
+  addFlowers(0, 380, 0.036, 0.078);
+  addFlowers(2, 220, 0.022, 0.046);
 
   const addTendrils = (zoneIdx, count, minScMeters, maxScMeters, metallicFlag) => {
     for (let i = 0; i < count; i++) {
@@ -584,9 +584,9 @@ function buildBoneAttachedZoneLayers(character, materials) {
     }
   };
 
-  addTendrils(0, 220, 0.08, 0.15, 0.85);
+  addTendrils(0, 230, 0.08, 0.15, 0.85);
   addTendrils(1, 220, 0.06, 0.12, 0.15);
-  addTendrils(2, 110, 0.05, 0.09, 0.45);
+  addTendrils(2, 115, 0.05, 0.09, 0.45);
 
   const shardGeo = buildChiseledShardGeometry();
   const flowerGeo = buildCoutureRosetteFlowerGeometry();
@@ -1476,11 +1476,13 @@ export function createConceptExperience(arg1, arg2) {
     orbitOffsetPhi: 0,
   };
 
-  function getBoneWorldPos(boneName, fallbackY = 0.3) {
-    const bone = character?.bones?.[boneName];
-    if (!bone) return new THREE.Vector3(rigGroup.position.x, fallbackY, rigGroup.position.z);
-    bone.updateWorldMatrix(true, false);
-    return bone.getWorldPosition(new THREE.Vector3());
+  function getMeshWorldCenter(meshName, fallbackVec) {
+    const m = character?.parts?.[meshName];
+    if (!m) return fallbackVec.clone();
+    m.updateWorldMatrix(true, false);
+    const b = new THREE.Box3().setFromObject(m);
+    if (b.isEmpty()) return fallbackVec.clone();
+    return b.getCenter(new THREE.Vector3());
   }
 
   function applyPoseAndCameraForStage(stageIdx) {
@@ -1496,28 +1498,28 @@ export function createConceptExperience(arg1, arg2) {
     Object.keys(poseGoals).forEach((k) => poseGoals[k].set(0, 0, 0));
 
     if (activeStageIdx === 0) {
-      poseGoals.Spine_1.set(-0.02, 0.08, -0.02);
-      poseGoals.Spine_2.set(-0.03, 0.10, 0.02);
-      poseGoals.Neck.set(0.02, -0.08, 0.02);
-      poseGoals.Head.set(0.04, -0.14, 0.03);
-      poseGoals.R_Shoulder_Ball.set(0.04, 0.0, -0.06);
-      poseGoals.R_Elbow.set(-0.12, 0.0, 0.0);
-      poseGoals.L_Shoulder_Ball.set(0.04, 0.0, 0.06);
+      poseGoals.Spine_1.set(-0.02, 0.07, -0.02);
+      poseGoals.Spine_2.set(-0.03, 0.09, 0.02);
+      poseGoals.Neck.set(0.02, -0.07, 0.02);
+      poseGoals.Head.set(0.04, -0.12, 0.03);
+      poseGoals.R_Shoulder_Ball.set(0.03, 0.0, -0.04);
+      poseGoals.R_Elbow.set(-0.08, 0.0, 0.0);
+      poseGoals.L_Shoulder_Ball.set(0.03, 0.0, 0.04);
     } else if (activeStageIdx === 1) {
-      poseGoals.Spine_1.set(0.0, -0.06, 0.015);
-      poseGoals.Spine_2.set(0.02, -0.10, 0.0);
-      poseGoals.Neck.set(0.06, 0.10, -0.03);
-      poseGoals.Head.set(0.12, 0.16, -0.04);
-      poseGoals.R_Shoulder_Ball.set(-0.28, 0.12, -0.10);
-      poseGoals.R_Elbow.set(-0.46, 0.14, 0.0);
-      poseGoals.L_Shoulder_Ball.set(0.04, 0.0, 0.06);
+      poseGoals.Spine_1.set(0.0, -0.05, 0.015);
+      poseGoals.Spine_2.set(0.02, -0.08, 0.0);
+      poseGoals.Neck.set(0.05, 0.08, -0.02);
+      poseGoals.Head.set(0.10, 0.14, -0.03);
+      poseGoals.R_Shoulder_Ball.set(-0.18, 0.08, -0.06);
+      poseGoals.R_Elbow.set(-0.28, 0.10, 0.0);
+      poseGoals.L_Shoulder_Ball.set(0.03, 0.0, 0.04);
     } else {
       poseGoals.Spine_1.set(-0.02, 0.05, 0.0);
-      poseGoals.Spine_2.set(-0.03, 0.11, -0.02);
-      poseGoals.Neck.set(-0.03, -0.12, 0.04);
-      poseGoals.Head.set(-0.05, -0.20, 0.06);
-      poseGoals.R_Shoulder_Ball.set(0.03, 0.0, -0.05);
-      poseGoals.L_Shoulder_Ball.set(0.03, 0.0, 0.05);
+      poseGoals.Spine_2.set(-0.03, 0.10, -0.02);
+      poseGoals.Neck.set(-0.03, -0.10, 0.03);
+      poseGoals.Head.set(-0.04, -0.18, 0.05);
+      poseGoals.R_Shoulder_Ball.set(0.02, 0.0, -0.04);
+      poseGoals.L_Shoulder_Ball.set(0.02, 0.0, 0.04);
     }
 
     if (character) {
@@ -1528,21 +1530,19 @@ export function createConceptExperience(arg1, arg2) {
       character.root.updateMatrixWorld(true);
 
       if (activeStageIdx === 0) {
-        const chestPos = getBoneWorldPos('Spine_2', 0.32);
-        camRig.goalTarget.set(chestPos.x - 0.06, chestPos.y + 0.02, chestPos.z);
-        camRig.goalPos.set(chestPos.x + 0.24, chestPos.y + 0.08, chestPos.z + 1.32);
+        const chestCenter = getMeshWorldCenter('Torso', new THREE.Vector3(0.11, 0.34, 0));
+        camRig.goalTarget.set(chestCenter.x - 0.06, chestCenter.y - 0.02, chestCenter.z);
+        camRig.goalPos.set(chestCenter.x + 0.24, chestCenter.y + 0.04, chestCenter.z + 1.32);
         camRig.goalFov = 26;
       } else if (activeStageIdx === 1) {
-        const wristPos = getBoneWorldPos('R_Wrist', 0.02);
-        const handEndPos = getBoneWorldPos('R_Hand_End', -0.04);
-        const focusPt = wristPos.clone().lerp(handEndPos, 0.42);
-        camRig.goalTarget.set(focusPt.x - 0.045, focusPt.y, focusPt.z);
-        camRig.goalPos.set(focusPt.x - 0.18, focusPt.y + 0.14, focusPt.z + 0.66);
+        const handCenter = getMeshWorldCenter('Hand_R', new THREE.Vector3(-0.18, 0.0, 0.1));
+        camRig.goalTarget.set(handCenter.x - 0.045, handCenter.y, handCenter.z);
+        camRig.goalPos.set(handCenter.x - 0.18, handCenter.y + 0.12, handCenter.z + 0.66);
         camRig.goalFov = 24;
       } else {
-        const headPos = getBoneWorldPos('Head', 0.72);
-        camRig.goalTarget.set(headPos.x - 0.045, headPos.y + 0.03, headPos.z);
-        camRig.goalPos.set(headPos.x + 0.22, headPos.y + 0.07, headPos.z + 0.72);
+        const headCenter = getMeshWorldCenter('Head_2', new THREE.Vector3(0.11, 0.72, 0));
+        camRig.goalTarget.set(headCenter.x - 0.045, headCenter.y + 0.01, headCenter.z);
+        camRig.goalPos.set(headCenter.x + 0.22, headCenter.y + 0.05, headCenter.z + 0.72);
         camRig.goalFov = 24;
       }
 
