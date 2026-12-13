@@ -5,7 +5,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 export const CHARACTER_ASSET_CONFIG = {
   fbxUrl: './assets/3D_Objects/Character.fbx',
   textureDir: './assets/3D_Objects/CharacterTexture',
-  // Altere para true assim que salvar os PNGs exportados do Substance Painter em CharacterTexture/
+  // Altere para true quando salvar os PNGs exportados do Substance Painter em CharacterTexture/
   useExternalTextures: false,
   textures: {
     baseColor: 'character_BaseColor.png',
@@ -247,15 +247,33 @@ export async function createCharacterInstance({
     }
   });
 
-  // Normaliza escala e âncora na pose de repouso
+  // Mede a altura real a partir dos ossos e da geometria bruta (evita distorção de SkinnedMesh.computeBoundingBox)
   rigRoot.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(rigRoot);
+  const box = new THREE.Box3();
+  const tmpBoneWorld = new THREE.Vector3();
+
+  Object.values(bones).forEach((b) => {
+    b.getWorldPosition(tmpBoneWorld);
+    box.expandByPoint(tmpBoneWorld);
+  });
+
+  allMeshes.forEach((m) => {
+    if (!m.geometry) return;
+    THREE.BufferGeometry.prototype.computeBoundingBox.call(m.geometry);
+    if (m.geometry.boundingBox && !m.geometry.boundingBox.isEmpty()) {
+      const meshBox = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
+      box.union(meshBox);
+    }
+  });
+
   const size = new THREE.Vector3();
   const center = new THREE.Vector3();
   box.getSize(size);
   box.getCenter(center);
 
-  const uniformScale = targetHeight / Math.max(0.001, size.y);
+  const rawHeight = Math.max(0.001, size.y);
+  const uniformScale = targetHeight / rawHeight;
+
   const root = new THREE.Group();
   root.name = 'OJO_Character_Root';
 
@@ -268,8 +286,7 @@ export async function createCharacterInstance({
   root.add(rigRoot);
   root.updateMatrixWorld(true);
 
-  // Recalcula o bindMatrix e boneInverses na escala normalizada para manter
-  // todas as 23 submalhas (incluindo UpperArm_R/L) travadas nos encaixes e o raycast preciso
+  // Recalcula bindMatrix e boneInverses já na escala final normalizada
   const boundSkeletons = new Set();
   skinnedMeshes.forEach((sm) => {
     if (!sm.skeleton) return;
@@ -280,11 +297,11 @@ export async function createCharacterInstance({
       sm.skeleton.calculateInverses();
     }
     sm.bind(sm.skeleton, sm.matrixWorld);
-    sm.geometry.computeBoundingBox();
-    sm.geometry.computeBoundingSphere();
+    THREE.BufferGeometry.prototype.computeBoundingBox.call(sm.geometry);
+    THREE.BufferGeometry.prototype.computeBoundingSphere.call(sm.geometry);
   });
 
-  // Grava orientações e vetores direcionais estabilizados por polo de cada osso em repouso
+  // Grava orientações de repouso estabilizadas por polo para controle de membros
   const pSelf = new THREE.Vector3();
   const pChild = new THREE.Vector3();
   const defaultPole = new THREE.Vector3(0, 0, 1);
@@ -341,7 +358,6 @@ export async function createCharacterInstance({
     bone.quaternion.copy(tmpParentQ).invert().multiply(tmpQuat);
   }
 
-  // Orienta um osso na direção desejada usando um vetor de polo (joelho/cotovelo) para evitar torção axial
   function aimBoneWithPole(boneName, targetWorldDir, poleWorldDir = defaultPole) {
     const bone = bones[boneName];
     const restBasisQ = restBasisQuats[boneName];
