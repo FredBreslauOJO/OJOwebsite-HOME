@@ -48,6 +48,14 @@ export const CGI_LP_DATA = {
     },
     cases: [
       {
+        meta: '2023 · THE WEBBY AWARDS & W3 AWARDS BEST IN SHOW',
+        title: 'Devenir',
+        desc: 'Paisagem digital em transformação contínua dirigida por luz, som e partículas em tempo real.',
+        credit: 'Em parceria com Dentsu / Merkle.',
+        cta: 'Ver projeto Devenir',
+        route: '/work/devenir',
+      },
+      {
         meta: 'DIREÇÃO DE ARTE · ANIMAÇÃO 3D',
         title: 'Hublot & Montblanc',
         desc: 'Estudos de luz, materiais nobres e movimento de câmera para destacar precisão e acabamento.',
@@ -60,13 +68,6 @@ export const CGI_LP_DATA = {
         desc: 'Simulação de texturas, ritmo visual e composição para filmes de produto e peças de campanha.',
         cta: 'Ver no portfólio',
         route: '/work',
-      },
-      {
-        meta: 'AMBIENTE DIGITAL & MOVIMENTO',
-        title: 'Devenir',
-        desc: 'Paisagem digital em transformação contínua dirigida por luz, som e partículas em tempo real.',
-        cta: 'Ver projeto Devenir',
-        route: '/work/devenir',
       },
     ],
     deliverables: [
@@ -146,6 +147,14 @@ export const CGI_LP_DATA = {
     },
     cases: [
       {
+        meta: '2023 · THE WEBBY AWARDS & W3 AWARDS BEST IN SHOW',
+        title: 'Devenir',
+        desc: 'A continuously shifting digital landscape shaped by real-time lighting, sound, and particles.',
+        credit: 'In partnership with Dentsu / Merkle.',
+        cta: 'See the Devenir project',
+        route: '/work/devenir',
+      },
+      {
         meta: 'ART DIRECTION · 3D ANIMATION',
         title: 'Hublot & Montblanc',
         desc: 'Lighting studies, refined materials, and camera choreography highlighting precision and craftsmanship.',
@@ -158,13 +167,6 @@ export const CGI_LP_DATA = {
         desc: 'Tactile material simulation, pacing, and compositing across product films and campaign assets.',
         cta: 'See work',
         route: '/work',
-      },
-      {
-        meta: 'DIGITAL ENVIRONMENT & MOTION',
-        title: 'Devenir',
-        desc: 'A continuously shifting digital landscape shaped by real-time lighting, sound, and particles.',
-        cta: 'See the Devenir project',
-        route: '/work/devenir',
       },
     ],
     deliverables: [

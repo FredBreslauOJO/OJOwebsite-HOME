@@ -1,11 +1,11 @@
-export const DEFAULT_PORTFOLIO_SLUG = 'im-motors';
+export const DEFAULT_PORTFOLIO_SLUG = 'bmw-brand-identity';
 
-// Projetos com ficha publicada aparecem primeiro para evitar ligações sem conteúdo
+// Ordem cronológica dos projetos premiados (2021 BMW -> 2023 Devenir -> 2026 Siemens) seguida dos demais cases
 const DEFAULT_FOLDER_LIST = [
-  'IM',
-  'SIEMENS',
-  'DEVENIR',
   'BMW',
+  'DEVENIR',
+  'SIEMENS',
+  'IM',
   'BMWCONFIGURATOR',
   'SCHOTT',
   'MERKLEEXP',
@@ -23,10 +23,10 @@ const DEFAULT_FOLDER_LIST = [
 ];
 
 const FOLDER_DISPLAY_NAMES = {
-  IM: 'IM Motors',
-  SIEMENS: 'Siemens Experience Room',
-  DEVENIR: 'Devenir',
   BMW: 'BMW Global Brand Identity',
+  DEVENIR: 'Devenir',
+  SIEMENS: 'Siemens Experience Room',
+  IM: 'IM Motors',
   BMWCONFIGURATOR: 'BMW Configurator',
   SCHOTT: 'SCHOTT Pharma',
   MERKLEEXP: 'Merkle Experience',
@@ -44,16 +44,134 @@ const FOLDER_DISPLAY_NAMES = {
 };
 
 const FOLDER_SLUGS = {
-  IM: 'im-motors',
-  SIEMENS: 'siemens-experience-room',
-  DEVENIR: 'devenir',
   BMW: 'bmw-brand-identity',
+  DEVENIR: 'devenir',
+  SIEMENS: 'siemens-experience-room',
+  IM: 'im-motors',
   BMWCONFIGURATOR: 'bmw-configurator',
   SCHOTT: 'schott-pharma',
   MERKLEEXP: 'merkle-experience',
 };
 
 const PUBLISHED_CASE_SPECS = {
+  BMW: {
+    client: 'BMW GROUP',
+    year: '2021',
+    scope: {
+      'pt-BR': 'Branding · 2021 Red Dot Award',
+      en: 'Branding · 2021 Red Dot Award',
+    },
+    selectorBrief: {
+      'pt-BR': 'Redesenho do sistema visual global unificando BMW, BMW M e BMW i.\nEm parceria com BECC Agency.',
+      en: 'Global visual identity redesign unifying BMW, BMW M, and BMW i.\nIn partnership with BECC Agency.',
+    },
+    coverShort: {
+      'pt-BR': 'Evolução global da identidade visual da BMW para maior abertura, legibilidade e adaptação entre meios digitais e físicos.\nEm parceria com BECC Agency.',
+      en: 'Global evolution of BMW’s visual identity for greater openness, legibility, and adaptability across digital and physical media.\nIn partnership with BECC Agency.',
+    },
+    headline: {
+      'pt-BR': 'Um sistema visual global preparado para o ambiente digital e para as submarcas BMW.',
+      en: 'A global visual system built for digital environments and BMW sub-brands.',
+    },
+    challenge: {
+      'pt-BR': 'Como unificar a expressão visual de BMW, BMW M e BMW i com regras claras para interfaces digitais, comunicação e produto?',
+      en: 'How do you unify the visual expression of BMW, BMW M, and BMW i with clear rules across digital interfaces, communication, and product?',
+    },
+    process: {
+      'pt-BR': 'Contribuímos para a definição dos princípios visuais, transparência, tipografia e comportamento do sistema de marca em múltiplos pontos de contato.',
+      en: 'We contributed to defining visual principles, transparency, typography, and brand system behavior across multiple touchpoints.',
+    },
+    result: {
+      'pt-BR': 'Implementação global distinguida com o Red Dot Award (2021).\nEm parceria com BECC Agency.',
+      en: 'Global rollout honored with the Red Dot Award (2021).\nIn partnership with BECC Agency.',
+    },
+    hero: {
+      type: 'image',
+      src: './assets/PlaceholderHero.png',
+    },
+    gallery: [
+      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': '2021 · BMW Global Brand Identity', en: '2021 · BMW Global Brand Identity' } },
+    ],
+  },
+  DEVENIR: {
+    client: 'DENTSU / MERKLE',
+    year: '2023',
+    scope: {
+      'pt-BR': 'Experiência Imersiva · 2023 Webby & w3 Best in Show',
+      en: 'Immersive Experience · 2023 Webby & w3 Best in Show',
+    },
+    selectorBrief: {
+      'pt-BR': 'Sinais captados por um headset EEG transformam uma paisagem digital em tempo real.\nEm parceria com Dentsu / Merkle.',
+      en: 'Signals captured by an EEG headset transform a digital landscape in real time.\nIn partnership with Dentsu / Merkle.',
+    },
+    coverShort: {
+      'pt-BR': 'Instalação com interface cérebro-computador em que a atenção e os sinais mentais do visitante esculpem luz, som e matéria digital.\nEm parceria com Dentsu / Merkle.',
+      en: 'Brain-computer interface installation where visitor focus and neural signals sculpt light, sound, and digital matter.\nIn partnership with Dentsu / Merkle.',
+    },
+    headline: {
+      'pt-BR': 'A forma mais pura de interação entre percepção humana e paisagem digital.',
+      en: 'The purest form of interaction between human perception and digital landscape.',
+    },
+    challenge: {
+      'pt-BR': 'Como tornar visível e sensível uma interação sem gestos físicos ou telas táteis, partindo diretamente dos sinais captados por um headset EEG?',
+      en: 'How can interaction without physical gestures or touchscreens become visible and tangible, driven directly by signals from an EEG headset?',
+    },
+    process: {
+      'pt-BR': 'Traduzimos variações de foco e atividade cerebral em parâmetros de luz, atmosfera e movimento em tempo real, criando uma resposta imediata e contemplativa.',
+      en: 'We translated shifts in focus and brain activity into real-time lighting, atmosphere, and motion parameters, creating an immediate, contemplative response.',
+    },
+    result: {
+      'pt-BR': 'Distinguido em 2023 com The Webby Awards (People’s Voice Winner) e w3 Awards (Best in Show).\nEm parceria com Dentsu / Merkle.',
+      en: 'Honored in 2023 with The Webby Awards (People’s Voice Winner) and w3 Awards (Best in Show).\nIn partnership with Dentsu / Merkle.',
+    },
+    hero: {
+      type: 'video',
+      src: './assets/videos/thumbsHome/thumbDevenir.webm',
+      poster: './assets/PlaceholderHero.png',
+    },
+    gallery: [
+      { type: 'video', src: './assets/videos/thumbsHome/thumbDevenir.webm', caption: { 'pt-BR': '2023 · Devenir', en: '2023 · Devenir' } },
+    ],
+  },
+  SIEMENS: {
+    client: 'SIEMENS',
+    year: '2026',
+    scope: {
+      'pt-BR': 'Experiências Imersivas · 2026 Red Dot Award',
+      en: 'Immersive Experiences · 2026 Red Dot Award',
+    },
+    selectorBrief: {
+      'pt-BR': 'Instalação imersiva em Zug onde a voz e as escolhas do visitante moldam o percurso.\nEm parceria com Dentsu / Merkle.',
+      en: 'Immersive installation in Zug where visitor voice and choices shape the journey.\nIn partnership with Dentsu / Merkle.',
+    },
+    coverShort: {
+      'pt-BR': 'Espaço adaptativo guiado por voz e IA em Zug que torna o portfólio tecnológico da Siemens explorável em tempo real.\nEm parceria com Dentsu / Merkle.',
+      en: 'Adaptive, voice- and AI-driven space in Zug making Siemens’ technology portfolio explorable in real time.\nIn partnership with Dentsu / Merkle.',
+    },
+    headline: {
+      'pt-BR': 'Uma sala de experiência que responde às perguntas e escolhas de quem entra.',
+      en: 'An experience room that responds to the questions and choices of those who enter.',
+    },
+    challenge: {
+      'pt-BR': 'Como apresentar soluções industriais e digitais complexas de forma participativa, clara e memorável em um espaço físico em Zug?',
+      en: 'How can complex industrial and digital solutions be presented in a participatory, clear, and memorable way inside a physical space in Zug?',
+    },
+    process: {
+      'pt-BR': 'Concebemos a narrativa espacial e a resposta audiovisual em tempo real orientada por voz e IA, permitindo que cada grupo conduza a própria descoberta.',
+      en: 'We conceived the spatial narrative and real-time audiovisual response driven by voice and AI, letting each group steer its own discovery.',
+    },
+    result: {
+      'pt-BR': 'Instalação permanente em Zug distinguida com o Red Dot Award (2026).\nEm parceria com Dentsu / Merkle.',
+      en: 'Permanent installation in Zug honored with the Red Dot Award (2026).\nIn partnership with Dentsu / Merkle.',
+    },
+    hero: {
+      type: 'image',
+      src: './assets/PlaceholderHero.png',
+    },
+    gallery: [
+      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': '2026 · Siemens Experience Room · Zug', en: '2026 · Siemens Experience Room · Zug' } },
+    ],
+  },
   IM: {
     client: 'IM MOTORS',
     year: '2024',
@@ -78,12 +196,12 @@ const PUBLISHED_CASE_SPECS = {
       en: 'How do you position and make a new electric mobility brand recognizable before its commercial vehicle launch?',
     },
     process: {
-      'pt-BR': 'Definimos o posicionamento estratégico, o naming e as regras de comportamento visual entre identidade, filme de estreia e ecrãs digitais.',
+      'pt-BR': 'Definimos o posicionamento estratégico, o naming e as regras de comportamento visual entre identidade, filme de estreia e telas digitais.',
       en: 'We defined strategic positioning, naming, and visual behavior rules spanning identity, debut film, and digital screens.',
     },
     result: {
-      'pt-BR': 'Sistema de identidade coeso aplicado na estreia da marca e em ativos digitais. Crédito: IM Motors · Estratégia, naming e identidade.',
-      en: 'Cohesive identity system deployed across the brand debut and digital assets. Credit: IM Motors · Strategy, naming, and identity.',
+      'pt-BR': 'Sistema de identidade coeso aplicado na estreia da marca e em ativos digitais.',
+      en: 'Cohesive identity system deployed across the brand debut and digital assets.',
     },
     hero: {
       type: 'video',
@@ -101,124 +219,6 @@ const PUBLISHED_CASE_SPECS = {
       { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00006.png', caption: { 'pt-BR': '07', en: '07' } },
     ],
   },
-  SIEMENS: {
-    client: 'SIEMENS · MERKLE DACH',
-    year: '2026',
-    scope: {
-      'pt-BR': 'Experiências Imersivas · Red Dot Award 2026',
-      en: 'Immersive Experiences · Red Dot Award 2026',
-    },
-    selectorBrief: {
-      'pt-BR': 'Instalação imersiva em Zug onde a voz e as escolhas do visitante moldam o percurso.',
-      en: 'Immersive installation in Zug where visitor voice and choices shape the journey.',
-    },
-    coverShort: {
-      'pt-BR': 'Espaço adaptativo guiado por voz e IA em Zug que torna o portfólio tecnológico da Siemens explorável em tempo real.',
-      en: 'Adaptive, voice- and AI-driven space in Zug making Siemens’ technology portfolio explorable in real time.',
-    },
-    headline: {
-      'pt-BR': 'Uma sala de experiência que responde às perguntas e escolhas de quem entra.',
-      en: 'An experience room that responds to the questions and choices of those who enter.',
-    },
-    challenge: {
-      'pt-BR': 'Como apresentar soluções industriais e digitais complexas de forma participativa, clara e memorável num espaço físico em Zug?',
-      en: 'How can complex industrial and digital solutions be presented in a participatory, clear, and memorable way inside a physical space in Zug?',
-    },
-    process: {
-      'pt-BR': 'Concebemos a narrativa espacial e a resposta audiovisual em tempo real orientada por voz e IA, permitindo que cada grupo conduza a própria descoberta.',
-      en: 'We conceived the spatial narrative and real-time audiovisual response driven by voice and AI, letting each group steer its own discovery.',
-    },
-    result: {
-      'pt-BR': 'Instalação permanente em Zug distinguida com o Red Dot Award 2026. Crédito: Siemens · Desenvolvido na Merkle DACH · Participação criativa de Fred Breslau.',
-      en: 'Permanent installation in Zug honored with the Red Dot Award 2026. Credit: Siemens · Developed at Merkle DACH · Creative contribution by Fred Breslau.',
-    },
-    hero: {
-      type: 'image',
-      src: './assets/PlaceholderHero.png',
-    },
-    gallery: [
-      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'Siemens Experience Room · Zug', en: 'Siemens Experience Room · Zug' } },
-    ],
-  },
-  DEVENIR: {
-    client: 'MERKLE SWITZERLAND AG / MERKLE DACH',
-    year: '2023',
-    scope: {
-      'pt-BR': 'Experiência Imersiva · Webby & w3 Best in Show',
-      en: 'Immersive Experience · Webby & w3 Best in Show',
-    },
-    selectorBrief: {
-      'pt-BR': 'Sinais captados por um headset EEG transformam uma paisagem digital em tempo real.',
-      en: 'Signals captured by an EEG headset transform a digital landscape in real time.',
-    },
-    coverShort: {
-      'pt-BR': 'Instalação com interface cérebro-computador em que a atenção e os sinais mentais do visitante esculpem luz, som e matéria digital.',
-      en: 'Brain-computer interface installation where visitor focus and neural signals sculpt light, sound, and digital matter.',
-    },
-    headline: {
-      'pt-BR': 'A forma mais pura de interação entre percepção humana e paisagem digital.',
-      en: 'The purest form of interaction between human perception and digital landscape.',
-    },
-    challenge: {
-      'pt-BR': 'Como tornar visível e sensível uma interação sem gestos físicos ou ecrãs táteis, partindo diretamente dos sinais captados por um headset EEG?',
-      en: 'How can interaction without physical gestures or touchscreens become visible and tangible, driven directly by signals from an EEG headset?',
-    },
-    process: {
-      'pt-BR': 'Traduzimos variações de foco e atividade cerebral em parâmetros de luz, atmosfera e movimento em tempo real, criando uma resposta imediata e contemplativa.',
-      en: 'We translated shifts in focus and brain activity into real-time lighting, atmosphere, and motion parameters, creating an immediate, contemplative response.',
-    },
-    result: {
-      'pt-BR': 'Distinguido com The Webby Awards (People’s Voice Winner, 2023) e w3 Awards (Best in Show, 2023). Crédito: Merkle Switzerland AG / Merkle DACH · Direção criativa / equipa de Fred Breslau.',
-      en: 'Honored with The Webby Awards (People’s Voice Winner, 2023) and w3 Awards (Best in Show, 2023). Credit: Merkle Switzerland AG / Merkle DACH · Creative direction / team including Fred Breslau.',
-    },
-    hero: {
-      type: 'video',
-      src: './assets/videos/thumbsHome/thumbDevenir.webm',
-      poster: './assets/PlaceholderHero.png',
-    },
-    gallery: [
-      { type: 'video', src: './assets/videos/thumbsHome/thumbDevenir.webm', caption: { 'pt-BR': 'Devenir · Paisagem em Tempo Real', en: 'Devenir · Real-Time Landscape' } },
-    ],
-  },
-  BMW: {
-    client: 'BMW GROUP',
-    year: 'Global',
-    scope: {
-      'pt-BR': 'Branding · Red Dot Award',
-      en: 'Branding · Red Dot Award',
-    },
-    selectorBrief: {
-      'pt-BR': 'Redesenho do sistema visual global unificando BMW, BMW M e BMW i.',
-      en: 'Global visual identity redesign unifying BMW, BMW M, and BMW i.',
-    },
-    coverShort: {
-      'pt-BR': 'Evolução global da identidade visual da BMW para maior abertura, legibilidade e adaptação entre meios digitais e físicos.',
-      en: 'Global evolution of BMW’s visual identity for greater openness, legibility, and adaptability across digital and physical media.',
-    },
-    headline: {
-      'pt-BR': 'Um sistema visual global preparado para o ambiente digital e para as submarcas BMW.',
-      en: 'A global visual system built for digital environments and BMW sub-brands.',
-    },
-    challenge: {
-      'pt-BR': 'Como unificar a expressão visual de BMW, BMW M e BMW i com regras claras para interfaces digitais, comunicação e produto?',
-      en: 'How do you unify the visual expression of BMW, BMW M, and BMW i with clear rules across digital interfaces, communication, and product?',
-    },
-    process: {
-      'pt-BR': 'Contribuímos para a definição dos princípios visuais, transparência, tipografia e comportamento do sistema de marca em múltiplos pontos de contacto.',
-      en: 'We contributed to defining visual principles, transparency, typography, and brand system behavior across multiple touchpoints.',
-    },
-    result: {
-      'pt-BR': 'Implementação global distinguida com o Red Dot Award. Crédito: BMW Group · Participação de Fred Breslau no redesenho global da identidade visual.',
-      en: 'Global rollout honored with the Red Dot Award. Credit: BMW Group · Contribution by Fred Breslau to BMW’s global visual identity redesign.',
-    },
-    hero: {
-      type: 'image',
-      src: './assets/PlaceholderHero.png',
-    },
-    gallery: [
-      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'BMW Global Brand Identity', en: 'BMW Global Brand Identity' } },
-    ],
-  },
   BMWCONFIGURATOR: {
     client: 'BMW',
     year: 'Global',
@@ -227,28 +227,28 @@ const PUBLISHED_CASE_SPECS = {
       en: 'Web & Product Exploration',
     },
     selectorBrief: {
-      'pt-BR': 'O gesto abre novas maneiras de explorar versões, materiais e detalhes de um produto.',
-      en: 'Gesture opens up new ways to explore product versions, materials, and details.',
+      'pt-BR': 'O gesto abre novas maneiras de explorar versões, materiais e detalhes de um produto.\nEm parceria com BECC Agency.',
+      en: 'Gesture opens up new ways to explore product versions, materials, and details.\nIn partnership with BECC Agency.',
     },
     coverShort: {
-      'pt-BR': 'Interface digital interativa que permite investigar acabamentos, ângulos e configurações do veículo no navegador.',
-      en: 'Interactive digital interface letting visitors investigate vehicle finishes, angles, and configurations in the browser.',
+      'pt-BR': 'Interface digital interativa que permite investigar acabamentos, ângulos e configurações do veículo no navegador.\nEm parceria com BECC Agency.',
+      en: 'Interactive digital interface letting visitors investigate vehicle finishes, angles, and configurations in the browser.\nIn partnership with BECC Agency.',
     },
     headline: {
-      'pt-BR': 'Exploração visual e direta de configuração automóvel no navegador.',
+      'pt-BR': 'Exploração visual e direta de configuração automotiva no navegador.',
       en: 'Direct, visual exploration of automotive configuration in the browser.',
     },
     challenge: {
-      'pt-BR': 'Como tornar a personalização de um automóvel intuitiva e visual, reduzindo a distância entre ver uma opção e perceber o seu impacto no conjunto?',
+      'pt-BR': 'Como tornar a personalização de um automóvel intuitiva e visual, reduzindo a distância entre ver uma opção e perceber seu impacto no conjunto?',
       en: 'How do you make vehicle customization intuitive and visual, closing the gap between selecting an option and seeing its impact on the whole?',
     },
     process: {
-      'pt-BR': 'Estruturamos a navegação, os pontos de vista e a resposta imediata da interface às escolhas e gestos do utilizador.',
+      'pt-BR': 'Estruturamos a navegação, os pontos de vista e a resposta imediata da interface às escolhas e gestos do visitante.',
       en: 'We structured navigation, viewpoints, and immediate interface feedback around user choices and gestures.',
     },
     result: {
-      'pt-BR': 'Experiência digital focada na descoberta e comparação de produto. Crédito: BMW · Projeto de interface e exploração interativa.',
-      en: 'Digital experience centered on product discovery and comparison. Credit: BMW · Interface and interactive exploration project.',
+      'pt-BR': 'Experiência digital focada na descoberta e comparação de produto.\nEm parceria com BECC Agency.',
+      en: 'Digital experience centered on product discovery and comparison.\nIn partnership with BECC Agency.',
     },
     hero: {
       type: 'image',
@@ -298,26 +298,26 @@ const PUBLISHED_CASE_SPECS = {
     ],
   },
   MERKLEEXP: {
-    client: 'MERKLE DACH',
+    client: 'DENTSU / MERKLE',
     year: '2024',
     scope: {
       'pt-BR': 'Experiências Imersivas',
       en: 'Immersive Experiences',
     },
     selectorBrief: {
-      'pt-BR': 'Uma experiência que ganha sentido quando o visitante entra em cena.',
-      en: 'An experience that comes to life when visitors step into the scene.',
+      'pt-BR': 'Uma experiência que ganha sentido quando o visitante entra em cena.\nEm parceria com Dentsu / Merkle.',
+      en: 'An experience that comes to life when visitors step into the scene.\nIn partnership with Dentsu / Merkle.',
     },
     coverShort: {
-      'pt-BR': 'Instalação interativa em que a aproximação e o movimento do público ativam a resposta visual do ambiente.',
-      en: 'Interactive installation where audience approach and movement trigger the environment’s visual response.',
+      'pt-BR': 'Instalação interativa em que a aproximação e o movimento do público ativam a resposta visual do ambiente.\nEm parceria com Dentsu / Merkle.',
+      en: 'Interactive installation where audience approach and movement trigger the environment’s visual response.\nIn partnership with Dentsu / Merkle.',
     },
     headline: {
       'pt-BR': 'Quando a presença do visitante ativa o espaço.',
       en: 'When visitor presence activates the space.',
     },
     challenge: {
-      'pt-BR': 'Como criar um primeiro contacto imediato e intuitivo entre o público e um ambiente digital num espaço físico?',
+      'pt-BR': 'Como criar um primeiro contato imediato e intuitivo entre o público e um ambiente digital em um espaço físico?',
       en: 'How do you create an immediate, intuitive first encounter between visitors and a digital environment in a physical space?',
     },
     process: {
@@ -325,8 +325,8 @@ const PUBLISHED_CASE_SPECS = {
       en: 'We designed the system’s visual response around the arrival and movement pace of approaching visitors.',
     },
     result: {
-      'pt-BR': 'Instalação desenvolvida na Merkle DACH com participação criativa de Fred Breslau.',
-      en: 'Installation developed at Merkle DACH with creative contribution by Fred Breslau.',
+      'pt-BR': 'Instalação interativa orientada pela presença do público.\nEm parceria com Dentsu / Merkle.',
+      en: 'Interactive installation driven by audience presence.\nIn partnership with Dentsu / Merkle.',
     },
     hero: {
       type: 'image',
@@ -568,7 +568,6 @@ async function loadFolderCaseData(folderName, idx) {
   const parsed = parseCaseTxt(rawCaseTxt);
   const cfg = parsed?.CONFIG || {};
 
-  // Ignora cópias não editadas do template da IM em outras pastas
   const isUneditedImTemplate =
     folderName !== 'IM' &&
     (cfg.SLUG || '').trim().toLowerCase() === 'im-motors' &&
@@ -741,9 +740,9 @@ export function hydrateCasesFromFolders() {
         .map((line) => line.split('#')[0].trim())
         .filter((line) => line && !line.startsWith('//'));
       if (parsedFolders.length > 0) {
-        // Garante que as fichas publicadas apareçam primeiro na roleta
-        const prioritySet = new Set(Object.keys(PUBLISHED_CASE_SPECS));
-        const prioritized = parsedFolders.filter((f) => prioritySet.has(f));
+        const priorityOrder = ['BMW', 'DEVENIR', 'SIEMENS', 'IM', 'BMWCONFIGURATOR', 'SCHOTT', 'MERKLEEXP'];
+        const prioritySet = new Set(priorityOrder);
+        const prioritized = priorityOrder.filter((f) => parsedFolders.includes(f));
         const rest = parsedFolders.filter((f) => !prioritySet.has(f));
         folderNames = [...prioritized, ...rest];
       }

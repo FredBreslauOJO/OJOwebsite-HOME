@@ -282,7 +282,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
               <p class="ds-body-editorial" style="margin-top:14px;">${proof.summary}</p>
             </div>
             <div>
-              <p class="lp-proof-feature__caption" style="margin-bottom:16px;">${proof.caption}</p>
+              ${proof.caption ? `<p class="lp-proof-feature__caption" style="margin-bottom:16px;">${proof.caption}</p>` : ''}
               <a href="${router.resolveHref(proof.route)}" class="ds-btn-pill" data-lp-route="${proof.route}">
                 ${proof.cta} ↗
               </a>
@@ -314,6 +314,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
               <span class="lp-case-meta">${cs.meta}</span>
               <h3 class="lp-case-title">${cs.title}</h3>
               <p class="lp-case-desc">${cs.desc}</p>
+              ${cs.credit ? `<p class="lp-proof-feature__caption" style="margin-top:12px;">${cs.credit}</p>` : ''}
             </div>
             <span class="lp-case-cta">${cs.cta}</span>
           </a>
@@ -350,7 +351,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       : i18n.t('contact.mailtoFallbackCta');
 
     wrap.innerHTML = `
-      <!-- 1. PRIMEIRA TELA -->
       <div class="inst-hero inst-hero--wide">
         <span class="ds-eyebrow">${copy.eyebrow}</span>
         <h1 class="ds-display-xl inst-title">${copy.title}</h1>
@@ -358,7 +358,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         <div class="inst-hero-actions" id="lpHeroActions"></div>
       </div>
 
-      <!-- 2. APLICAÇÕES -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${shared.applicationsKicker}</span>
@@ -369,7 +368,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <!-- 3. PROVA -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${shared.proofKicker}</span>
@@ -385,7 +383,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <!-- 4. ENTREGAS -->
       <section class="inst-clients-section">
         <div class="inst-section-header">
           <span class="ds-body-mono inst-kicker">${shared.deliverablesKicker}</span>
@@ -396,7 +393,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <!-- 5. COMO COMEÇA (ESPECÍFICO DA FRENTE) -->
       <section class="inst-clients-section">
         <div class="lp-how-box">
           <div>
@@ -410,7 +406,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <!-- 6. CONTATO DA FRENTE -->
       <section class="inst-grid-2col inst-contact-layout" id="lpBriefingSection">
         <div class="inst-block">
           <span class="ds-body-mono inst-kicker">${shared.formKicker}</span>

@@ -37,32 +37,26 @@ export const EXPERIENTIAL_LP_DATA = {
     ],
     proofHeadline: 'Espaços e sistemas que respondem às escolhas de quem visita.',
     featuredProof: {
-      meta: 'RED DOT AWARD 2026 · ESPAÇO IMERSIVO · ZUG',
+      meta: '2026 · RED DOT AWARD · ESPAÇO IMERSIVO · ZUG',
       title: 'Siemens Experience Room',
       summary:
         'Ambiente imersivo e adaptativo guiado por voz e inteligência artificial em Zug, onde o espaço responde às perguntas e escolhas dos visitantes para revelar o portfólio tecnológico da Siemens.',
-      caption: 'Siemens · Desenvolvido na Merkle DACH · Participação criativa de Fred Breslau.',
+      caption: 'Em parceria com Dentsu / Merkle.',
       context:
         'Tornar soluções industriais complexas tangíveis e exploráveis em uma sala de experiência de marca.',
       role:
         'Direção criativa e concepção da interação espacial, narrativa audiovisual e resposta do ambiente em tempo real.',
       delivery:
-        'Instalação interativa em operação no espaço físico em Zug, distinguida com o Red Dot Award 2026.',
+        'Instalação interativa em operação no espaço físico em Zug, distinguida com o Red Dot Award (2026).',
       cta: 'Ver projeto Siemens Experience Room',
       route: '/work/siemens-experience-room',
     },
     cases: [
       {
-        meta: 'EXPERIÊNCIA AUTORAL · WEBGL & VISÃO COMPUTACIONAL',
-        title: 'HYPERBODY',
-        desc: 'Escultura digital em quatro atos que responde a movimentos de mão, rosto e mouse, gerando um Cristal de Memória exportável.',
-        cta: 'Experimentar HYPERBODY',
-        route: '/experience',
-      },
-      {
-        meta: 'INSTALAÇÃO & INTERFACE CÉREBRO-COMPUTADOR',
+        meta: '2023 · THE WEBBY AWARDS & W3 AWARDS BEST IN SHOW',
         title: 'Devenir',
-        desc: 'Sinais captados por um headset EEG transformam uma paisagem digital em tempo real. Premiado no Webby Awards e w3 Awards.',
+        desc: 'Sinais captados por um headset EEG transformam uma paisagem digital em tempo real.',
+        credit: 'Em parceria com Dentsu / Merkle.',
         cta: 'Ver projeto Devenir',
         route: '/work/devenir',
       },
@@ -70,8 +64,16 @@ export const EXPERIENTIAL_LP_DATA = {
         meta: 'ATIVAÇÃO & PRESENÇA NO ESPAÇO',
         title: 'Merkle Experience',
         desc: 'Uma experiência que ganha sentido quando o visitante entra em cena e ativa a narrativa do ambiente.',
+        credit: 'Em parceria com Dentsu / Merkle.',
         cta: 'Ver projeto Merkle Experience',
         route: '/work/merkle-experience',
+      },
+      {
+        meta: 'EXPERIÊNCIA AUTORAL · WEBGL & VISÃO COMPUTACIONAL',
+        title: 'HYPERBODY',
+        desc: 'Escultura digital em quatro atos que responde a movimentos de mão, rosto e mouse, gerando um Cristal de Memória exportável.',
+        cta: 'Experimentar HYPERBODY',
+        route: '/experience',
       },
     ],
     deliverables: [
@@ -140,32 +142,26 @@ export const EXPERIENTIAL_LP_DATA = {
     ],
     proofHeadline: 'Spaces and systems shaped by visitor choices.',
     featuredProof: {
-      meta: 'RED DOT AWARD 2026 · IMMERSIVE SPACE · ZUG',
+      meta: '2026 · RED DOT AWARD · IMMERSIVE SPACE · ZUG',
       title: 'Siemens Experience Room',
       summary:
         'Adaptive, voice- and AI-driven immersive brand experience in Zug, where the room responds to visitor questions and choices to make Siemens’ technology portfolio tangible.',
-      caption: 'Siemens · Developed at Merkle DACH · Creative contribution by Fred Breslau.',
+      caption: 'In partnership with Dentsu / Merkle.',
       context:
         'Turning complex industrial technologies into an intuitive, interactive brand space.',
       role:
         'Creative direction and conception of spatial interaction, audiovisual storytelling, and real-time room response.',
       delivery:
-        'Live interactive installation in Zug, honored with the Red Dot Award 2026.',
+        'Live interactive installation in Zug, honored with the Red Dot Award (2026).',
       cta: 'See the Siemens Experience Room project',
       route: '/work/siemens-experience-room',
     },
     cases: [
       {
-        meta: 'ORIGINAL WORK · WEBGL & COMPUTER VISION',
-        title: 'HYPERBODY',
-        desc: 'Four-act digital sculpture responding to hand, face, and mouse movement, leaving behind a downloadable Memory Crystal.',
-        cta: 'Try HYPERBODY',
-        route: '/experience',
-      },
-      {
-        meta: 'INSTALLATION & BRAIN-COMPUTER INTERFACE',
+        meta: '2023 · THE WEBBY AWARDS & W3 AWARDS BEST IN SHOW',
         title: 'Devenir',
-        desc: 'Signals captured by an EEG headset transform a digital landscape in real time. Honored at The Webby Awards and w3 Awards.',
+        desc: 'Signals captured by an EEG headset transform a digital landscape in real time.',
+        credit: 'In partnership with Dentsu / Merkle.',
         cta: 'See the Devenir project',
         route: '/work/devenir',
       },
@@ -173,8 +169,16 @@ export const EXPERIENTIAL_LP_DATA = {
         meta: 'ACTIVATION & SPATIAL PRESENCE',
         title: 'Merkle Experience',
         desc: 'An experience that comes to life when visitors step into the scene and shape the environment.',
+        credit: 'In partnership with Dentsu / Merkle.',
         cta: 'See the Merkle Experience project',
         route: '/work/merkle-experience',
+      },
+      {
+        meta: 'ORIGINAL WORK · WEBGL & COMPUTER VISION',
+        title: 'HYPERBODY',
+        desc: 'Four-act digital sculpture responding to hand, face, and mouse movement, leaving behind a downloadable Memory Crystal.',
+        cta: 'Try HYPERBODY',
+        route: '/experience',
       },
     ],
     deliverables: [

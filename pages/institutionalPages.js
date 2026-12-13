@@ -12,7 +12,6 @@ export const OJO_STUDIO_INFO = {
     legalEntityName: '',
     representativeName: '',
   },
-  // Links reais das redes (atualizar handles oficiais se necessário)
   socials: [
     { label: 'Instagram', href: 'https://www.instagram.com/ojostudio/' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/company/ojo-studio/' },
@@ -116,7 +115,6 @@ export function renderInstitutionalFooterHTML(
     ? 'VAMOS CONVERSAR SOBRE SEU PROJETO.'
     : 'LET’S TALK ABOUT YOUR PROJECT.';
 
-  // Mantém distinção entre Experiência (manifesto) e Experiências Imersivas (serviço)
   const navLinks = [
     { label: i18n.t('nav.experience'), route: '/experience' },
     { label: i18n.t('nav.about'), route: '/about' },
@@ -347,18 +345,17 @@ export function renderAboutPage({ container, router, i18n }) {
     const capabilities = i18n.t('about.capabilities');
     const awards = i18n.t('about.awardsList');
 
-    // Faixa dos 4 prêmios logo abaixo da abertura: Red Dot ×2 · The Webby Awards ×1 · w3 Awards ×1
     const awardsHtml = Array.isArray(awards)
       ? awards
           .map(
             (aw) => `
-            <article class="inst-cap-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+            <article class="inst-cap-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
               <div>
-                <span class="inst-cap-num">${aw.award} · ${aw.year}</span>
+                <span class="inst-cap-num">${aw.year} · ${aw.award}</span>
                 <h3 class="inst-cap-title" style="margin-top:6px;">${aw.project}</h3>
-                <p class="inst-cap-desc" style="margin-top:6px;">${aw.detail}</p>
+                <p class="inst-cap-desc" style="margin-top:8px;">${aw.detail}</p>
               </div>
-              <p class="ds-body-mono" style="font-size:11px;opacity:0.75;">${aw.credit}</p>
+              <p class="ds-body-mono" style="font-size:11px;opacity:0.78;margin:0;">${aw.credit}</p>
             </article>
           `
           )

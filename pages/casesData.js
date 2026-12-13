@@ -1,15 +1,55 @@
 /**
- * Fichas de projetos publicadas da OJO Studio.
- * Todos os campos textuais aceitam objeto bilíngue { 'pt-BR', 'en' }.
+ * Fichas de projetos publicadas da OJO Studio em ordem cronológica dos prêmios.
  */
 export const PORTFOLIO_CASES = [
   {
+    slug: 'bmw-brand-identity',
+    year: '2021',
+    client: 'BMW Group',
+    category: {
+      'pt-BR': 'Branding · 2021 Red Dot Award',
+      en: 'Branding · 2021 Red Dot Award',
+    },
+    title: {
+      'pt-BR': 'BMW Global Brand Identity',
+      en: 'BMW Global Brand Identity',
+    },
+    summary: {
+      'pt-BR':
+        'Redesenho do sistema visual global unificando BMW, BMW M e BMW i com diretrizes claras para o ambiente digital e físico. Distinguido com o Red Dot Award (2021).\nEm parceria com BECC Agency.',
+      en:
+        'Global visual identity redesign unifying BMW, BMW M, and BMW i with clear principles across digital and physical touchpoints. Honored with the Red Dot Award (2021).\nIn partnership with BECC Agency.',
+    },
+    thumbVideo: null,
+    posterImage: './assets/PlaceholderHero.png',
+    overview: {
+      'pt-BR':
+        'Evolução do sistema global de identidade visual da BMW, tornando a marca mais aberta, legível e adaptável em interfaces digitais, comunicação e produto.\nEm parceria com BECC Agency.',
+      en:
+        'Evolution of BMW’s global visual identity system, making the brand more open, legible, and adaptable across digital interfaces, communication, and product.\nIn partnership with BECC Agency.',
+    },
+    deliverables: {
+      'pt-BR': [
+        'Sistema Visual Global (BMW, BMW M, BMW i)',
+        'Diretrizes Digitais & Tipografia',
+        '2021 Red Dot Award',
+        'Em parceria com BECC Agency',
+      ],
+      en: [
+        'Global Visual System (BMW, BMW M, BMW i)',
+        'Digital Principles & Typography',
+        '2021 Red Dot Award',
+        'In partnership with BECC Agency',
+      ],
+    },
+  },
+  {
     slug: 'devenir',
     year: '2023',
-    client: 'Merkle Switzerland AG / Merkle DACH',
+    client: 'Dentsu / Merkle',
     category: {
-      'pt-BR': 'Experiência Imersiva & Interface Cérebro-Computador',
-      en: 'Immersive Experience & Brain-Computer Interface',
+      'pt-BR': 'Experiência Imersiva · 2023 Webby & w3 Best in Show',
+      en: 'Immersive Experience · 2023 Webby & w3 Best in Show',
     },
     title: {
       'pt-BR': 'Devenir · A Forma Mais Pura de Interação',
@@ -17,40 +57,40 @@ export const PORTFOLIO_CASES = [
     },
     summary: {
       'pt-BR':
-        'Instalação interativa em que sinais mentais captados por um headset EEG transformam uma paisagem digital em tempo real. Premiado no The Webby Awards (People’s Voice Winner) e w3 Awards (Best in Show).',
+        'Instalação interativa em que sinais mentais captados por um headset EEG transformam uma paisagem digital em tempo real. Premiado em 2023 no The Webby Awards (People’s Voice Winner) e w3 Awards (Best in Show).\nEm parceria com Dentsu / Merkle.',
       en:
-        'Interactive installation where brain signals captured by an EEG headset transform a digital landscape in real time. Honored at The Webby Awards (People’s Voice Winner) and w3 Awards (Best in Show).',
+        'Interactive installation where brain signals captured by an EEG headset transform a digital landscape in real time. Honored in 2023 at The Webby Awards (People’s Voice Winner) and w3 Awards (Best in Show).\nIn partnership with Dentsu / Merkle.',
     },
     thumbVideo: './assets/videos/thumbsHome/thumbDevenir.webm',
     posterImage: './assets/PlaceholderHero.png',
     overview: {
       'pt-BR':
-        'Desenvolvido na Merkle DACH com direção criativa e equipa de Fred Breslau, Devenir investiga como a atividade neural e a atenção humana podem moldar diretamente um ambiente visual e sonoro sem controles tradicionais.',
+        'Devenir investiga como a atividade neural e a atenção humana podem moldar diretamente um ambiente visual e sonoro sem controles tradicionais.\nEm parceria com Dentsu / Merkle.',
       en:
-        'Developed at Merkle DACH with creative direction and team including Fred Breslau, Devenir explores how neural activity and human focus can directly sculpt a visual and sonic environment without conventional controllers.',
+        'Devenir investigates how neural activity and human focus can directly sculpt a visual and sonic environment without conventional controllers.\nIn partnership with Dentsu / Merkle.',
     },
     deliverables: {
       'pt-BR': [
-        'Direção Criativa (Fred Breslau / Merkle DACH)',
-        'Experiência Interativa com EEG',
+        'Direção Criativa & Experiência Interativa com EEG',
         'Direção Visual & Som em Tempo Real',
-        'The Webby Awards & w3 Awards Best in Show',
+        '2023 The Webby Awards & w3 Awards Best in Show',
+        'Em parceria com Dentsu / Merkle',
       ],
       en: [
-        'Creative Direction (Fred Breslau / Merkle DACH)',
-        'Interactive EEG Experience',
+        'Creative Direction & Interactive EEG Experience',
         'Real-Time Visual & Sound Direction',
-        'The Webby Awards & w3 Awards Best in Show',
+        '2023 The Webby Awards & w3 Awards Best in Show',
+        'In partnership with Dentsu / Merkle',
       ],
     },
   },
   {
     slug: 'siemens-experience-room',
     year: '2026',
-    client: 'Siemens · Merkle DACH',
+    client: 'Siemens',
     category: {
-      'pt-BR': 'Espaço Imersivo & Interação por Voz e IA',
-      en: 'Immersive Space & Voice/AI Interaction',
+      'pt-BR': 'Espaço Imersivo · 2026 Red Dot Award',
+      en: 'Immersive Space · 2026 Red Dot Award',
     },
     title: {
       'pt-BR': 'Siemens Experience Room, Zug',
@@ -58,30 +98,30 @@ export const PORTFOLIO_CASES = [
     },
     summary: {
       'pt-BR':
-        'Instalação adaptativa em Zug onde a voz e as escolhas do visitante transformam o ambiente e revelam o portfólio tecnológico da Siemens. Distinguido com o Red Dot Award 2026.',
+        'Instalação adaptativa em Zug onde a voz e as escolhas do visitante transformam o ambiente e revelam o portfólio tecnológico da Siemens. Distinguido com o Red Dot Award (2026).\nEm parceria com Dentsu / Merkle.',
       en:
-        'Adaptive installation in Zug where visitor voice and choices shape the environment and reveal Siemens’ technology portfolio. Honored with the Red Dot Award 2026.',
+        'Adaptive installation in Zug where visitor voice and choices shape the environment and reveal Siemens’ technology portfolio. Honored with the Red Dot Award (2026).\nIn partnership with Dentsu / Merkle.',
     },
     thumbVideo: null,
     posterImage: './assets/PlaceholderHero.png',
     overview: {
       'pt-BR':
-        'Como tornar infraestruturas industriais e digitais tangíveis para quem visita a Siemens em Zug? Com participação criativa de Fred Breslau na Merkle DACH, o espaço responde em tempo real ao diálogo e às decisões de cada grupo.',
+        'Como tornar infraestruturas industriais e digitais tangíveis para quem visita a Siemens em Zug? O espaço responde em tempo real ao diálogo e às decisões de cada grupo.\nEm parceria com Dentsu / Merkle.',
       en:
-        'How do you make industrial and digital infrastructure tangible for visitors in Zug? With creative contribution by Fred Breslau at Merkle DACH, the room responds in real time to each group’s dialogue and decisions.',
+        'How do you make industrial and digital infrastructure tangible for visitors in Zug? The room responds in real time to each group’s dialogue and decisions.\nIn partnership with Dentsu / Merkle.',
     },
     deliverables: {
       'pt-BR': [
         'Concepção de Experiência Espacial',
         'Interação Guiada por Voz e IA',
-        'Narrativa Audiovisual Adaptativa',
-        'Red Dot Award 2026 (Merkle DACH · Fred Breslau)',
+        '2026 Red Dot Award',
+        'Em parceria com Dentsu / Merkle',
       ],
       en: [
         'Spatial Experience Conception',
         'Voice- and AI-Driven Interaction',
-        'Adaptive Audiovisual Storytelling',
-        'Red Dot Award 2026 (Merkle DACH · Fred Breslau)',
+        '2026 Red Dot Award',
+        'In partnership with Dentsu / Merkle',
       ],
     },
   },
@@ -107,7 +147,7 @@ export const PORTFOLIO_CASES = [
     posterImage: './assets/Cases/IM/images/IMMOTORS_00000.png',
     overview: {
       'pt-BR':
-        'Antes de o veículo chegar às ruas, a marca precisava de uma identidade reconhecível entre produto, movimento e ecrãs. O projeto abrangeu estratégia, naming e a expressão visual da estreia.',
+        'Antes de o veículo chegar às ruas, a marca precisava de uma identidade reconhecível entre produto, movimento e telas. O projeto abrangeu estratégia, naming e a expressão visual da estreia.',
       en:
         'Before the vehicle reached the road, the brand needed a recognizable identity bridging product, motion, and screens. The engagement covered strategy, naming, and debut visual expression.',
     },
@@ -127,45 +167,6 @@ export const PORTFOLIO_CASES = [
     },
   },
   {
-    slug: 'bmw-brand-identity',
-    year: 'Global',
-    client: 'BMW Group',
-    category: {
-      'pt-BR': 'Branding & Sistema Visual Global',
-      en: 'Branding & Global Visual System',
-    },
-    title: {
-      'pt-BR': 'BMW Global Brand Identity',
-      en: 'BMW Global Brand Identity',
-    },
-    summary: {
-      'pt-BR':
-        'Redesenho do sistema visual global unificando BMW, BMW M e BMW i com diretrizes claras para o ambiente digital e físico. Distinguido com o Red Dot Award.',
-      en:
-        'Global visual identity redesign unifying BMW, BMW M, and BMW i with clear principles across digital and physical touchpoints. Honored with the Red Dot Award.',
-    },
-    thumbVideo: null,
-    posterImage: './assets/PlaceholderHero.png',
-    overview: {
-      'pt-BR':
-        'Participação de Fred Breslau na evolução do sistema global de identidade visual da BMW, tornando a marca mais aberta, legível e adaptável em interfaces digitais, comunicação e produto.',
-      en:
-        'Contribution by Fred Breslau to the evolution of BMW’s global visual identity system, making the brand more open, legible, and adaptable across digital interfaces, communication, and product.',
-    },
-    deliverables: {
-      'pt-BR': [
-        'Sistema Visual Global (BMW, BMW M, BMW i)',
-        'Diretrizes Digitais & Tipografia',
-        'Red Dot Award · Participação de Fred Breslau',
-      ],
-      en: [
-        'Global Visual System (BMW, BMW M, BMW i)',
-        'Digital Principles & Typography',
-        'Red Dot Award · Contribution by Fred Breslau',
-      ],
-    },
-  },
-  {
     slug: 'bmw-configurator',
     year: 'Global',
     client: 'BMW',
@@ -179,28 +180,28 @@ export const PORTFOLIO_CASES = [
     },
     summary: {
       'pt-BR':
-        'Interface digital interativa que permite explorar versões, materiais e detalhes de configuração do veículo com resposta imediata.',
+        'Interface digital interativa que permite explorar versões, materiais e detalhes de configuração do veículo com resposta imediata.\nEm parceria com BECC Agency.',
       en:
-        'Interactive digital interface enabling visitors to explore vehicle trims, materials, and configuration details with immediate response.',
+        'Interactive digital interface enabling visitors to explore vehicle trims, materials, and configuration details with immediate response.\nIn partnership with BECC Agency.',
     },
     thumbVideo: null,
     posterImage: './assets/PlaceholderHero.png',
     overview: {
       'pt-BR':
-        'Como transformar a escolha de especificações automóveis numa exploração visual intuitiva? O projeto organiza gestos, ângulos e comparação de acabamentos para apoiar a decisão no navegador.',
+        'Como transformar a escolha de especificações automotivas em uma exploração visual intuitiva? O projeto organiza gestos, ângulos e comparação de acabamentos para apoiar a decisão no navegador.\nEm parceria com BECC Agency.',
       en:
-        'How do you turn automotive specification into an intuitive visual exploration? The project structures gestures, angles, and finish comparisons to guide decisions in the browser.',
+        'How do you turn automotive specification into an intuitive visual exploration? The project structures gestures, angles, and finish comparisons to guide decisions in the browser.\nIn partnership with BECC Agency.',
     },
     deliverables: {
       'pt-BR': [
         'Design de Interface & Fluxo Interativo',
         'Exploração Visual de Materiais e Versões',
-        'Experiência Digital de Produto',
+        'Em parceria com BECC Agency',
       ],
       en: [
         'Interface Design & Interactive Flow',
         'Visual Material & Trim Exploration',
-        'Digital Product Experience',
+        'In partnership with BECC Agency',
       ],
     },
   },
@@ -246,7 +247,7 @@ export const PORTFOLIO_CASES = [
   {
     slug: 'merkle-experience',
     year: '2024',
-    client: 'Merkle DACH',
+    client: 'Dentsu / Merkle',
     category: {
       'pt-BR': 'Experiência Imersiva & Presença',
       en: 'Immersive Experience & Presence',
@@ -257,28 +258,28 @@ export const PORTFOLIO_CASES = [
     },
     summary: {
       'pt-BR':
-        'Instalação interativa que ganha sentido quando o visitante entra em cena, conectando movimento físico e resposta visual em tempo real.',
+        'Instalação interativa que ganha sentido quando o visitante entra em cena, conectando movimento físico e resposta visual em tempo real.\nEm parceria com Dentsu / Merkle.',
       en:
-        'Interactive installation that comes to life when visitors step into the scene, linking physical movement with real-time visual response.',
+        'Interactive installation that comes to life when visitors step into the scene, linking physical movement with real-time visual response.\nIn partnership with Dentsu / Merkle.',
     },
     thumbVideo: null,
     posterImage: './assets/PlaceholderHero.png',
     overview: {
       'pt-BR':
-        'Projeto desenvolvido na Merkle DACH com participação criativa de Fred Breslau, explorando a presença do visitante como gatilho principal da narrativa no espaço.',
+        'Projeto interativo que explora a presença do visitante como gatilho principal da narrativa no espaço.\nEm parceria com Dentsu / Merkle.',
       en:
-        'Project developed at Merkle DACH with creative contribution by Fred Breslau, exploring visitor presence as the primary trigger for spatial storytelling.',
+        'Interactive project exploring visitor presence as the primary trigger for spatial storytelling.\nIn partnership with Dentsu / Merkle.',
     },
     deliverables: {
       'pt-BR': [
-        'Direção Criativa (Merkle DACH · Fred Breslau)',
+        'Direção Criativa',
         'Interação Baseada em Presença',
-        'Sistema Audiovisual em Tempo Real',
+        'Em parceria com Dentsu / Merkle',
       ],
       en: [
-        'Creative Direction (Merkle DACH · Fred Breslau)',
+        'Creative Direction',
         'Presence-Driven Interaction',
-        'Real-Time Audiovisual System',
+        'In partnership with Dentsu / Merkle',
       ],
     },
   },

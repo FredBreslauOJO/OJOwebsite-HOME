@@ -47,29 +47,21 @@ headerSlot.appendChild(globalTopbar.el);
 
 /**
  * MODELOS 3D DOS PRÊMIOS NO FUNDO ATRÁS DO TEXTO:
- * Aceita tanto .fbx quanto .glb e normaliza automaticamente centro e escala.
+ * Ordem cronológica: 2021 (Red Dot BMW) -> 2023 (Webby Devenir) -> 2023 (w3 Devenir) -> 2026 (Red Dot Siemens)
  */
 const AWARD_3D_SLOTS = {
-  'red-dot-siemens': {
-    modelUrl: './assets/3D_Objects/reddot.fbx',
-    targetSize: 4.0,
-    offset: [0, 0.05, -2.5],
-    tintColor: 0xb91c26,
-    emissiveColor: 0x3b070b,
-    rotYOffset: 0,
-  },
   'red-dot-bmw': {
     modelUrl: './assets/3D_Objects/reddot.fbx',
-    targetSize: 4.0,
-    offset: [0, 0.05, -2.5],
+    targetSize: 4.1,
+    offset: [0, 0.05, -3.1],
     tintColor: 0xb91c26,
     emissiveColor: 0x3b070b,
-    rotYOffset: 0.18,
+    rotYOffset: -0.14,
   },
   'webby-devenir': {
     modelUrl: null,
     targetSize: 2.6,
-    offset: [0, 0.05, -2.5],
+    offset: [0, 0.05, -2.8],
     tintColor: 0xc9b6e4,
     emissiveColor: 0x1e1633,
     rotYOffset: 0,
@@ -77,10 +69,18 @@ const AWARD_3D_SLOTS = {
   'w3-devenir': {
     modelUrl: null,
     targetSize: 2.6,
-    offset: [0, 0.05, -2.5],
+    offset: [0, 0.05, -2.8],
     tintColor: 0x9fd3c7,
     emissiveColor: 0x102824,
-    rotYOffset: 0,
+    rotYOffset: 0.25,
+  },
+  'red-dot-siemens': {
+    modelUrl: './assets/3D_Objects/reddot.fbx',
+    targetSize: 4.1,
+    offset: [0, 0.05, -3.1],
+    tintColor: 0xb91c26,
+    emissiveColor: 0x3b070b,
+    rotYOffset: 0.14,
   },
 };
 
@@ -109,87 +109,87 @@ const STATIONS = [
     },
   },
   {
-    id: 'award-siemens',
-    num: '02',
-    awardSlot: 'red-dot-siemens',
-    navLabel: { 'pt-BR': '02 · RED DOT 26', en: '02 · RED DOT 26' },
-    kicker: { 'pt-BR': 'RECONHECIMENTO · RED DOT AWARD 2026', en: 'RECOGNITION · RED DOT AWARD 2026' },
-    title: { 'pt-BR': 'Siemens Experience Room', en: 'Siemens Experience Room' },
-    meta: { 'pt-BR': 'ZUG · ESPAÇO IMERSIVO GUIADO POR VOZ E IA', en: 'ZUG · VOICE & AI-DRIVEN IMMERSIVE SPACE' },
-    subtitle: {
-      tag: { 'pt-BR': 'RED DOT AWARD · 2026', en: 'RED DOT AWARD · 2026' },
-      text: {
-        'pt-BR': 'Ambiente imersivo e adaptativo em Zug onde a voz e as escolhas do visitante transformam o espaço e revelam o portfólio tecnológico da Siemens.',
-        en: 'Adaptive, voice- and AI-driven immersive brand space in Zug where visitor choices shape the room and reveal Siemens’ technology portfolio.',
-      },
-      credit: {
-        'pt-BR': 'Siemens · Merkle DACH · Participação criativa de Fred Breslau',
-        en: 'Siemens · Merkle DACH · Creative contribution by Fred Breslau',
-      },
-      link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/siemens-experience-room' },
-    },
-  },
-  {
     id: 'award-bmw',
-    num: '03',
+    num: '02',
     awardSlot: 'red-dot-bmw',
-    navLabel: { 'pt-BR': '03 · RED DOT BMW', en: '03 · RED DOT BMW' },
-    kicker: { 'pt-BR': 'RECONHECIMENTO · RED DOT AWARD', en: 'RECOGNITION · RED DOT AWARD' },
+    navLabel: { 'pt-BR': '02 · 2021 · RED DOT', en: '02 · 2021 · RED DOT' },
+    kicker: { 'pt-BR': '2021 · RED DOT AWARD', en: '2021 · RED DOT AWARD' },
     title: { 'pt-BR': 'BMW Global Brand Identity', en: 'BMW Global Brand Identity' },
     meta: { 'pt-BR': 'SISTEMA VISUAL GLOBAL · BMW · BMW M · BMW I', en: 'GLOBAL VISUAL SYSTEM · BMW · BMW M · BMW I' },
     subtitle: {
-      tag: { 'pt-BR': 'RED DOT AWARD · IDENTIDADE GLOBAL', en: 'RED DOT AWARD · GLOBAL IDENTITY' },
+      tag: { 'pt-BR': '2021 · RED DOT AWARD', en: '2021 · RED DOT AWARD' },
       text: {
         'pt-BR': 'Redesenho do sistema visual global unificando BMW, BMW M e BMW i com diretrizes claras de abertura e legibilidade entre meios digitais e físicos.',
         en: 'Global visual identity redesign unifying BMW, BMW M, and BMW i with clear principles for openness and legibility across digital and physical media.',
       },
       credit: {
-        'pt-BR': 'BMW Group · Participação de Fred Breslau no redesenho global',
-        en: 'BMW Group · Contribution by Fred Breslau to the global redesign',
+        'pt-BR': 'Em parceria com BECC Agency.',
+        en: 'In partnership with BECC Agency.',
       },
       link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/bmw-brand-identity' },
     },
   },
   {
-    id: 'award-webby',
-    num: '04',
+    id: 'award-devenir-webby',
+    num: '03',
     awardSlot: 'webby-devenir',
-    navLabel: { 'pt-BR': '04 · WEBBY AWARD', en: '04 · WEBBY AWARD' },
-    kicker: { 'pt-BR': 'THE WEBBY AWARDS · PEOPLE’S VOICE WINNER', en: 'THE WEBBY AWARDS · PEOPLE’S VOICE WINNER' },
+    navLabel: { 'pt-BR': '03 · 2023 · WEBBY', en: '03 · 2023 · WEBBY' },
+    kicker: { 'pt-BR': '2023 · THE WEBBY AWARDS · PEOPLE’S VOICE WINNER', en: '2023 · THE WEBBY AWARDS · PEOPLE’S VOICE WINNER' },
     title: { 'pt-BR': 'Devenir', en: 'Devenir' },
-    meta: { 'pt-BR': 'INTERFACE CÉREBRO-COMPUTADOR (EEG) · 2023', en: 'BRAIN-COMPUTER INTERFACE (EEG) · 2023' },
+    meta: { 'pt-BR': 'INTERFACE CÉREBRO-COMPUTADOR (EEG)', en: 'BRAIN-COMPUTER INTERFACE (EEG)' },
     subtitle: {
-      tag: { 'pt-BR': 'THE WEBBY AWARDS · 2023', en: 'THE WEBBY AWARDS · 2023' },
+      tag: { 'pt-BR': '2023 · THE WEBBY AWARDS', en: '2023 · THE WEBBY AWARDS' },
       text: {
         'pt-BR': 'Instalação interativa em que sinais mentais captados por um headset EEG transformam uma paisagem digital e sonora em tempo real.',
         en: 'Interactive installation where neural signals captured by an EEG headset transform a digital and sonic landscape in real time.',
       },
       credit: {
-        'pt-BR': 'Merkle Switzerland AG / Merkle DACH · Direção criativa / equipe de Fred Breslau',
-        en: 'Merkle Switzerland AG / Merkle DACH · Creative direction / team including Fred Breslau',
+        'pt-BR': 'Em parceria com Dentsu / Merkle.',
+        en: 'In partnership with Dentsu / Merkle.',
       },
       link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/devenir' },
     },
   },
   {
-    id: 'award-w3',
-    num: '05',
+    id: 'award-devenir-w3',
+    num: '04',
     awardSlot: 'w3-devenir',
-    navLabel: { 'pt-BR': '05 · W3 BEST IN SHOW', en: '05 · W3 BEST IN SHOW' },
-    kicker: { 'pt-BR': 'W3 AWARDS · BEST IN SHOW', en: 'W3 AWARDS · BEST IN SHOW' },
-    title: { 'pt-BR': 'Devenir · Best in Show', en: 'Devenir · Best in Show' },
-    meta: { 'pt-BR': 'DISTINÇÃO MÁXIMA EM TECNOLOGIAS EMERGENTES · 2023', en: 'TOP HONOR IN EMERGING TECHNOLOGIES · 2023' },
+    navLabel: { 'pt-BR': '04 · 2023 · W3', en: '04 · 2023 · W3' },
+    kicker: { 'pt-BR': '2023 · W3 AWARDS · BEST IN SHOW', en: '2023 · W3 AWARDS · BEST IN SHOW' },
+    title: { 'pt-BR': 'Devenir', en: 'Devenir' },
+    meta: { 'pt-BR': 'DISTINÇÃO MÁXIMA EM TECNOLOGIAS EMERGENTES', en: 'TOP HONOR IN EMERGING TECHNOLOGIES' },
     subtitle: {
-      tag: { 'pt-BR': 'W3 AWARDS · BEST IN SHOW · 2023', en: 'W3 AWARDS · BEST IN SHOW · 2023' },
+      tag: { 'pt-BR': '2023 · W3 AWARDS · BEST IN SHOW', en: '2023 · W3 AWARDS · BEST IN SHOW' },
       text: {
         'pt-BR': 'Reconhecimento máximo na categoria de tecnologias emergentes pela instalação interativa Devenir — A Forma Mais Pura de Interação.',
         en: 'Highest Best in Show distinction in emerging technologies for the interactive installation Devenir — The Purest Form of Interaction.',
       },
       credit: {
-        'pt-BR': 'Merkle Switzerland AG / Merkle DACH · Direção criativa / equipe de Fred Breslau',
-        en: 'Merkle Switzerland AG / Merkle DACH · Creative direction / team including Fred Breslau',
+        'pt-BR': 'Em parceria com Dentsu / Merkle.',
+        en: 'In partnership with Dentsu / Merkle.',
       },
       link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/devenir' },
+    },
+  },
+  {
+    id: 'award-siemens',
+    num: '05',
+    awardSlot: 'red-dot-siemens',
+    navLabel: { 'pt-BR': '05 · 2026 · RED DOT', en: '05 · 2026 · RED DOT' },
+    kicker: { 'pt-BR': '2026 · RED DOT AWARD', en: '2026 · RED DOT AWARD' },
+    title: { 'pt-BR': 'Siemens Experience Room', en: 'Siemens Experience Room' },
+    meta: { 'pt-BR': 'ZUG · ESPAÇO IMERSIVO GUIADO POR VOZ E IA', en: 'ZUG · VOICE & AI-DRIVEN IMMERSIVE SPACE' },
+    subtitle: {
+      tag: { 'pt-BR': '2026 · RED DOT AWARD', en: '2026 · RED DOT AWARD' },
+      text: {
+        'pt-BR': 'Ambiente imersivo e adaptativo em Zug onde a voz e as escolhas do visitante transformam o espaço e revelam o portfólio tecnológico da Siemens.',
+        en: 'Adaptive, voice- and AI-driven immersive brand space in Zug where visitor choices shape the room and reveal Siemens’ technology portfolio.',
+      },
+      credit: {
+        'pt-BR': 'Em parceria com Dentsu / Merkle.',
+        en: 'In partnership with Dentsu / Merkle.',
+      },
+      link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/siemens-experience-room' },
     },
   },
   {
@@ -344,7 +344,6 @@ const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.8);
 rimLight.position.set(-5.5, -2.5, 4.5);
 scene.add(rimLight);
 
-// Luz dedicada que acende quando a câmera chega nas estações do Red Dot
 const awardAccentLight = new THREE.PointLight(0xff4d5a, 0, 14, 1.5);
 scene.add(awardAccentLight);
 
@@ -385,7 +384,7 @@ const pMat = new THREE.PointsMaterial({
 scene.add(new THREE.Points(pGeo, pMat));
 
 // ============================================================================
-// LOADER NORMALIZADO PARA FBX E GLB (CENTRALIZA, AJUSTA ESCALA E MATERIAIS)
+// LOADER NORMALIZADO PARA FBX E GLB
 // ============================================================================
 const fbxLoader = new FBXLoader();
 const gltfLoader = new GLTFLoader();
@@ -428,7 +427,6 @@ function buildNormalizedAwardObject(rawTemplate, spec) {
     child.material = customMat;
   });
 
-  // Centraliza o pivô no centro geométrico e normaliza a maior dimensão para targetSize
   cloned.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(cloned);
   const center = new THREE.Vector3();
@@ -478,7 +476,7 @@ STATIONS.forEach((st, idx) => {
   if (!spec) return;
 
   const stationZ = -idx * STATION_SPACING;
-  const [ox, oy, oz] = spec.offset || [0, 0, -2.5];
+  const [ox, oy, oz] = spec.offset || [0, 0, -2.8];
 
   const holder = new THREE.Group();
   holder.position.set(ox, oy, stationZ + oz);
@@ -1004,7 +1002,6 @@ function animate() {
       awardAccentLight.position.set(pointer.x * 1.4, pointer.y * 1.1 + 0.4, item.stationZ + 1.8);
     }
 
-    // Movimento escultural sutil para manter a leitura da logo sempre frontal atrás do título
     item.holder.rotation.y =
       item.baseRotY + Math.sin(t * 0.65 + item.phase) * 0.22 + pointer.x * 0.28;
     item.holder.rotation.x = Math.cos(t * 0.5 + item.phase) * 0.08 - pointer.y * 0.18;
@@ -1030,7 +1027,7 @@ function animate() {
   renderer.setRenderTarget(null);
   renderer.render(postScene, postCamera);
 
-  // Atualiza títulos no eixo Z
+  // Atualiza títulos no eixo Z (janela limpa sem sobreposição entre estações)
   STATIONS.forEach((_, idx) => {
     const nodeEl = zNodeEls[idx];
     if (!nodeEl) return;
@@ -1038,7 +1035,7 @@ function animate() {
     const stationZ = -idx * STATION_SPACING;
     const dz = stationZ - focusZ;
 
-    if (dz < -24 || dz > 11 || sheetProgress > 0.78) {
+    if (dz < -15 || dz > 7.5 || sheetProgress > 0.78) {
       nodeEl.style.opacity = '0';
       return;
     }
@@ -1048,15 +1045,15 @@ function animate() {
     let blur = 0;
 
     if (dz <= 0) {
-      const u = Math.max(0, 1 - Math.abs(dz) / 24);
+      const u = Math.max(0, 1 - Math.abs(dz) / 15);
       alpha = Math.pow(u, 1.8);
-      scale = 0.58 + 0.42 * u;
-      blur = (1 - u) * 7;
+      scale = 0.64 + 0.36 * u;
+      blur = (1 - u) * 6;
     } else {
-      const u = Math.max(0, 1 - dz / 11);
+      const u = Math.max(0, 1 - dz / 7.5);
       alpha = Math.pow(u, 1.5);
-      scale = 1.0 + (1 - u) * 0.42;
-      blur = (1 - u) * 9;
+      scale = 1.0 + (1 - u) * 0.34;
+      blur = (1 - u) * 8;
     }
 
     alpha *= 1 - sheetProgress;

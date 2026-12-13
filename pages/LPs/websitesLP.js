@@ -36,7 +36,7 @@ export const WEBSITES_LP_DATA = {
       title: 'BMW Configurator',
       summary:
         'Experiência digital desenhada para permitir que o visitante explore versões, materiais e detalhes de produto por meio de gestos e navegação direta.',
-      caption: 'BMW · Interface interativa e exploração de produto.',
+      caption: 'Em parceria com BECC Agency.',
       context:
         'Facilitar a comparação de acabamentos e configurações de veículo com clareza visual e resposta imediata.',
       role:
@@ -88,7 +88,7 @@ export const WEBSITES_LP_DATA = {
       {
         num: '04',
         title: 'Autonomia para publicar e atualizar',
-        desc: 'Estruturamos componentes, idiomas e gestão de conteúdo para que a equipa atualize páginas sem depender de retrabalho.',
+        desc: 'Estruturamos componentes, idiomas e gestão de conteúdo para que a equipe atualize páginas sem depender de retrabalho.',
       },
     ],
     howItStarts: {
@@ -134,7 +134,7 @@ export const WEBSITES_LP_DATA = {
       title: 'BMW Configurator',
       summary:
         'Digital experience designed to let visitors explore versions, materials, and product details through intuitive gestures and direct navigation.',
-      caption: 'BMW · Interactive interface and product exploration.',
+      caption: 'In partnership with BECC Agency.',
       context:
         'Making vehicle finishes and configurations easy to compare with visual clarity and immediate feedback.',
       role:

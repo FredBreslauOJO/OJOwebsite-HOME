@@ -48,16 +48,18 @@ export const BRANDING_LP_DATA = {
     },
     cases: [
       {
-        meta: 'RED DOT AWARD · SISTEMA VISUAL GLOBAL',
+        meta: '2021 · RED DOT AWARD · SISTEMA VISUAL GLOBAL',
         title: 'BMW Global Brand Identity',
         desc: 'Redesenho do sistema visual global unificando BMW, BMW M e BMW i com regras claras para o ambiente digital e físico.',
+        credit: 'Em parceria com BECC Agency.',
         cta: 'Ver projeto BMW Brand Identity',
         route: '/work/bmw-brand-identity',
       },
       {
-        meta: 'COMPORTAMENTO & RESPOSTA VISUAL',
+        meta: '2023 · THE WEBBY AWARDS & W3 AWARDS BEST IN SHOW',
         title: 'Devenir',
         desc: 'Sistema visual expressivo onde luz, forma e movimento respondem a estímulos em tempo real.',
+        credit: 'Em parceria com Dentsu / Merkle.',
         cta: 'Ver projeto Devenir',
         route: '/work/devenir',
       },
@@ -146,16 +148,18 @@ export const BRANDING_LP_DATA = {
     },
     cases: [
       {
-        meta: 'RED DOT AWARD · GLOBAL VISUAL SYSTEM',
+        meta: '2021 · RED DOT AWARD · GLOBAL VISUAL SYSTEM',
         title: 'BMW Global Brand Identity',
         desc: 'Global visual identity redesign unifying BMW, BMW M, and BMW i with clear rules across digital and physical environments.',
+        credit: 'In partnership with BECC Agency.',
         cta: 'See the BMW Brand Identity project',
         route: '/work/bmw-brand-identity',
       },
       {
-        meta: 'BEHAVIOR & VISUAL RESPONSE',
+        meta: '2023 · THE WEBBY AWARDS & W3 AWARDS BEST IN SHOW',
         title: 'Devenir',
         desc: 'Expressive visual system where light, form, and motion respond to real-time signals.',
+        credit: 'In partnership with Dentsu / Merkle.',
         cta: 'See the Devenir project',
         route: '/work/devenir',
       },
