@@ -100,6 +100,22 @@ function smoothstepJS(e0, e1, x) {
   return t * t * (3 - 2 * t);
 }
 
+// Cria FBXLoader que resolve texturas internas do FBX (ex: skincolor.png) em memória sem gerar 404
+function createSilentTextureFBXLoader() {
+  const manager = new THREE.LoadingManager();
+  const transparentPixel =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+  manager.setURLModifier((url) => {
+    if (/\.(png|jpe?g|webp|tga|bmp|gif)(\?.*)?$/i.test(url)) {
+      return transparentPixel;
+    }
+    return url;
+  });
+
+  return new FBXLoader(manager);
+}
+
 // Evita o aviso WAI-ARIA do Chrome quando #ojoScrollGuide recebe aria-hidden="true" com botão focado
 let ariaFocusGuardInstalled = false;
 function installAriaHiddenFocusGuard() {
@@ -365,7 +381,6 @@ function analyzeAndRigMannequin(geometry) {
   const yNeckNorm = isFullBody ? 0.852 : 0.71;
   const yHeadNorm = isFullBody ? 0.925 : 0.86;
 
-  // Perfil real do tronco/quadril em 26 fatias horizontais pelo vão de ar entre tronco e braços
   const SLICE_COUNT = 26;
   const sliceYMin = isFullBody ? 0.28 : 0.02;
   const sliceYMax = yArmpitNorm;
@@ -414,7 +429,6 @@ function analyzeAndRigMannequin(geometry) {
   );
   const waistMaxX = sliceTrunkLimit[waistSliceIdx] || chestHalfWidth * 0.88;
 
-  // Centros reais da Cabeça, Pescoço e Tórax
   const headCenter = new THREE.Vector3();
   const neckPivot = new THREE.Vector3();
   const chestPivot = new THREE.Vector3();
@@ -658,7 +672,6 @@ function analyzeAndRigMannequin(geometry) {
     const cz = (vA.z + vB.z + vC.z) / 3;
     const nz = (nA.z + nB.z + nC.z) / 3;
 
-    // Mantém os checkpoints do torso na região frontal acessível (evita flancos ocultos sob os braços)
     if (z0 === 0 && nz > 0.46) {
       zoneCandidatePoints[0].push(new THREE.Vector3(cx, cy, cz));
     } else if (z0 === 1 && vertexFeaturedHand[i0] === 1 && nz > -0.35) {
@@ -1497,7 +1510,6 @@ export function createConceptExperience(arg1, arg2) {
 
   injectConceptHudStyles();
 
-  // Remove eventual HUD antigo caso o container seja remontado
   container.querySelectorAll('.aug-hud-wrap').forEach((n) => n.remove());
 
   const scene = new THREE.Scene();
@@ -1595,7 +1607,7 @@ export function createConceptExperience(arg1, arg2) {
   rigGroup.position.set(0.11, 0.0, 0.0);
   scene.add(rigGroup);
 
-  // 2. Shader da Pele Escultural (Derivadas dFdx/dFdy fora de branches para D3D11/ANGLE)
+  // 2. Shader da Pele Escultural
   const skinMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
@@ -2139,7 +2151,6 @@ export function createConceptExperience(arg1, arg2) {
     const { landmarks, H, naturalArmDropZ } = rigData;
 
     if (activeStageIdx === 0) {
-      // 01 · TORSO: Postura editorial serena
       targetBoneEulers[1].set(-0.02, 0.07, -0.025);
       targetBoneEulers[2].set(-0.03, 0.08, 0.02);
       targetBoneEulers[3].set(0.03, -0.08, 0.03);
@@ -2148,7 +2159,6 @@ export function createConceptExperience(arg1, arg2) {
       targetBoneEulers[6].set(-0.14, 0.0, 0.06);
       targetBoneEulers[7].set(0.04, 0.0, -(naturalArmDropZ + 0.05));
     } else if (activeStageIdx === 1) {
-      // 02 · MÃOS: Ergue antebraço e mão direita para a luz frontal (close-up Luva de Cristal)
       targetBoneEulers[1].set(0.0, -0.06, 0.015);
       targetBoneEulers[2].set(0.02, -0.10, 0.0);
       targetBoneEulers[3].set(0.08, 0.12, -0.03);
@@ -2157,7 +2167,6 @@ export function createConceptExperience(arg1, arg2) {
       targetBoneEulers[6].set(-0.42, 0.16, 0.18);
       targetBoneEulers[7].set(0.04, 0.0, -(naturalArmDropZ + 0.06));
     } else {
-      // 03 · CABEÇA: Retrato 3/4 de moda valorizando face, têmporas e coroa
       targetBoneEulers[1].set(-0.02, 0.05, 0.0);
       targetBoneEulers[2].set(-0.04, 0.12, -0.02);
       targetBoneEulers[3].set(-0.03, -0.14, 0.04);
@@ -2870,7 +2879,7 @@ export function createConceptExperience(arg1, arg2) {
   // Monta primeiro o fallback instantâneo para não haver frame vazio e substitui assim que o FBX carrega
   mountMannequinGeometry(buildFallbackMannequinGeometry());
 
-  const fbxLoader = new FBXLoader();
+  const fbxLoader = createSilentTextureFBXLoader();
   fbxLoader.load(
     CONCEPT_SENSES_CONFIG.externalFbxUrl,
     (fbxGroup) => {

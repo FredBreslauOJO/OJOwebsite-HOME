@@ -283,22 +283,29 @@ function injectSpatialAboutStyles() {
   st.textContent = `
     body.is-spatial-about-active {
       overflow: hidden !important;
-      height: 100%;
+      height: 100vh !important;
+      height: 100dvh !important;
+    }
+
+    /* Anula perspective: 1050px do #institutional-view para não achatar position: fixed para 0px */
+    body.is-spatial-about-active #institutional-view {
+      perspective: none !important;
+      transform: none !important;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
     }
 
     body.is-spatial-about-active #app-shell {
       padding-top: 0 !important;
     }
 
-    body.is-spatial-about-active .ojo-cursor-dot.is-ready {
-      opacity: 1;
-    }
-
     .az-spatial-root {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       background: #080a0f;
       color: #f3f0ea;
@@ -546,15 +553,29 @@ function injectSpatialAboutStyles() {
 
 const rawModelCache = new Map();
 
+function createSilentLoadingManager() {
+  const manager = new THREE.LoadingManager();
+  const transparentPixel =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  manager.setURLModifier((url) => {
+    if (/\.(png|jpe?g|webp|tga|bmp|gif)(\?.*)?$/i.test(url)) {
+      return transparentPixel;
+    }
+    return url;
+  });
+  return manager;
+}
+
 function fetchRawModel(url) {
   if (rawModelCache.has(url)) return rawModelCache.get(url);
 
   const isFbx = url.toLowerCase().endsWith('.fbx');
+  const manager = createSilentLoadingManager();
   const promise = new Promise((resolve, reject) => {
     if (isFbx) {
-      new FBXLoader().load(url, resolve, undefined, reject);
+      new FBXLoader(manager).load(url, resolve, undefined, reject);
     } else {
-      new GLTFLoader().load(url, (gltf) => resolve(gltf.scene), undefined, reject);
+      new GLTFLoader(manager).load(url, (gltf) => resolve(gltf.scene), undefined, reject);
     }
   });
 
@@ -683,7 +704,12 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   // ==========================================================================
   // 1. CENA THREE.JS + POST-PROCESSING ÓPTICO + MODELO 3D RED DOT
   // ==========================================================================
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: true,
+  });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1139,6 +1165,14 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     baseOptics = parseFloat(opticsSlider.value);
   });
 
+  const onSheetScroll = () => {
+    const topbarEl = document.querySelector('.ojo-global-topbar');
+    if (topbarEl) {
+      topbarEl.classList.toggle('is-scrolled', sheetOverlayEl.scrollTop > 24);
+    }
+  };
+  sheetOverlayEl.addEventListener('scroll', onSheetScroll, { passive: true });
+
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   const onPointerMove = (e) => {
     pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
@@ -1351,6 +1385,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     navState.tween?.kill();
     offLang?.();
 
+    sheetOverlayEl.removeEventListener('scroll', onSheetScroll);
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('wheel', onWheel);
     window.removeEventListener('touchstart', onTouchStart);
@@ -1359,6 +1394,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     window.removeEventListener('resize', onResize);
 
     document.body.classList.remove('is-spatial-about-active');
+    document.querySelector('.ojo-global-topbar')?.classList.remove('is-scrolled');
 
     ringGeo.dispose();
     ringMat.dispose();
