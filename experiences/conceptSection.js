@@ -12,40 +12,36 @@ import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 export const CONCEPT_SENSES_CONFIG = {
   targetHeightMeters: 1.8,
   autoAdvanceDelayMs: 3200,
-  contactSeconds: [12, 9, 10],
-  completionThreshold: 0.72,
+  completionThreshold: 0.68,
   tactileAudioEnabled: true,
   tactileAudioGain: 0.012,
 };
 
-const CHECKPOINTS_PER_ZONE = 16;
-const TOTAL_CHECKPOINTS = CHECKPOINTS_PER_ZONE * 3; // 48 vec4 uniforms
-
 // Paletas minerais alinhadas às famílias do Capítulo 07
 const ZONE_MINERAL_PALETTES = [
-  // 0: Torso — Prasiolita Sálvia & Âmbar com inclusões douradas
+  // 0: Torso — Topázio dourado com inclusões douradas
   {
-    deep: new THREE.Color('#1b2c1d'),
-    body: new THREE.Color('#6e8c63'),
-    core: new THREE.Color('#ffcf70'),
-    edge: new THREE.Color('#e9f5d0'),
+    deep: new THREE.Color('#622505'),
+    body: new THREE.Color('#ed850f'),
+    core: new THREE.Color('#ffc04b'),
+    edge: new THREE.Color('#ffedb5'),
     rim: new THREE.Color('#dbeafe'),
     pyrite: new THREE.Color('#f5b935'),
   },
-  // 1: Mãos (Luva de Cristal) — Safira Glacial & Ciano Elétrico
+  // 1: Mãos (Luva de Cristal) — Topázio azul
   {
-    deep: new THREE.Color('#09245a'),
-    body: new THREE.Color('#1f74e8'),
-    core: new THREE.Color('#28f7ff'),
+    deep: new THREE.Color('#07396d'),
+    body: new THREE.Color('#009cca'),
+    core: new THREE.Color('#3bdafa'),
     edge: new THREE.Color('#c8f9ff'),
     rim: new THREE.Color('#e2e8f0'),
     pyrite: new THREE.Color('#99f6e4'),
   },
   // 2: Cabeça (Coroa) — Ametista Imperial & Opala Lunar
   {
-    deep: new THREE.Color('#1f0d38'),
-    body: new THREE.Color('#7842bd'),
-    core: new THREE.Color('#f778c8'),
+    deep: new THREE.Color('#350751'),
+    body: new THREE.Color('#9123db'),
+    core: new THREE.Color('#cc68ff'),
     edge: new THREE.Color('#f5e8ff'),
     rim: new THREE.Color('#cbd5e1'),
     pyrite: new THREE.Color('#fcd34d'),
@@ -71,8 +67,8 @@ const FOCUS_STAGES = [
     num: '02',
     labelPt: 'MÃOS',
     labelEn: 'HANDS',
-    hintPt: 'PINTE A MÃO · LUVA DE CRISTAL',
-    hintEn: 'PAINT THE HAND · CRYSTAL GLOVE',
+    hintPt: 'PINTE A MÃO E O ANTEBRAÇO',
+    hintEn: 'PAINT THE HAND AND FOREARM',
     haloCol: '#112542',
     accentCol: '#4de8ff',
     brushRadius: 0.067,
@@ -319,7 +315,7 @@ function buildFiligreeTendrilGeometry() {
 // ANÁLISE ANATÔMICA SOBRE CHARACTER.FBX + AMOSTRAGEM ESTRATIFICADA POR ZONA
 // ============================================================================
 // Todas as medidas, inclusive o pincel, usam metros no espaço de rigGroup.
-const focusParts = [['Torso', 'Abdomen'], ['Hand_R'], ['Head_2']];
+const focusParts = [['Torso', 'Abdomen'], ['Hand_R', 'LowerArm_R'], ['Head_2']];
 function analyzeCharacterRigAndSurface(charInst) {
   const { root, parts } = charInst;
   const rig = root.parent;
@@ -420,7 +416,6 @@ function analyzeCharacterRigAndSurface(charInst) {
       const cx = (pA.x + pB.x + pC.x) / 3;
       const cy = (pA.y + pB.y + pC.y) / 3;
       const cz = (pA.z + pB.z + pC.z) / 3;
-      const nz = (nA.z + nB.z + nC.z) / 3;
       v1.subVectors(pB, pA);
       v2.subVectors(pC, pA);
       let weight = cr.crossVectors(v1, v2).length() * 0.5;
@@ -438,14 +433,14 @@ function analyzeCharacterRigAndSurface(charInst) {
       const fm = clamp((faceEllip - 0.72) / 0.42, 0.0, 1.0);
       rawFaceMask.push(fm);
 
-      if (nz > 0.05 && (zone !== 2 || fm > 0.18)) {
+      if (zone !== 2 || fm > 0.18) {
         zoneTris[zone].push(triIndex);
         // Faixas orgânicas com respiros entre as colônias.
         const ridge = Math.sin(24 * cx + 12 * cy + 1.8 * Math.sin(19 * cy + 11 * cz));
         const density = zone === 0 ? 0.12 + 0.88 * ((1 + ridge) / 2) ** 2
           : zone === 1 ? 0.4 + 0.6 * Math.abs(ridge)
           : 0.08 + 0.92 * clamp(0.5 + (cy-headPos.y) * 8, 0, 1) ** 2;
-        zoneTotals[zone] += weight * density;
+        zoneTotals[zone] += weight * density * (mesh.name === "Hand_R" ? 1.65 : 1);
         zoneCdfs[zone].push(zoneTotals[zone]);
       }
     }
@@ -514,49 +509,9 @@ function analyzeCharacterRigAndSurface(charInst) {
     return zoneIdx === 2 ? rawFaceMask[triIdx] : 1.0;
   }
 
-  // Seleciona 48 checkpoints estratificados (16 por zona) para pintura persistente e progresso
-  const checkpoints = [];
-  const tmpPt = new THREE.Vector3();
-  const tmpN = new THREE.Vector3();
-  const tmpT = new THREE.Vector3();
-
-  for (let z = 0; z < 3; z++) {
-    const picked = [];
-    const poolCount = zoneTris[z].length;
-    if (poolCount > 0) {
-      sampleInZone(z, tmpPt, tmpN, tmpT);
-      picked.push(tmpPt.clone());
-
-      while (picked.length < CHECKPOINTS_PER_ZONE) {
-        let bestPt = picked[0];
-        let bestMinDist = -1;
-        const candidates = Math.min(220, Math.max(24, poolCount));
-        for (let k = 0; k < candidates; k++) {
-          sampleInZone(z, tmpPt, tmpN, tmpT);
-          let minD = Infinity;
-          for (let j = 0; j < picked.length; j++) {
-            const d = tmpPt.distanceToSquared(picked[j]);
-            if (d < minD) minD = d;
-          }
-          if (minD > bestMinDist) {
-            bestMinDist = minD;
-            bestPt = tmpPt.clone();
-          }
-        }
-        picked.push(bestPt);
-      }
-    } else {
-      throw new Error("No triangles for " + focusParts[z]);
-    }
-
-    for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
-      checkpoints.push({ zone: z, restPos: picked[j], energy: 0 });
-    }
-  }
-
   // O raio passa ao espaço local do jardim; evita recalcular skinning a cada pincelada.
   const surfaces = zones.map(group => group.map(mesh => new THREE.Mesh(posed.get(mesh), mesh.material)));
-  return { bounds, zones, posed, surfaces, sampleInZone, checkpoints };
+  return { bounds, zones, posed, surfaces, sampleInZone };
 }
 
 function buildTrackableInstancedMesh(baseGeo, specsList, material) {
@@ -619,6 +574,7 @@ function buildTrackableInstancedMesh(baseGeo, specsList, material) {
     mesh,
     count,
     restCoords,
+    normals: aRootNorm,
     targetReveal,
     aState,
     stateAttr,
@@ -674,9 +630,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
     }
   };
 
-  pushCrystalClusters(0, 22, 3, 0.017, 0.045, 0.10); // Torso: toques minerais entre flores
-  pushCrystalClusters(1, 64, 3, 0.012, 0.037, 0.72); // Mãos: luva de cristal safira
-  pushCrystalClusters(2, 31, 3, 0.012, 0.042, 0.22); // Cabeça: coroa de ametista
+  pushCrystalClusters(0, 52, 3, 0.017, 0.045, 0.10); // Torso: toques minerais entre flores
+  pushCrystalClusters(1, 205, 3, 0.012, 0.037, 0.72); // Mãos: topázio azul
+  pushCrystalClusters(2, 73, 3, 0.012, 0.042, 0.22); // Cabeça: coroa de ametista
 
   const flowerSpecs = [];
   const pushFlowers = (zoneIdx, count, minSc, maxSc) => {
@@ -694,16 +650,16 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
         ty: tan.y,
         tz: tan.z,
         seed: Math.random(),
-        scale: (minSc + Math.random() * (maxSc - minSc)) * (0.5 + 0.5 * mask),
-        variant: zoneIdx === 2 ? 0.72 + Math.random() * 0.26 : zoneIdx === 1 ? 0.18 : Math.random() * 0.64,
+        scale: (minSc + Math.pow(Math.random(), zoneIdx === 0 ? 1.55 : 1) * (maxSc - minSc)) * (0.5 + 0.5 * mask),
+        variant: zoneIdx === 2 ? 0.72 + Math.random() * 0.26 : zoneIdx === 1 ? 0.18 : 0.28 + Math.random() * 0.38,
         sweep: 0,
       });
     }
   };
 
-  pushFlowers(0, 168, 0.015, 0.052); // Torso: tema floral principal
-  pushFlowers(1, 34, 0.006, 0.014);
-  pushFlowers(2, 86, 0.009, 0.026); // Cabeça: microflores delicadas
+  pushFlowers(0, 430, 0.013, 0.086); // Torso: tema floral principal
+  pushFlowers(1, 115, 0.006, 0.014);
+  pushFlowers(2, 185, 0.009, 0.026); // Cabeça: microflores delicadas
 
   const tendrilSpecs = [];
   const pushTendrils = (zoneIdx, count, minSc, maxSc, metallicFlag) => {
@@ -728,9 +684,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
     }
   };
 
-  pushTendrils(0, 105, 0.035, 0.092, 0.85); // Torso: caules botânicos
-  pushTendrils(1, 76, 0.016, 0.046, 0.15); // Mãos: filigrana cromada
-  pushTendrils(2, 53, 0.015, 0.048, 0.45); // Cabeça: ramos finos mistos
+  pushTendrils(0, 235, 0.035, 0.092, 0.85); // Torso: caules botânicos
+  pushTendrils(1, 240, 0.016, 0.046, 0.15); // Mãos: filigrana cromada
+  pushTendrils(2, 118, 0.015, 0.048, 0.45); // Cabeça: ramos finos mistos
 
   return {
     crystals: buildTrackableInstancedMesh(buildChiseledShardGeometry(), crystalSpecs, materials.crystal),
@@ -780,27 +736,43 @@ function createSensoryAudio() {
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
 
-  function tone(freq, start, amplitude, tail) {
+  function tone(freq, start, amplitude, tail, attack = 0.32, vibrato = false) {
     const osc = ctx.createOscillator(), env = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.value = freq;
+    if (vibrato) {
+      const lfo = ctx.createOscillator(), depth = ctx.createGain();
+      lfo.frequency.value = 4.6;
+      depth.gain.value = 4;
+      lfo.connect(depth).connect(osc.detune);
+      lfo.start(start);
+      lfo.stop(start + tail);
+    }
     env.gain.setValueAtTime(0, start);
-    env.gain.linearRampToValueAtTime(amplitude, start + 0.32);
+    env.gain.linearRampToValueAtTime(amplitude, start + attack);
     env.gain.exponentialRampToValueAtTime(0.00001, start + tail);
     osc.connect(env).connect(ctx.destination);
     osc.start(start);
     osc.stop(start + tail + 0.04);
   }
 
-  function playBrushGrain(zoneIdx, progress) {
+  function playBrushGrain(zoneIdx, mineralShare) {
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden || ctx?.state !== 'running') return;
     const now = ctx.currentTime;
-    if (now - lastGrainTime < 1.25) return;
+    if (now - lastGrainTime < 1.1) return;
     lastGrainTime = now;
-    const freq = scales[zoneIdx][note++ % 4];
+    const freq = scales[zoneIdx][[0,2,1,3,2,0,3,1][note++ % 8]];
     const gain = CONCEPT_SENSES_CONFIG.tactileAudioGain;
-    tone(freq, now, gain, 3.5);
-    tone(freq * 2.002, now + 0.15, gain * (0.08 + 0.1 * progress), 2.4);
+    if (mineralShare > 0.45) {
+      // Parciais inarmônicos e ataque curto de um sino suspenso.
+      tone(freq * 2, now, gain * 0.52, 4.2, 0.024);
+      tone(freq * 4.76, now, gain * 0.13, 1.9, 0.012);
+      tone(freq * 2.009, now + 0.07, gain * 0.18, 3.3, 0.05);
+    } else {
+      tone(freq, now, gain, 3.5, 0.29, true);
+      tone(freq * 2, now + 0.08, gain * 0.18, 2.5);
+      tone(freq * 3, now + 0.12, gain * 0.045, 1.6);
+    }
   }
 
   function playStageCompleteChord() {
@@ -1041,14 +1013,8 @@ export function createConceptExperience(arg1, arg2) {
 
   const audio = createSensoryAudio();
 
-  const paintCheckpointsUniform = Array.from(
-    { length: TOTAL_CHECKPOINTS },
-    () => new THREE.Vector4(0, 0, 0, 0)
-  );
-
   const sharedUniforms = {
     uTime: { value: 0 },
-    uPaintNodes: { value: paintCheckpointsUniform },
     uLiveCursor: { value: new THREE.Vector4(0, 0, 0, 0) },
     uHaloCol: { value: new THREE.Color(FOCUS_STAGES[0].haloCol) },
     uAccentCol: { value: new THREE.Color(FOCUS_STAGES[0].accentCol) },
@@ -1316,6 +1282,7 @@ export function createConceptExperience(arg1, arg2) {
         float sa = sin(tiltAngle);
 
         vec3 lp = position * (maxScale * (0.04 + 0.96 * g));
+        if (vVariant >= 0.36 && vVariant < 0.68) lp.y -= maxScale * g * 0.075 * smoothstep(0.8,1.0,aPetal.w) * exp(-100.0 * pow(abs(aPetal.z-0.5),2.0));
         vec3 flowerVec = P_side * lp.x + (N * ca + P_dir * sa) * lp.y + (P_dir * ca - N * sa) * lp.z;
         vec3 flowerNorm = normalize(
           P_side * normal.x + (N * ca + P_dir * sa) * normal.y + (P_dir * ca - N * sa) * normal.z
@@ -1343,9 +1310,9 @@ export function createConceptExperience(arg1, arg2) {
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.3);
 
         vec3 porcelainIvory = vec3(0.95, 0.91, 0.84);
-        vec3 celadonJade = vec3(0.54, 0.79, 0.70);
-        vec3 coutureBlush = vec3(0.89, 0.54, 0.58);
-        vec3 orchidLilac = vec3(0.80, 0.62, 0.94);
+        vec3 celadonJade = vec3(0.33, 0.72, 0.43);
+        vec3 coutureBlush = vec3(1.0, 0.31, 0.48);
+        vec3 orchidLilac = vec3(0.76, 0.39, 0.96);
         vec3 warmNectar = vec3(0.98, 0.76, 0.42);
 
         vec3 tipCol = vVariant < 0.36
@@ -1354,6 +1321,10 @@ export function createConceptExperience(arg1, arg2) {
 
         vec3 petalAlbedo = mix(warmNectar, mix(porcelainIvory, tipCol, 0.72), smoothstep(0.0, 0.58, vPetalUv.y));
 
+        if (vVariant >= 0.36 && vVariant < 0.68) {
+          vec3 sakura = mix(vec3(0.84,0.07,0.21), vec3(1.0,0.66,0.74), smoothstep(0.06,0.92,vPetalUv.y));
+          petalAlbedo = mix(petalAlbedo, sakura, 0.84);
+        }
         vec3 L1 = normalize(vec3(0.62, 0.72, 0.52));
         vec3 L2 = normalize(vec3(-0.78, 0.35, -0.50));
         float wrap1 = max((dot(N, L1) + 0.45) / 1.45, 0.0);
@@ -1456,7 +1427,6 @@ export function createConceptExperience(arg1, arg2) {
   let surfaceInfo = null;
   let instLayers = null;
 
-  const contactTime = [0,0,0];
   const zoneProgress = [0, 0, 0];
   const zoneCompleted = [false, false, false];
   let activeStageIdx = 0;
@@ -1546,12 +1516,6 @@ export function createConceptExperience(arg1, arg2) {
     rigGroup.add(charInst.root);
 
     surfaceInfo = analyzeCharacterRigAndSurface(charInst);
-    for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
-      const cp = surfaceInfo.checkpoints[i];
-      cp.energy = 0;
-      paintCheckpointsUniform[i].set(cp.restPos.x, cp.restPos.y, cp.restPos.z, 0.0);
-    }
-
     instLayers = buildZoneGrowthLayers(surfaceInfo, {
       crystal: crystalMaterial,
       flower: flowerMaterial,
@@ -1690,7 +1654,7 @@ export function createConceptExperience(arg1, arg2) {
   function updateHudDOM() {
     const pt = isPt();
     const st = FOCUS_STAGES[activeStageIdx];
-    const pct = Math.round(zoneProgress[activeStageIdx] * 100);
+    const pct = Math.floor(zoneProgress[activeStageIdx] * 100);
     const allDone = zoneCompleted[0] && zoneCompleted[1] && zoneCompleted[2];
 
     hudWrap.style.setProperty('--aug-accent', st.accentCol);
@@ -1701,7 +1665,9 @@ export function createConceptExperience(arg1, arg2) {
         ? pt
           ? '3/3 SENTIDOS DESPERTOS · ESCULTURA COMPLETA'
           : '3/3 SENSES AWAKENED · SCULPTURE COMPLETE'
-        : pt
+        : zoneProgress[activeStageIdx] > 0.38
+          ? (pt ? "ARRASTE O FUNDO PARA PINTAR O OUTRO LADO" : "DRAG THE BACKGROUND TO PAINT THE OTHER SIDE")
+          : pt
           ? st.hintPt
           : st.hintEn;
     }
@@ -1725,15 +1691,8 @@ export function createConceptExperience(arg1, arg2) {
   function resetAllPaintedGrowth() {
     clearTimeout(autoAdvanceTimer);
     for (let z = 0; z < 3; z++) {
-      contactTime[z] = 0;
       zoneProgress[z] = 0;
       zoneCompleted[z] = false;
-    }
-    if (surfaceInfo) {
-      for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
-        surfaceInfo.checkpoints[i].energy = 0;
-        paintCheckpointsUniform[i].w = 0;
-      }
     }
     if (instLayers) {
       for (const layer of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
@@ -1773,7 +1732,6 @@ export function createConceptExperience(arg1, arg2) {
 
   function paintAtRootLocalPosition(rootPt, velocityNorm, dt) {
     const dose = dt * (1 - 0.55 * velocityNorm);
-    contactTime[activeStageIdx] += dose;
     if (!surfaceInfo || !instLayers) return;
 
     const stCfg = FOCUS_STAGES[activeStageIdx];
@@ -1784,6 +1742,7 @@ export function createConceptExperience(arg1, arg2) {
     strokeSamples++;
     gentleStrokeAccum += 1.0 - clamp(velocityNorm, 0, 1);
 
+    let mineral = 0, plant = 0;
     const layers = [instLayers.crystals, instLayers.flowers, instLayers.tendrils];
     for (let l = 0; l < layers.length; l++) {
       const lay = layers[l];
@@ -1800,49 +1759,40 @@ export function createConceptExperience(arg1, arg2) {
         const dSq = dx * dx + dy * dy + dz * dz;
         if (dSq > brushRSq) continue;
 
+        // Não atravessar a palma nem pintar a face oposta de uma superfície fina.
+        const n = lay.normals, j = i * 3, view = raycaster.ray.direction;
+        if (n[j]*view.x + n[j+1]*view.y + n[j+2]*view.z >= 0) continue;
         const falloff = 1.0 - Math.sqrt(dSq) / brushR;
-        const nextVal = clamp(targets[i] + falloff * dose * 3.4, 0, 1);
-        if (nextVal > targets[i]) targets[i] = nextVal;
+        const ceiling = Math.min(1, falloff * 3);
+        const nextVal = Math.min(ceiling, targets[i] + falloff * dose * 1.65);
+        const delta = nextVal - targets[i];
+        if (delta <= 0.000001) continue;
+        if (lay === instLayers.crystals) mineral += delta;
+        else plant += delta;
+        targets[i] = nextVal;
         state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.22);
       }
     }
 
-    const cps = surfaceInfo.checkpoints;
-    const cpRadius = brushR * 1.45;
-    const lastPercent = Math.floor(zoneProgress[activeStageIdx] * 100);
+    if (mineral + plant > 0.001) audio.playBrushGrain(activeStageIdx, mineral / (mineral + plant));
+  }
 
-    for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
-      const cp = cps[i];
-      if (cp.zone !== activeStageIdx) continue;
-      const d = cp.restPos.distanceTo(rootPt);
-      if (d < cpRadius) {
-        const gain = (1.0 - d / cpRadius) * dose * 1.2;
-        const prev = cp.energy;
-        cp.energy = clamp(prev + gain, 0, 1);
-        paintCheckpointsUniform[i].w = cp.energy;
-
+  function updateGrowthProgress() {
+    if (zoneCompleted[activeStageIdx]) return;
+    let visible = 0, total = 0;
+    for (const layer of [instLayers.flowers, instLayers.crystals, instLayers.tendrils]) {
+      for (let i = 0; i < layer.count; i++) {
+        if (layer.instanceZone[i] !== activeStageIdx) continue;
+        visible += layer.aState[2*i];
+        total++;
       }
     }
+    const prev = zoneProgress[activeStageIdx];
+    const progress = Math.min(1, visible / Math.max(1, total * CONCEPT_SENSES_CONFIG.completionThreshold));
+    zoneProgress[activeStageIdx] = progress;
+    if (Math.floor(progress * 100) !== Math.floor(prev * 100)) updateHudDOM();
 
-    for (let z = 0; z < 3; z++) {
-      let sum = 0;
-      const base = z * CHECKPOINTS_PER_ZONE;
-      for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
-        sum += cps[base + j].energy;
-      }
-      const raw = sum / CHECKPOINTS_PER_ZONE;
-      const normProg = clamp(raw / CONCEPT_SENSES_CONFIG.completionThreshold, 0, 1);
-      const dwell = contactTime[z] / CONCEPT_SENSES_CONFIG.contactSeconds[z];
-      zoneProgress[z] = Math.min(dwell, normProg >= 0.95 ? 1 : normProg);
-    }
-
-    audio.playBrushGrain(activeStageIdx, zoneProgress[activeStageIdx]);
-
-    if (Math.floor(zoneProgress[activeStageIdx] * 100) !== lastPercent) {
-      updateHudDOM();
-    }
-
-    if (!zoneCompleted[activeStageIdx] && zoneProgress[activeStageIdx] >= 0.999) {
+    if (!zoneCompleted[activeStageIdx] && zoneProgress[activeStageIdx] >= 1) {
       zoneCompleted[activeStageIdx] = true;
       zoneProgress[activeStageIdx] = 1.0;
       audio.playStageCompleteChord();
@@ -1971,7 +1921,7 @@ export function createConceptExperience(arg1, arg2) {
       const dy = e.clientY - lastDragY;
       lastDragX = e.clientX;
       lastDragY = e.clientY;
-      camRig.orbitOffsetTheta = clamp(camRig.orbitOffsetTheta - dx * 0.0055, -2.4, 2.4);
+      camRig.orbitOffsetTheta = camRig.orbitOffsetTheta - dx * 0.0065;
       camRig.orbitOffsetPhi = clamp(camRig.orbitOffsetPhi - dy * 0.0038, -0.55, 0.55);
     }
   };
@@ -2111,6 +2061,7 @@ export function createConceptExperience(arg1, arg2) {
 
         if (dirty) lay.stateAttr.needsUpdate = true;
       }
+      if (running) updateGrowthProgress();
     }
 
     if (!forceWarmupFrame && running) {
