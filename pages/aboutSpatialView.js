@@ -17,6 +17,7 @@ import {
 const AWARD_3D_SLOTS = {
   'red-dot-bmw': {
     modelUrl: './assets/3D_Objects/reddot.fbx',
+    materialType: 'lacquer',
     targetSize: 4.1,
     offset: [0, 0.05, -3.1],
     tintColor: 0xb91c26,
@@ -24,15 +25,17 @@ const AWARD_3D_SLOTS = {
     rotYOffset: -0.14,
   },
   'webby-devenir': {
-    modelUrl: null,
-    targetSize: 2.6,
-    offset: [0, 0.05, -2.8],
-    tintColor: 0xc9b6e4,
-    emissiveColor: 0x1e1633,
-    rotYOffset: 0,
+    modelUrl: './assets/3D_Objects/Webby.fbx',
+    materialType: 'chrome',
+    targetSize: 3.9,
+    offset: [0, 0.05, -3.1],
+    tintColor: 0xf4f6fa,
+    emissiveColor: 0x161a24,
+    rotYOffset: -0.16,
   },
   'w3-devenir': {
     modelUrl: null,
+    materialType: 'glass',
     targetSize: 2.6,
     offset: [0, 0.05, -2.8],
     tintColor: 0x9fd3c7,
@@ -41,6 +44,7 @@ const AWARD_3D_SLOTS = {
   },
   'red-dot-siemens': {
     modelUrl: './assets/3D_Objects/reddot.fbx',
+    materialType: 'lacquer',
     targetSize: 4.1,
     offset: [0, 0.05, -3.1],
     tintColor: 0xb91c26,
@@ -581,10 +585,87 @@ function fetchRawModel(url) {
   return promise;
 }
 
-function buildNormalizedAwardObject(rawTemplate, spec) {
-  const cloned = rawTemplate.clone(true);
+function createStudioChromeEnvMap(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
 
-  const customMat = new THREE.MeshPhysicalMaterial({
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x090b10);
+
+  const softboxGeo = new THREE.PlaneGeometry(1, 1);
+
+  const topBox = new THREE.Mesh(
+    softboxGeo,
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+  );
+  topBox.position.set(0, 7, 2);
+  topBox.rotation.x = Math.PI * 0.42;
+  topBox.scale.set(14, 6, 1);
+  envScene.add(topBox);
+
+  const rightStrip = new THREE.Mesh(
+    softboxGeo,
+    new THREE.MeshBasicMaterial({ color: 0xffe8cc, side: THREE.DoubleSide })
+  );
+  rightStrip.position.set(7.5, 1.2, 3.5);
+  rightStrip.lookAt(0, 0, 0);
+  rightStrip.scale.set(3.2, 12, 1);
+  envScene.add(rightStrip);
+
+  const leftStrip = new THREE.Mesh(
+    softboxGeo,
+    new THREE.MeshBasicMaterial({ color: 0xcbd8ee, side: THREE.DoubleSide })
+  );
+  leftStrip.position.set(-7.5, -0.8, 3.0);
+  leftStrip.lookAt(0, 0, 0);
+  leftStrip.scale.set(3.0, 12, 1);
+  envScene.add(leftStrip);
+
+  const frontFill = new THREE.Mesh(
+    softboxGeo,
+    new THREE.MeshBasicMaterial({ color: 0x9aa6b8, side: THREE.DoubleSide })
+  );
+  frontFill.position.set(0, -1.5, 8.5);
+  frontFill.lookAt(0, 0, 0);
+  frontFill.scale.set(10, 5, 1);
+  envScene.add(frontFill);
+
+  const envRT = pmrem.fromScene(envScene, 0.035);
+  softboxGeo.dispose();
+  topBox.material.dispose();
+  rightStrip.material.dispose();
+  leftStrip.material.dispose();
+  frontFill.material.dispose();
+  pmrem.dispose();
+
+  return envRT;
+}
+
+function isEffectivelyVisible(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.visible === false) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
+function createAwardMaterial(spec, chromeEnvTexture) {
+  if (spec.materialType === 'chrome') {
+    return new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(spec.tintColor ?? 0xf4f6fa),
+      emissive: new THREE.Color(spec.emissiveColor ?? 0x161a24),
+      emissiveIntensity: 0.25,
+      metalness: 1.0,
+      roughness: 0.11,
+      envMap: chromeEnvTexture || null,
+      envMapIntensity: 1.45,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.07,
+    });
+  }
+
+  return new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(spec.tintColor ?? 0xb91c26),
     emissive: new THREE.Color(spec.emissiveColor ?? 0x2a0508),
     emissiveIntensity: 0.55,
@@ -593,6 +674,11 @@ function buildNormalizedAwardObject(rawTemplate, spec) {
     clearcoat: 0.85,
     clearcoatRoughness: 0.18,
   });
+}
+
+function buildNormalizedAwardObject(rawTemplate, spec, chromeEnvTexture) {
+  const cloned = rawTemplate.clone(true);
+  const customMat = createAwardMaterial(spec, chromeEnvTexture);
 
   cloned.traverse((child) => {
     if (!child.isMesh) return;
@@ -603,7 +689,23 @@ function buildNormalizedAwardObject(rawTemplate, spec) {
   });
 
   cloned.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(cloned);
+  const box = new THREE.Box3();
+  const meshBox = new THREE.Box3();
+  let hasVisibleMesh = false;
+
+  cloned.traverse((child) => {
+    if (!child.isMesh || !isEffectivelyVisible(child)) return;
+    meshBox.setFromObject(child);
+    if (!meshBox.isEmpty()) {
+      box.union(meshBox);
+      hasVisibleMesh = true;
+    }
+  });
+
+  if (!hasVisibleMesh) {
+    box.setFromObject(cloned);
+  }
+
   const center = new THREE.Vector3();
   const size = new THREE.Vector3();
   box.getCenter(center);
@@ -663,7 +765,6 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   document.body.classList.add('is-spatial-about-active');
   document.body.dataset.cursorTheme = 'dark';
 
-  // Barramento isolado da vista /about para evitar disparo no uiController do HYPERBODY
   const localListeners = new Map();
   const localBus = {
     on(evt, fn) {
@@ -713,7 +814,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   let rafId = null;
 
   // ==========================================================================
-  // 1. CENA THREE.JS + POST-PROCESSING ÓPTICO + MODELO 3D RED DOT
+  // 1. CENA THREE.JS + POST-PROCESSING ÓPTICO + MODELOS 3D (RED DOT & WEBBY)
   // ==========================================================================
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -726,6 +827,8 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
+
+  const chromeEnvRT = createStudioChromeEnvMap(renderer);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x080a0f);
@@ -747,6 +850,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
   const awardAccentLight = new THREE.PointLight(0xff4d5a, 0, 14, 1.5);
   scene.add(awardAccentLight);
+
+  const webbyAccentLight = new THREE.PointLight(0xf1f5f9, 0, 15, 1.4);
+  scene.add(webbyAccentLight);
 
   const corridorGroup = new THREE.Group();
   scene.add(corridorGroup);
@@ -807,6 +913,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
       phase: idx * 1.15,
       material: null,
       isRedDot: st.awardSlot.startsWith('red-dot'),
+      isChrome: spec.materialType === 'chrome',
     };
     awardMeshes.push(entry);
 
@@ -814,7 +921,11 @@ export function renderSpatialAboutView({ container, router, i18n }) {
       fetchRawModel(spec.modelUrl)
         .then((rawTemplate) => {
           if (destroyed) return;
-          const { pivotGroup, material } = buildNormalizedAwardObject(rawTemplate, spec);
+          const { pivotGroup, material } = buildNormalizedAwardObject(
+            rawTemplate,
+            spec,
+            chromeEnvRT.texture
+          );
           holder.add(pivotGroup);
           entry.material = material;
         })
@@ -1308,12 +1419,20 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     const focusZ = camZ - 10;
 
     let maxRedDotProximity = 0;
+    let maxChromeProximity = 0;
+
     awardMeshes.forEach((item) => {
       const distFromFocus = Math.abs(item.stationZ - focusZ);
       const proximity = Math.max(0, 1 - distFromFocus / 14);
+
       if (item.isRedDot && proximity > maxRedDotProximity) {
         maxRedDotProximity = proximity;
         awardAccentLight.position.set(pointer.x * 1.4, pointer.y * 1.1 + 0.4, item.stationZ + 1.8);
+      }
+
+      if (item.isChrome && proximity > maxChromeProximity) {
+        maxChromeProximity = proximity;
+        webbyAccentLight.position.set(pointer.x * 1.8 + 0.8, pointer.y * 1.2 + 1.1, item.stationZ + 2.4);
       }
 
       item.holder.rotation.y =
@@ -1322,10 +1441,14 @@ export function renderSpatialAboutView({ container, router, i18n }) {
       item.holder.position.y = item.baseY + Math.sin(t * 0.95 + item.phase) * 0.12;
 
       if (item.material) {
-        item.material.emissiveIntensity = 0.25 + proximity * 0.65;
+        item.material.emissiveIntensity = item.isChrome
+          ? 0.12 + proximity * 0.28
+          : 0.25 + proximity * 0.65;
       }
     });
+
     awardAccentLight.intensity = maxRedDotProximity * 7.5;
+    webbyAccentLight.intensity = maxChromeProximity * 8.5;
 
     const tensionBoost = Math.abs(navState.smoothTension) * 0.12;
     const dynamicWarp = baseOptics * 0.24 + navState.warpPulse * 0.34 + tensionBoost;
@@ -1415,6 +1538,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     ringMat.dispose();
     pGeo.dispose();
     pMat.dispose();
+    chromeEnvRT.dispose();
     postMaterial.dispose();
     renderTarget.dispose();
     renderer.dispose();
