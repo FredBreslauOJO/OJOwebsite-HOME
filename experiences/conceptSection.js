@@ -4,12 +4,6 @@ import { eventBus as globalEventBus } from '../core/eventBus.js';
 import { telemetry } from '../core/telemetry.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
-/**
- * CAPÍTULO 02 · AUGMENTED SENSES
- * Descoberta tátil guiada em 3 atos (Torso -> Mãos -> Cabeça) sobre Character.fbx
- * usando o esqueleto real (SkinnedMesh), texturas PBR externas de CharacterTexture/
- * e crescimento orgânico/mineral acoplado diretamente aos ossos da personagem.
- */
 export const CONCEPT_SENSES_CONFIG = {
   autoAdvanceDelayMs: 680,
   completionThreshold: 0.72,
@@ -19,9 +13,7 @@ export const CONCEPT_SENSES_CONFIG = {
 
 const CHECKPOINTS_PER_ZONE = 16;
 
-// Paletas minerais alinhadas às famílias do Capítulo 07 (crystalToken.js)
 const ZONE_MINERAL_PALETTES = [
-  // 0 · Torso: Prasiolita Sálvia & Âmbar com inclusões douradas
   {
     deep: new THREE.Color('#1b2c1d'),
     body: new THREE.Color('#6e8c63'),
@@ -30,7 +22,6 @@ const ZONE_MINERAL_PALETTES = [
     rim: new THREE.Color('#dbeafe'),
     pyrite: new THREE.Color('#f5b935'),
   },
-  // 1 · Mãos (Luva de Cristal): Safira Glacial & Ciano Elétrico
   {
     deep: new THREE.Color('#09245a'),
     body: new THREE.Color('#1f74e8'),
@@ -39,7 +30,6 @@ const ZONE_MINERAL_PALETTES = [
     rim: new THREE.Color('#e2e8f0'),
     pyrite: new THREE.Color('#99f6e4'),
   },
-  // 2 · Cabeça (Coroa): Ametista Imperial & Opala Lunar
   {
     deep: new THREE.Color('#1f0d38'),
     body: new THREE.Color('#7842bd'),
@@ -89,15 +79,11 @@ const FOCUS_STAGES = [
   },
 ];
 
-// Mapeamento das submalhas do Character.fbx aos ossos que as controlam
 const ZONE_PART_BINDINGS = [
-  // Zona 0 · Torso
   { zone: 0, meshName: 'Torso', boneName: 'Spine_2', weight: 1.0 },
   { zone: 0, meshName: 'Abdomen', boneName: 'Spine_1', weight: 0.85 },
-  // Zona 1 · Mãos
   { zone: 1, meshName: 'Hand_R', boneName: 'R_Wrist', weight: 1.8 },
   { zone: 1, meshName: 'Hand_L', boneName: 'L_Wrist', weight: 0.7 },
-  // Zona 2 · Cabeça
   { zone: 2, meshName: 'Head_2', boneName: 'Head', weight: 1.4 },
   { zone: 2, meshName: 'Neck_2', boneName: 'Neck', weight: 0.65 },
 ];
@@ -106,7 +92,6 @@ function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
-// Evita o aviso WAI-ARIA do Chrome quando #ojoScrollGuide recebe aria-hidden="true" com botão focado
 let ariaFocusGuardInstalled = false;
 function installAriaHiddenFocusGuard() {
   if (ariaFocusGuardInstalled || typeof document === 'undefined') return;
@@ -142,58 +127,6 @@ function installAriaHiddenFocusGuard() {
 }
 installAriaHiddenFocusGuard();
 
-// ============================================================================
-// AMBIENTE DE ILUMINAÇÃO DE ESTÚDIO PARA MATERIAIS PBR (CharacterTexture/)
-// ============================================================================
-function createStudioEnvironment(renderer) {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x0b0e16);
-
-  const planeGeo = new THREE.PlaneGeometry(1, 1);
-
-  const keyBox = new THREE.Mesh(
-    planeGeo,
-    new THREE.MeshBasicMaterial({ color: 0xfff5e8, side: THREE.DoubleSide })
-  );
-  keyBox.position.set(5, 6, 5);
-  keyBox.lookAt(0, 0, 0);
-  keyBox.scale.set(8, 8, 1);
-  envScene.add(keyBox);
-
-  const coolRim = new THREE.Mesh(
-    planeGeo,
-    new THREE.MeshBasicMaterial({ color: 0x8fd3ff, side: THREE.DoubleSide })
-  );
-  coolRim.position.set(-6, 3, -4);
-  coolRim.lookAt(0, 0, 0);
-  coolRim.scale.set(6, 10, 1);
-  envScene.add(coolRim);
-
-  const warmRim = new THREE.Mesh(
-    planeGeo,
-    new THREE.MeshBasicMaterial({ color: 0xf4c49c, side: THREE.DoubleSide })
-  );
-  warmRim.position.set(4, -2, -5);
-  warmRim.lookAt(0, 0, 0);
-  warmRim.scale.set(6, 8, 1);
-  envScene.add(warmRim);
-
-  const envRT = pmrem.fromScene(envScene, 0.04);
-  planeGeo.dispose();
-  keyBox.material.dispose();
-  coolRim.material.dispose();
-  warmRim.material.dispose();
-  pmrem.dispose();
-
-  return envRT;
-}
-
-// ============================================================================
-// GEOMETRIAS DOS CRISTAIS, ROSETAS FLORAIS E FILIGRANAS
-// ============================================================================
 function buildChiseledShardGeometry() {
   const N = 6;
   const cornerAngles = [0.0, 0.92, 2.08, 3.12, 4.18, 5.32];
@@ -375,9 +308,6 @@ function buildFiligreeTendrilGeometry() {
   return geo;
 }
 
-// ============================================================================
-// AMOSTRAGEM NAS SUBMALHAS DO CHARACTER.FBX ACOPLADA AOS OSSOS REAIS
-// ============================================================================
 function buildBoneAttachedZoneLayers(character, materials) {
   character.root.updateMatrixWorld(true);
 
@@ -387,14 +317,12 @@ function buildBoneAttachedZoneLayers(character, materials) {
   const upVec = new THREE.Vector3(0, 1, 0);
   const altVec = new THREE.Vector3(1, 0, 0);
 
-  // Prepara tabela de triângulos ponderados por zona
   const zoneSamplers = [
     { entries: [], cdf: [], total: 0 },
     { entries: [], cdf: [], total: 0 },
     { entries: [], cdf: [], total: 0 },
   ];
 
-  // Determina a frente (+Z ou -Z) no mundo para filtrar rosto/peito na geração de checkpoints
   const rootBox = new THREE.Box3().setFromObject(character.root);
   const rootCenter = new THREE.Vector3();
   rootBox.getCenter(rootCenter);
@@ -457,7 +385,6 @@ function buildBoneAttachedZoneLayers(character, materials) {
       sampler.total += weight;
       sampler.cdf.push(sampler.total);
 
-      // Candidatos de checkpoints para progresso de pintura
       if (bind.zone === 0 && nz > 0.35) {
         candidatePoints[0].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
       } else if (bind.zone === 1 && bind.meshName === 'Hand_R') {
@@ -468,7 +395,6 @@ function buildBoneAttachedZoneLayers(character, materials) {
     }
   });
 
-  // Distribui 16 checkpoints uniformemente em cada uma das 3 zonas
   for (let z = 0; z < 3; z++) {
     const pool = candidatePoints[z];
     const picked = [];
@@ -518,7 +444,6 @@ function buildBoneAttachedZoneLayers(character, materials) {
     }
   }
 
-  // Agrupa specs de instâncias por osso para anexar cada InstancedMesh diretamente ao osso
   const boneBuckets = new Map();
   function getBoneBucket(bone, boneScale) {
     if (!boneBuckets.has(bone)) {
@@ -579,7 +504,6 @@ function buildBoneAttachedZoneLayers(character, materials) {
   const bTan = new THREE.Vector3();
   const bBitan = new THREE.Vector3();
 
-  // Cristais por zona (convertendo escala de metros para a escala local do osso)
   const addCrystals = (zoneIdx, clusters, perCluster, minScMeters, maxScMeters, sweepAmt) => {
     for (let c = 0; c < clusters; c++) {
       const hit = samplePointInZone(zoneIdx, bPos, bNorm, bTan);
@@ -623,7 +547,6 @@ function buildBoneAttachedZoneLayers(character, materials) {
   addCrystals(1, 180, 3, 0.034, 0.076, 0.65);
   addCrystals(2, 56, 4, 0.028, 0.064, 0.22);
 
-  // Rosetas Florais
   const addFlowers = (zoneIdx, count, minScMeters, maxScMeters) => {
     for (let i = 0; i < count; i++) {
       const hit = samplePointInZone(zoneIdx, bPos, bNorm, bTan);
@@ -644,7 +567,6 @@ function buildBoneAttachedZoneLayers(character, materials) {
   addFlowers(0, 360, 0.036, 0.078);
   addFlowers(2, 210, 0.022, 0.046);
 
-  // Filigranas e Ramos
   const addTendrils = (zoneIdx, count, minScMeters, maxScMeters, metallicFlag) => {
     for (let i = 0; i < count; i++) {
       const hit = samplePointInZone(zoneIdx, bPos, bNorm, bTan);
@@ -769,9 +691,6 @@ function buildBoneAttachedZoneLayers(character, materials) {
   };
 }
 
-// ============================================================================
-// RUÍDO 3D GLSL COMPARTILHADO PELOS SHADERS DE CRISTAIS E FLORES
-// ============================================================================
 const GLSL_NOISE_BLOCK = /* glsl */ `
   uniform float uTime;
 
@@ -795,9 +714,6 @@ const GLSL_NOISE_BLOCK = /* glsl */ `
   }
 `;
 
-// ============================================================================
-// SINTETIZADOR WEB AUDIO TÁTIL & ACORDE DE CONCLUSÃO DE ETAPA
-// ============================================================================
 function createSensoryAudio() {
   let ctx = null;
   let lastGrainTime = 0;
@@ -869,9 +785,6 @@ function createSensoryAudio() {
   return { unlock, playBrushGrain, playStageCompleteChord };
 }
 
-// ============================================================================
-// ESTILOS ESCOPADOS DO HUD DE 3 ÁREAS + BARRA DE PROGRESSO
-// ============================================================================
 function injectConceptHudStyles() {
   if (document.getElementById('ojo-aug-senses-v2-style')) return;
   const st = document.createElement('style');
@@ -1053,9 +966,6 @@ function injectConceptHudStyles() {
   document.head.appendChild(st);
 }
 
-// ============================================================================
-// MONTAGEM DA EXPERIÊNCIA CAPÍTULO 02 (AUGMENTED SENSES)
-// ============================================================================
 function resolveMountArgs(arg1, arg2) {
   if (typeof HTMLElement !== 'undefined' && arg1 instanceof HTMLElement) {
     return { container: arg1, ...(arg2 || {}) };
@@ -1111,9 +1021,6 @@ export function createConceptExperience(arg1, arg2) {
   if (renderer.domElement && !renderer.domElement.parentElement) {
     container.appendChild(renderer.domElement);
   }
-
-  const studioEnvRT = createStudioEnvironment(renderer);
-  scene.environment = studioEnvRT.texture;
 
   const audio = createSensoryAudio();
 
@@ -1171,32 +1078,33 @@ export function createConceptExperience(arg1, arg2) {
   scene.add(backdropMesh);
 
   // Iluminação de Estúdio sobre o Character.fbx
-  const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.55);
-  scene.add(ambientLight);
+  const hemiLight = new THREE.HemisphereLight(0xe6eef8, 0x161922, 0.95);
+  scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.3);
+  const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.45);
   keyLight.position.set(2.4, 2.8, 2.6);
   scene.add(keyLight);
 
-  const coolRimLight = new THREE.DirectionalLight(0x7cc8ff, 1.55);
+  const fillLight = new THREE.DirectionalLight(0xcbd8ea, 0.85);
+  fillLight.position.set(-2.0, 0.8, 2.4);
+  scene.add(fillLight);
+
+  const coolRimLight = new THREE.DirectionalLight(0x7cc8ff, 1.75);
   coolRimLight.position.set(-2.8, 1.6, -2.0);
   scene.add(coolRimLight);
 
-  const warmRimLight = new THREE.DirectionalLight(0xf3b888, 1.05);
+  const warmRimLight = new THREE.DirectionalLight(0xf3b888, 1.15);
   warmRimLight.position.set(2.0, -1.2, -2.4);
   scene.add(warmRimLight);
 
-  // Ponto de luz tátil que acompanha o cursor sobre a pele da personagem
   const touchCursorLight = new THREE.PointLight(0x9beeff, 0, 0.45, 1.6);
   scene.add(touchCursorLight);
 
   const rigGroup = new THREE.Group();
-  // Como character.root tem anchor: 'feet' (Y=0 nos pés e Y=1.8 no topo),
-  // deslocamos rigGroup em -0.9 no Y para manter o centro vertical do corpo em Y=0
   rigGroup.position.set(0.11, -0.9, 0.0);
   scene.add(rigGroup);
 
-  // 2. Shader dos Cristais Lapidados (acoplados diretamente aos ossos)
+  // 2. Shader dos Cristais Lapidados
   const crystalMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
@@ -1524,9 +1432,6 @@ export function createConceptExperience(arg1, arg2) {
     `,
   });
 
-  // ==========================================================================
-  // ESTADO DA PERSONAGEM (Character.fbx), CÂMERAS DE FOCO E PROGRESSO
-  // ==========================================================================
   let character = null;
   let zoneSystem = null;
 
@@ -1538,7 +1443,6 @@ export function createConceptExperience(arg1, arg2) {
   let gentleStrokeAccum = 0;
   let strokeSamples = 0;
 
-  // Offsets de rotação Euler aplicados sobre os ossos reais do Character.fbx
   const poseGoals = {
     Spine_1: new THREE.Vector3(),
     Spine_2: new THREE.Vector3(),
@@ -1592,7 +1496,6 @@ export function createConceptExperience(arg1, arg2) {
     Object.keys(poseGoals).forEach((k) => poseGoals[k].set(0, 0, 0));
 
     if (activeStageIdx === 0) {
-      // Ato 01: Torso erguido em 3/4 sutil com respiração natural
       poseGoals.Spine_1.set(-0.02, 0.08, -0.02);
       poseGoals.Spine_2.set(-0.03, 0.10, 0.02);
       poseGoals.Neck.set(0.02, -0.08, 0.02);
@@ -1601,7 +1504,6 @@ export function createConceptExperience(arg1, arg2) {
       poseGoals.R_Elbow.set(-0.12, 0.0, 0.0);
       poseGoals.L_Shoulder_Ball.set(0.04, 0.0, 0.06);
     } else if (activeStageIdx === 1) {
-      // Ato 02: Mão direita trazida levemente à frente para revelar a Luva de Cristal
       poseGoals.Spine_1.set(0.0, -0.06, 0.015);
       poseGoals.Spine_2.set(0.02, -0.10, 0.0);
       poseGoals.Neck.set(0.06, 0.10, -0.03);
@@ -1610,7 +1512,6 @@ export function createConceptExperience(arg1, arg2) {
       poseGoals.R_Elbow.set(-0.46, 0.14, 0.0);
       poseGoals.L_Shoulder_Ball.set(0.04, 0.0, 0.06);
     } else {
-      // Ato 03: Rosto e pescoço inclinados com delicadeza para a Coroa Floral/Ametista
       poseGoals.Spine_1.set(-0.02, 0.05, 0.0);
       poseGoals.Spine_2.set(-0.03, 0.11, -0.02);
       poseGoals.Neck.set(-0.03, -0.12, 0.04);
@@ -1620,7 +1521,6 @@ export function createConceptExperience(arg1, arg2) {
     }
 
     if (character) {
-      // Aplica temporariamente a pose alvo para calcular o ponto exato de foco da câmera
       Object.keys(poseGoals).forEach((bName) => {
         const g = poseGoals[bName];
         character.setBoneOffsetEuler(bName, g.x, g.y, g.z);
@@ -1646,7 +1546,6 @@ export function createConceptExperience(arg1, arg2) {
         camRig.goalFov = 24;
       }
 
-      // Restaura a pose interpolada atual para transição suave entre atos
       Object.keys(poseCurrent).forEach((bName) => {
         const c = poseCurrent[bName];
         character.setBoneOffsetEuler(bName, c.x, c.y, c.z);
@@ -1657,7 +1556,6 @@ export function createConceptExperience(arg1, arg2) {
     updateHudDOM();
   }
 
-  // Poeira atmosférica sutil
   const dustCount = 72;
   const dustGeo = new THREE.BufferGeometry();
   const dustPos = new Float32Array(dustCount * 3);
@@ -1705,9 +1603,6 @@ export function createConceptExperience(arg1, arg2) {
   });
   rigGroup.add(new THREE.Points(dustGeo, dustMat));
 
-  // ==========================================================================
-  // HUD INTERATIVO COM 3 ETAPAS + CONTADOR DE PROGRESSO + AUTO-ADVANCE
-  // ==========================================================================
   const hudWrap = document.createElement('div');
   hudWrap.className = 'aug-hud-wrap';
   container.appendChild(hudWrap);
@@ -1829,9 +1724,6 @@ export function createConceptExperience(arg1, arg2) {
   const langObserver = new MutationObserver(() => buildHudStructure());
   langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
-  // ==========================================================================
-  // RAYCAST NATIVO NO SKINNEDMESH + PINTURA ACOPLADA AOS OSSOS DO CHARACTER.FBX
-  // ==========================================================================
   const raycaster = new THREE.Raycaster();
   const ndcVec = new THREE.Vector2();
   const localBrushPt = new THREE.Vector3();
@@ -1846,7 +1738,6 @@ export function createConceptExperience(arg1, arg2) {
     strokeSamples++;
     gentleStrokeAccum += 1.0 - clamp(velocityNorm, 0, 1);
 
-    // Pinta instâncias no espaço local de cada osso
     zoneSystem.attachedGroups.forEach(({ bone, boneScale, layers }) => {
       localBrushPt.copy(worldHitPoint);
       bone.worldToLocal(localBrushPt);
@@ -1876,7 +1767,6 @@ export function createConceptExperience(arg1, arg2) {
       }
     });
 
-    // Atualiza checkpoints de progresso
     let activeZoneChanged = false;
     zoneSystem.checkpoints.forEach((cp) => {
       localBrushPt.copy(worldHitPoint);
@@ -1944,9 +1834,6 @@ export function createConceptExperience(arg1, arg2) {
     }
   }
 
-  // ==========================================================================
-  // EVENTOS DE MOUSE / ÓRBITA SUAVE & CICLO DE VIDA DO PALCO
-  // ==========================================================================
   let pointerNdcX = 0;
   let pointerNdcY = 0;
   let pointerDirty = false;
@@ -2055,9 +1942,6 @@ export function createConceptExperience(arg1, arg2) {
   window.addEventListener('pointercancel', onPointerUp, { passive: true });
   window.addEventListener('resize', onResize);
 
-  // ==========================================================================
-  // LOOP DE ANIMAÇÃO (60 FPS + CARREGAMENTO DO CHARACTER.FBX)
-  // ==========================================================================
   let destroyed = false;
   let rafScheduled = false;
   let lowPowerTier = false;
@@ -2087,7 +1971,6 @@ export function createConceptExperience(arg1, arg2) {
     const poseDamp = 1.0 - Math.exp(-rawDt * 4.8);
     const camDamp = 1.0 - Math.exp(-rawDt * 5.2);
 
-    // Animação orgânica dos ossos reais do Character.fbx (respiração + pose de foco)
     if (character) {
       const breath = Math.sin(elapsed * 1.45);
       const microSway = Math.cos(elapsed * 0.72);
@@ -2219,7 +2102,6 @@ export function createConceptExperience(arg1, arg2) {
     requestAnimationFrame(tickLoop);
   }
 
-  // Instancia a personagem oficial (Character.fbx + texturas PBR externas de CharacterTexture/)
   createCharacterInstance({
     targetHeight: 1.8,
     anchor: 'feet',
@@ -2324,7 +2206,6 @@ export function createConceptExperience(arg1, arg2) {
       window.removeEventListener('resize', onResize);
       zoneSystem?.dispose();
       character?.dispose();
-      studioEnvRT.dispose();
       hudWrap.remove();
     },
     dispose() {
@@ -2336,9 +2217,6 @@ export function createConceptExperience(arg1, arg2) {
   };
 }
 
-// ============================================================================
-// CONTRATO COMPLETO DE EXPORTAÇÃO PARA O EXPERIENCE MANAGER
-// ============================================================================
 export const initConceptSection = createConceptExperience;
 export const factory = createConceptExperience;
 
