@@ -11,10 +11,11 @@ import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
  */
 export const CONCEPT_SENSES_CONFIG = {
   targetHeightMeters: 1.8,
-  autoAdvanceDelayMs: 680,
+  autoAdvanceDelayMs: 3200,
+  contactSeconds: [12, 9, 10],
   completionThreshold: 0.72,
   tactileAudioEnabled: true,
-  tactileAudioGain: 0.024,
+  tactileAudioGain: 0.012,
 };
 
 const CHECKPOINTS_PER_ZONE = 16;
@@ -323,14 +324,39 @@ function analyzeCharacterRigAndSurface(charInst) {
   const { root, parts } = charInst;
   const rig = root.parent;
   rig.updateMatrixWorld(true);
+  // Silhueta assimétrica em suspensão. Amostrar apenas depois de posar.
+  const tilt = (joint, x, y, z) => charInst.applyWorldDeltaToBone(joint,
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ')));
+  tilt('Spine_2', -0.045, 0.12, -0.085);
+  tilt('Neck', 0.02, -0.04, 0.035);
+  tilt('Head', 0.11, -0.16, 0.13);
+  tilt('R_Shoulder_Ball', -0.24, 0.18, 0.36);
+  tilt('R_Elbow', -0.64, 0.24, -0.30);
+  tilt('L_Shoulder_Ball', -0.15, -0.1, 0.54);
+  tilt('L_Elbow', -0.18, -0.28, 1.28);
+  tilt('L_Thigh_Ball', -0.38, 0.1, 0.16);
+  tilt('L_Knee_Down', 0.28, 0.05, 0.16);
+  rig.updateMatrixWorld(true);
   const rootInv = rig.matrixWorld.clone().invert();
   const zones = focusParts.map(names => names.map(name => parts[name]));
+  // Cache local dos vértices deformados, compartilhado pela câmera e pelo jardim.
+  const posed = new Map();
+  const vertex = new THREE.Vector3();
   const bounds = zones.map(meshes => {
     const box = new THREE.Box3();
     for (const mesh of meshes) {
-      mesh.geometry.computeBoundingBox();
       const transform = new THREE.Matrix4().multiplyMatrices(rootInv, mesh.matrixWorld);
-      box.union(mesh.geometry.boundingBox.clone().applyMatrix4(transform));
+      const geometry = new THREE.BufferGeometry();
+      const positions = new THREE.BufferAttribute(new Float32Array(mesh.geometry.attributes.position.count * 3), 3);
+      for (let i = 0; i < positions.count; i++) {
+        mesh.getVertexPosition(i, vertex).applyMatrix4(transform);
+        box.expandByPoint(vertex);
+        positions.setXYZ(i, vertex.x, vertex.y, vertex.z);
+      }
+      geometry.setAttribute('position', positions);
+      geometry.setIndex(mesh.geometry.index);
+      geometry.computeVertexNormals();
+      posed.set(mesh, geometry);
     }
     return box;
   });
@@ -352,7 +378,7 @@ function analyzeCharacterRigAndSurface(charInst) {
   const v1 = new THREE.Vector3();
   const v2 = new THREE.Vector3();
   const cr = new THREE.Vector3();
-  const nMat = new THREE.Matrix3();
+
 
   const faceFrontZ = bounds[2].max.z;
   const zoneTris = [[], [], []];
@@ -361,14 +387,12 @@ function analyzeCharacterRigAndSurface(charInst) {
 
   zones.flat().forEach((mesh) => {
     const zone = zones.findIndex(group => group.includes(mesh));
-    const g = mesh.geometry;
+    const g = posed.get(mesh);
     const posAttr = g?.getAttribute('position');
     if (!posAttr || posAttr.count < 3) return;
     const normAttr = g.getAttribute('normal');
     const idxAttr = g.getIndex();
 
-    const toRootMat = new THREE.Matrix4().multiplyMatrices(rootInv, mesh.matrixWorld);
-    nMat.getNormalMatrix(toRootMat);
 
     const triCount = idxAttr ? Math.floor(idxAttr.count / 3) : Math.floor(posAttr.count / 3);
     for (let t = 0; t < triCount; t++) {
@@ -376,14 +400,14 @@ function analyzeCharacterRigAndSurface(charInst) {
       const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
       const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
 
-      pA.fromBufferAttribute(posAttr, i0).applyMatrix4(toRootMat);
-      pB.fromBufferAttribute(posAttr, i1).applyMatrix4(toRootMat);
-      pC.fromBufferAttribute(posAttr, i2).applyMatrix4(toRootMat);
+      pA.fromBufferAttribute(posAttr, i0);
+      pB.fromBufferAttribute(posAttr, i1);
+      pC.fromBufferAttribute(posAttr, i2);
 
       if (normAttr) {
-        nA.fromBufferAttribute(normAttr, i0).applyMatrix3(nMat).normalize();
-        nB.fromBufferAttribute(normAttr, i1).applyMatrix3(nMat).normalize();
-        nC.fromBufferAttribute(normAttr, i2).applyMatrix3(nMat).normalize();
+        nA.fromBufferAttribute(normAttr, i0);
+        nB.fromBufferAttribute(normAttr, i1);
+        nC.fromBufferAttribute(normAttr, i2);
       } else {
         v1.subVectors(pB, pA);
         v2.subVectors(pC, pA);
@@ -416,7 +440,12 @@ function analyzeCharacterRigAndSurface(charInst) {
 
       if (nz > 0.05 && (zone !== 2 || fm > 0.18)) {
         zoneTris[zone].push(triIndex);
-        zoneTotals[zone] += weight;
+        // Faixas orgânicas com respiros entre as colônias.
+        const ridge = Math.sin(24 * cx + 12 * cy + 1.8 * Math.sin(19 * cy + 11 * cz));
+        const density = zone === 0 ? 0.12 + 0.88 * ((1 + ridge) / 2) ** 2
+          : zone === 1 ? 0.4 + 0.6 * Math.abs(ridge)
+          : 0.08 + 0.92 * clamp(0.5 + (cy-headPos.y) * 8, 0, 1) ** 2;
+        zoneTotals[zone] += weight * density;
         zoneCdfs[zone].push(zoneTotals[zone]);
       }
     }
@@ -525,7 +554,9 @@ function analyzeCharacterRigAndSurface(charInst) {
     }
   }
 
-  return { bounds, zones, sampleInZone, checkpoints };
+  // O raio passa ao espaço local do jardim; evita recalcular skinning a cada pincelada.
+  const surfaces = zones.map(group => group.map(mesh => new THREE.Mesh(posed.get(mesh), mesh.material)));
+  return { bounds, zones, posed, surfaces, sampleInZone, checkpoints };
 }
 
 function buildTrackableInstancedMesh(baseGeo, specsList, material) {
@@ -643,9 +674,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
     }
   };
 
-  pushCrystalClusters(0, 34, 4, 0.036, 0.078, 0.10); // Torso: toques minerais entre flores
-  pushCrystalClusters(1, 185, 3, 0.034, 0.076, 0.72); // Mãos: luva de cristal safira
-  pushCrystalClusters(2, 56, 4, 0.028, 0.064, 0.22); // Cabeça: coroa de ametista
+  pushCrystalClusters(0, 22, 3, 0.017, 0.045, 0.10); // Torso: toques minerais entre flores
+  pushCrystalClusters(1, 64, 3, 0.012, 0.037, 0.72); // Mãos: luva de cristal safira
+  pushCrystalClusters(2, 31, 3, 0.012, 0.042, 0.22); // Cabeça: coroa de ametista
 
   const flowerSpecs = [];
   const pushFlowers = (zoneIdx, count, minSc, maxSc) => {
@@ -664,14 +695,15 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
         tz: tan.z,
         seed: Math.random(),
         scale: (minSc + Math.random() * (maxSc - minSc)) * (0.5 + 0.5 * mask),
-        variant: zoneIdx === 2 ? 0.6 + Math.random() * 0.4 : Math.random() * 0.75,
+        variant: zoneIdx === 2 ? 0.72 + Math.random() * 0.26 : zoneIdx === 1 ? 0.18 : Math.random() * 0.64,
         sweep: 0,
       });
     }
   };
 
-  pushFlowers(0, 360, 0.036, 0.078); // Torso: tema floral principal
-  pushFlowers(2, 210, 0.022, 0.046); // Cabeça: microflores delicadas
+  pushFlowers(0, 168, 0.015, 0.052); // Torso: tema floral principal
+  pushFlowers(1, 34, 0.006, 0.014);
+  pushFlowers(2, 86, 0.009, 0.026); // Cabeça: microflores delicadas
 
   const tendrilSpecs = [];
   const pushTendrils = (zoneIdx, count, minSc, maxSc, metallicFlag) => {
@@ -696,9 +728,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
     }
   };
 
-  pushTendrils(0, 220, 0.08, 0.15, 0.85); // Torso: caules botânicos
-  pushTendrils(1, 220, 0.06, 0.12, 0.15); // Mãos: filigrana cromada
-  pushTendrils(2, 110, 0.05, 0.09, 0.45); // Cabeça: ramos finos mistos
+  pushTendrils(0, 105, 0.035, 0.092, 0.85); // Torso: caules botânicos
+  pushTendrils(1, 76, 0.016, 0.046, 0.15); // Mãos: filigrana cromada
+  pushTendrils(2, 53, 0.015, 0.048, 0.45); // Cabeça: ramos finos mistos
 
   return {
     crystals: buildTrackableInstancedMesh(buildChiseledShardGeometry(), crystalSpecs, materials.crystal),
@@ -735,8 +767,9 @@ const GLSL_NOISE = /* glsl */ `
 // ============================================================================
 function createSensoryAudio() {
   let ctx = null;
-  let lastGrainTime = 0;
-  const notesHz = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 987.77, 1174.66];
+  let lastGrainTime = -10;
+  let note = 0;
+  const scales = [[146.83,220,293.66,246.94], [220,329.63,293.66,369.99], [293.66,440,369.99,329.63]];
 
   function unlock() {
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled) return;
@@ -747,52 +780,34 @@ function createSensoryAudio() {
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
 
-  function playBrushGrain(zoneIdx = 0, progress = 0) {
-    if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden) return;
-    if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    if (now - lastGrainTime < 0.11) return;
-    lastGrainTime = now;
+  function tone(freq, start, amplitude, tail) {
+    const osc = ctx.createOscillator(), env = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    env.gain.setValueAtTime(0, start);
+    env.gain.linearRampToValueAtTime(amplitude, start + 0.32);
+    env.gain.exponentialRampToValueAtTime(0.00001, start + tail);
+    osc.connect(env).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + tail + 0.04);
+  }
 
-    try {
-      const baseIdx = clamp(Math.floor(progress * 5) + zoneIdx, 0, notesHz.length - 1);
-      const freq = notesHz[baseIdx] * (zoneIdx === 1 ? 1.25 : 1.0);
-      const peak = CONCEPT_SENSES_CONFIG.tactileAudioGain;
-      const osc = ctx.createOscillator();
-      osc.type = zoneIdx === 1 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.012, now + 0.36);
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(peak, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.45);
-    } catch {}
+  function playBrushGrain(zoneIdx, progress) {
+    if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden || ctx?.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (now - lastGrainTime < 1.25) return;
+    lastGrainTime = now;
+    const freq = scales[zoneIdx][note++ % 4];
+    const gain = CONCEPT_SENSES_CONFIG.tactileAudioGain;
+    tone(freq, now, gain, 3.5);
+    tone(freq * 2.002, now + 0.15, gain * (0.08 + 0.1 * progress), 2.4);
   }
 
   function playStageCompleteChord() {
-    if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden) return;
-    if (!ctx || ctx.state !== 'running') return;
-    const now = ctx.currentTime;
-    const chord = [523.25, 659.25, 783.99, 1046.5];
-    chord.forEach((freq, i) => {
-      try {
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.045);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, now + i * 0.045);
-        g.gain.linearRampToValueAtTime(CONCEPT_SENSES_CONFIG.tactileAudioGain * 0.9, now + i * 0.045 + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.85);
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(now + i * 0.045);
-        osc.stop(now + i * 0.045 + 0.9);
-      } catch {}
-    });
+    if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden || ctx?.state !== 'running') return;
+    lastGrainTime = ctx.currentTime + 1.5;
+    [146.83, 220, 329.63].forEach((freq,i) =>
+      tone(freq, ctx.currentTime + i * 0.38, CONCEPT_SENSES_CONFIG.tactileAudioGain * 0.65, 4.2));
   }
 
   return { unlock, playBrushGrain, playStageCompleteChord };
@@ -1295,12 +1310,12 @@ export function createConceptExperience(arg1, arg2) {
         vec3 P_side = -T * sin(petalAzim) + B * cos(petalAzim);
 
         float openTarget = aPetal.y;
-        float breeze = sin(uTime * 2.1 + seed * 14.0 + aPetal.x) * 0.055 * g + aState.y * 0.10;
+        float breeze = sin(uTime * 0.68 + seed * 14.0 + aPetal.x) * 0.055 * g + aState.y * 0.10;
         float tiltAngle = mix(0.14, openTarget, smoothstep(0.0, 1.0, g)) + breeze;
         float ca = cos(tiltAngle);
         float sa = sin(tiltAngle);
 
-        vec3 lp = position * (maxScale * (0.25 + 0.75 * g));
+        vec3 lp = position * (maxScale * (0.04 + 0.96 * g));
         vec3 flowerVec = P_side * lp.x + (N * ca + P_dir * sa) * lp.y + (P_dir * ca - N * sa) * lp.z;
         vec3 flowerNorm = normalize(
           P_side * normal.x + (N * ca + P_dir * sa) * normal.y + (P_dir * ca - N * sa) * normal.z
@@ -1345,7 +1360,8 @@ export function createConceptExperience(arg1, arg2) {
         float wrap2 = max((dot(N, L2) + 0.35) / 1.35, 0.0);
 
         vec3 col = petalAlbedo * (0.28 + wrap1 * 0.74 + wrap2 * 0.36);
-        col *= 0.88 + 0.18 * pleatRibs;
+        float veins = sin(64.0 * vPetalUv.x + 2.4 * sin(vPetalUv.y * 4.0));
+        col *= 0.91 + 0.12 * pleatRibs + 0.045 * veins * vPetalUv.y;
         col += mix(porcelainIvory, tipCol, 0.4) * fresnel * 0.48;
         col += warmNectar * (1.0 - smoothstep(0.0, 0.35, vPetalUv.y)) * 0.35 * vBloom;
 
@@ -1440,6 +1456,7 @@ export function createConceptExperience(arg1, arg2) {
   let surfaceInfo = null;
   let instLayers = null;
 
+  const contactTime = [0,0,0];
   const zoneProgress = [0, 0, 0];
   const zoneCompleted = [false, false, false];
   let activeStageIdx = 0;
@@ -1474,20 +1491,19 @@ export function createConceptExperience(arg1, arg2) {
     const halfTan = Math.tan(THREE.MathUtils.degToRad(camRig.goalFov / 2));
     // Ajusta o plano aos vértices projetados, incluindo espaço para a floração.
     const p = new THREE.Vector3();
-    const inv = rigGroup.matrixWorld.clone().invert();
+
     let distance = 0;
     for (const mesh of surfaceInfo.zones[activeStageIdx]) {
-      const matrix = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
-      const vertices = mesh.geometry.attributes.position;
+      const vertices = surfaceInfo.posed.get(mesh).attributes.position;
       for (let i = 0; i < vertices.count; i++) {
-        p.fromBufferAttribute(vertices, i).applyMatrix4(matrix).sub(target);
+        p.fromBufferAttribute(vertices, i).sub(target);
         const radius = Math.max(Math.abs(p.dot(up)) + margin,
           (Math.abs(p.dot(right)) + margin) / camera.aspect);
         distance = Math.max(distance, p.dot(direction) + radius / halfTan);
       }
     }
-    target.add(rigGroup.position);
-    camRig.goalPos.copy(target).addScaledVector(direction, distance);
+    target.x += rigGroup.position.x;
+    camRig.goalPos.copy(target).addScaledVector(direction, distance * 1.10);
   }
 
   function applyPoseAndCameraForStage(stageIdx) {
@@ -1709,6 +1725,7 @@ export function createConceptExperience(arg1, arg2) {
   function resetAllPaintedGrowth() {
     clearTimeout(autoAdvanceTimer);
     for (let z = 0; z < 3; z++) {
+      contactTime[z] = 0;
       zoneProgress[z] = 0;
       zoneCompleted[z] = false;
     }
@@ -1741,21 +1758,22 @@ export function createConceptExperience(arg1, arg2) {
 
   function raycastCharacterSurface(outRootLocalPos) {
     if (!charInst || !surfaceInfo) return false;
-    charInst.root.updateMatrixWorld(true);
-
-    const targets = surfaceInfo.zones[activeStageIdx];
+    const targets = surfaceInfo.surfaces[activeStageIdx];
     ndcVec.set(pointerNdcX, pointerNdcY);
     raycaster.setFromCamera(ndcVec, camera);
 
+    rootInvTmp.copy(rigGroup.matrixWorld).invert();
+    raycaster.ray.applyMatrix4(rootInvTmp);
     const hits = raycaster.intersectObjects(targets, false);
     if (!hits.length) return false;
 
-    rootInvTmp.copy(rigGroup.matrixWorld).invert();
-    outRootLocalPos.copy(hits[0].point).applyMatrix4(rootInvTmp);
+    outRootLocalPos.copy(hits[0].point);
     return true;
   }
 
-  function paintAtRootLocalPosition(rootPt, velocityNorm) {
+  function paintAtRootLocalPosition(rootPt, velocityNorm, dt) {
+    const dose = dt * (1 - 0.55 * velocityNorm);
+    contactTime[activeStageIdx] += dose;
     if (!surfaceInfo || !instLayers) return;
 
     const stCfg = FOCUS_STAGES[activeStageIdx];
@@ -1783,28 +1801,26 @@ export function createConceptExperience(arg1, arg2) {
         if (dSq > brushRSq) continue;
 
         const falloff = 1.0 - Math.sqrt(dSq) / brushR;
-        const nextVal = clamp(targets[i] + falloff * 0.72, 0, 1);
+        const nextVal = clamp(targets[i] + falloff * dose * 3.4, 0, 1);
         if (nextVal > targets[i]) targets[i] = nextVal;
-        state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.95);
+        state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.22);
       }
     }
 
     const cps = surfaceInfo.checkpoints;
     const cpRadius = brushR * 1.45;
-    let activeZoneChanged = false;
+    const lastPercent = Math.floor(zoneProgress[activeStageIdx] * 100);
 
     for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
       const cp = cps[i];
       if (cp.zone !== activeStageIdx) continue;
       const d = cp.restPos.distanceTo(rootPt);
       if (d < cpRadius) {
-        const gain = (1.0 - d / cpRadius) * 0.72;
+        const gain = (1.0 - d / cpRadius) * dose * 1.2;
         const prev = cp.energy;
         cp.energy = clamp(prev + gain, 0, 1);
         paintCheckpointsUniform[i].w = cp.energy;
-        if (cp.zone === activeStageIdx && cp.energy > prev + 0.002) {
-          activeZoneChanged = true;
-        }
+
       }
     }
 
@@ -1816,12 +1832,13 @@ export function createConceptExperience(arg1, arg2) {
       }
       const raw = sum / CHECKPOINTS_PER_ZONE;
       const normProg = clamp(raw / CONCEPT_SENSES_CONFIG.completionThreshold, 0, 1);
-      zoneProgress[z] = normProg >= 0.95 ? 1.0 : normProg;
+      const dwell = contactTime[z] / CONCEPT_SENSES_CONFIG.contactSeconds[z];
+      zoneProgress[z] = Math.min(dwell, normProg >= 0.95 ? 1 : normProg);
     }
 
     audio.playBrushGrain(activeStageIdx, zoneProgress[activeStageIdx]);
 
-    if (activeZoneChanged) {
+    if (Math.floor(zoneProgress[activeStageIdx] * 100) !== lastPercent) {
       updateHudDOM();
     }
 
@@ -1851,7 +1868,6 @@ export function createConceptExperience(arg1, arg2) {
         clearTimeout(autoAdvanceTimer);
         autoAdvanceTimer = setTimeout(() => {
           if (!destroyed) {
-            playSliderClickSound();
             applyPoseAndCameraForStage(nextIncomplete);
           }
         }, CONCEPT_SENSES_CONFIG.autoAdvanceDelayMs);
@@ -1865,7 +1881,9 @@ export function createConceptExperience(arg1, arg2) {
   let pointerNdcX = 0;
   let pointerNdcY = 0;
   let pointerDirty = false;
+  let lastStroke = -Infinity;
   let pointerSpeed = 0;
+  const lastPaintNdc = new THREE.Vector2();
   let isDraggingOrbit = false;
   let lastDragX = 0;
   let lastDragY = 0;
@@ -1918,8 +1936,14 @@ export function createConceptExperience(arg1, arg2) {
     audio.unlock();
     pointerNdcX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     pointerNdcY = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+    lastStroke = performance.now();
     pointerDirty = true;
-    isDraggingOrbit = true;
+    isDraggingOrbit = e.shiftKey || !raycastCharacterSurface(hitRootPoint);
+    if (isDraggingOrbit) {
+      lastStroke = -Infinity;
+      pointerDirty = false;
+    }
+    if (!isDraggingOrbit) return;
     lastDragX = e.clientX;
     lastDragY = e.clientY;
     document.body.style.cursor = 'grabbing';
@@ -1930,12 +1954,16 @@ export function createConceptExperience(arg1, arg2) {
     audio.unlock();
     const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     const ny = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
-    pointerSpeed = clamp(Math.hypot(nx - pointerNdcX, ny - pointerNdcY) * 16.0, 0, 1);
+
     pointerNdcX = nx;
     pointerNdcY = ny;
 
-    if (!isOverUiOverlay(e.target)) {
+    if (!isDraggingOrbit && !isOverUiOverlay(e.target)) {
+      lastStroke = performance.now();
       pointerDirty = true;
+    } else {
+      lastStroke = -Infinity;
+      pointerDirty = false;
     }
 
     if (isDraggingOrbit) {
@@ -2002,11 +2030,12 @@ export function createConceptExperience(arg1, arg2) {
     sharedUniforms.uTime.value += rawDt;
     const elapsed = sharedUniforms.uTime.value;
 
-    const camDamp = 1.0 - Math.exp(-rawDt * 5.2);
+    const camDamp = 1.0 - Math.exp(-rawDt * 2.25);
     if (charInst) {
       // Respiração conjunta para manter as raízes sobre a pele.
-      rigGroup.position.y = Math.sin(elapsed * 1.45) * 0.003;
-      rigGroup.rotation.y = Math.sin(elapsed * 0.72) * 0.012;
+      rigGroup.position.y = Math.sin(elapsed * 0.63) * 0.014;
+      rigGroup.rotation.y = Math.sin(elapsed * 0.37) * 0.06;
+      rigGroup.rotation.z = Math.sin(elapsed * 0.45) * 0.008;
       rigGroup.updateMatrixWorld(true);
     }
 
@@ -2033,23 +2062,28 @@ export function createConceptExperience(arg1, arg2) {
     camera.lookAt(camRig.target);
     camera.updateMatrixWorld(true);
 
-    if (!forceWarmupFrame && pointerDirty && charInst && surfaceInfo) {
+    if (!forceWarmupFrame && running && (pointerDirty || nowMs - lastStroke < 180) && charInst && surfaceInfo) {
       pointerDirty = false;
+      const speed = Math.hypot(pointerNdcX - lastPaintNdc.x, pointerNdcY - lastPaintNdc.y) / rawDt;
+      pointerSpeed += (clamp(speed / 2.5, 0, 1) - pointerSpeed) * (1 - Math.exp(-rawDt * 9));
+      lastPaintNdc.set(pointerNdcX, pointerNdcY);
       if (raycastCharacterSurface(hitRootPoint)) {
         tmpVecB.copy(hitRootPoint).applyMatrix4(rigGroup.matrixWorld);
         sharedUniforms.uLiveCursor.value.set(tmpVecB.x, tmpVecB.y, tmpVecB.z, 1.0);
-        paintAtRootLocalPosition(hitRootPoint, pointerSpeed);
+        paintAtRootLocalPosition(hitRootPoint, pointerSpeed, rawDt);
       }
     }
     sharedUniforms.uLiveCursor.value.w *= Math.exp(-rawDt * 7.5);
 
     if (instLayers) {
-      const growLerp = 1.0 - Math.exp(-rawDt * 7.2);
+
       const shimmerDecay = Math.exp(-rawDt * 5.5);
 
       for (const lay of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
         const targets = lay.targetReveal;
         const state = lay.aState;
+        const rate = lay === instLayers.flowers ? 0.88 : lay === instLayers.crystals ? 1.18 : 1.65;
+        const growLerp = 1 - Math.exp(-rawDt * rate);
         const n = lay.count;
         let dirty = false;
 
@@ -2059,7 +2093,7 @@ export function createConceptExperience(arg1, arg2) {
           const shim = state[i * 2 + 1];
 
           if (tgt - cur > 0.001) {
-            state[i * 2] = cur + (tgt - cur) * growLerp;
+            state[i * 2] = cur + (tgt - cur) * growLerp * (0.8 + 0.4 * (i % 13) / 12);
             dirty = true;
           } else if (tgt > 0 && cur !== tgt) {
             state[i * 2] = tgt;
@@ -2173,6 +2207,7 @@ export function createConceptExperience(arg1, arg2) {
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', onResize);
       clearGrowthLayers();
+      surfaceInfo?.posed.forEach(geometry => geometry.dispose());
       charInst?.dispose?.();
       backdropMat.dispose();
       crystalMaterial.dispose();
