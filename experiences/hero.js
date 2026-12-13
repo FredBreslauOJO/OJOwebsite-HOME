@@ -11,11 +11,11 @@ import { telemetry } from '../core/telemetry.js';
 export const HERO_CONFIG = {
   targetHeightMeters: 1.8,
   cameraFov: 28,
-  defaultCamPos: [0.08, 0.68, 11.4],
-  defaultCamTarget: [0.08, 0.63, 0.0],
-  nearCamPos: [0.31, 1.32, 1.72],
-  nearCamTarget: [0.11, 1.25, 0.0],
-  scrollDistance: 1450,
+  defaultCamPos: [0.08, 0.68, 13.5],
+  defaultCamTarget: [0.08, 0.59, 0.0],
+  nearCamPos: [0.22, 1.59, 2.10],
+  nearCamTarget: [0.08, 1.55, 0.0],
+  scrollDistance: 1280,
 };
 
 function clamp(v, min, max) {
@@ -51,6 +51,9 @@ export function createHeroExperience(arg1, arg2) {
   const scene = new THREE.Scene();
   const lookEuler = new THREE.Euler();
   const lookDelta = new THREE.Quaternion();
+  const horizontal = new THREE.Vector3(1,0,0);
+  const shinRotation = new THREE.Quaternion();
+  const shinRest = {};
   scene.background = new THREE.Color(0x07090e);
   scene.fog = new THREE.FogExp2(0x07090e, 0.035);
 
@@ -191,6 +194,17 @@ export function createHeroExperience(arg1, arg2) {
       charInst.applyWorldDeltaToBone('L_Thigh_Ball', lookDelta);
       lookDelta.setFromEuler(lookEuler.set(0.18 + sway, 0, -0.045));
       charInst.applyWorldDeltaToBone('L_Knee_Down', lookDelta);
+      // Pés suspensos, acompanhando a canela e a respiração.
+      for (const side of ['R_', 'L_']) {
+        const shin = charInst.bones[side + 'Knee_Down'];
+        shin.getWorldQuaternion(shinRotation).multiply(shinRest[side]);
+        const phase = side === 'L_' ? 1.4 : 0;
+        const pitch = 0.81 + Math.sin(elapsedSec * 0.85 + phase) * 0.045;
+        lookDelta.setFromAxisAngle(horizontal, pitch).premultiply(shinRotation);
+        charInst.applyWorldDeltaToBone(side + 'Ankle', lookDelta);
+        lookDelta.setFromAxisAngle(horizontal, pitch + 0.30).premultiply(shinRotation);
+        charInst.applyWorldDeltaToBone(side + 'Ball', lookDelta);
+      }
       lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.04, pointerX * 0.07, 0, 'YXZ'));
       charInst.applyWorldDeltaToBone('Spine_2', lookDelta);
       lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.12, pointerX * 0.19, 0, 'YXZ'));
@@ -245,6 +259,9 @@ export function createHeroExperience(arg1, arg2) {
         return;
       }
       charInst = inst;
+      for (const side of ['R_', 'L_']) {
+        shinRest[side] = inst.restWorldQuats[side+'Knee_Down'].clone().invert();
+      }
       rigGroup.add(charInst.root);
       stepScene(performance.now(), true);
     })

@@ -1,3 +1,4 @@
+import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { eventBus } from '../core/eventBus.js';
@@ -1702,6 +1703,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const yankAct = stepSimulation(t, dt);
     syncVisuals(t, dt, yankAct);
     controls.update();
+    followGarden(character, dt);
     renderer.render(scene, camera);
   }
 
@@ -1733,6 +1735,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', resize);
+      releaseGarden(character);
       character?.dispose();
     },
   };

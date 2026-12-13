@@ -1,3 +1,4 @@
+import { gardenAnchor, shareGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
@@ -361,6 +362,7 @@ function analyzeCharacterRigAndSurface(charInst) {
   const gloveFlowR = new THREE.Vector3();
   const armBox = new THREE.Box3().setFromObject(parts.LowerArm_R, true);
   armBox.getCenter(gloveFlowR).applyMatrix4(rootInv).sub(bounds[1].getCenter(new THREE.Vector3())).normalize();
+  const triangles = [];
   const rawPos = [];
   const rawNorm = [];
   const rawFaceMask = [];
@@ -422,6 +424,7 @@ function analyzeCharacterRigAndSurface(charInst) {
       if (weight < 1e-8) continue;
 
       const triIndex = rawPos.length / 9;
+      triangles.push({name: mesh.name, i0, i1, i2});
       rawPos.push(pA.x, pA.y, pA.z, pB.x, pB.y, pB.z, pC.x, pC.y, pC.z);
       rawNorm.push(nA.x, nA.y, nA.z, nB.x, nB.y, nB.z, nC.x, nC.y, nC.z);
 
@@ -506,7 +509,7 @@ function analyzeCharacterRigAndSurface(charInst) {
         .normalize();
     }
 
-    return zoneIdx === 2 ? rawFaceMask[triIdx] : 1.0;
+    return { anchor: gardenAnchor(triangles[triIdx], rawPos, base, u, v, outPos), mask: zoneIdx === 2 ? rawFaceMask[triIdx] : 1.0 };
   }
 
   // O raio passa ao espaço local do jardim; evita recalcular skinning a cada pincelada.
@@ -574,6 +577,7 @@ function buildTrackableInstancedMesh(baseGeo, specsList, material) {
     mesh,
     count,
     restCoords,
+    anchors: specsList.map(spec => spec.anchor),
     normals: aRootNorm,
     targetReveal,
     aState,
@@ -592,7 +596,7 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
   const crystalSpecs = [];
   const pushCrystalClusters = (zoneIdx, clusters, perCluster, minScale, maxScale, sweepAmt) => {
     for (let c = 0; c < clusters; c++) {
-      const mask = sampleInZone(zoneIdx, pos, norm, tan);
+      const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan);
       bitan.crossVectors(norm, tan).normalize();
       for (let s = 0; s < perCluster; s++) {
         const isMain = s === 0;
@@ -611,7 +615,7 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
           (0.55 + 0.45 * mask);
 
         crystalSpecs.push({
-          zone: zoneIdx,
+          anchor, zone: zoneIdx,
           px,
           py,
           pz,
@@ -637,9 +641,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
   const flowerSpecs = [];
   const pushFlowers = (zoneIdx, count, minSc, maxSc) => {
     for (let i = 0; i < count; i++) {
-      const mask = sampleInZone(zoneIdx, pos, norm, tan);
+      const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan);
       flowerSpecs.push({
-        zone: zoneIdx,
+        anchor, zone: zoneIdx,
         px: pos.x,
         py: pos.y,
         pz: pos.z,
@@ -664,9 +668,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
   const tendrilSpecs = [];
   const pushTendrils = (zoneIdx, count, minSc, maxSc, metallicFlag) => {
     for (let i = 0; i < count; i++) {
-      const mask = sampleInZone(zoneIdx, pos, norm, tan);
+      const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan);
       tendrilSpecs.push({
-        zone: zoneIdx,
+        anchor, zone: zoneIdx,
         px: pos.x,
         py: pos.y,
         pz: pos.z,
@@ -1540,6 +1544,7 @@ export function createConceptExperience(arg1, arg2) {
 
   function clearGrowthLayers() {
     if (!instLayers) return;
+    shareGarden(null);
     for (const lay of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
       growthGroup.remove(lay.mesh);
       lay.mesh.geometry?.dispose?.();
@@ -1572,6 +1577,7 @@ export function createConceptExperience(arg1, arg2) {
       flower: flowerMaterial,
       tendril: tendrilMaterial,
     });
+    shareGarden(instLayers, charInst);
     growthGroup.add(instLayers.tendrils.mesh, instLayers.flowers.mesh, instLayers.crystals.mesh);
 
     applyPoseAndCameraForStage(activeStageIdx);

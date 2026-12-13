@@ -1,3 +1,4 @@
+import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createCharacterInstance } from '../core/characterAsset.js';
@@ -277,6 +278,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     }
 
     controls.update();
+    followGarden(character, dt);
     renderer.render(scene, camera);
   }
 
@@ -299,6 +301,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       destroyed = true;
       running = false;
       window.removeEventListener('resize', resize);
+      releaseGarden(character);
       character?.dispose();
     },
   };

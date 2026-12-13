@@ -1,3 +1,4 @@
+import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
 
@@ -460,6 +461,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
     posAttr.needsUpdate = true;
     envMat.opacity = THREE.MathUtils.lerp(0.38, 0.62, state.releaseBlend);
 
+    followGarden(character, dt);
     renderer.render(scene, camera);
   }
 
@@ -494,6 +496,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       running = false;
       primaryCtaBtn?.removeEventListener('click', onExternalCtaClick);
       window.removeEventListener('resize', resize);
+      releaseGarden(character);
       character?.dispose();
     },
   };
