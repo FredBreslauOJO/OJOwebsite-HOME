@@ -1,7 +1,4 @@
-import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createCharacterInstance } from '../core/characterAsset.js';
 
 class OneEuroFilter {
   constructor(minCutoff = 1.5, beta = 0.05) {
@@ -66,6 +63,8 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
   camera.position.set(0, 3.5, 25);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld(true);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -82,33 +81,8 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
   rimLight.position.set(8, 10, -10);
   scene.add(rimLight);
 
-  // Personagem oficial (Character.fbx) acompanhando os gestos e o alinhamento cinético
-  let character = null;
+  // POV: a câmera ocupa o olhar da personagem.
   let destroyed = false;
-  const charStageGroup = new THREE.Group();
-  charStageGroup.position.set(0, FLOOR_Y, -4.6);
-  scene.add(charStageGroup);
-
-  createCharacterInstance({
-    targetHeight: 11.4,
-    anchor: 'feet',
-  })
-    .then((inst) => {
-      if (destroyed) {
-        inst.dispose();
-        return;
-      }
-      character = inst;
-      charStageGroup.add(character.root);
-    })
-    .catch((err) => {
-      console.warn('[OJO Hand 02] Character.fbx não carregado:', err);
-    });
-
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.enableZoom = false;
-  controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 
   function createShadow(radius, color = 0x000000, opacity = 0.45) {
     const m = new THREE.Mesh(
@@ -504,7 +478,6 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     }
 
     const dt = Math.min(clock.getDelta(), 0.05);
-    const t = clock.elapsedTime;
     const alpha = 1 - Math.exp(-dt * 18);
 
     if (pinchCursor.visible) {
@@ -519,28 +492,6 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       obj.userData.shadow.position.z = obj.position.z;
     }
 
-    // Personagem acompanha o cursor da mão e ergue os braços conforme o progresso
-    if (character) {
-      const progressRatio = stats.alignedCount / 3;
-      const breath = Math.sin(t * 1.4);
-      const lookX = pointerNDC.x * 0.24;
-      const lookY = pointerNDC.y * 0.16;
-
-      character.dampBoneOffsetEuler('Spine_1', breath * 0.012, lookX * 0.35, 0, 0.08);
-      character.dampBoneOffsetEuler('Spine_2', breath * 0.018, lookX * 0.45, 0, 0.08);
-      character.dampBoneOffsetEuler('Neck', -lookY * 0.35, lookX * 0.5, 0, 0.10);
-      character.dampBoneOffsetEuler('Head', -lookY * 0.55, lookX * 0.75, 0, 0.12);
-
-      const armLift = -0.18 - progressRatio * 0.34 - (pinchState.isPinching ? 0.10 : 0);
-      const elbowBend = -0.22 - progressRatio * 0.28;
-      character.dampBoneOffsetEuler('R_Shoulder_Ball', armLift, 0.12, -0.16 - progressRatio * 0.25, 0.08);
-      character.dampBoneOffsetEuler('R_Elbow', elbowBend, 0, 0, 0.08);
-      character.dampBoneOffsetEuler('L_Shoulder_Ball', armLift, -0.12, 0.16 + progressRatio * 0.25, 0.08);
-      character.dampBoneOffsetEuler('L_Elbow', elbowBend, 0, 0, 0.08);
-    }
-
-    controls.update();
-    followGarden(character, dt);
     renderer.render(scene, camera);
   }
 
@@ -563,8 +514,6 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       destroyed = true;
       running = false;
       window.removeEventListener('resize', resize);
-      releaseGarden(character);
-      character?.dispose();
     },
   };
 }
