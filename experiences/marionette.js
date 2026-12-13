@@ -5,6 +5,7 @@ import { createCharacterInstance } from '../core/characterAsset.js';
 
 const DEG = THREE.MathUtils.degToRad;
 const MAX_RUPTURES = 4;
+const GRIP_DURATION = 4.5; // meio segundo para fechar, quatro para disputar
 const THEFT_TOTAL_DURATION = 3.55;
 
 function safeNormalize(vec, fallback = new THREE.Vector3(0, 1, 0)) {
@@ -710,10 +711,16 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const hotspotMeshes = [], hotspotById = {};
   HOTSPOTS.forEach((def) => {
     const grp = new THREE.Group();
-    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 12), new THREE.MeshBasicMaterial({ visible: false }));
     hit.userData.hotspotId = def.id; hotspotMeshes.push(hit);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.125, 32), new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, transparent: true, opacity: 0.55 }));
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 16), new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85 }));
+    // Indicadores sobre a superfície, mantendo o volume de clique na junta.
+    for (const marker of [ring, dot]) {
+      marker.material.depthTest = false;
+      marker.material.depthWrite = false;
+      marker.renderOrder = 100;
+    }
     grp.add(hit, ring, dot); scene.add(grp);
     hotspotById[def.id] = { ...def, grp, ring, dot };
   });
@@ -732,8 +739,10 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     recoilTimer: 0,
     recoilDuration: 2.4,
     theftElapsed: 0,
+    pull: new SpringVec3(),
+    grip: new THREE.Vector3(),
+    gripWeight: 0,
     theftHand: 'R',
-    theftStartPos: new THREE.Vector3(),
     theftAbsorbSoundPlayed: false,
     cursorReleasedAfterTheft: false,
     handCloseL: 0,
@@ -808,18 +817,16 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       state.theftHand = distL < distR ? 'L' : 'R';
     }
 
-    const captureOrigin = state.grabbedId
-      ? state.rawUserAnchor.clone()
-      : (state.theftHand === 'L' ? hotspotById.handL.getPos() : hotspotById.handR.getPos());
-
-    state.theftStartPos.copy(captureOrigin);
+    state.pull.pos.set(0,0,0);
+    state.pull.vel.set(0,0,0);
+    state.gripWeight = 0;
     state.grabbedId = null;
     state.pullAggression = 0;
     state.yankTimer = 0;
     tetherLine.visible = false;
     container.style.cursor = 'none';
 
-    const screenPt = worldToScreen(captureOrigin);
+    const screenPt = worldToScreen(new THREE.Vector3(pointer.x, pointer.y, 0).unproject(camera));
     eventBus.emit('cursor:steal', {
       x: screenPt.x,
       y: screenPt.y,
@@ -829,8 +836,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     playCursorCaptureSound();
     patienceBarEl.style.background = 'linear-gradient(90deg, #fde68a, #fef9c3)';
     statusText.textContent = isPt()
-      ? 'Ela fechou a mão sobre o seu cursor e o tomou para si.'
-      : 'She closed her hand around your cursor and claimed it.';
+      ? 'Ela agarrou o cursor. Mova o mouse para tentar escapar.'
+      : 'She caught the cursor. Move your mouse to pull away.';
   }
 
   function registerRupture() {
@@ -880,6 +887,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     state.patience = 1;
     state.lingeringGuard = 0;
     state.theftElapsed = 0;
+    state.gripWeight = 0;
     state.handCloseL = 0;
     state.handCloseR = 0;
     state.auraStrength = 0;
@@ -925,14 +933,14 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
     if (state.mode === 'CURSOR_THEFT') {
       state.theftElapsed += dt;
-      const te = state.theftElapsed;
+      const te = Math.max(0, state.theftElapsed - GRIP_DURATION);
       state.patience = 1;
 
-      const closeIn = remapSmooth(te, 0.0, 0.28);
+      const closeIn = remapSmooth(state.theftElapsed, 0, 0.52);
       const releaseHand = remapSmooth(te, 2.45, 2.95);
       const closeVal = closeIn * (1 - releaseHand);
-      state.handCloseL = state.theftHand === 'L' ? closeVal : 0;
-      state.handCloseR = state.theftHand === 'R' ? closeVal : 0;
+      state.handCloseL = state.handCloseR = closeVal;
+      state.gripWeight = closeVal;
 
       const toFace = remapSmooth(te, 0.32, 1.12);
       const toChest = remapSmooth(te, 1.12, 1.82);
@@ -1060,7 +1068,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     }
 
     if (state.mode === 'CURSOR_THEFT' && theftReleaseArms < 0.8) {
-      const lookWeight = (1 - theftReleaseArms);
+      const lookWeight = (1 - theftReleaseArms) * remapSmooth(state.theftElapsed, GRIP_DURATION, GRIP_DURATION + 0.8);
       const sideSign = state.theftHand === 'L' ? 1 : -1;
       postP[6] += DEG(10) * lookWeight;
       postP[7] += DEG(12) * lookWeight;
@@ -1077,7 +1085,9 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const heldLeft = state.lastActiveId?.endsWith('L') ?? false;
     const freeSide = /[LR]$/.test(state.lastActiveId) ? (heldLeft ? 1 : -1) : (pullDir.x > 0 ? -1 : 1);
     const resistance = state.mode === 'STRUGGLING' ? grabW * (0.60 + 0.4 * intensity) : 0;
-    const counter = opposition.step(freeSide * resistance, 6.5, dt, -1, 1);
+    const dragLean = state.mode === 'CURSOR_THEFT'
+      ? Math.tanh(state.pull.vel.x * 0.24) * (1 - theftHandPhase) : 0;
+    const counter = opposition.step(freeSide * resistance + dragLean, 6.5, dt, -1, 1);
     const arc = DEG(4.5) * counter + DEG(1.4) * Math.sin(t * 0.72) * (1 - sovW);
     restPelvis.x -= 0.15 * counter;
     goalTw[1] -= DEG(6) * counter;
@@ -1303,30 +1313,22 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     }
 
     if (state.mode === 'CURSOR_THEFT') {
-      const isL = state.theftHand === 'L';
-      const sideSign = isL ? -1 : 1;
-      const nearFacePos = dancer.headCenter.clone()
-        .addScaledVector(tFwd, 0.34)
-        .addScaledVector(tRight, sideSign * 0.14)
-        .addScaledVector(tUp, -0.06);
-      const atChestPos = dancer.chest.clone()
-        .addScaledVector(tFwd, 0.39)
-        .addScaledVector(tRight, sideSign * 0.03)
-        .addScaledVector(tUp, 0.02);
-
-      const carrierPos = new THREE.Vector3();
-      if (theftHandPhase <= 0.5) {
-        carrierPos.copy(state.theftStartPos).lerp(nearFacePos, theftHandPhase * 2);
-      } else {
-        carrierPos.copy(nearFacePos).lerp(atChestPos, (theftHandPhase - 0.5) * 2);
-      }
-
-      const holdBlend = 1 - theftReleaseArms;
-      if (isL) {
-        tgtHL.lerp(carrierPos, holdBlend);
-      } else {
-        tgtHR.lerp(carrierPos, holdBlend);
-      }
+      // O mouse puxa o corpo com inércia. Na vitória, a personagem
+      // recupera o centro e recolhe a luz entre as mãos.
+      const reclaim = remapSmooth(state.theftElapsed, GRIP_DURATION, GRIP_DURATION + 1.35);
+      const depth = 0.73 - 0.22 * theftHandPhase;
+      const center = dancer.shoulderL.clone().lerp(dancer.shoulderR, 0.5);
+      const home = center.clone().addScaledVector(tFwd, depth)
+        .addScaledVector(tUp, -0.08 + 0.27 * Math.sin(Math.PI * theftHandPhase) - 0.14 * theftHandPhase);
+      const target = home.clone().project(camera);
+      target.x = THREE.MathUtils.clamp(pointer.x * 0.84, -0.76, 0.76);
+      target.y = THREE.MathUtils.clamp(pointer.y * 0.84, -0.72, 0.79);
+      target.unproject(camera).sub(home).multiplyScalar(1 - reclaim);
+      const lag = state.pull.step(target, 8.5, dt, 9);
+      const lead = target.clone().sub(lag).clampLength(0, 0.12);
+      state.grip.copy(home).add(lead);
+      tgtHL.lerp(state.grip, state.gripWeight);
+      tgtHR.lerp(state.grip, state.gripWeight);
     }
 
     const limbOm = state.mode === 'CURSOR_THEFT'
@@ -1341,13 +1343,12 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     stepLeg(dancer.legR, dancer.hipR, tgtFR, dancer.pelvisQuat, +1, limbOm * 0.9, maxW, dt, dancer.kneeR, dancer.footR);
 
     // Orbe do Cursor Roubado + Fragmentos + Aura no Peito
-    const activeHandPos = state.theftHand === 'L' ? hotspotById.handL.getPos() : hotspotById.handR.getPos();
-    const activeForearmDir = state.theftHand === 'L' ? dancer.forearmDirL : dancer.forearmDirR;
-    const activePalmNorm = state.theftHand === 'L' ? dancer.palmNormL : dancer.palmNormR;
-
-    const palmOrbPos = activeHandPos.clone()
-      .addScaledVector(activeForearmDir, 0.088)
-      .addScaledVector(activePalmNorm, 0.032);
+    syncCharacterRigToSolver(t);
+    const palmOrbPos = state.grip.clone().add(state.pull.pos);
+    if (state.mode === 'CURSOR_THEFT') {
+      const cursor = new THREE.Vector3(pointer.x, pointer.y, palmOrbPos.clone().project(camera).z).unproject(camera);
+      palmOrbPos.lerp(cursor, 1 - remapSmooth(state.theftElapsed, 0, 0.52));
+    }
 
     const realChestPos = hotspotById.chest.getPos();
 
@@ -1356,10 +1357,10 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       stolenOrbGroup.visible = orbVis;
       stolenOrbGroup.position.copy(palmOrbPos);
       const pulse = 1 + Math.sin(t * 14) * 0.16;
-      const orbScale = Math.max(0.01, (1 - absorbProgress) * pulse);
+      const orbScale = Math.max(0.01, (1 - absorbProgress) * pulse * (0.58 + 0.65 * theftHandPhase));
       orbCoreMesh.scale.setScalar(orbScale);
       orbHaloMesh.scale.setScalar(orbScale * 1.25);
-      orbPointLight.intensity = (1 - absorbProgress) * 4.2;
+      orbPointLight.intensity = (1 - absorbProgress) * (0.6 + 3.6 * theftHandPhase);
 
       if (!state.cursorReleasedAfterTheft) {
         const screenPt = worldToScreen(palmOrbPos);
@@ -1458,13 +1459,31 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
   function poseArm(side, elbow, shoulder, wrist, close, t) {
     const axes = bindAxes[side];
-    const upper = followAxis(dancer.upperThoraxQuat, axes.upper, elbow.clone().sub(shoulder));
-    character.applyWorldDeltaToBone(side+'Shoulder_Ball', upper);
+    const arm = elbow.clone().sub(shoulder).normalize();
     const line = wrist.clone().sub(elbow).normalize();
+    if (close > 0) {
+      // IK até o centro da palma, compensando o comprimento da mão do FBX.
+      const sign = side === 'R_' ? -1 : 1;
+      const origin = character.getBoneWorldPos(side+'Shoulder_Ball').sub(state.pull.pos);
+      const right = new THREE.Vector3(1,0,0).applyQuaternion(dancer.upperThoraxQuat);
+      const aim = state.grip.clone().addScaledVector(right, sign * 0.055).sub(origin);
+      const a = ANATOMY.uArm, b = ANATOMY.fArm + 0.16;
+      const d = THREE.MathUtils.clamp(aim.length(), distForFlex(a,b,ROM.elbow.maxFlexion), a+b-0.003);
+      aim.normalize();
+      const pole = new THREE.Vector3(sign * 0.86,-0.72,-0.18).applyQuaternion(dancer.upperThoraxQuat);
+      pole.addScaledVector(aim,-pole.dot(aim)).normalize();
+      const x = (a*a + d*d - b*b)/(2*d);
+      const elbowGoal = aim.clone().multiplyScalar(x).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-x*x)));
+      const forearmGoal = aim.multiplyScalar(d).sub(elbowGoal).normalize();
+      arm.lerp(elbowGoal.normalize(),close).normalize();
+      line.lerp(forearmGoal,close).normalize();
+    }
+    const upper = followAxis(dancer.upperThoraxQuat, axes.upper, arm);
+    character.applyWorldDeltaToBone(side+'Shoulder_Ball', upper);
     const forearm = followAxis(upper, axes.forearm, line);
     character.applyWorldDeltaToBone(side+'Elbow', forearm);
     const neutral = followAxis(forearm, axes.hand, line);
-    const bend = DEG(6 + 3 * Math.sin(t * 1.2 + (side === 'R_' ? 0 : 1.2)) + 11 * close);
+    const bend = DEG(6 + 3 * Math.sin(t * 1.2 + (side === 'R_' ? 0 : 1.2))) * (1 - close);
     const lateral = new THREE.Vector3(1,0,0).applyQuaternion(neutral);
     neutral.premultiply(new THREE.Quaternion().setFromAxisAngle(lateral, bend));
     character.applyWorldDeltaToBone(side+'Wrist', neutral);
@@ -1483,7 +1502,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     character.applyWorldDeltaToBone(side+'Ball', followAxis(ankle, axes.toes, toeLine));
   }
 
-  function syncCharacterRigToSolver(t = 0, yankActive = false) {
+  function syncCharacterRigToSolver(t = 0) {
     if (!character) return;
 
     characterHolder.position.set(
@@ -1491,6 +1510,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       dancer.pelvis.y - charPelvisRestLocalY,
       dancer.pelvis.z
     );
+    if (state.mode === 'CURSOR_THEFT') characterHolder.position.add(state.pull.pos);
     characterHolder.updateMatrixWorld(true);
 
     // 1. Pelve e Coluna
@@ -1540,7 +1560,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   }
 
   function syncVisuals(t, dt, yankActive) {
-    syncCharacterRigToSolver(t, yankActive);
+
 
     if (state.waveAlpha > 0.01) {
       state.waveScale += dt * (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT' ? 5.5 : 8.5);
@@ -1550,8 +1570,9 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       ruptureWave.lookAt(camera.position);
     } else ruptureWave.visible = false;
 
-    const hFloor = Math.max(0.5, dancer.pelvis.y - FLOOR_Y);
-    levitationShadow.position.set(dancer.pelvis.x, FLOOR_Y + 0.006, dancer.pelvis.z);
+    const offset = state.mode === 'CURSOR_THEFT' ? state.pull.pos : new THREE.Vector3();
+    const hFloor = Math.max(0.5, dancer.pelvis.y + offset.y - FLOOR_Y);
+    levitationShadow.position.set(dancer.pelvis.x + offset.x, FLOOR_Y + 0.006, dancer.pelvis.z);
     levitationShadow.scale.setScalar(THREE.MathUtils.clamp(0.65 + hFloor * 0.18, 0.7, 1.6));
 
     const canInteract = state.mode === 'SERENE' || state.mode === 'STRUGGLING';
@@ -1581,6 +1602,16 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
   }
 
+  function pickHotspots() {
+    const hits = raycaster.intersectObjects(hotspotMeshes, false);
+    // Em caso de sobreposição, prioriza o centro visível mais próximo.
+    const distance = hit => {
+      const p = hit.object.parent.position.clone().project(camera);
+      return Math.hypot((p.x - pointer.x) * camera.aspect, p.y - pointer.y);
+    };
+    return hits.sort((a,b) => distance(a) - distance(b));
+  }
+
   const onPointerDown = (e) => {
     if (
       !running || e.button !== 0 ||
@@ -1593,7 +1624,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     initAudio();
     updatePtr(e);
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(hotspotMeshes, false);
+    const hits = pickHotspots();
     if (hits.length > 0) {
       const id = hits[0].object.userData.hotspotId;
       state.grabbedId = id; state.lastActiveId = id; state.holdDuration = 0;
@@ -1609,8 +1640,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
   const onPointerMove = (e) => {
     if (!running) return;
-    if (state.mode === 'CURSOR_THEFT') return;
     updatePtr(e);
+    if (state.mode === 'CURSOR_THEFT') return;
     raycaster.setFromCamera(pointer, camera);
     if (state.grabbedId) {
       const pt = new THREE.Vector3();
@@ -1625,7 +1656,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     if (state.mode === 'RUPTURE_RECOIL' || state.mode === 'LIBERATED_FINAL') {
       state.hoveredId = null; container.style.cursor = 'default'; return;
     }
-    const hits = raycaster.intersectObjects(hotspotMeshes, false);
+    const hits = pickHotspots();
     state.hoveredId = hits.length > 0 ? hits[0].object.userData.hotspotId : null;
     container.style.cursor = state.hoveredId ? 'grab' : 'default';
   };
@@ -1678,6 +1709,10 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     resume() {
       if (!running) {
         running = true;
+        if (state.mode === 'CURSOR_THEFT' && !state.cursorReleasedAfterTheft) {
+          eventBus.emit('cursor:steal', worldToScreen(stolenOrbGroup.position));
+          container.style.cursor = 'none';
+        }
         resize();
         clock.getDelta();
         loop();
