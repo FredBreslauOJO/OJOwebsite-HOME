@@ -86,14 +86,6 @@ export function initUI({ eventBus, i18n }) {
         </aside>
       </div>
 
-      <div class="ojo-scroll-guide" id="ojoScrollGuide" role="status" aria-live="polite" aria-hidden="true">
-        <span class="ojo-scroll-guide__dot" aria-hidden="true"></span>
-        <span class="ojo-scroll-guide__text" id="ojoScrollGuideText"></span>
-        <button type="button" class="ojo-scroll-guide__btn" id="ojoScrollGuideBtn">
-          <span id="ojoScrollGuideBtnLabel"></span>
-          <span class="ojo-scroll-guide__arrow">${HARPOON_ARROW_SVG}</span>
-        </button>
-      </div>
     </div>
   `;
 
@@ -119,11 +111,6 @@ export function initUI({ eventBus, i18n }) {
   const caseCtaLabel = document.getElementById('ojoCaseCtaLabel');
   const caseBtn = document.getElementById('ojoCaseBtn');
 
-  const scrollGuideEl = document.getElementById('ojoScrollGuide');
-  const scrollGuideTextEl = document.getElementById('ojoScrollGuideText');
-  const scrollGuideBtn = document.getElementById('ojoScrollGuideBtn');
-  const scrollGuideBtnLabel = document.getElementById('ojoScrollGuideBtnLabel');
-
   let activeChapterIndex = 0;
   let currentChapter = resolveLocalizedChapter(UI_CHAPTERS[0]);
   let textTimeline = null;
@@ -133,99 +120,7 @@ export function initUI({ eventBus, i18n }) {
   // Estado específico do Ato 4 (Devir): 'idle' -> 'following' -> 'released'
   let becomingState = 'idle';
 
-  let scrollGuideTimer = null;
-  let scrollGuideNudgeTimer = null;
-  let scrollGuideHovered = false;
-
   initUIAudio({ eventBus });
-
-  function syncScrollGuideCopy() {
-    scrollGuideTextEl.textContent = i18n.t('chapters.c01.scrollHint');
-    scrollGuideBtnLabel.textContent = i18n.t('chapters.c01.scrollCta');
-  }
-  syncScrollGuideCopy();
-
-  function hideChapter01ScrollGuide() {
-    clearTimeout(scrollGuideTimer);
-    scrollGuideEl.classList.remove('is-visible');
-    scrollGuideEl.setAttribute('aria-hidden', 'true');
-  }
-
-  function scheduleScrollGuideAutoHide(delayMs = 6200) {
-    clearTimeout(scrollGuideTimer);
-    if (scrollGuideHovered) return;
-    scrollGuideTimer = setTimeout(() => {
-      hideChapter01ScrollGuide();
-    }, delayMs);
-  }
-
-  function showChapter01ScrollGuide() {
-    if (activeChapterIndex !== 0) return;
-    if (!document.body.classList.contains('is-experience-route')) return;
-    if (document.body.classList.contains('ojo-debug-open')) return;
-    if (document.body.classList.contains('is-route-transitioning')) return;
-
-    const alreadyVisible = scrollGuideEl.classList.contains('is-visible');
-    scrollGuideEl.classList.add('is-visible');
-    scrollGuideEl.setAttribute('aria-hidden', 'false');
-
-    if (alreadyVisible) {
-      scrollGuideBtn.classList.remove('is-nudged');
-      void scrollGuideBtn.offsetWidth;
-      scrollGuideBtn.classList.add('is-nudged');
-      clearTimeout(scrollGuideNudgeTimer);
-      scrollGuideNudgeTimer = setTimeout(() => scrollGuideBtn.classList.remove('is-nudged'), 360);
-    }
-
-    scheduleScrollGuideAutoHide(6200);
-  }
-
-  scrollGuideEl.addEventListener('pointerenter', () => {
-    scrollGuideHovered = true;
-    clearTimeout(scrollGuideTimer);
-  });
-
-  scrollGuideEl.addEventListener('pointerleave', () => {
-    scrollGuideHovered = false;
-    if (scrollGuideEl.classList.contains('is-visible')) {
-      scheduleScrollGuideAutoHide(2600);
-    }
-  });
-
-  scrollGuideBtn.addEventListener('pointerenter', () => playSliderHoverSound());
-  scrollGuideBtn.addEventListener('click', () => {
-    hideChapter01ScrollGuide();
-    executeAction(currentChapter.ctaAction);
-  });
-
-  eventBus.on('stage:wheel', ({ index, deltaY }) => {
-    if (index === 0 && Math.abs(deltaY) > 3) {
-      showChapter01ScrollGuide();
-    }
-  });
-
-  let touchStartY = null;
-  window.addEventListener(
-    'touchstart',
-    (e) => {
-      if (activeChapterIndex === 0 && document.body.classList.contains('is-experience-route')) {
-        touchStartY = e.touches?.[0]?.clientY ?? null;
-      }
-    },
-    { passive: true }
-  );
-  window.addEventListener(
-    'touchmove',
-    (e) => {
-      if (touchStartY === null || activeChapterIndex !== 0) return;
-      const dy = Math.abs((e.touches?.[0]?.clientY ?? touchStartY) - touchStartY);
-      if (dy > 18) {
-        touchStartY = null;
-        showChapter01ScrollGuide();
-      }
-    },
-    { passive: true }
-  );
 
   thumbVideoEl.muted = true;
   thumbVideoEl.defaultMuted = true;
@@ -313,7 +208,6 @@ export function initUI({ eventBus, i18n }) {
   function openFeaturedCase() {
     const fc = currentChapter.featuredCase;
     if (!fc) return;
-    hideChapter01ScrollGuide();
     eventBus.emit('case:open', {
       chapterIndex: currentChapter.index,
       chapterId: currentChapter.id,
@@ -324,7 +218,6 @@ export function initUI({ eventBus, i18n }) {
 
   ctaBtn.addEventListener('click', () => {
     playSliderClickSound();
-    hideChapter01ScrollGuide();
     executeAction(currentChapter.ctaAction);
   });
   caseBtn.addEventListener('click', openFeaturedCase);
@@ -372,7 +265,6 @@ export function initUI({ eventBus, i18n }) {
 
   function populateChapterDOM(index) {
     activeChapterIndex = index;
-    if (index !== 0) hideChapter01ScrollGuide();
     clearTimeout(reflectionRevealTimer);
 
     const rawCh = UI_CHAPTERS[index] || UI_CHAPTERS[0];
@@ -467,13 +359,11 @@ export function initUI({ eventBus, i18n }) {
 
   i18n.onChange(() => {
     populateChapterDOM(activeChapterIndex);
-    syncScrollGuideCopy();
     i18n.translateDOM(root);
   });
 
   eventBus.on('stage:active', ({ index }) => {
     if (typeof index === 'number') {
-      if (index !== 0) hideChapter01ScrollGuide();
       if (document.body.classList.contains('is-experience-route')) {
         const theme = UI_CHAPTERS[index]?.theme || 'dark';
         document.body.dataset.cursorTheme = theme;
@@ -486,7 +376,6 @@ export function initUI({ eventBus, i18n }) {
   });
 
   eventBus.on('transition:start', ({ from, to, durationMs, fallback }) => {
-    hideChapter01ScrollGuide();
 
     const fromCh = UI_CHAPTERS[from.index] || UI_CHAPTERS[0];
     const toCh = UI_CHAPTERS[to.index] || UI_CHAPTERS[0];

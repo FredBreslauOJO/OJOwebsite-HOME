@@ -1448,7 +1448,57 @@ export function createConceptExperience(arg1, arg2) {
 
   const tmpVecB = new THREE.Vector3();
 
+  let finale = null;
+
+  function beginFinale() {
+    clearTimeout(autoAdvanceTimer);
+    onPointerUp();
+    pointerDirty = false;
+    lastStroke = -Infinity;
+    // Mede a pose completa sem incluir poeira, luzes e ornamentos.
+    const box = new THREE.Box3();
+    const inv = rigGroup.matrixWorld.clone().invert();
+    const p = new THREE.Vector3();
+    for (const mesh of charInst.allMeshes) {
+      const transform = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
+      for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+        mesh.getVertexPosition(i, p).applyMatrix4(transform);
+        box.expandByPoint(p);
+      }
+    }
+    const center = box.getCenter(new THREE.Vector3());
+    center.x += rigGroup.position.x;
+    center.y -= 0.055; // espaço para os controles inferiores
+    const start = new THREE.Spherical().setFromVector3(camera.position.clone().sub(camRig.target));
+    finale = {
+      time: 0, start, center, size: box.getSize(new THREE.Vector3()),
+      from: camRig.target.clone(), fov: camera.fov,
+      turn: Math.atan2(Math.sin(0.14 - start.theta), Math.cos(0.14 - start.theta)),
+    };
+    camRig.orbitOffsetTheta = camRig.orbitOffsetPhi = 0;
+  }
+
+  function revealFullBody(dt) {
+    const f = finale;
+    f.time += dt;
+    const u = clamp((f.time - 0.75) / 4.2, 0, 1);
+    const ease = u * u * (3 - 2 * u);
+    const span = Math.max(f.size.y / 0.72, (f.size.x + f.size.z * 0.3) / (camera.aspect * 0.82));
+    const distance = span / (2 * Math.tan(THREE.MathUtils.degToRad(14))) + f.size.z / 2;
+    camRig.target.lerpVectors(f.from, f.center, ease);
+    camRig.fov = THREE.MathUtils.lerp(f.fov, 28, ease);
+    // Arco mais curto mesmo quando o último toque foi nas costas.
+    const orbit = new THREE.Spherical(
+      THREE.MathUtils.lerp(f.start.radius, distance, ease),
+      THREE.MathUtils.lerp(f.start.phi, Math.PI / 2, ease),
+      f.start.theta + f.turn * ease
+    );
+    camRig.pos.setFromSpherical(orbit).add(camRig.target);
+    return ease;
+  }
+
   function frameStage() {
+    if (finale) return;
     if (!surfaceInfo) return;
     const box = surfaceInfo.bounds[activeStageIdx];
     const target = box.getCenter(camRig.goalTarget);
@@ -1477,6 +1527,7 @@ export function createConceptExperience(arg1, arg2) {
   }
 
   function applyPoseAndCameraForStage(stageIdx) {
+    finale = null;
     activeStageIdx = clamp(stageIdx, 0, 2);
     camRig.orbitOffsetTheta = 0;
     camRig.orbitOffsetPhi = 0;
@@ -1821,6 +1872,8 @@ export function createConceptExperience(arg1, arg2) {
             applyPoseAndCameraForStage(nextIncomplete);
           }
         }, CONCEPT_SENSES_CONFIG.autoAdvanceDelayMs);
+      } else {
+        beginFinale();
       }
     }
   }
@@ -1882,7 +1935,7 @@ export function createConceptExperience(arg1, arg2) {
   }
 
   const onPointerDown = (e) => {
-    if (!isStageInteractive() || isOverUiOverlay(e.target)) return;
+    if (finale || !isStageInteractive() || isOverUiOverlay(e.target)) return;
     audio.unlock();
     pointerNdcX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     pointerNdcY = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
@@ -1900,7 +1953,7 @@ export function createConceptExperience(arg1, arg2) {
   };
 
   const onPointerMove = (e) => {
-    if (!isStageInteractive()) return;
+    if (finale || !isStageInteractive()) return;
     audio.unlock();
     const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     const ny = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
@@ -1980,12 +2033,13 @@ export function createConceptExperience(arg1, arg2) {
     sharedUniforms.uTime.value += rawDt;
     const elapsed = sharedUniforms.uTime.value;
 
-    const camDamp = 1.0 - Math.exp(-rawDt * 2.25);
+    const drift = finale ? revealFullBody(rawDt) : 0;
+    const camDamp = finale ? 0 : 1.0 - Math.exp(-rawDt * 2.25);
     if (charInst) {
       // Respiração conjunta para manter as raízes sobre a pele.
-      rigGroup.position.y = Math.sin(elapsed * 0.63) * 0.014;
-      rigGroup.rotation.y = Math.sin(elapsed * 0.37) * 0.06;
-      rigGroup.rotation.z = Math.sin(elapsed * 0.45) * 0.008;
+      rigGroup.position.y = Math.sin(elapsed * 0.63) * (0.014 + drift * 0.042);
+      rigGroup.rotation.y = Math.sin(elapsed * 0.37) * (0.06 + drift * 0.075);
+      rigGroup.rotation.z = Math.sin(elapsed * 0.45) * (0.008 + drift * 0.024);
       rigGroup.updateMatrixWorld(true);
     }
 
@@ -1999,9 +2053,9 @@ export function createConceptExperience(arg1, arg2) {
 
     camOffsetVec.subVectors(camRig.pos, camRig.target);
     sphericalTmp.setFromVector3(camOffsetVec);
-    sphericalTmp.theta += camRig.orbitOffsetTheta + pointerNdcX * 0.032;
+    sphericalTmp.theta += finale ? 0 : camRig.orbitOffsetTheta + pointerNdcX * 0.032;
     sphericalTmp.phi = clamp(
-      sphericalTmp.phi + camRig.orbitOffsetPhi - pointerNdcY * 0.022,
+      sphericalTmp.phi + (finale ? 0 : camRig.orbitOffsetPhi - pointerNdcY * 0.022),
       0.35,
       2.65
     );

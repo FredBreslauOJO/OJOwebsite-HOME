@@ -11,8 +11,11 @@ import { telemetry } from '../core/telemetry.js';
 export const HERO_CONFIG = {
   targetHeightMeters: 1.8,
   cameraFov: 28,
-  defaultCamPos: [0.22, 1.16, 2.35],
-  defaultCamTarget: [0.06, 1.05, 0.0],
+  defaultCamPos: [0.08, 0.68, 11.4],
+  defaultCamTarget: [0.08, 0.63, 0.0],
+  nearCamPos: [0.31, 1.32, 1.72],
+  nearCamTarget: [0.11, 1.25, 0.0],
+  scrollDistance: 1450,
 };
 
 function clamp(v, min, max) {
@@ -101,6 +104,37 @@ export function createHeroExperience(arg1, arg2) {
   let rafScheduled = false;
   let lastTimeMs = performance.now();
 
+  const start = new THREE.Vector3(...HERO_CONFIG.defaultCamPos);
+  const end = new THREE.Vector3(...HERO_CONFIG.nearCamPos);
+  const focus = new THREE.Vector3(...HERO_CONFIG.defaultCamTarget);
+  const nearFocus = new THREE.Vector3(...HERO_CONFIG.nearCamTarget);
+  const aim = new THREE.Vector3();
+  let requested = 0, travel = 0, completed = false, touchY = null;
+  const canMove = () => running && !completed && !destroyed &&
+    container.classList.contains('is-active') && !document.body.classList.contains('ojo-debug-open');
+
+  function advance(amount) {
+    if (canMove()) requested = clamp(requested + amount, 0, 1);
+  }
+  const offWheel = bus.on('stage:wheel', ({ stageId, deltaY, deltaMode }) => {
+    if (stageId !== 'hero') return;
+    const pixels = deltaY * (deltaMode === 1 ? 24 : deltaMode === 2 ? window.innerHeight : 1);
+    advance(clamp(pixels / HERO_CONFIG.scrollDistance, -0.18, 0.18));
+  });
+  const onTouchStart = e => {
+    touchY = canMove() && e.touches.length === 1 &&
+      !e.target.closest('button, a, .ojo-drawer, #ojoDebugModal')
+      ? e.touches[0].clientY : null;
+  };
+  const onTouchMove = e => {
+    if (touchY === null || e.touches.length !== 1) { touchY = null; return; }
+    const y = e.touches[0].clientY;
+    advance((touchY - y) / Math.max(360, window.innerHeight * 1.1));
+    touchY = y;
+  };
+  window.addEventListener('touchstart', onTouchStart, { passive: true });
+  window.addEventListener('touchmove', onTouchMove, { passive: true });
+
   function isStageVisible() {
     if (running) return true;
     if (!document.body.classList.contains('is-experience-route')) return false;
@@ -138,10 +172,25 @@ export function createHeroExperience(arg1, arg2) {
     if (!forceWarmupFrame && !isStageVisible()) return;
 
     elapsedSec += rawDt;
+    rigGroup.position.y = Math.sin(elapsedSec * 0.63) * 0.046;
+    rigGroup.rotation.y = Math.sin(elapsedSec * 0.37) * 0.085;
+    rigGroup.rotation.z = Math.sin(elapsedSec * 0.45) * 0.022;
 
     if (charInst) {
       charInst.resetPose(1);
-      charInst.applyNaturalBreath(elapsedSec, 0.85);
+      charInst.applyNaturalBreath(elapsedSec, 0.65);
+      const sway = Math.sin(elapsedSec * 0.64) * 0.035;
+      for (const side of [-1, 1]) {
+        const prefix = side < 0 ? 'R_' : 'L_';
+        lookDelta.setFromEuler(lookEuler.set(-0.05, 0, -side * (0.31 + sway)));
+        charInst.applyWorldDeltaToBone(prefix + 'Shoulder_Ball', lookDelta);
+        lookDelta.setFromEuler(lookEuler.set(-0.10, 0, -side * (0.56 + sway)));
+        charInst.applyWorldDeltaToBone(prefix + 'Elbow', lookDelta);
+      }
+      lookDelta.setFromEuler(lookEuler.set(-0.19 + sway, 0, 0.035));
+      charInst.applyWorldDeltaToBone('L_Thigh_Ball', lookDelta);
+      lookDelta.setFromEuler(lookEuler.set(0.18 + sway, 0, -0.045));
+      charInst.applyWorldDeltaToBone('L_Knee_Down', lookDelta);
       lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.04, pointerX * 0.07, 0, 'YXZ'));
       charInst.applyWorldDeltaToBone('Spine_2', lookDelta);
       lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.12, pointerX * 0.19, 0, 'YXZ'));
@@ -150,21 +199,18 @@ export function createHeroExperience(arg1, arg2) {
       charInst.applyWorldDeltaToBone('Head', lookDelta);
     }
 
-    camera.position.x = THREE.MathUtils.lerp(
-      camera.position.x,
-      HERO_CONFIG.defaultCamPos[0] + pointerX * 0.18,
-      rawDt * 4.5
-    );
-    camera.position.y = THREE.MathUtils.lerp(
-      camera.position.y,
-      HERO_CONFIG.defaultCamPos[1] + pointerY * 0.10,
-      rawDt * 4.5
-    );
-    camera.lookAt(
-      HERO_CONFIG.defaultCamTarget[0] + pointerX * 0.06,
-      HERO_CONFIG.defaultCamTarget[1] + pointerY * 0.05,
-      HERO_CONFIG.defaultCamTarget[2]
-    );
+    // Movimento físico da câmera, com lente fixa para preservar a paralaxe do cenário.
+    travel += clamp((requested - travel) * (1 - Math.exp(-rawDt * 5)), -rawDt * 0.55, rawDt * 0.55);
+    const u = travel * travel * (3 - 2 * travel);
+    camera.position.lerpVectors(start, end, u);
+    aim.lerpVectors(focus, nearFocus, u);
+    const portrait = Math.max(1, 0.56 / camera.aspect);
+    camera.position.z *= portrait;
+    camera.lookAt(aim);
+    if (!forceWarmupFrame && charInst && canMove() && requested === 1 && travel >= 0.987) {
+      completed = true;
+      resolved.onComplete?.();
+    }
 
     if (!forceWarmupFrame && running) {
       activeTelemetry?.addStageTime?.('hero', rawDt);
@@ -228,6 +274,9 @@ export function createHeroExperience(arg1, arg2) {
     },
     pause() {
       running = false;
+      touchY = null;
+      completed = false;
+      requested = travel = 0;
     },
     setActive(active) {
       if (active) this.resume();
@@ -261,6 +310,9 @@ export function createHeroExperience(arg1, arg2) {
       destroyed = true;
       running = false;
       offStageActive?.();
+      offWheel();
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
       charInst?.dispose?.();

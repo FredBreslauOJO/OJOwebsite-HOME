@@ -270,11 +270,13 @@ class HyperbodyExperienceManager {
       (e) => {
         if (!this.isActive) return;
         if (e.target.closest('.ojo-drawer') || e.target.closest('#ojoDebugModal')) return;
+        if (e.ctrlKey || this.opticalEngine.isTransitioning) return;
         this.eventBus.emit('stage:wheel', {
           stageId: this.activeStage.id,
           index: this.activeStage.index,
           deltaX: e.deltaX,
           deltaY: e.deltaY,
+          deltaMode: e.deltaMode,
         });
       },
       { passive: true }
