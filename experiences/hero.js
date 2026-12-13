@@ -1,65 +1,191 @@
 import * as THREE from 'three';
-import { createCharacterInstance, preloadCharacterAssets } from '../core/characterAsset.js';
+import { createCharacterInstance } from '../core/characterAsset.js';
+import { eventBus as globalEventBus } from '../core/eventBus.js';
+import { telemetry } from '../core/telemetry.js';
 
-export function preloadHeroAssets() {
-  return preloadCharacterAssets();
+/**
+ * CAPÍTULO 01 — HERO / ENCOUNTER
+ * Presença inicial da personagem sobre Character.fbx com respiração orgânica,
+ * resposta suave ao ponteiro e integração com o palco /experience.
+ */
+export const HERO_CONFIG = {
+  targetHeightMeters: 1.8,
+  cameraFov: 28,
+  defaultCamPos: [0.22, 1.16, 2.35],
+  defaultCamTarget: [0.06, 1.05, 0.0],
+};
+
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v;
 }
 
-export function createHeroExperience({ container }) {
+function resolveMountArgs(arg1, arg2) {
+  if (typeof HTMLElement !== 'undefined' && arg1 instanceof HTMLElement) {
+    return { container: arg1, ...(arg2 || {}) };
+  }
+  const opts = arg1 && typeof arg1 === 'object' ? arg1 : {};
+  return {
+    container:
+      opts.container ||
+      opts.section ||
+      opts.sectionEl ||
+      opts.root ||
+      opts.mountEl ||
+      opts.el ||
+      opts.host ||
+      document.getElementById('sec-hero'),
+    ...opts,
+  };
+}
+
+export function createHeroExperience(arg1, arg2) {
+  const resolved = resolveMountArgs(arg1, arg2);
+  const container = resolved.container;
+  const bus = resolved.eventBus || globalEventBus;
+  const activeTelemetry = resolved.telemetry || telemetry;
+  if (!container) return null;
+
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xcbc4ba);
-  scene.fog = new THREE.FogExp2(0xcbc4ba, 0.042);
+  scene.background = new THREE.Color(0x07090e);
+  scene.fog = new THREE.FogExp2(0x07090e, 0.035);
 
-  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 40);
-  camera.position.set(0.0, 1.18, 3.65);
-  camera.lookAt(-0.18, 1.02, 0);
+  const camera = new THREE.PerspectiveCamera(
+    HERO_CONFIG.cameraFov,
+    window.innerWidth / Math.max(1, window.innerHeight),
+    0.05,
+    30
+  );
+  camera.position.set(...HERO_CONFIG.defaultCamPos);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  const rendererOpts = {
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance',
+  };
+  if (resolved.canvas) rendererOpts.canvas = resolved.canvas;
+
+  const renderer = new THREE.WebGLRenderer(rendererOpts);
+  renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize?.(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
-  renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
-  container.appendChild(renderer.domElement);
 
-  const hemiLight = new THREE.HemisphereLight(0xfffaf2, 0x8a8277, 1.35);
-  scene.add(hemiLight);
+  if (renderer.domElement && !renderer.domElement.parentElement) {
+    container.appendChild(renderer.domElement);
+  }
 
-  const keyLight = new THREE.DirectionalLight(0xfff4e4, 2.35);
-  keyLight.position.set(2.8, 4.2, 3.6);
+  const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.78);
+  scene.add(ambientLight);
+
+  const keyLight = new THREE.DirectionalLight(0xfff1de, 2.4);
+  keyLight.position.set(2.5, 3.8, 3.4);
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xe6edf5, 0.95);
-  fillLight.position.set(-2.4, 1.8, 3.2);
-  scene.add(fillLight);
-
-  const rimLight = new THREE.DirectionalLight(0xffffff, 1.55);
-  rimLight.position.set(-3.2, 2.5, -2.8);
+  const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.5);
+  rimLight.position.set(-2.8, 2.0, -2.2);
   scene.add(rimLight);
 
-  const groundShadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.68, 36),
-    new THREE.MeshBasicMaterial({
-      color: 0x5c554c,
-      transparent: true,
-      opacity: 0.18,
-      depthWrite: false,
-    })
-  );
-  groundShadow.rotation.x = -Math.PI / 2;
-  groundShadow.position.set(0.28, 0.002, 0);
-  scene.add(groundShadow);
+  const rigGroup = new THREE.Group();
+  rigGroup.position.set(0.08, 0.0, 0.0);
+  scene.add(rigGroup);
 
-  const characterHolder = new THREE.Group();
-  characterHolder.position.set(0.28, 0.0, 0.0);
-  characterHolder.rotation.y = -0.22;
-  scene.add(characterHolder);
-
-  let character = null;
+  let charInst = null;
+  let elapsedSec = 0;
+  let pointerX = 0;
+  let pointerY = 0;
+  let running = false;
   let destroyed = false;
+  let rafScheduled = false;
+  let lastTimeMs = performance.now();
+
+  function isStageVisible() {
+    if (running) return true;
+    if (!document.body.classList.contains('is-experience-route')) return false;
+    return (
+      container.classList.contains('is-active') ||
+      container.classList.contains('is-transition-target')
+    );
+  }
+
+  const onPointerMove = (e) => {
+    pointerX = clamp(((e.clientX / Math.max(1, window.innerWidth)) * 2 - 1), -1, 1);
+    pointerY = clamp(-((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1), -1, 1);
+  };
+
+  const onResize = () => {
+    const w = Math.max(1, container.clientWidth || window.innerWidth);
+    const h = Math.max(1, container.clientHeight || window.innerHeight);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize?.(w, h);
+  };
+
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('resize', onResize);
+
+  const offStageActive = bus?.on?.('stage:active', ({ index, id } = {}) => {
+    if (index === 0 || id === 'hero') ensureLoopRunning();
+  });
+
+  function stepScene(nowMs, forceWarmupFrame = false) {
+    const rawDt = Math.min(0.05, Math.max(0.001, (nowMs - lastTimeMs) * 0.001));
+    lastTimeMs = nowMs;
+
+    if (!forceWarmupFrame && !isStageVisible()) return;
+
+    elapsedSec += rawDt;
+
+    if (charInst) {
+      charInst.resetPose(1);
+      charInst.applyNaturalBreath(elapsedSec, 0.85);
+      charInst.setBoneOffsetEuler('Head_2', -pointerY * 0.14, pointerX * 0.24, -pointerX * 0.05);
+      charInst.setBoneOffsetEuler('Neck_2', -pointerY * 0.08, pointerX * 0.12, 0);
+      charInst.setBoneOffsetEuler('Spine_2', -pointerY * 0.04, pointerX * 0.07, 0);
+    }
+
+    camera.position.x = THREE.MathUtils.lerp(
+      camera.position.x,
+      HERO_CONFIG.defaultCamPos[0] + pointerX * 0.18,
+      rawDt * 4.5
+    );
+    camera.position.y = THREE.MathUtils.lerp(
+      camera.position.y,
+      HERO_CONFIG.defaultCamPos[1] + pointerY * 0.10,
+      rawDt * 4.5
+    );
+    camera.lookAt(
+      HERO_CONFIG.defaultCamTarget[0] + pointerX * 0.06,
+      HERO_CONFIG.defaultCamTarget[1] + pointerY * 0.05,
+      HERO_CONFIG.defaultCamTarget[2]
+    );
+
+    if (!forceWarmupFrame && running) {
+      activeTelemetry?.addStageTime?.('hero', rawDt);
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  function tickLoop(nowMs) {
+    rafScheduled = false;
+    if (destroyed) return;
+    if (!isStageVisible()) return;
+    stepScene(nowMs, false);
+    rafScheduled = true;
+    requestAnimationFrame(tickLoop);
+  }
+
+  function ensureLoopRunning() {
+    if (destroyed || rafScheduled) return;
+    lastTimeMs = performance.now();
+    rafScheduled = true;
+    requestAnimationFrame(tickLoop);
+  }
 
   createCharacterInstance({
-    targetHeight: 1.8,
+    targetHeight: HERO_CONFIG.targetHeightMeters,
     anchor: 'feet',
   })
     .then((inst) => {
@@ -67,87 +193,81 @@ export function createHeroExperience({ container }) {
         inst.dispose();
         return;
       }
-      character = inst;
-      characterHolder.add(character.root);
-      renderer.render(scene, camera);
+      charInst = inst;
+      rigGroup.add(charInst.root);
+      stepScene(performance.now(), true);
     })
     .catch((err) => {
-      console.error('[OJO Hero 01] Erro ao carregar Character.fbx:', err);
+      console.warn('[OJO Hero] Erro ao carregar Character.fbx:', err);
     });
 
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  const onPointerMove = (e) => {
-    pointer.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-    pointer.ty = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
-  };
-  window.addEventListener('pointermove', onPointerMove, { passive: true });
-
-  function resize() {
-    const w = container.clientWidth || window.innerWidth;
-    const h = container.clientHeight || window.innerHeight;
-    camera.aspect = w / Math.max(1, h);
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-    renderer.render(scene, camera);
-  }
-
-  window.addEventListener('resize', resize);
-  resize();
-
-  let running = false;
-  const clock = new THREE.Clock();
-
-  function loop() {
-    if (!running || destroyed) return;
-    requestAnimationFrame(loop);
-
-    const dt = Math.min(0.05, clock.getDelta());
-    const t = clock.elapsedTime;
-
-    pointer.x += (pointer.tx - pointer.x) * (1 - Math.exp(-dt * 4.5));
-    pointer.y += (pointer.ty - pointer.y) * (1 - Math.exp(-dt * 4.5));
-
-    camera.position.x = pointer.x * 0.16;
-    camera.position.y = 1.18 + pointer.y * 0.10;
-    camera.lookAt(-0.18 + pointer.x * 0.04, 1.02 + pointer.y * 0.03, 0);
-
-    if (character) {
-      const breath = Math.sin(t * 1.35);
-      const sway = Math.cos(t * 0.68);
-
-      characterHolder.position.y = 0.02 + Math.sin(t * 1.1) * 0.018;
-      characterHolder.rotation.y = -0.22 + pointer.x * 0.14 + sway * 0.025;
-      groundShadow.scale.setScalar(1.0 - Math.sin(t * 1.1) * 0.06);
-
-      character.setBoneOffsetEuler('Spine_1', breath * 0.012, pointer.x * 0.06 + sway * 0.015, 0);
-      character.setBoneOffsetEuler('Spine_2', breath * 0.018, pointer.x * 0.08 + sway * 0.018, 0);
-      character.setBoneOffsetEuler('Neck', -pointer.y * 0.08 - breath * 0.010, pointer.x * 0.11, 0);
-      character.setBoneOffsetEuler('Head', -pointer.y * 0.14, pointer.x * 0.18, -pointer.x * 0.04);
-      character.setBoneOffsetEuler('R_Shoulder_Ball', -pointer.y * 0.04, 0, -0.04 - breath * 0.015);
-      character.setBoneOffsetEuler('L_Shoulder_Ball', 0, 0, 0.04 + breath * 0.015);
-    }
-
-    renderer.render(scene, camera);
-  }
+  onResize();
+  stepScene(performance.now(), true);
 
   return {
+    id: 'hero',
+    index: 0,
+    scene,
+    camera,
+    renderer,
+    canvas: renderer.domElement,
+    domElement: renderer.domElement,
+    resize: onResize,
+    onResize,
+    update: () => stepScene(performance.now(), true),
+    render: () => renderer.render(scene, camera),
     resume() {
-      if (!running) {
-        running = true;
-        resize();
-        clock.getDelta();
-        loop();
-      }
+      running = true;
+      onResize();
+      ensureLoopRunning();
     },
     pause() {
       running = false;
     },
+    setActive(active) {
+      if (active) this.resume();
+      else this.pause();
+    },
+    activate() {
+      this.resume();
+    },
+    deactivate() {
+      this.pause();
+    },
+    onEnter() {
+      this.resume();
+    },
+    onLeave() {
+      this.pause();
+    },
+    enter() {
+      this.resume();
+    },
+    leave() {
+      this.pause();
+    },
+    start() {
+      this.resume();
+    },
+    stop() {
+      this.pause();
+    },
     destroy() {
       destroyed = true;
       running = false;
+      offStageActive?.();
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('resize', resize);
-      character?.dispose();
+      window.removeEventListener('resize', onResize);
+      charInst?.dispose?.();
+    },
+    dispose() {
+      this.destroy();
+    },
+    cleanup() {
+      this.destroy();
     },
   };
 }
+
+export const initHeroSection = createHeroExperience;
+export default createHeroExperience;

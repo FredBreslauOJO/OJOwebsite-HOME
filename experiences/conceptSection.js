@@ -1,10 +1,16 @@
 import * as THREE from 'three';
-import { createCharacterInstance } from '../core/characterAsset.js';
+import { createCharacterInstance, CHARACTER_BODY_GROUPS } from '../core/characterAsset.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
 import { telemetry } from '../core/telemetry.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
+/**
+ * CAPÍTULO 02 — AUGMENTED SENSES
+ * Descoberta tátil guiada em 3 atos (Torso -> Mãos -> Cabeça) sobre Character.fbx
+ * com rig do personagem, pintura persistente e crescimento de cristais, flores e filigranas.
+ */
 export const CONCEPT_SENSES_CONFIG = {
+  targetHeightMeters: 1.8,
   autoAdvanceDelayMs: 680,
   completionThreshold: 0.72,
   tactileAudioEnabled: true,
@@ -12,8 +18,11 @@ export const CONCEPT_SENSES_CONFIG = {
 };
 
 const CHECKPOINTS_PER_ZONE = 16;
+const TOTAL_CHECKPOINTS = CHECKPOINTS_PER_ZONE * 3; // 48 vec4 uniforms
 
+// Paletas minerais alinhadas às famílias do Capítulo 07
 const ZONE_MINERAL_PALETTES = [
+  // 0: Torso — Prasiolita Sálvia & Âmbar com inclusões douradas
   {
     deep: new THREE.Color('#1b2c1d'),
     body: new THREE.Color('#6e8c63'),
@@ -22,6 +31,7 @@ const ZONE_MINERAL_PALETTES = [
     rim: new THREE.Color('#dbeafe'),
     pyrite: new THREE.Color('#f5b935'),
   },
+  // 1: Mãos (Luva de Cristal) — Safira Glacial & Ciano Elétrico
   {
     deep: new THREE.Color('#09245a'),
     body: new THREE.Color('#1f74e8'),
@@ -30,6 +40,7 @@ const ZONE_MINERAL_PALETTES = [
     rim: new THREE.Color('#e2e8f0'),
     pyrite: new THREE.Color('#99f6e4'),
   },
+  // 2: Cabeça (Coroa) — Ametista Imperial & Opala Lunar
   {
     deep: new THREE.Color('#1f0d38'),
     body: new THREE.Color('#7842bd'),
@@ -51,7 +62,7 @@ const FOCUS_STAGES = [
     hintEn: 'BRUSH THE TORSO · FLORAL BLOOM',
     haloCol: '#1b2824',
     accentCol: '#a7d7b8',
-    brushRadius: 0.195,
+    brushRadius: 0.21,
   },
   {
     index: 1,
@@ -63,7 +74,7 @@ const FOCUS_STAGES = [
     hintEn: 'PAINT THE HAND · CRYSTAL GLOVE',
     haloCol: '#112542',
     accentCol: '#4de8ff',
-    brushRadius: 0.095,
+    brushRadius: 0.11,
   },
   {
     index: 2,
@@ -75,23 +86,15 @@ const FOCUS_STAGES = [
     hintEn: 'CARESS THE HEAD · CROWN FUSION',
     haloCol: '#221433',
     accentCol: '#e9a8ff',
-    brushRadius: 0.105,
+    brushRadius: 0.12,
   },
-];
-
-const ZONE_PART_BINDINGS = [
-  { zone: 0, meshName: 'Torso', boneName: 'Spine_2', weight: 1.0 },
-  { zone: 0, meshName: 'Abdomen', boneName: 'Spine_1', weight: 0.85 },
-  { zone: 1, meshName: 'Hand_R', boneName: 'R_Wrist', weight: 1.8 },
-  { zone: 1, meshName: 'Hand_L', boneName: 'L_Wrist', weight: 0.7 },
-  { zone: 2, meshName: 'Head_2', boneName: 'Head', weight: 1.4 },
-  { zone: 2, meshName: 'Neck_2', boneName: 'Neck', weight: 0.65 },
 ];
 
 function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
+// Evita aviso WAI-ARIA do Chrome quando #ojoScrollGuide recebe aria-hidden="true" com botão focado
 let ariaFocusGuardInstalled = false;
 function installAriaHiddenFocusGuard() {
   if (ariaFocusGuardInstalled || typeof document === 'undefined') return;
@@ -127,12 +130,14 @@ function installAriaHiddenFocusGuard() {
 }
 installAriaHiddenFocusGuard();
 
+// ============================================================================
+// GEOMETRIAS: CRISTAL LAPIDADO, ROSETA FLORAL MULTIPÉTALAS & FILIGRANA
+// ============================================================================
 function buildChiseledShardGeometry() {
   const N = 6;
   const cornerAngles = [0.0, 0.92, 2.08, 3.12, 4.18, 5.32];
   const cornerRadii = [1.14, 0.86, 1.10, 0.92, 1.16, 0.84];
   const cornerOblique = [0.11, 0.05, -0.08, -0.11, -0.04, 0.07];
-
   const rings = [
     { u: 0.0, r: 0.48 },
     { u: 0.20, r: 0.96 },
@@ -140,7 +145,6 @@ function buildChiseledShardGeometry() {
     { u: 0.78, r: 0.78, ob: 1.0 },
     { u: 0.91, r: 0.34, ob: 0.45 },
   ];
-
   const rx = 0.145;
   const rz = 0.112;
   const R = rings.length;
@@ -157,6 +161,7 @@ function buildChiseledShardGeometry() {
       hList.push(u);
     }
   }
+
   const apexIdx = vList.length;
   vList.push(new THREE.Vector3(0.012, 1.0, -0.008));
   hList.push(1.0);
@@ -169,7 +174,9 @@ function buildChiseledShardGeometry() {
   const fn = new THREE.Vector3();
 
   function emitTri(ia, ib, ic, ua, ub, uc) {
-    const pA = vList[ia], pB = vList[ib], pC = vList[ic];
+    const pA = vList[ia];
+    const pB = vList[ib];
+    const pC = vList[ic];
     e1.subVectors(pB, pA);
     e2.subVectors(pC, pA);
     fn.crossVectors(e1, e2).normalize();
@@ -183,7 +190,6 @@ function buildChiseledShardGeometry() {
       const u = uTri[k];
       const edge = 1.0 - Math.min(u, 1.0 - u) * 2.0;
       const stemGlow = Math.exp(-h * 2.35);
-
       pos.push(vp.x, vp.y, vp.z);
       norm.push(fn.x, fn.y, fn.z);
       optics.push(edge, stemGlow, h);
@@ -194,7 +200,10 @@ function buildChiseledShardGeometry() {
   for (let i = 0; i < R - 1; i++) {
     for (let j = 0; j < N; j++) {
       const jn = (j + 1) % N;
-      const a = ringAt(i, j), b = ringAt(i + 1, j), c = ringAt(i, jn), d = ringAt(i + 1, jn);
+      const a = ringAt(i, j);
+      const b = ringAt(i + 1, j);
+      const c = ringAt(i, jn);
+      const d = ringAt(i + 1, jn);
       emitTri(a, b, c, 0.0, 0.0, 1.0);
       emitTri(c, b, d, 1.0, 0.0, 1.0);
     }
@@ -221,7 +230,6 @@ function buildCoutureRosetteFlowerGeometry() {
     { count: 5, openBase: 0.92, len: 1.0, wid: 0.44, phase: 0.0 },
     { count: 3, openBase: 0.54, len: 0.72, wid: 0.34, phase: 0.62 },
   ];
-
   const segU = 4;
   const segV = 4;
 
@@ -229,25 +237,21 @@ function buildCoutureRosetteFlowerGeometry() {
     const lay = layers[l];
     for (let p = 0; p < lay.count; p++) {
       const azim = lay.phase + (p / lay.count) * Math.PI * 2;
-
       for (let iv = 0; iv <= segV; iv++) {
         const v = iv / segV;
         const wProfile = Math.sin(v * Math.PI * 0.86) * lay.wid + 0.025;
         const yLocal = v * lay.len * 0.92;
         const zCup = Math.pow(v, 1.65) * 0.28 * lay.len;
-
         for (let iu = 0; iu <= segU; iu++) {
           const uNorm = iu / segU;
           const u = (uNorm - 0.5) * 2.0;
           const pleat = Math.sin(u * 15.0) * 0.016 * v;
           const cup = (1.0 - u * u) * 0.065 * v;
-
           pos.push(u * wProfile, yLocal, zCup - cup + pleat);
           uvs.push(uNorm, v);
           petalMeta.push(azim, lay.openBase, uNorm, v);
         }
       }
-
       const row = segU + 1;
       for (let iv = 0; iv < segV; iv++) {
         for (let iu = 0; iu < segU; iu++) {
@@ -284,8 +288,7 @@ function buildFiligreeTendrilGeometry() {
     const cy = Math.sin(t * Math.PI) * 0.028 + 0.005;
     const cz = t * 0.92;
     const radius = (1.0 - Math.pow(t, 1.3)) * 0.018 + 0.0025;
-
-    for (let r = 0; r <= radial; r++) {
+    for (let r = 0; r < radial; r++) {
       const ang = (r / radial) * Math.PI * 2;
       pos.push(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius * 0.75, cz);
       uvs.push(r / radial, t);
@@ -295,7 +298,10 @@ function buildFiligreeTendrilGeometry() {
   const row = radial + 1;
   for (let i = 0; i < segLen; i++) {
     for (let r = 0; r < radial; r++) {
-      const a = i * row + r, b = a + 1, c = a + row, d = c + 1;
+      const a = i * row + r;
+      const b = a + 1;
+      const c = a + row;
+      const d = c + 1;
       indices.push(a, c, d, a, d, b);
     }
   }
@@ -308,390 +314,473 @@ function buildFiligreeTendrilGeometry() {
   return geo;
 }
 
-function buildBoneAttachedZoneLayers(character, materials) {
-  character.root.updateMatrixWorld(true);
+// ============================================================================
+// ANÁLISE ANATÔMICA SOBRE CHARACTER.FBX + AMOSTRAGEM ESTRATIFICADA POR ZONA
+// ============================================================================
+function analyzeCharacterRigAndSurface(charInst) {
+  const { root, rigRoot, allMeshes } = charInst;
+  root.updateMatrixWorld(true);
 
-  const pA = new THREE.Vector3(), pB = new THREE.Vector3(), pC = new THREE.Vector3();
-  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), cr = new THREE.Vector3();
-  const upVec = new THREE.Vector3(0, 1, 0);
-  const altVec = new THREE.Vector3(1, 0, 0);
+  const box = new THREE.Box3().setFromObject(root);
+  const minY = box.min.y;
+  const maxY = box.max.y;
+  const H = Math.max(0.1, maxY - minY);
 
-  const zoneSamplers = [
-    { entries: [], cdf: [], total: 0 },
-    { entries: [], cdf: [], total: 0 },
-    { entries: [], cdf: [], total: 0 },
-  ];
+  const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
 
-  const rootBox = new THREE.Box3().setFromObject(character.root);
-  const rootCenter = new THREE.Vector3();
-  rootBox.getCenter(rootCenter);
+  // Coleta pontos em espaço local do root (onde cristais, flores e filigranas são anexados)
+  const rawPos = [];
+  const rawNorm = [];
+  const rawZone = [];
+  const rawFaceMask = [];
+  const rawFeaturedHand = [];
 
-  const checkpoints = [];
-  const candidatePoints = [[], [], []];
+  const pA = new THREE.Vector3();
+  const pB = new THREE.Vector3();
+  const pC = new THREE.Vector3();
+  const nA = new THREE.Vector3();
+  const nB = new THREE.Vector3();
+  const nC = new THREE.Vector3();
+  const v1 = new THREE.Vector3();
+  const v2 = new THREE.Vector3();
+  const cr = new THREE.Vector3();
+  const nMat = new THREE.Matrix3();
 
-  ZONE_PART_BINDINGS.forEach((bind) => {
-    const mesh = character.parts[bind.meshName];
-    const bone = character.bones[bind.boneName] || character.rigRoot;
-    if (!mesh || !mesh.geometry) return;
+  const headPos = charInst.getBoneWorldPos('Head_2', new THREE.Vector3()).applyMatrix4(rootInv);
+  const neckPos = charInst.getBoneWorldPos('Neck_2', new THREE.Vector3()).applyMatrix4(rootInv);
+  const chestPos = charInst.getBoneMidpoint('Abdomen', 'Torso', 0.65, new THREE.Vector3()).applyMatrix4(rootInv);
+  const shoulderRPos = charInst.getBoneWorldPos('UpperArm_R', new THREE.Vector3()).applyMatrix4(rootInv);
+  const elbowRPos = charInst.getBoneWorldPos('LowerArm_R', new THREE.Vector3()).applyMatrix4(rootInv);
+  const handRPos = charInst.getBoneWorldPos('Hand_R', new THREE.Vector3()).applyMatrix4(rootInv);
+  const shoulderLPos = charInst.getBoneWorldPos('UpperArm_L', new THREE.Vector3()).applyMatrix4(rootInv);
+  const elbowLPos = charInst.getBoneWorldPos('LowerArm_L', new THREE.Vector3()).applyMatrix4(rootInv);
+  const handLPos = charInst.getBoneWorldPos('Hand_L', new THREE.Vector3()).applyMatrix4(rootInv);
 
-    mesh.updateWorldMatrix(true, false);
-    bone.updateWorldMatrix(true, false);
+  const gloveReach = Math.max(0.14, H * 0.14);
 
-    const geo = mesh.geometry;
-    const posAttr = geo.getAttribute('position');
-    const idxAttr = geo.getIndex();
-    if (!posAttr) return;
+  const classifyPointZone = (lx, ly, lz) => {
+    const yNorm = (ly - minY) / H;
+    const dHandR = Math.hypot(lx - handRPos.x, ly - handRPos.y, lz - handRPos.z);
+    const dHandL = Math.hypot(lx - handLPos.x, ly - handLPos.y, lz - handLPos.z);
 
-    const sampler = zoneSamplers[bind.zone];
-    const triCount = idxAttr ? idxAttr.count / 3 : Math.floor(posAttr.count / 3);
-    const isSkinned = Boolean(mesh.isSkinnedMesh && typeof mesh.getVertexPosition === 'function');
+    if (dHandR <= gloveReach * 1.15 || dHandL <= gloveReach * 1.15) {
+      return { zone: 1, featured: dHandR <= gloveReach * 1.15 ? 1 : 0 };
+    }
 
-    const invBoneWorld = bone.matrixWorld.clone().invert();
-    const boneScale = bone.getWorldScale(new THREE.Vector3()).x || 1;
+    if (yNorm >= 0.805) {
+      return { zone: 2, featured: 0 };
+    }
 
+    if (yNorm >= 0.44 && yNorm < 0.805 && Math.abs(lx) < H * 0.22) {
+      return { zone: 0, featured: 0 };
+    }
+
+    return { zone: -1, featured: 0 };
+  };
+
+  let faceFrontZ = -Infinity;
+  const zoneTris = [[], [], []];
+  const zoneCdfs = [[], [], []];
+  const zoneTotals = [0, 0, 0];
+
+  allMeshes.forEach((mesh) => {
+    const g = mesh.geometry;
+    const posAttr = g?.getAttribute('position');
+    if (!posAttr || posAttr.count < 3) return;
+    const normAttr = g.getAttribute('normal');
+    const idxAttr = g.getIndex();
+
+    const toRootMat = new THREE.Matrix4().multiplyMatrices(rootInv, mesh.matrixWorld);
+    nMat.getNormalMatrix(toRootMat);
+
+    const triCount = idxAttr ? Math.floor(idxAttr.count / 3) : Math.floor(posAttr.count / 3);
     for (let t = 0; t < triCount; t++) {
       const i0 = idxAttr ? idxAttr.getX(t * 3) : t * 3;
       const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
       const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
 
-      if (isSkinned) {
-        mesh.getVertexPosition(i0, pA).applyMatrix4(mesh.matrixWorld);
-        mesh.getVertexPosition(i1, pB).applyMatrix4(mesh.matrixWorld);
-        mesh.getVertexPosition(i2, pC).applyMatrix4(mesh.matrixWorld);
+      pA.fromBufferAttribute(posAttr, i0).applyMatrix4(toRootMat);
+      pB.fromBufferAttribute(posAttr, i1).applyMatrix4(toRootMat);
+      pC.fromBufferAttribute(posAttr, i2).applyMatrix4(toRootMat);
+
+      if (normAttr) {
+        nA.fromBufferAttribute(normAttr, i0).applyMatrix3(nMat).normalize();
+        nB.fromBufferAttribute(normAttr, i1).applyMatrix3(nMat).normalize();
+        nC.fromBufferAttribute(normAttr, i2).applyMatrix3(nMat).normalize();
       } else {
-        pA.fromBufferAttribute(posAttr, i0).applyMatrix4(mesh.matrixWorld);
-        pB.fromBufferAttribute(posAttr, i1).applyMatrix4(mesh.matrixWorld);
-        pC.fromBufferAttribute(posAttr, i2).applyMatrix4(mesh.matrixWorld);
+        v1.subVectors(pB, pA);
+        v2.subVectors(pC, pA);
+        cr.crossVectors(v1, v2).normalize();
+        nA.copy(cr);
+        nB.copy(cr);
+        nC.copy(cr);
+      }
+
+      const cx = (pA.x + pB.x + pC.x) / 3;
+      const cy = (pA.y + pB.y + pC.y) / 3;
+      const cz = (pA.z + pB.z + pC.z) / 3;
+      const nx = (nA.x + nB.x + nC.x) / 3;
+      const ny = (nA.y + nB.y + nC.y) / 3;
+      const nz = (nA.z + nB.z + nC.z) / 3;
+
+      const { zone, featured } = classifyPointZone(cx, cy, cz);
+      if (zone < 0) continue;
+
+      if (zone === 2 && ((cy - minY) / H) < 0.96 && Math.abs(cx) < H * 0.06 && cz > faceFrontZ) {
+        faceFrontZ = cz;
       }
 
       v1.subVectors(pB, pA);
       v2.subVectors(pC, pA);
-      cr.crossVectors(v1, v2);
-      const area = cr.length() * 0.5;
-      if (area < 1e-9) continue;
+      let weight = cr.crossVectors(v1, v2).length() * 0.5;
+      if (weight < 1e-8) continue;
 
-      const faceNormWorld = cr.clone().normalize();
-      const cx = (pA.x + pB.x + pC.x) / 3;
-      const cy = (pA.y + pB.y + pC.y) / 3;
-      const cz = (pA.z + pB.z + pC.z) / 3;
-      const nz = faceNormWorld.z;
+      if (zone === 1 && featured === 1) {
+        weight *= 3.4;
+      } else if (zone === 2 && nz < -0.25) {
+        weight *= 0.35;
+      }
 
-      const weight = area * bind.weight;
-      sampler.entries.push({
-        bone,
-        boneScale,
-        invBoneWorld,
-        pA: pA.clone(),
-        pB: pB.clone(),
-        pC: pC.clone(),
-        faceNormWorld,
-      });
-      sampler.total += weight;
-      sampler.cdf.push(sampler.total);
+      const triIndex = rawPos.length / 9;
+      rawPos.push(pA.x, pA.y, pA.z, pB.x, pB.y, pB.z, pC.x, pC.y, pC.z);
+      rawNorm.push(nA.x, nA.y, nA.z, nB.x, nB.y, nB.z, nC.x, nC.y, nC.z);
+      rawZone.push(zone);
+      rawFeaturedHand.push(featured);
 
-      if (bind.zone === 0 && nz > 0.25) {
-        candidatePoints[0].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
-      } else if (bind.zone === 1 && bind.meshName === 'Hand_R') {
-        candidatePoints[1].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
-      } else if (bind.zone === 2 && nz > 0.1) {
-        candidatePoints[2].push({ bone, boneScale, worldPt: new THREE.Vector3(cx, cy, cz) });
+      const faceEllip = Math.sqrt(
+        ((cx - headPos.x) / (H * 0.052)) ** 2 +
+          ((cy - (headPos.y + H * 0.006)) / (H * 0.056)) ** 2 +
+          ((cz - (Number.isFinite(faceFrontZ) ? faceFrontZ : headPos.z + H * 0.05)) / (H * 0.055)) ** 2
+      );
+      const fm = clamp((faceEllip - 0.72) / 0.42, 0.0, 1.0);
+      rawFaceMask.push(fm);
+
+      if (
+        (zone === 0 && nz > 0.25) ||
+        (zone === 1 && featured === 1 && nz > -0.45) ||
+        (zone === 2 && (nz > -0.05 || fm > 0.35))
+      ) {
+        zoneTris[zone].push(triIndex);
+        zoneTotals[zone] += weight;
+        zoneCdfs[zone].push(zoneTotals[zone]);
       }
     }
   });
 
-  for (let z = 0; z < 3; z++) {
-    const pool = candidatePoints[z];
-    const picked = [];
-    if (pool.length > 0) {
-      picked.push(pool[0]);
-      while (picked.length < CHECKPOINTS_PER_ZONE) {
-        let best = pool[0];
-        let bestDist = -1;
-        const step = Math.max(1, Math.floor(pool.length / 180));
-        for (let k = 0; k < pool.length; k += step) {
-          const cand = pool[k];
-          let minD = Infinity;
-          for (let j = 0; j < picked.length; j++) {
-            const d = cand.worldPt.distanceToSquared(picked[j].worldPt);
-            if (d < minD) minD = d;
-          }
-          if (minD > bestDist) {
-            bestDist = minD;
-            best = cand;
-          }
-        }
-        picked.push(best);
-      }
-    } else {
-      const fallbackBone =
-        z === 0
-          ? character.bones['Spine_2']
-          : z === 1
-            ? character.bones['R_Wrist']
-            : character.bones['Head'];
-      const b = fallbackBone || character.rigRoot;
-      const bScale = b.getWorldScale(new THREE.Vector3()).x || 1;
-      for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
-        picked.push({ bone: b, boneScale: bScale, worldPt: rootCenter.clone() });
-      }
-    }
-
-    for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
-      const item = picked[j];
-      checkpoints.push({
-        zone: z,
-        bone: item.bone,
-        boneScale: item.boneScale,
-        boneLocalPos: item.bone.worldToLocal(item.worldPt.clone()),
-        energy: 0,
-      });
-    }
+  if (!Number.isFinite(faceFrontZ)) {
+    faceFrontZ = headPos.z + H * 0.055;
   }
 
-  const boneBuckets = new Map();
-  function getBoneBucket(bone, boneScale) {
-    if (!boneBuckets.has(bone)) {
-      boneBuckets.set(bone, {
-        bone,
-        boneScale,
-        crystals: [],
-        flowers: [],
-        tendrils: [],
-      });
+  const upVec = new THREE.Vector3(0, 1, 0);
+  const altVec = new THREE.Vector3(1, 0, 0);
+  const gloveFlowR = new THREE.Vector3().subVectors(elbowRPos, handRPos).normalize();
+
+  function sampleInZone(zoneIdx, outPos, outNorm, outTan) {
+    const tris = zoneTris[zoneIdx];
+    const cdf = zoneCdfs[zoneIdx];
+    const total = zoneTotals[zoneIdx];
+
+    if (!cdf.length || total <= 0) {
+      if (zoneIdx === 0) outPos.copy(chestPos);
+      else if (zoneIdx === 1) outPos.copy(handRPos);
+      else outPos.copy(headPos);
+      outNorm.set(0, 0, 1);
+      outTan.set(1, 0, 0);
+      return 1.0;
     }
-    return boneBuckets.get(bone);
-  }
 
-  function samplePointInZone(zoneIdx, outBonePos, outBoneNorm, outBoneTan) {
-    const sampler = zoneSamplers[zoneIdx];
-    if (!sampler.cdf.length || sampler.total <= 0) return null;
-
-    const r = Math.random() * sampler.total;
-    let lo = 0, hi = sampler.cdf.length - 1;
+    const r = Math.random() * total;
+    let lo = 0;
+    let hi = cdf.length - 1;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if (sampler.cdf[mid] < r) lo = mid + 1;
+      if (cdf[mid] < r) lo = mid + 1;
       else hi = mid;
     }
 
-    const tri = sampler.entries[lo];
-    let u = Math.random(), v = Math.random();
-    if (u + v > 1) { u = 1 - u; v = 1 - v; }
+    const triIdx = tris[lo];
+    const base = triIdx * 9;
+    let u = Math.random();
+    let v = Math.random();
+    if (u + v > 1) {
+      u = 1 - u;
+      v = 1 - v;
+    }
     const w = 1 - u - v;
 
-    const wp = new THREE.Vector3(
-      tri.pA.x * w + tri.pB.x * u + tri.pC.x * v,
-      tri.pA.y * w + tri.pB.y * u + tri.pC.y * v,
-      tri.pA.z * w + tri.pB.z * u + tri.pC.z * v
+    outPos.set(
+      rawPos[base] * w + rawPos[base + 3] * u + rawPos[base + 6] * v,
+      rawPos[base + 1] * w + rawPos[base + 4] * u + rawPos[base + 7] * v,
+      rawPos[base + 2] * w + rawPos[base + 5] * u + rawPos[base + 8] * v
     );
-    const wn = tri.faceNormWorld;
 
-    const ref = Math.abs(wn.y) > 0.9 ? altVec : upVec;
-    const wt = new THREE.Vector3().crossVectors(ref, wn).normalize();
-    const wb = new THREE.Vector3().crossVectors(wn, wt).normalize();
-    const ang = Math.random() * Math.PI * 2;
-    wt.multiplyScalar(Math.cos(ang) * 0.6).addScaledVector(wb, Math.sin(ang) * 0.8 + 0.3).normalize();
+    outNorm
+      .set(
+        rawNorm[base] * w + rawNorm[base + 3] * u + rawNorm[base + 6] * v,
+        rawNorm[base + 1] * w + rawNorm[base + 4] * u + rawNorm[base + 7] * v,
+        rawNorm[base + 2] * w + rawNorm[base + 5] * u + rawNorm[base + 8] * v
+      )
+      .normalize();
 
-    outBonePos.copy(wp).applyMatrix4(tri.invBoneWorld);
-    outBoneNorm.copy(wn).transformDirection(tri.invBoneWorld).normalize();
-    outBoneTan.copy(wt).transformDirection(tri.invBoneWorld).normalize();
+    if (zoneIdx === 1 && outPos.x < 0) {
+      outTan.copy(gloveFlowR).addScaledVector(outNorm, -gloveFlowR.dot(outNorm));
+      if (outTan.lengthSq() < 1e-5) outTan.crossVectors(upVec, outNorm);
+      outTan.normalize();
+    } else {
+      const ref = Math.abs(outNorm.y) > 0.9 ? altVec : upVec;
+      outTan.crossVectors(ref, outNorm).normalize();
+      const bitan = new THREE.Vector3().crossVectors(outNorm, outTan).normalize();
+      const ang = Math.random() * Math.PI * 2;
+      outTan
+        .multiplyScalar(Math.cos(ang) * 0.6)
+        .addScaledVector(bitan, Math.sin(ang) * 0.8 + 0.3)
+        .normalize();
+    }
 
-    return { bone: tri.bone, boneScale: tri.boneScale };
+    return zoneIdx === 2 ? rawFaceMask[triIdx] : 1.0;
   }
 
-  const bPos = new THREE.Vector3();
-  const bNorm = new THREE.Vector3();
-  const bTan = new THREE.Vector3();
-  const bBitan = new THREE.Vector3();
+  // Seleciona 48 checkpoints estratificados (16 por zona) para pintura persistente e progresso
+  const checkpoints = [];
+  const tmpPt = new THREE.Vector3();
+  const tmpN = new THREE.Vector3();
+  const tmpT = new THREE.Vector3();
 
-  const addCrystals = (zoneIdx, clusters, perCluster, minScMeters, maxScMeters, sweepAmt) => {
+  for (let z = 0; z < 3; z++) {
+    const picked = [];
+    const poolCount = zoneTris[z].length;
+    if (poolCount > 0) {
+      sampleInZone(z, tmpPt, tmpN, tmpT);
+      picked.push(tmpPt.clone());
+
+      while (picked.length < CHECKPOINTS_PER_ZONE) {
+        let bestPt = picked[0];
+        let bestMinDist = -1;
+        const candidates = Math.min(220, Math.max(24, poolCount));
+        for (let k = 0; k < candidates; k++) {
+          sampleInZone(z, tmpPt, tmpN, tmpT);
+          let minD = Infinity;
+          for (let j = 0; j < picked.length; j++) {
+            const d = tmpPt.distanceToSquared(picked[j]);
+            if (d < minD) minD = d;
+          }
+          if (minD > bestMinDist) {
+            bestMinDist = minD;
+            bestPt = tmpPt.clone();
+          }
+        }
+        picked.push(bestPt);
+      }
+    } else {
+      const fb = z === 0 ? chestPos : z === 1 ? handRPos : headPos;
+      for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) picked.push(fb.clone());
+    }
+
+    for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
+      checkpoints.push({ zone: z, restPos: picked[j], energy: 0 });
+    }
+  }
+
+  return {
+    H,
+    minY,
+    sampleInZone,
+    checkpoints,
+    landmarks: {
+      chestPos,
+      neckPos,
+      headPos,
+      shoulderRPos,
+      elbowRPos,
+      handRPos,
+      shoulderLPos,
+      elbowLPos,
+      handLPos,
+      gloveReach,
+    },
+  };
+}
+
+function buildTrackableInstancedMesh(baseGeo, specsList, material) {
+  const count = specsList.length;
+  const instGeo = new THREE.InstancedBufferGeometry();
+  instGeo.index = baseGeo.index;
+  Object.keys(baseGeo.attributes).forEach((k) => {
+    instGeo.setAttribute(k, baseGeo.attributes[k]);
+  });
+
+  const aRootPos = new Float32Array(count * 3);
+  const aRootNorm = new Float32Array(count * 3);
+  const aRootTan = new Float32Array(count * 3);
+  const aMeta = new Float32Array(count * 4);
+  const aState = new Float32Array(count * 2);
+  const restCoords = new Float32Array(count * 3);
+  const targetReveal = new Float32Array(count);
+  const instanceZone = new Uint8Array(count);
+
+  for (let i = 0; i < count; i++) {
+    const s = specsList[i];
+    aRootPos[i * 3] = s.px;
+    aRootPos[i * 3 + 1] = s.py;
+    aRootPos[i * 3 + 2] = s.pz;
+
+    restCoords[i * 3] = s.px;
+    restCoords[i * 3 + 1] = s.py;
+    restCoords[i * 3 + 2] = s.pz;
+
+    aRootNorm[i * 3] = s.nx;
+    aRootNorm[i * 3 + 1] = s.ny;
+    aRootNorm[i * 3 + 2] = s.nz;
+
+    aRootTan[i * 3] = s.tx;
+    aRootTan[i * 3 + 1] = s.ty;
+    aRootTan[i * 3 + 2] = s.tz;
+
+    aMeta[i * 4] = s.seed;
+    aMeta[i * 4 + 1] = s.scale;
+    aMeta[i * 4 + 2] = s.variant;
+    aMeta[i * 4 + 3] = s.sweep;
+
+    instanceZone[i] = s.zone;
+  }
+
+  instGeo.setAttribute('aRootPos', new THREE.InstancedBufferAttribute(aRootPos, 3));
+  instGeo.setAttribute('aRootNorm', new THREE.InstancedBufferAttribute(aRootNorm, 3));
+  instGeo.setAttribute('aRootTan', new THREE.InstancedBufferAttribute(aRootTan, 3));
+  instGeo.setAttribute('aMeta', new THREE.InstancedBufferAttribute(aMeta, 4));
+
+  const stateAttr = new THREE.InstancedBufferAttribute(aState, 2);
+  stateAttr.setUsage(THREE.DynamicDrawUsage);
+  instGeo.setAttribute('aState', stateAttr);
+  instGeo.instanceCount = count;
+
+  const mesh = new THREE.Mesh(instGeo, material);
+  mesh.frustumCulled = false;
+
+  return {
+    mesh,
+    count,
+    restCoords,
+    targetReveal,
+    aState,
+    stateAttr,
+    instanceZone,
+  };
+}
+
+function buildZoneGrowthLayers(surfaceInfo, materials) {
+  const { sampleInZone } = surfaceInfo;
+  const pos = new THREE.Vector3();
+  const norm = new THREE.Vector3();
+  const tan = new THREE.Vector3();
+  const bitan = new THREE.Vector3();
+
+  const crystalSpecs = [];
+  const pushCrystalClusters = (zoneIdx, clusters, perCluster, minScale, maxScale, sweepAmt) => {
     for (let c = 0; c < clusters; c++) {
-      const hit = samplePointInZone(zoneIdx, bPos, bNorm, bTan);
-      if (!hit) continue;
-      const bucket = getBoneBucket(hit.bone, hit.boneScale);
-      const invScale = 1 / hit.boneScale;
-      bBitan.crossVectors(bNorm, bTan).normalize();
-
+      const mask = sampleInZone(zoneIdx, pos, norm, tan);
+      bitan.crossVectors(norm, tan).normalize();
       for (let s = 0; s < perCluster; s++) {
         const isMain = s === 0;
         const ang = (s / perCluster) * Math.PI * 2 + Math.random() * 0.5;
-        const spreadLocal = (isMain ? 0 : 0.005 + Math.random() * 0.011) * invScale;
-
-        const px = bPos.x + (bTan.x * Math.cos(ang) + bBitan.x * Math.sin(ang)) * spreadLocal;
-        const py = bPos.y + (bTan.y * Math.cos(ang) + bBitan.y * Math.sin(ang)) * spreadLocal;
-        const pz = bPos.z + (bTan.z * Math.cos(ang) + bBitan.z * Math.sin(ang)) * spreadLocal;
-
+        const spreadR = isMain ? 0 : 0.005 + Math.random() * 0.011;
+        const px = pos.x + (tan.x * Math.cos(ang) + bitan.x * Math.sin(ang)) * spreadR;
+        const py = pos.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * spreadR;
+        const pz = pos.z + (tan.z * Math.cos(ang) + bitan.z * Math.sin(ang)) * spreadR;
         const splay = isMain ? 0.08 : 0.34 + Math.random() * 0.28;
-        const nx = bNorm.x + (bTan.x * Math.cos(ang) + bBitan.x * Math.sin(ang)) * splay + bTan.x * sweepAmt;
-        const ny = bNorm.y + (bTan.y * Math.cos(ang) + bBitan.y * Math.sin(ang)) * splay + bTan.y * sweepAmt;
-        const nz = bNorm.z + (bTan.z * Math.cos(ang) + bBitan.z * Math.sin(ang)) * splay + bTan.z * sweepAmt;
+        const nx = norm.x + (tan.x * Math.cos(ang) + bitan.x * Math.sin(ang)) * splay;
+        const ny = norm.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * splay;
+        const nz = norm.z + (tan.z * Math.cos(ang) + bitan.z * Math.sin(ang)) * splay;
         const nl = Math.hypot(nx, ny, nz) || 1;
+        const sc =
+          (isMain ? maxScale : minScale + Math.random() * (maxScale - minScale) * 0.72) *
+          (0.55 + 0.45 * mask);
 
-        const scMeters = isMain
-          ? maxScMeters
-          : minScMeters + Math.random() * (maxScMeters - minScMeters) * 0.72;
-
-        bucket.crystals.push({
-          px, py, pz,
-          nx: nx / nl, ny: ny / nl, nz: nz / nl,
-          tx: bTan.x, ty: bTan.y, tz: bTan.z,
+        crystalSpecs.push({
+          zone: zoneIdx,
+          px,
+          py,
+          pz,
+          nx: nx / nl,
+          ny: ny / nl,
+          nz: nz / nl,
+          tx: tan.x,
+          ty: tan.y,
+          tz: tan.z,
           seed: Math.random(),
-          scale: scMeters * invScale,
+          scale: sc,
           variant: zoneIdx,
+          sweep: sweepAmt,
         });
       }
     }
   };
 
-  addCrystals(0, 38, 4, 0.036, 0.078, 0.10);
-  addCrystals(1, 185, 3, 0.034, 0.076, 0.65);
-  addCrystals(2, 58, 4, 0.028, 0.064, 0.22);
+  pushCrystalClusters(0, 34, 4, 0.036, 0.078, 0.10); // Torso: toques minerais entre flores
+  pushCrystalClusters(1, 185, 3, 0.034, 0.076, 0.72); // Mãos: luva de cristal safira
+  pushCrystalClusters(2, 56, 4, 0.028, 0.064, 0.22); // Cabeça: coroa de ametista
 
-  const addFlowers = (zoneIdx, count, minScMeters, maxScMeters) => {
+  const flowerSpecs = [];
+  const pushFlowers = (zoneIdx, count, minSc, maxSc) => {
     for (let i = 0; i < count; i++) {
-      const hit = samplePointInZone(zoneIdx, bPos, bNorm, bTan);
-      if (!hit) continue;
-      const bucket = getBoneBucket(hit.bone, hit.boneScale);
-      const scMeters = minScMeters + Math.random() * (maxScMeters - minScMeters);
-      bucket.flowers.push({
-        px: bPos.x, py: bPos.y, pz: bPos.z,
-        nx: bNorm.x, ny: bNorm.y, nz: bNorm.z,
-        tx: bTan.x, ty: bTan.y, tz: bTan.z,
+      const mask = sampleInZone(zoneIdx, pos, norm, tan);
+      flowerSpecs.push({
+        zone: zoneIdx,
+        px: pos.x,
+        py: pos.y,
+        pz: pos.z,
+        nx: norm.x,
+        ny: norm.y,
+        nz: norm.z,
+        tx: tan.x,
+        ty: tan.y,
+        tz: tan.z,
         seed: Math.random(),
-        scale: scMeters / hit.boneScale,
+        scale: (minSc + Math.random() * (maxSc - minSc)) * (0.5 + 0.5 * mask),
         variant: zoneIdx === 2 ? 0.6 + Math.random() * 0.4 : Math.random() * 0.75,
+        sweep: 0,
       });
     }
   };
 
-  addFlowers(0, 380, 0.036, 0.078);
-  addFlowers(2, 220, 0.022, 0.046);
+  pushFlowers(0, 360, 0.036, 0.078); // Torso: tema floral principal
+  pushFlowers(2, 210, 0.022, 0.046); // Cabeça: microflores delicadas
 
-  const addTendrils = (zoneIdx, count, minScMeters, maxScMeters, metallicFlag) => {
+  const tendrilSpecs = [];
+  const pushTendrils = (zoneIdx, count, minSc, maxSc, metallicFlag) => {
     for (let i = 0; i < count; i++) {
-      const hit = samplePointInZone(zoneIdx, bPos, bNorm, bTan);
-      if (!hit) continue;
-      const bucket = getBoneBucket(hit.bone, hit.boneScale);
-      const scMeters = minScMeters + Math.random() * (maxScMeters - minScMeters);
-      bucket.tendrils.push({
-        px: bPos.x, py: bPos.y, pz: bPos.z,
-        nx: bNorm.x, ny: bNorm.y, nz: bNorm.z,
-        tx: bTan.x, ty: bTan.y, tz: bTan.z,
+      const mask = sampleInZone(zoneIdx, pos, norm, tan);
+      tendrilSpecs.push({
+        zone: zoneIdx,
+        px: pos.x,
+        py: pos.y,
+        pz: pos.z,
+        nx: norm.x,
+        ny: norm.y,
+        nz: norm.z,
+        tx: tan.x,
+        ty: tan.y,
+        tz: tan.z,
         seed: Math.random(),
-        scale: scMeters / hit.boneScale,
+        scale: (minSc + Math.random() * (maxSc - minSc)) * (0.6 + 0.4 * mask),
         variant: metallicFlag,
+        sweep: 0,
       });
     }
   };
 
-  addTendrils(0, 230, 0.08, 0.15, 0.85);
-  addTendrils(1, 220, 0.06, 0.12, 0.15);
-  addTendrils(2, 115, 0.05, 0.09, 0.45);
-
-  const shardGeo = buildChiseledShardGeometry();
-  const flowerGeo = buildCoutureRosetteFlowerGeometry();
-  const tendrilGeo = buildFiligreeTendrilGeometry();
-
-  function buildInstancedForBone(baseGeo, specs, material) {
-    const count = specs.length;
-    if (!count) return null;
-
-    const instGeo = new THREE.InstancedBufferGeometry();
-    instGeo.index = baseGeo.index;
-    Object.keys(baseGeo.attributes).forEach((k) => {
-      instGeo.setAttribute(k, baseGeo.attributes[k]);
-    });
-
-    const aRootPos = new Float32Array(count * 3);
-    const aRootNorm = new Float32Array(count * 3);
-    const aRootTan = new Float32Array(count * 3);
-    const aMeta = new Float32Array(count * 3);
-    const aState = new Float32Array(count * 2);
-
-    const localCoords = new Float32Array(count * 3);
-    const targetReveal = new Float32Array(count);
-
-    for (let i = 0; i < count; i++) {
-      const s = specs[i];
-      aRootPos[i * 3] = s.px;
-      aRootPos[i * 3 + 1] = s.py;
-      aRootPos[i * 3 + 2] = s.pz;
-
-      localCoords[i * 3] = s.px;
-      localCoords[i * 3 + 1] = s.py;
-      localCoords[i * 3 + 2] = s.pz;
-
-      aRootNorm[i * 3] = s.nx;
-      aRootNorm[i * 3 + 1] = s.ny;
-      aRootNorm[i * 3 + 2] = s.nz;
-
-      aRootTan[i * 3] = s.tx;
-      aRootTan[i * 3 + 1] = s.ty;
-      aRootTan[i * 3 + 2] = s.tz;
-
-      aMeta[i * 3] = s.seed;
-      aMeta[i * 3 + 1] = s.scale;
-      aMeta[i * 3 + 2] = s.variant;
-    }
-
-    instGeo.setAttribute('aRootPos', new THREE.InstancedBufferAttribute(aRootPos, 3));
-    instGeo.setAttribute('aRootNorm', new THREE.InstancedBufferAttribute(aRootNorm, 3));
-    instGeo.setAttribute('aRootTan', new THREE.InstancedBufferAttribute(aRootTan, 3));
-    instGeo.setAttribute('aMeta', new THREE.InstancedBufferAttribute(aMeta, 3));
-
-    const stateAttr = new THREE.InstancedBufferAttribute(aState, 2);
-    stateAttr.setUsage(THREE.DynamicDrawUsage);
-    instGeo.setAttribute('aState', stateAttr);
-    instGeo.instanceCount = count;
-
-    const mesh = new THREE.Mesh(instGeo, material);
-    mesh.frustumCulled = false;
-
-    return { mesh, count, localCoords, targetReveal, aState, stateAttr };
-  }
-
-  const attachedGroups = [];
-  const allLayers = [];
-
-  boneBuckets.forEach((bucket) => {
-    const group = new THREE.Group();
-    const layers = [];
-
-    const cLayer = buildInstancedForBone(shardGeo, bucket.crystals, materials.crystal);
-    const fLayer = buildInstancedForBone(flowerGeo, bucket.flowers, materials.flower);
-    const tLayer = buildInstancedForBone(tendrilGeo, bucket.tendrils, materials.tendril);
-
-    if (tLayer) { group.add(tLayer.mesh); layers.push(tLayer); allLayers.push(tLayer); }
-    if (fLayer) { group.add(fLayer.mesh); layers.push(fLayer); allLayers.push(fLayer); }
-    if (cLayer) { group.add(cLayer.mesh); layers.push(cLayer); allLayers.push(cLayer); }
-
-    bucket.bone.add(group);
-    attachedGroups.push({
-      bone: bucket.bone,
-      boneScale: bucket.boneScale,
-      group,
-      layers,
-    });
-  });
-
-  shardGeo.dispose();
-  flowerGeo.dispose();
-  tendrilGeo.dispose();
+  pushTendrils(0, 220, 0.08, 0.15, 0.85); // Torso: caules botânicos
+  pushTendrils(1, 220, 0.06, 0.12, 0.15); // Mãos: filigrana cromada
+  pushTendrils(2, 110, 0.05, 0.09, 0.45); // Cabeça: ramos finos mistos
 
   return {
-    checkpoints,
-    attachedGroups,
-    allLayers,
-    dispose() {
-      attachedGroups.forEach(({ bone, group, layers }) => {
-        bone.remove(group);
-        layers.forEach((l) => l.mesh.geometry.dispose());
-      });
-    },
+    crystals: buildTrackableInstancedMesh(buildChiseledShardGeometry(), crystalSpecs, materials.crystal),
+    flowers: buildTrackableInstancedMesh(buildCoutureRosetteFlowerGeometry(), flowerSpecs, materials.flower),
+    tendrils: buildTrackableInstancedMesh(buildFiligreeTendrilGeometry(), tendrilSpecs, materials.tendril),
   };
 }
 
-const GLSL_NOISE_BLOCK = /* glsl */ `
+const GLSL_NOISE = /* glsl */ `
   uniform float uTime;
 
   float hash31(vec3 p) {
@@ -714,6 +803,9 @@ const GLSL_NOISE_BLOCK = /* glsl */ `
   }
 `;
 
+// ============================================================================
+// SINTETIZADOR WEB AUDIO TÁTIL & ACORDE DE CONCLUSÃO DE ETAPA
+// ============================================================================
 function createSensoryAudio() {
   let ctx = null;
   let lastGrainTime = 0;
@@ -739,17 +831,14 @@ function createSensoryAudio() {
       const baseIdx = clamp(Math.floor(progress * 5) + zoneIdx, 0, notesHz.length - 1);
       const freq = notesHz[baseIdx] * (zoneIdx === 1 ? 1.25 : 1.0);
       const peak = CONCEPT_SENSES_CONFIG.tactileAudioGain;
-
       const osc = ctx.createOscillator();
       osc.type = zoneIdx === 1 ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(freq, now);
       osc.frequency.exponentialRampToValueAtTime(freq * 1.012, now + 0.36);
-
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.linearRampToValueAtTime(peak, now + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
@@ -762,18 +851,15 @@ function createSensoryAudio() {
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
     const chord = [523.25, 659.25, 783.99, 1046.5];
-
     chord.forEach((freq, i) => {
       try {
         const osc = ctx.createOscillator();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now + i * 0.045);
-
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.0001, now + i * 0.045);
         g.gain.linearRampToValueAtTime(CONCEPT_SENSES_CONFIG.tactileAudioGain * 0.9, now + i * 0.045 + 0.03);
         g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.85);
-
         osc.connect(g);
         g.connect(ctx.destination);
         osc.start(now + i * 0.045);
@@ -785,6 +871,9 @@ function createSensoryAudio() {
   return { unlock, playBrushGrain, playStageCompleteChord };
 }
 
+// ============================================================================
+// ESTILOS ESCOPADOS DO HUD DE 3 ÁREAS + BARRA DE PROGRESSO
+// ============================================================================
 function injectConceptHudStyles() {
   if (document.getElementById('ojo-aug-senses-v2-style')) return;
   const st = document.createElement('style');
@@ -803,7 +892,6 @@ function injectConceptHudStyles() {
       pointer-events: auto;
       user-select: none;
     }
-
     #sec-concept .aug-hint-caption {
       font-family: var(--ds-font-mono, monospace);
       font-size: 8.5px;
@@ -818,7 +906,6 @@ function injectConceptHudStyles() {
       -webkit-backdrop-filter: blur(10px);
       transition: color 0.3s ease, border-color 0.3s ease;
     }
-
     #sec-concept .aug-hud-bar {
       display: inline-flex;
       align-items: center;
@@ -831,7 +918,6 @@ function injectConceptHudStyles() {
       -webkit-backdrop-filter: blur(16px);
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
     }
-
     #sec-concept .aug-stage-btn {
       position: relative;
       height: 30px;
@@ -851,42 +937,35 @@ function injectConceptHudStyles() {
       overflow: hidden;
       transition: color 0.25s ease, background-color 0.28s ease, border-color 0.28s ease;
     }
-
     #sec-concept .aug-stage-btn:hover {
       color: #ffffff;
       background: rgba(243, 240, 234, 0.08);
     }
-
     #sec-concept .aug-stage-btn.is-active {
       color: #090b10;
       background: #f3f0ea;
       border-color: #f3f0ea;
     }
-
     #sec-concept .aug-stage-btn.is-done:not(.is-active) {
       color: #e5a970;
       border-color: rgba(229, 169, 112, 0.34);
     }
-
     #sec-concept .aug-stage-check {
       font-size: 9px;
       line-height: 1;
     }
-
     #sec-concept .aug-sep {
       width: 1px;
       height: 15px;
       background: rgba(243, 240, 234, 0.16);
       margin: 0 3px;
     }
-
     #sec-concept .aug-progress-box {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 0 8px 0 4px;
     }
-
     #sec-concept .aug-progress-track {
       width: 58px;
       height: 3px;
@@ -894,7 +973,6 @@ function injectConceptHudStyles() {
       background: rgba(243, 240, 234, 0.16);
       overflow: hidden;
     }
-
     #sec-concept .aug-progress-fill {
       height: 100%;
       width: 0%;
@@ -903,7 +981,6 @@ function injectConceptHudStyles() {
       box-shadow: 0 0 10px var(--aug-accent, #4de8ff);
       transition: width 0.16s ease-out, background-color 0.35s ease;
     }
-
     #sec-concept .aug-progress-pct {
       min-width: 32px;
       text-align: right;
@@ -912,7 +989,6 @@ function injectConceptHudStyles() {
       letter-spacing: 0.12em;
       color: #f3f0ea;
     }
-
     #sec-concept .aug-reset-btn,
     #sec-concept .aug-next-act-btn {
       height: 28px;
@@ -927,30 +1003,25 @@ function injectConceptHudStyles() {
       padding: 0 10px;
       transition: all 0.25s ease;
     }
-
     #sec-concept .aug-reset-btn:hover {
       color: #ffffff;
       border-color: rgba(243, 240, 234, 0.5);
     }
-
     #sec-concept .aug-next-act-btn {
       border-color: rgba(229, 169, 112, 0.65);
       background: rgba(229, 169, 112, 0.16);
       color: #f5c99b;
       display: none;
     }
-
     #sec-concept .aug-next-act-btn.is-visible {
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
-
     #sec-concept .aug-next-act-btn:hover {
       background: #e5a970;
       color: #090b10;
     }
-
     @media (max-width: 1220px) {
       #sec-concept .aug-hud-wrap {
         left: auto;
@@ -966,6 +1037,9 @@ function injectConceptHudStyles() {
   document.head.appendChild(st);
 }
 
+// ============================================================================
+// MONTAGEM DA EXPERIÊNCIA CAPÍTULO 02 (AUGMENTED SENSES)
+// ============================================================================
 function resolveMountArgs(arg1, arg2) {
   if (typeof HTMLElement !== 'undefined' && arg1 instanceof HTMLElement) {
     return { container: arg1, ...(arg2 || {}) };
@@ -1017,15 +1091,23 @@ export function createConceptExperience(arg1, arg2) {
   renderer.setSize?.(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.08;
+
   if (renderer.domElement && !renderer.domElement.parentElement) {
     container.appendChild(renderer.domElement);
   }
 
   const audio = createSensoryAudio();
 
+  const paintCheckpointsUniform = Array.from(
+    { length: TOTAL_CHECKPOINTS },
+    () => new THREE.Vector4(0, 0, 0, 0)
+  );
+
   const sharedUniforms = {
     uTime: { value: 0 },
+    uPaintNodes: { value: paintCheckpointsUniform },
+    uLiveCursor: { value: new THREE.Vector4(0, 0, 0, 0) },
     uHaloCol: { value: new THREE.Color(FOCUS_STAGES[0].haloCol) },
     uAccentCol: { value: new THREE.Color(FOCUS_STAGES[0].accentCol) },
   };
@@ -1061,13 +1143,11 @@ export function createConceptExperience(arg1, arg2) {
         vec2 p = vUv - vec2(0.56, 0.50);
         p.x *= 1.32;
         float r = length(p);
-
         vec3 voidBlack = vec3(0.022, 0.027, 0.040);
         float vignette = exp(-r * r * 3.4);
         vec3 col = mix(voidBlack, uHaloCol * 1.15, vignette);
         col += uAccentCol * exp(-length(vUv - vec2(0.58, 0.54)) * 4.6) * 0.075;
         col += (hash21(vUv * 1024.0 + fract(uTime)) - 0.5) * 0.007;
-
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -1077,32 +1157,25 @@ export function createConceptExperience(arg1, arg2) {
   backdropMesh.renderOrder = -10;
   scene.add(backdropMesh);
 
-  // Iluminação de Estúdio sobre o Character.fbx
-  const hemiLight = new THREE.HemisphereLight(0xe6eef8, 0x161922, 0.95);
-  scene.add(hemiLight);
-
-  const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.45);
-  keyLight.position.set(2.4, 2.8, 2.6);
+  // Luzes para o Character.fbx (PBR) e as camadas crescidas
+  const keyLight = new THREE.DirectionalLight(0xfff1de, 2.2);
+  keyLight.position.set(2.4, 3.2, 3.5);
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xcbd8ea, 0.85);
-  fillLight.position.set(-2.0, 0.8, 2.4);
+  const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.45);
+  rimLight.position.set(-2.6, 1.8, -2.2);
+  scene.add(rimLight);
+
+  const fillLight = new THREE.AmbientLight(0xcbd5e1, 0.65);
   scene.add(fillLight);
 
-  const coolRimLight = new THREE.DirectionalLight(0x7cc8ff, 1.75);
-  coolRimLight.position.set(-2.8, 1.6, -2.0);
-  scene.add(coolRimLight);
-
-  const warmRimLight = new THREE.DirectionalLight(0xf3b888, 1.15);
-  warmRimLight.position.set(2.0, -1.2, -2.4);
-  scene.add(warmRimLight);
-
-  const touchCursorLight = new THREE.PointLight(0x9beeff, 0, 0.45, 1.6);
-  scene.add(touchCursorLight);
-
+  // Grupo central da escultura (cristais, flores e filigranas ficam no espaço local do char.root)
   const rigGroup = new THREE.Group();
-  rigGroup.position.set(0.11, -0.9, 0.0);
+  rigGroup.position.set(0.11, 0.0, 0.0);
   scene.add(rigGroup);
+
+  const growthGroup = new THREE.Group();
+  rigGroup.add(growthGroup);
 
   // 2. Shader dos Cristais Lapidados
   const crystalMaterial = new THREE.ShaderMaterial({
@@ -1116,11 +1189,12 @@ export function createConceptExperience(arg1, arg2) {
       uPyriteCols: { value: ZONE_MINERAL_PALETTES.map((p) => p.pyrite) },
     },
     vertexShader: /* glsl */ `
+      ${GLSL_NOISE}
       attribute vec3 aOptics;
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
-      attribute vec3 aMeta;
+      attribute vec4 aMeta;
       attribute vec2 aState;
 
       varying vec3 vWorldPos;
@@ -1133,7 +1207,7 @@ export function createConceptExperience(arg1, arg2) {
       void main() {
         float g = aState.x;
         float maxScale = aMeta.y;
-        if (g <= 0.003 || maxScale <= 0.0001) {
+        if (g <= 0.003 || maxScale <= 0.0005) {
           vWorldPos = vec3(0.0);
           vWorldNorm = vec3(0.0, 1.0, 0.0);
           vLocalPos = vec3(0.0);
@@ -1151,7 +1225,6 @@ export function createConceptExperience(arg1, arg2) {
         vLocalPos = position + vec3(seed * 7.0);
 
         float elastic = sin(g * 1.570796) + sin(g * 3.14159) * 0.11;
-
         vec3 N = normalize(aRootNorm);
         vec3 T = normalize(aRootTan - N * dot(aRootTan, N));
         vec3 B = cross(N, T);
@@ -1164,17 +1237,17 @@ export function createConceptExperience(arg1, arg2) {
         p.xz *= maxScale * (0.42 + 0.58 * elastic);
         p.y *= maxScale * 1.48 * elastic * (1.0 + vShimmer * 0.08);
 
-        vec3 boneVertex = aRootPos + T2 * p.x + N * p.y + B2 * p.z;
-        vec3 boneNorm = normalize(T2 * normal.x + N * normal.y + B2 * normal.z);
+        vec3 restVertex = aRootPos + T2 * p.x + N * p.y + B2 * p.z;
+        vec3 restNorm = normalize(T2 * normal.x + N * normal.y + B2 * normal.z);
 
-        vec4 wp = modelMatrix * vec4(boneVertex, 1.0);
+        vec4 wp = modelMatrix * vec4(restVertex, 1.0);
         vWorldPos = wp.xyz;
-        vWorldNorm = normalize(mat3(modelMatrix) * boneNorm);
+        vWorldNorm = normalize(mat3(modelMatrix) * restNorm);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
     fragmentShader: /* glsl */ `
-      ${GLSL_NOISE_BLOCK}
+      ${GLSL_NOISE}
       uniform vec3 uDeepCols[3];
       uniform vec3 uBodyCols[3];
       uniform vec3 uCoreCols[3];
@@ -1193,11 +1266,11 @@ export function createConceptExperience(arg1, arg2) {
         vec3 N = normalize(vWorldNorm);
         vec3 V = normalize(cameraPosition - vWorldPos);
 
-        vec3 deepCol   = vVariant < 0.5 ? uDeepCols[0]   : (vVariant < 1.5 ? uDeepCols[1]   : uDeepCols[2]);
-        vec3 bodyCol   = vVariant < 0.5 ? uBodyCols[0]   : (vVariant < 1.5 ? uBodyCols[1]   : uBodyCols[2]);
-        vec3 coreCol   = vVariant < 0.5 ? uCoreCols[0]   : (vVariant < 1.5 ? uCoreCols[1]   : uCoreCols[2]);
-        vec3 edgeCol   = vVariant < 0.5 ? uEdgeCols[0]   : (vVariant < 1.5 ? uEdgeCols[1]   : uEdgeCols[2]);
-        vec3 rimCol    = vVariant < 0.5 ? uRimCols[0]    : (vVariant < 1.5 ? uRimCols[1]    : uRimCols[2]);
+        vec3 deepCol = vVariant < 0.5 ? uDeepCols[0] : (vVariant < 1.5 ? uDeepCols[1] : uDeepCols[2]);
+        vec3 bodyCol = vVariant < 0.5 ? uBodyCols[0] : (vVariant < 1.5 ? uBodyCols[1] : uBodyCols[2]);
+        vec3 coreCol = vVariant < 0.5 ? uCoreCols[0] : (vVariant < 1.5 ? uCoreCols[1] : uCoreCols[2]);
+        vec3 edgeCol = vVariant < 0.5 ? uEdgeCols[0] : (vVariant < 1.5 ? uEdgeCols[1] : uEdgeCols[2]);
+        vec3 rimCol = vVariant < 0.5 ? uRimCols[0] : (vVariant < 1.5 ? uRimCols[1] : uRimCols[2]);
         vec3 pyriteCol = vVariant < 0.5 ? uPyriteCols[0] : (vVariant < 1.5 ? uPyriteCols[1] : uPyriteCols[2]);
         float pyriteWeight = vVariant < 0.5 ? 0.75 : 0.25;
 
@@ -1221,7 +1294,6 @@ export function createConceptExperience(arg1, arg2) {
         vec3 L_cool = normalize(vec3(-0.82, 0.44, 0.30));
         float dKey = max(dot(N, L_key), 0.0);
         float dCool = max(dot(N, L_cool), 0.0);
-
         vec3 H_key = normalize(L_key + V);
         vec3 H_cool = normalize(L_cool + V);
         float specKey = pow(max(dot(N, H_key), 0.0), 84.0) * 1.22;
@@ -1255,12 +1327,12 @@ export function createConceptExperience(arg1, arg2) {
       uTime: sharedUniforms.uTime,
     },
     vertexShader: /* glsl */ `
-      uniform float uTime;
+      ${GLSL_NOISE}
       attribute vec4 aPetal;
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
-      attribute vec3 aMeta;
+      attribute vec4 aMeta;
       attribute vec2 aState;
 
       varying vec3 vWorldNorm;
@@ -1272,7 +1344,7 @@ export function createConceptExperience(arg1, arg2) {
       void main() {
         float g = aState.x;
         float maxScale = aMeta.y;
-        if (g <= 0.003 || maxScale <= 0.0001) {
+        if (g <= 0.003 || maxScale <= 0.0005) {
           vWorldNorm = vec3(0.0, 1.0, 0.0);
           vWorldPos = vec3(0.0);
           vPetalUv = vec2(0.0);
@@ -1307,8 +1379,8 @@ export function createConceptExperience(arg1, arg2) {
           P_side * normal.x + (N * ca + P_dir * sa) * normal.y + (P_dir * ca - N * sa) * normal.z
         );
 
-        vec3 boneVertex = aRootPos + flowerVec;
-        vec4 wp = modelMatrix * vec4(boneVertex, 1.0);
+        vec3 restVertex = aRootPos + flowerVec;
+        vec4 wp = modelMatrix * vec4(restVertex, 1.0);
         vWorldPos = wp.xyz;
         vWorldNorm = normalize(mat3(modelMatrix) * flowerNorm);
         gl_Position = projectionMatrix * viewMatrix * wp;
@@ -1337,6 +1409,7 @@ export function createConceptExperience(arg1, arg2) {
         vec3 tipCol = vVariant < 0.36
           ? celadonJade
           : (vVariant < 0.68 ? coutureBlush : orchidLilac);
+
         vec3 petalAlbedo = mix(warmNectar, mix(porcelainIvory, tipCol, 0.72), smoothstep(0.0, 0.58, vPetalUv.y));
 
         vec3 L1 = normalize(vec3(0.62, 0.72, 0.52));
@@ -1360,10 +1433,11 @@ export function createConceptExperience(arg1, arg2) {
       uTime: sharedUniforms.uTime,
     },
     vertexShader: /* glsl */ `
+      ${GLSL_NOISE}
       attribute vec3 aRootPos;
       attribute vec3 aRootNorm;
       attribute vec3 aRootTan;
-      attribute vec3 aMeta;
+      attribute vec4 aMeta;
       attribute vec2 aState;
 
       varying vec3 vWorldNorm;
@@ -1374,7 +1448,7 @@ export function createConceptExperience(arg1, arg2) {
       void main() {
         float g = aState.x;
         float maxScale = aMeta.y;
-        if (g <= 0.003 || maxScale <= 0.0001) {
+        if (g <= 0.003 || maxScale <= 0.0005) {
           vWorldNorm = vec3(0.0, 1.0, 0.0);
           vWorldPos = vec3(0.0);
           vVariant = 0.0;
@@ -1397,12 +1471,12 @@ export function createConceptExperience(arg1, arg2) {
         p.z = crawl * 0.95 * maxScale * 1.35;
         p.xy *= maxScale * (0.65 + 0.35 * g) * taper;
 
-        vec3 boneVertex = aRootPos + B * p.x + N * p.y + T * p.z;
-        vec3 boneNorm = normalize(B * normal.x + N * normal.y + T * normal.z);
+        vec3 restVertex = aRootPos + B * p.x + N * p.y + T * p.z;
+        vec3 restNorm = normalize(B * normal.x + N * normal.y + T * normal.z);
 
-        vec4 wp = modelMatrix * vec4(boneVertex, 1.0);
+        vec4 wp = modelMatrix * vec4(restVertex, 1.0);
         vWorldPos = wp.xyz;
-        vWorldNorm = normalize(mat3(modelMatrix) * boneNorm);
+        vWorldNorm = normalize(mat3(modelMatrix) * restNorm);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }
     `,
@@ -1432,8 +1506,12 @@ export function createConceptExperience(arg1, arg2) {
     `,
   });
 
-  let character = null;
-  let zoneSystem = null;
+  // ==========================================================================
+  // ESTADO DO PERSONAGEM (core/characterAsset.js), CÂMERAS E PROGRESSO
+  // ==========================================================================
+  let charInst = null;
+  let surfaceInfo = null;
+  let instLayers = null;
 
   const zoneProgress = [0, 0, 0];
   const zoneCompleted = [false, false, false];
@@ -1443,49 +1521,22 @@ export function createConceptExperience(arg1, arg2) {
   let gentleStrokeAccum = 0;
   let strokeSamples = 0;
 
-  const poseGoals = {
-    Spine_1: new THREE.Vector3(),
-    Spine_2: new THREE.Vector3(),
-    Neck: new THREE.Vector3(),
-    Head: new THREE.Vector3(),
-    R_Shoulder_Ball: new THREE.Vector3(),
-    R_Elbow: new THREE.Vector3(),
-    L_Shoulder_Ball: new THREE.Vector3(),
-    L_Elbow: new THREE.Vector3(),
-  };
-
-  const poseCurrent = {
-    Spine_1: new THREE.Vector3(),
-    Spine_2: new THREE.Vector3(),
-    Neck: new THREE.Vector3(),
-    Head: new THREE.Vector3(),
-    R_Shoulder_Ball: new THREE.Vector3(),
-    R_Elbow: new THREE.Vector3(),
-    L_Shoulder_Ball: new THREE.Vector3(),
-    L_Elbow: new THREE.Vector3(),
-  };
-
   const camRig = {
-    pos: new THREE.Vector3(0.35, 0.45, 1.45),
-    target: new THREE.Vector3(0.05, 0.35, 0.0),
-    goalPos: new THREE.Vector3(0.35, 0.45, 1.45),
-    goalTarget: new THREE.Vector3(0.05, 0.35, 0.0),
+    pos: new THREE.Vector3(0.29, 1.18, 1.55),
+    target: new THREE.Vector3(0.11, 1.14, 0.02),
+    goalPos: new THREE.Vector3(0.29, 1.18, 1.55),
+    goalTarget: new THREE.Vector3(0.11, 1.14, 0.02),
     fov: 26,
     goalFov: 26,
     orbitOffsetTheta: 0,
     orbitOffsetPhi: 0,
   };
 
-  function getMeshWorldCenter(meshName, fallbackVec) {
-    const m = character?.parts?.[meshName];
-    if (!m) return fallbackVec.clone();
-    m.updateWorldMatrix(true, false);
-    const b = new THREE.Box3().setFromObject(m);
-    if (b.isEmpty()) return fallbackVec.clone();
-    return b.getCenter(new THREE.Vector3());
-  }
+  const handAimTarget = new THREE.Vector3();
+  const tmpVecA = new THREE.Vector3();
+  const tmpVecB = new THREE.Vector3();
 
-  function applyPoseAndCameraForStage(stageIdx) {
+  function applyPoseAndCameraForStage(stageIdx, elapsedSec = 0) {
     activeStageIdx = clamp(stageIdx, 0, 2);
     camRig.orbitOffsetTheta = 0;
     camRig.orbitOffsetPhi = 0;
@@ -1493,69 +1544,135 @@ export function createConceptExperience(arg1, arg2) {
     const stCfg = FOCUS_STAGES[activeStageIdx];
     sharedUniforms.uHaloCol.value.set(stCfg.haloCol);
     sharedUniforms.uAccentCol.value.set(stCfg.accentCol);
-    touchCursorLight.color.set(stCfg.accentCol);
 
-    Object.keys(poseGoals).forEach((k) => poseGoals[k].set(0, 0, 0));
-
-    if (activeStageIdx === 0) {
-      poseGoals.Spine_1.set(-0.02, 0.07, -0.02);
-      poseGoals.Spine_2.set(-0.03, 0.09, 0.02);
-      poseGoals.Neck.set(0.02, -0.07, 0.02);
-      poseGoals.Head.set(0.04, -0.12, 0.03);
-      poseGoals.R_Shoulder_Ball.set(0.03, 0.0, -0.04);
-      poseGoals.R_Elbow.set(-0.08, 0.0, 0.0);
-      poseGoals.L_Shoulder_Ball.set(0.03, 0.0, 0.04);
-    } else if (activeStageIdx === 1) {
-      poseGoals.Spine_1.set(0.0, -0.05, 0.015);
-      poseGoals.Spine_2.set(0.02, -0.08, 0.0);
-      poseGoals.Neck.set(0.05, 0.08, -0.02);
-      poseGoals.Head.set(0.10, 0.14, -0.03);
-      poseGoals.R_Shoulder_Ball.set(-0.18, 0.08, -0.06);
-      poseGoals.R_Elbow.set(-0.28, 0.10, 0.0);
-      poseGoals.L_Shoulder_Ball.set(0.03, 0.0, 0.04);
-    } else {
-      poseGoals.Spine_1.set(-0.02, 0.05, 0.0);
-      poseGoals.Spine_2.set(-0.03, 0.10, -0.02);
-      poseGoals.Neck.set(-0.03, -0.10, 0.03);
-      poseGoals.Head.set(-0.04, -0.18, 0.05);
-      poseGoals.R_Shoulder_Ball.set(0.02, 0.0, -0.04);
-      poseGoals.L_Shoulder_Ball.set(0.02, 0.0, 0.04);
+    if (!charInst || !surfaceInfo) {
+      updateHudDOM();
+      return;
     }
 
-    if (character) {
-      Object.keys(poseGoals).forEach((bName) => {
-        const g = poseGoals[bName];
-        character.setBoneOffsetEuler(bName, g.x, g.y, g.z);
-      });
-      character.root.updateMatrixWorld(true);
+    charInst.resetPose(1);
+    charInst.applyNaturalBreath(elapsedSec, 0.35);
 
-      if (activeStageIdx === 0) {
-        const chestCenter = getMeshWorldCenter('Torso', new THREE.Vector3(0.11, 0.34, 0));
-        camRig.goalTarget.set(chestCenter.x - 0.06, chestCenter.y - 0.02, chestCenter.z);
-        camRig.goalPos.set(chestCenter.x + 0.24, chestCenter.y + 0.04, chestCenter.z + 1.32);
-        camRig.goalFov = 26;
-      } else if (activeStageIdx === 1) {
-        const handCenter = getMeshWorldCenter('Hand_R', new THREE.Vector3(-0.18, 0.0, 0.1));
-        camRig.goalTarget.set(handCenter.x - 0.045, handCenter.y, handCenter.z);
-        camRig.goalPos.set(handCenter.x - 0.18, handCenter.y + 0.12, handCenter.z + 0.66);
-        camRig.goalFov = 24;
-      } else {
-        const headCenter = getMeshWorldCenter('Head_2', new THREE.Vector3(0.11, 0.72, 0));
-        camRig.goalTarget.set(headCenter.x - 0.045, headCenter.y + 0.01, headCenter.z);
-        camRig.goalPos.set(headCenter.x + 0.22, headCenter.y + 0.05, headCenter.z + 0.72);
-        camRig.goalFov = 24;
-      }
+    const { landmarks, H } = surfaceInfo;
+    const gx = rigGroup.position.x;
+    const gy = rigGroup.position.y;
+    const gz = rigGroup.position.z;
 
-      Object.keys(poseCurrent).forEach((bName) => {
-        const c = poseCurrent[bName];
-        character.setBoneOffsetEuler(bName, c.x, c.y, c.z);
-      });
-      character.root.updateMatrixWorld(true);
+    if (activeStageIdx === 0) {
+      charInst.setBoneOffsetEuler('Spine_1', -0.02, 0.06, -0.02);
+      charInst.setBoneOffsetEuler('Spine_2', -0.03, 0.08, 0.02);
+      charInst.setBoneOffsetEuler('Neck_2', 0.03, -0.07, 0.02);
+      charInst.setBoneOffsetEuler('Head_2', 0.04, 0.10, 0.03);
+      charInst.root.updateMatrixWorld(true);
+
+      const chestWorld = charInst.getBoneMidpoint('Abdomen', 'Torso', 0.65, tmpVecA);
+      camRig.goalTarget.set(chestWorld.x - 0.06, chestWorld.y + H * 0.01, chestWorld.z);
+      camRig.goalPos.set(chestWorld.x + 0.24, chestWorld.y + H * 0.04, chestWorld.z + H * 0.74);
+      camRig.goalFov = 26;
+    } else if (activeStageIdx === 1) {
+      charInst.setBoneOffsetEuler('Spine_1', 0.0, -0.05, 0.015);
+      charInst.setBoneOffsetEuler('Spine_2', 0.02, -0.08, 0.0);
+      charInst.root.updateMatrixWorld(true);
+
+      const shoulderWorld = charInst.getBoneWorldPos('UpperArm_R', tmpVecA);
+      handAimTarget.set(
+        shoulderWorld.x - H * 0.14,
+        shoulderWorld.y - H * 0.16,
+        shoulderWorld.z + H * 0.16
+      );
+      charInst.swingBoneToward('UpperArm_R', handAimTarget);
+      charInst.setBoneOffsetEuler('LowerArm_R', -0.24, 0.12, 0.12);
+      charInst.root.updateMatrixWorld(true);
+
+      const handWorld = charInst.getBoneWorldPos('Hand_R', tmpVecA);
+      const handSpan = Math.max(0.16, landmarks.gloveReach);
+      const dist = clamp(handSpan * 2.4, 0.56, 0.84);
+      camRig.goalTarget.set(handWorld.x - 0.045, handWorld.y, handWorld.z);
+      camRig.goalPos.set(
+        handWorld.x + dist * 0.26,
+        handWorld.y + dist * 0.18,
+        handWorld.z + dist * 0.94
+      );
+      camRig.goalFov = 24;
+    } else {
+      charInst.setBoneOffsetEuler('Spine_1', -0.02, 0.04, 0.0);
+      charInst.setBoneOffsetEuler('Spine_2', -0.03, 0.09, -0.015);
+      charInst.setBoneOffsetEuler('Neck_2', -0.03, -0.10, 0.03);
+      charInst.setBoneOffsetEuler('Head_2', -0.04, -0.16, 0.04);
+      charInst.root.updateMatrixWorld(true);
+
+      const headWorld = charInst.getBoneWorldPos('Head_2', tmpVecA);
+      const dist = clamp(H * 0.41, 0.64, 0.84);
+      camRig.goalTarget.set(headWorld.x - 0.045, headWorld.y + H * 0.01, headWorld.z);
+      camRig.goalPos.set(
+        headWorld.x + dist * 0.30,
+        headWorld.y + dist * 0.06,
+        headWorld.z + dist * 0.95
+      );
+      camRig.goalFov = 24;
+    }
+
+    if (!Number.isFinite(camRig.goalTarget.x)) {
+      camRig.goalTarget.set(gx + 0.08, gy + 1.14, gz);
+      camRig.goalPos.set(gx + 0.28, gy + 1.18, gz + 1.45);
     }
 
     updateHudDOM();
   }
 
+  function clearGrowthLayers() {
+    if (!instLayers) return;
+    for (const lay of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
+      growthGroup.remove(lay.mesh);
+      lay.mesh.geometry?.dispose?.();
+    }
+    instLayers = null;
+  }
+
+  async function mountCharacterAsset() {
+    const nextChar = await createCharacterInstance({
+      targetHeight: CONCEPT_SENSES_CONFIG.targetHeightMeters,
+      anchor: 'feet',
+    });
+    if (destroyed) {
+      nextChar.dispose();
+      return;
+    }
+
+    if (charInst) {
+      rigGroup.remove(charInst.root);
+      charInst.dispose();
+    }
+    clearGrowthLayers();
+
+    charInst = nextChar;
+    rigGroup.add(charInst.root);
+
+    surfaceInfo = analyzeCharacterRigAndSurface(charInst);
+    for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
+      const cp = surfaceInfo.checkpoints[i];
+      cp.energy = 0;
+      paintCheckpointsUniform[i].set(cp.restPos.x, cp.restPos.y, cp.restPos.z, 0.0);
+    }
+
+    instLayers = buildZoneGrowthLayers(surfaceInfo, {
+      crystal: crystalMaterial,
+      flower: flowerMaterial,
+      tendril: tendrilMaterial,
+    });
+    growthGroup.add(instLayers.tendrils.mesh, instLayers.flowers.mesh, instLayers.crystals.mesh);
+
+    applyPoseAndCameraForStage(activeStageIdx, sharedUniforms.uTime.value);
+    camRig.pos.copy(camRig.goalPos);
+    camRig.target.copy(camRig.goalTarget);
+    camRig.fov = camRig.goalFov;
+    camera.fov = camRig.fov;
+    camera.updateProjectionMatrix();
+
+    stepScene(performance.now(), true);
+  }
+
+  // Poeira atmosférica sutil
   const dustCount = 72;
   const dustGeo = new THREE.BufferGeometry();
   const dustPos = new Float32Array(dustCount * 3);
@@ -1564,12 +1681,13 @@ export function createConceptExperience(arg1, arg2) {
     const a = Math.random() * Math.PI * 2;
     const rad = 0.35 + Math.random() * 0.85;
     dustPos[i * 3] = Math.cos(a) * rad;
-    dustPos[i * 3 + 1] = Math.random() * 1.8;
+    dustPos[i * 3 + 1] = 0.25 + Math.random() * 1.55;
     dustPos[i * 3 + 2] = Math.sin(a) * rad;
     dustSeed[i] = Math.random();
   }
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
   dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dustSeed, 1));
+
   const dustMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -1584,8 +1702,8 @@ export function createConceptExperience(arg1, arg2) {
       varying float vAlpha;
       void main() {
         vec3 p = position;
-        p.y = mod(p.y + uTime * (0.025 + aSeed * 0.03), 1.8);
-        vAlpha = smoothstep(0.0, 0.45, p.y) * (1.0 - smoothstep(1.35, 1.8, p.y)) * 0.28;
+        p.y = 0.25 + mod(p.y - 0.25 + uTime * (0.025 + aSeed * 0.03), 1.55);
+        vAlpha = smoothstep(0.25, 0.75, p.y) * (1.0 - smoothstep(1.35, 1.80, p.y)) * 0.28;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_PointSize = clamp((7.0 + aSeed * 8.0) / max(0.4, -mv.z), 1.2, 4.5);
         gl_Position = projectionMatrix * mv;
@@ -1603,6 +1721,9 @@ export function createConceptExperience(arg1, arg2) {
   });
   rigGroup.add(new THREE.Points(dustGeo, dustMat));
 
+  // ==========================================================================
+  // HUD INTERATIVO COM 3 ETAPAS + CONTADOR DE PROGRESSO + AUTO-ADVANCE
+  // ==========================================================================
   const hudWrap = document.createElement('div');
   hudWrap.className = 'aug-hud-wrap';
   container.appendChild(hudWrap);
@@ -1617,7 +1738,7 @@ export function createConceptExperience(arg1, arg2) {
       (s, i) => `
         <button type="button" class="aug-stage-btn" data-stage-idx="${i}">
           <span>${s.num}</span>
-          <span class="aug-stage-name">· ${pt ? s.labelPt : s.labelEn}</span>
+          <span class="aug-stage-name">${pt ? s.labelPt : s.labelEn}</span>
           <span class="aug-stage-check" data-check-idx="${i}"></span>
         </button>
       `
@@ -1634,7 +1755,7 @@ export function createConceptExperience(arg1, arg2) {
           </div>
           <span class="aug-progress-pct" id="augProgressPct">0%</span>
         </div>
-        <button type="button" class="aug-reset-btn" id="augResetBtn" title="${pt ? 'Limpar pele' : 'Reset skin'}">↺</button>
+        <button type="button" class="aug-reset-btn" id="augResetBtn" title="${pt ? 'Limpar crescimento' : 'Reset growth'}">↺</button>
         <button type="button" class="aug-next-act-btn" id="augNextActBtn">
           <span>${pt ? 'ATO 03 →' : 'ACT 03 →'}</span>
         </button>
@@ -1647,7 +1768,7 @@ export function createConceptExperience(arg1, arg2) {
         audio.unlock();
         playSliderClickSound();
         clearTimeout(autoAdvanceTimer);
-        applyPoseAndCameraForStage(Number(btn.dataset.stageIdx) || 0);
+        applyPoseAndCameraForStage(Number(btn.dataset.stageIdx) || 0, sharedUniforms.uTime.value);
       });
     });
 
@@ -1680,8 +1801,12 @@ export function createConceptExperience(arg1, arg2) {
     const hintEl = hudWrap.querySelector('#augHintCaption');
     if (hintEl) {
       hintEl.textContent = allDone
-        ? (pt ? '3/3 SENTIDOS DESPERTOS · ESCULTURA COMPLETA' : '3/3 SENSES AWAKENED · SCULPTURE COMPLETE')
-        : (pt ? st.hintPt : st.hintEn);
+        ? pt
+          ? '3/3 SENTIDOS DESPERTOS · ESCULTURA COMPLETA'
+          : '3/3 SENSES AWAKENED · SCULPTURE COMPLETE'
+        : pt
+          ? st.hintPt
+          : st.hintEn;
     }
 
     hudWrap.querySelectorAll('.aug-stage-btn').forEach((btn, idx) => {
@@ -1706,88 +1831,114 @@ export function createConceptExperience(arg1, arg2) {
       zoneProgress[z] = 0;
       zoneCompleted[z] = false;
     }
-    if (zoneSystem) {
-      zoneSystem.checkpoints.forEach((cp) => {
-        cp.energy = 0;
-      });
-      zoneSystem.allLayers.forEach((layer) => {
+    if (surfaceInfo) {
+      for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
+        surfaceInfo.checkpoints[i].energy = 0;
+        paintCheckpointsUniform[i].w = 0;
+      }
+    }
+    if (instLayers) {
+      for (const layer of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
         layer.targetReveal.fill(0);
         layer.aState.fill(0);
         layer.stateAttr.needsUpdate = true;
-      });
+      }
     }
-    applyPoseAndCameraForStage(0);
+    applyPoseAndCameraForStage(0, sharedUniforms.uTime.value);
   }
 
   buildHudStructure();
-
   const langObserver = new MutationObserver(() => buildHudStructure());
   langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
+  // ==========================================================================
+  // RAYCAST NO CHARACTER.FBX + PINTURA PERSISTENTE DAS CAMADAS
+  // ==========================================================================
   const raycaster = new THREE.Raycaster();
   const ndcVec = new THREE.Vector2();
-  const localBrushPt = new THREE.Vector3();
+  const rootInvTmp = new THREE.Matrix4();
 
-  function paintAtWorldHit(worldHitPoint, velocityNorm) {
-    if (!character || !zoneSystem) return;
+  function raycastCharacterSurface(outRootLocalPos) {
+    if (!charInst || !surfaceInfo) return false;
+    charInst.root.updateMatrixWorld(true);
+
+    const groupMeshes =
+      activeStageIdx === 0
+        ? charInst.getGroupMeshes('torso')
+        : activeStageIdx === 1
+          ? charInst.getGroupMeshes('rightArm')
+          : charInst.getGroupMeshes('head');
+
+    const targets = groupMeshes.length ? groupMeshes : charInst.allMeshes;
+    if (!targets.length) return false;
+
+    ndcVec.set(pointerNdcX, pointerNdcY);
+    raycaster.setFromCamera(ndcVec, camera);
+
+    const hits = raycaster.intersectObjects(targets, false);
+    if (!hits.length) return false;
+
+    rootInvTmp.copy(charInst.root.matrixWorld).invert();
+    outRootLocalPos.copy(hits[0].point).applyMatrix4(rootInvTmp);
+    return true;
+  }
+
+  function paintAtRootLocalPosition(rootPt, velocityNorm) {
+    if (!surfaceInfo || !instLayers) return;
 
     const stCfg = FOCUS_STAGES[activeStageIdx];
-    const brushMeters = stCfg.brushRadius;
+    const brushR = stCfg.brushRadius;
+    const brushRSq = brushR * brushR;
 
     telemetryTouches++;
     strokeSamples++;
     gentleStrokeAccum += 1.0 - clamp(velocityNorm, 0, 1);
 
-    zoneSystem.attachedGroups.forEach(({ bone, boneScale, layers }) => {
-      localBrushPt.copy(worldHitPoint);
-      bone.worldToLocal(localBrushPt);
+    const layers = [instLayers.crystals, instLayers.flowers, instLayers.tendrils];
+    for (let l = 0; l < layers.length; l++) {
+      const lay = layers[l];
+      const coords = lay.restCoords;
+      const targets = lay.targetReveal;
+      const state = lay.aState;
+      const count = lay.count;
 
-      const brushLocal = brushMeters / (boneScale || 1);
-      const brushLocalSq = brushLocal * brushLocal;
+      for (let i = 0; i < count; i++) {
+        const dx = coords[i * 3] - rootPt.x;
+        const dy = coords[i * 3 + 1] - rootPt.y;
+        const dz = coords[i * 3 + 2] - rootPt.z;
+        const dSq = dx * dx + dy * dy + dz * dz;
+        if (dSq > brushRSq) continue;
 
-      for (let l = 0; l < layers.length; l++) {
-        const lay = layers[l];
-        const coords = lay.localCoords;
-        const targets = lay.targetReveal;
-        const state = lay.aState;
-        const count = lay.count;
-
-        for (let i = 0; i < count; i++) {
-          const dx = coords[i * 3] - localBrushPt.x;
-          const dy = coords[i * 3 + 1] - localBrushPt.y;
-          const dz = coords[i * 3 + 2] - localBrushPt.z;
-          const dSq = dx * dx + dy * dy + dz * dz;
-          if (dSq > brushLocalSq) continue;
-
-          const falloff = 1.0 - Math.sqrt(dSq) / brushLocal;
-          const nextVal = clamp(targets[i] + falloff * 0.72, 0, 1);
-          if (nextVal > targets[i]) targets[i] = nextVal;
-          state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.95);
-        }
+        const falloff = 1.0 - Math.sqrt(dSq) / brushR;
+        const nextVal = clamp(targets[i] + falloff * 0.72, 0, 1);
+        if (nextVal > targets[i]) targets[i] = nextVal;
+        state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.95);
       }
-    });
+    }
 
+    const cps = surfaceInfo.checkpoints;
+    const cpRadius = brushR * 1.45;
     let activeZoneChanged = false;
-    zoneSystem.checkpoints.forEach((cp) => {
-      localBrushPt.copy(worldHitPoint);
-      cp.bone.worldToLocal(localBrushPt);
-      const cpRadiusLocal = (brushMeters * 1.45) / (cp.boneScale || 1);
-      const d = cp.boneLocalPos.distanceTo(localBrushPt);
-      if (d < cpRadiusLocal) {
-        const gain = (1.0 - d / cpRadiusLocal) * 0.72;
+
+    for (let i = 0; i < TOTAL_CHECKPOINTS; i++) {
+      const cp = cps[i];
+      const d = cp.restPos.distanceTo(rootPt);
+      if (d < cpRadius) {
+        const gain = (1.0 - d / cpRadius) * 0.72;
         const prev = cp.energy;
         cp.energy = clamp(prev + gain, 0, 1);
+        paintCheckpointsUniform[i].w = cp.energy;
         if (cp.zone === activeStageIdx && cp.energy > prev + 0.002) {
           activeZoneChanged = true;
         }
       }
-    });
+    }
 
     for (let z = 0; z < 3; z++) {
       let sum = 0;
       const base = z * CHECKPOINTS_PER_ZONE;
       for (let j = 0; j < CHECKPOINTS_PER_ZONE; j++) {
-        sum += zoneSystem.checkpoints[base + j].energy;
+        sum += cps[base + j].energy;
       }
       const raw = sum / CHECKPOINTS_PER_ZONE;
       const normProg = clamp(raw / CONCEPT_SENSES_CONFIG.completionThreshold, 0, 1);
@@ -1827,13 +1978,16 @@ export function createConceptExperience(arg1, arg2) {
         autoAdvanceTimer = setTimeout(() => {
           if (!destroyed) {
             playSliderClickSound();
-            applyPoseAndCameraForStage(nextIncomplete);
+            applyPoseAndCameraForStage(nextIncomplete, sharedUniforms.uTime.value);
           }
         }, CONCEPT_SENSES_CONFIG.autoAdvanceDelayMs);
       }
     }
   }
 
+  // ==========================================================================
+  // EVENTOS DE MOUSE / ORBITA SUAVE & CICLO DE VIDA DO PALCO
+  // ==========================================================================
   let pointerNdcX = 0;
   let pointerNdcY = 0;
   let pointerDirty = false;
@@ -1900,7 +2054,6 @@ export function createConceptExperience(arg1, arg2) {
   const onPointerMove = (e) => {
     if (!isStageInteractive()) return;
     audio.unlock();
-
     const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     const ny = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
     pointerSpeed = clamp(Math.hypot(nx - pointerNdcX, ny - pointerNdcY) * 16.0, 0, 1);
@@ -1942,12 +2095,17 @@ export function createConceptExperience(arg1, arg2) {
   window.addEventListener('pointercancel', onPointerUp, { passive: true });
   window.addEventListener('resize', onResize);
 
+  // ==========================================================================
+  // LOOP DE ANIMAÇÃO + CARREGAMENTO DO CHARACTER.FBX + AUTO-TIERING GPU
+  // ==========================================================================
   let destroyed = false;
   let rafScheduled = false;
   let lowPowerTier = false;
   let fpsSampleCount = 0;
   let fpsAccumDt = 0;
   let lastTimeMs = performance.now();
+
+  const hitRootPoint = new THREE.Vector3();
   const camOffsetVec = new THREE.Vector3();
   const sphericalTmp = new THREE.Spherical();
 
@@ -1968,38 +2126,10 @@ export function createConceptExperience(arg1, arg2) {
 
     sharedUniforms.uTime.value += rawDt;
     const elapsed = sharedUniforms.uTime.value;
-    const poseDamp = 1.0 - Math.exp(-rawDt * 4.8);
+
     const camDamp = 1.0 - Math.exp(-rawDt * 5.2);
-
-    if (character) {
-      const breath = Math.sin(elapsed * 1.45);
-      const microSway = Math.cos(elapsed * 0.72);
-
-      Object.keys(poseGoals).forEach((bName) => {
-        poseCurrent[bName].lerp(poseGoals[bName], poseDamp);
-        const c = poseCurrent[bName];
-
-        let rx = c.x;
-        let ry = c.y;
-        let rz = c.z;
-
-        if (bName === 'Spine_1') {
-          rx += breath * 0.010;
-          ry += microSway * 0.012;
-        } else if (bName === 'Spine_2') {
-          rx += breath * 0.016;
-          ry += microSway * 0.014;
-        } else if (bName === 'Head') {
-          rx += -breath * 0.008 + Math.sin(elapsed * 0.9) * 0.010;
-          ry += -microSway * 0.016;
-        } else if (bName === 'R_Shoulder_Ball') {
-          rz += -breath * 0.012;
-        } else if (bName === 'L_Shoulder_Ball') {
-          rz += breath * 0.012;
-        }
-
-        character.setBoneOffsetEuler(bName, rx, ry, rz);
-      });
+    if (charInst) {
+      charInst.applyNaturalBreath(elapsed, 0.35);
     }
 
     camRig.pos.lerp(camRig.goalPos, camDamp);
@@ -2024,30 +2154,21 @@ export function createConceptExperience(arg1, arg2) {
     camera.up.set(0, 1, 0);
     camera.lookAt(camRig.target);
 
-    if (!forceWarmupFrame && pointerDirty && character) {
+    if (!forceWarmupFrame && pointerDirty && charInst && surfaceInfo) {
       pointerDirty = false;
-      ndcVec.set(pointerNdcX, pointerNdcY);
-      raycaster.setFromCamera(ndcVec, camera);
-      const hits = raycaster.intersectObjects(character.allMeshes, false);
-      if (hits.length > 0) {
-        const hitPt = hits[0].point;
-        touchCursorLight.position.copy(hitPt).addScaledVector(
-          camera.position.clone().sub(hitPt).normalize(),
-          0.08
-        );
-        touchCursorLight.intensity = 1.6;
-        paintAtWorldHit(hitPt, pointerSpeed);
+      if (raycastCharacterSurface(hitRootPoint)) {
+        tmpVecB.copy(hitRootPoint).applyMatrix4(charInst.root.matrixWorld);
+        sharedUniforms.uLiveCursor.value.set(tmpVecB.x, tmpVecB.y, tmpVecB.z, 1.0);
+        paintAtRootLocalPosition(hitRootPoint, pointerSpeed);
       }
     }
+    sharedUniforms.uLiveCursor.value.w *= Math.exp(-rawDt * 7.5);
 
-    touchCursorLight.intensity *= Math.exp(-rawDt * 7.5);
-
-    if (zoneSystem) {
+    if (instLayers) {
       const growLerp = 1.0 - Math.exp(-rawDt * 7.2);
       const shimmerDecay = Math.exp(-rawDt * 5.5);
 
-      for (let l = 0; l < zoneSystem.allLayers.length; l++) {
-        const lay = zoneSystem.allLayers[l];
+      for (const lay of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
         const targets = lay.targetReveal;
         const state = lay.aState;
         const n = lay.count;
@@ -2102,41 +2223,9 @@ export function createConceptExperience(arg1, arg2) {
     requestAnimationFrame(tickLoop);
   }
 
-  createCharacterInstance({
-    targetHeight: 1.8,
-    anchor: 'feet',
-  })
-    .then((inst) => {
-      if (destroyed) {
-        inst.dispose();
-        return;
-      }
-      character = inst;
-      rigGroup.add(character.root);
-      character.root.updateMatrixWorld(true);
-
-      zoneSystem = buildBoneAttachedZoneLayers(character, {
-        crystal: crystalMaterial,
-        flower: flowerMaterial,
-        tendril: tendrilMaterial,
-      });
-
-      applyPoseAndCameraForStage(activeStageIdx);
-      Object.keys(poseGoals).forEach((bName) => {
-        poseCurrent[bName].copy(poseGoals[bName]);
-        character.setBoneOffsetEuler(bName, poseCurrent[bName].x, poseCurrent[bName].y, poseCurrent[bName].z);
-      });
-      camRig.pos.copy(camRig.goalPos);
-      camRig.target.copy(camRig.goalTarget);
-      camRig.fov = camRig.goalFov;
-      camera.fov = camRig.fov;
-      camera.updateProjectionMatrix();
-
-      stepScene(performance.now(), true);
-    })
-    .catch((err) => {
-      console.error('[OJO Concept 02] Erro ao carregar Character.fbx:', err);
-    });
+  mountCharacterAsset().catch((err) => {
+    console.warn('[OJO Concept 02] Erro ao montar Character.fbx:', err);
+  });
 
   onResize();
   stepScene(performance.now(), true);
@@ -2149,7 +2238,7 @@ export function createConceptExperience(arg1, arg2) {
     renderer,
     canvas: renderer.domElement,
     domElement: renderer.domElement,
-    setFocusStage: applyPoseAndCameraForStage,
+    setFocusStage: (idx) => applyPoseAndCameraForStage(idx, sharedUniforms.uTime.value),
     resetGrowth: resetAllPaintedGrowth,
     resize: onResize,
     onResize,
@@ -2204,8 +2293,14 @@ export function createConceptExperience(arg1, arg2) {
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', onResize);
-      zoneSystem?.dispose();
-      character?.dispose();
+      clearGrowthLayers();
+      charInst?.dispose?.();
+      backdropMat.dispose();
+      crystalMaterial.dispose();
+      flowerMaterial.dispose();
+      tendrilMaterial.dispose();
+      dustMat.dispose();
+      dustGeo.dispose();
       hudWrap.remove();
     },
     dispose() {
@@ -2217,6 +2312,9 @@ export function createConceptExperience(arg1, arg2) {
   };
 }
 
+// ============================================================================
+// CONTRATO COMPLETO DE EXPORTAÇÃO PARA O EXPERIENCE MANAGER
+// ============================================================================
 export const initConceptSection = createConceptExperience;
 export const factory = createConceptExperience;
 

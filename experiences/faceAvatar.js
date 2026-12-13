@@ -1,67 +1,216 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createCharacterInstance } from '../core/characterAsset.js';
+import { eventBus as globalEventBus } from '../core/eventBus.js';
+import { telemetry } from '../core/telemetry.js';
 
-export function createFaceExperience({ container, telemetry, cameraManager, onComplete }) {
-  container.innerHTML = `
-    <div class="exp-hud">
-      <span class="exp-step">Ato II · Espelho Cervical & Expressão</span>
-      <h2>Sincronia Facial (<span id="faceSyncPct">0</span>%)</h2>
-      <p id="faceStatusText">Gire suavemente a cabeça, pisque e abra a boca para sincronizar o avatar e gravar as ondas harmônicas do seu cristal.</p>
-      <div style="width:100%;height:5px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;margin-bottom:14px;">
-        <div id="faceSyncBar" style="width:0%;height:100%;background:linear-gradient(90deg,#38bdf8,#b8ff57);transition:width 0.15s;"></div>
-      </div>
-      <div class="exp-actions">
-        <button class="primary-btn" id="btnFaceCam">Ativar Câmera</button>
-        <button id="btnFaceCalib" disabled>Calibrar Olhar (Espaço)</button>
-        <button class="ghost-btn" id="btnFaceSkip">Avançar ↓</button>
-      </div>
-    </div>
-  `;
+/**
+ * CAPÍTULO — FACE AVATAR / GAZE & EXPRESSION
+ * Enquadramento e articulação de cabeça/pescoço/tronco sobre Character.fbx
+ * com atualização das métricas de yaw, pitch e pico expressivo na telemetria.
+ */
+export const FACE_AVATAR_CONFIG = {
+  targetHeightMeters: 1.8,
+  cameraFov: 24,
+  defaultCamPos: [0.16, 1.56, 1.15],
+  defaultCamTarget: [0.06, 1.52, 0.04],
+};
 
-  const statusText = container.querySelector('#faceStatusText');
-  const syncPctEl = container.querySelector('#faceSyncPct');
-  const syncBarEl = container.querySelector('#faceSyncBar');
-  const btnCam = container.querySelector('#btnFaceCam');
-  const btnCalib = container.querySelector('#btnFaceCalib');
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v;
+}
+
+function resolveMountArgs(arg1, arg2) {
+  if (typeof HTMLElement !== 'undefined' && arg1 instanceof HTMLElement) {
+    return { container: arg1, ...(arg2 || {}) };
+  }
+  const opts = arg1 && typeof arg1 === 'object' ? arg1 : {};
+  return {
+    container:
+      opts.container ||
+      opts.section ||
+      opts.sectionEl ||
+      opts.root ||
+      opts.mountEl ||
+      opts.el ||
+      opts.host ||
+      document.getElementById('sec-face'),
+    ...opts,
+  };
+}
+
+export function createFaceAvatarExperience(arg1, arg2) {
+  const resolved = resolveMountArgs(arg1, arg2);
+  const container = resolved.container;
+  const bus = resolved.eventBus || globalEventBus;
+  const activeTelemetry = resolved.telemetry || telemetry;
+  if (!container) return null;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b0e14);
-  scene.fog = new THREE.FogExp2(0x0b0e14, 0.08);
+  scene.background = new THREE.Color(0x07090e);
+  scene.fog = new THREE.FogExp2(0x07090e, 0.04);
 
-  const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 40);
-  camera.position.set(0.06, 1.56, 1.18);
+  const camera = new THREE.PerspectiveCamera(
+    FACE_AVATAR_CONFIG.cameraFov,
+    window.innerWidth / Math.max(1, window.innerHeight),
+    0.05,
+    30
+  );
+  camera.position.set(...FACE_AVATAR_CONFIG.defaultCamPos);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const rendererOpts = {
+    antialias: true,
+    alpha: false,
+    powerPreference: 'high-performance',
+  };
+  if (resolved.canvas) rendererOpts.canvas = resolved.canvas;
+
+  const renderer = new THREE.WebGLRenderer(rendererOpts);
+  renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize?.(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-  renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;';
-  container.appendChild(renderer.domElement);
+  renderer.toneMappingExposure = 1.1;
 
-  scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 1.1));
-  const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.4);
-  keyLight.position.set(1.4, 2.4, 2.6);
+  if (renderer.domElement && !renderer.domElement.parentElement) {
+    container.appendChild(renderer.domElement);
+  }
+
+  scene.add(new THREE.AmbientLight(0xdbe4f5, 0.8));
+  const keyLight = new THREE.DirectionalLight(0xfff1de, 2.4);
+  keyLight.position.set(2.0, 3.2, 3.0);
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.85);
-  rimLight.position.set(-2.0, 1.8, -1.8);
+
+  const rimLight = new THREE.DirectionalLight(0xcbd5e1, 1.4);
+  rimLight.position.set(-2.2, 2.2, -1.8);
   scene.add(rimLight);
-  const warmBack = new THREE.DirectionalLight(0xf3b888, 0.95);
-  warmBack.position.set(1.8, 0.9, -2.0);
-  scene.add(warmBack);
 
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.enableZoom = false;
-  controls.target.set(0, 1.54, 0);
-  controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
+  const rigGroup = new THREE.Group();
+  rigGroup.position.set(0.08, 0.0, 0.0);
+  scene.add(rigGroup);
 
-  let character = null;
+  let charInst = null;
+  let elapsedSec = 0;
+  let running = false;
   let destroyed = false;
+  let rafScheduled = false;
+  let lastTimeMs = performance.now();
+
+  let normX = 0;
+  let normY = 0;
+  let minYaw = 0;
+  let maxYaw = 0;
+  let minPitch = 0;
+  let maxPitch = 0;
+  let expressionPeak = 0.38;
+
+  const tmpBonePos = new THREE.Vector3();
+
+  function isStageVisible() {
+    if (running) return true;
+    if (!document.body.classList.contains('is-experience-route')) return false;
+    return (
+      container.classList.contains('is-active') ||
+      container.classList.contains('is-transition-target')
+    );
+  }
+
+  const onPointerMove = (e) => {
+    normX = clamp(((e.clientX / Math.max(1, window.innerWidth)) * 2 - 1), -1, 1);
+    normY = clamp(-((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1), -1, 1);
+
+    const yaw = normX * 0.55;
+    const pitch = -normY * 0.42;
+    if (yaw < minYaw) minYaw = yaw;
+    if (yaw > maxYaw) maxYaw = yaw;
+    if (pitch < minPitch) minPitch = pitch;
+    if (pitch > maxPitch) maxPitch = pitch;
+
+    const exprSample = clamp(Math.hypot(normX, normY) * 0.72 + 0.25, 0.1, 1.0);
+    if (exprSample > expressionPeak) {
+      expressionPeak = exprSample;
+    }
+  };
+
+  const onResize = () => {
+    const w = Math.max(1, container.clientWidth || window.innerWidth);
+    const h = Math.max(1, container.clientHeight || window.innerHeight);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize?.(w, h);
+  };
+
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('resize', onResize);
+
+  const offStageActive = bus?.on?.('stage:active', ({ index, id } = {}) => {
+    if (index === 3 || id === 'face') ensureLoopRunning();
+  });
+
+  function stepScene(nowMs, forceWarmupFrame = false) {
+    const rawDt = Math.min(0.05, Math.max(0.001, (nowMs - lastTimeMs) * 0.001));
+    lastTimeMs = nowMs;
+
+    if (!forceWarmupFrame && !isStageVisible()) return;
+
+    elapsedSec += rawDt;
+
+    if (charInst) {
+      charInst.resetPose(1);
+      charInst.applyNaturalBreath(elapsedSec, 0.5);
+      charInst.setBoneOffsetEuler('Head_2', -normY * 0.34, normX * 0.48, -normX * 0.12);
+      charInst.setBoneOffsetEuler('Neck_2', -normY * 0.16, normX * 0.22, 0);
+      charInst.setBoneOffsetEuler('Spine_2', -normY * 0.06, normX * 0.10, 0);
+      charInst.root.updateMatrixWorld(true);
+
+      const headWorld = charInst.getBoneWorldPos('Head_2', tmpBonePos);
+      camera.position.x = THREE.MathUtils.lerp(
+        camera.position.x,
+        headWorld.x + 0.12 + normX * 0.10,
+        rawDt * 5.0
+      );
+      camera.position.y = THREE.MathUtils.lerp(
+        camera.position.y,
+        headWorld.y + 0.03 + normY * 0.06,
+        rawDt * 5.0
+      );
+      camera.lookAt(headWorld.x - 0.02, headWorld.y + 0.01, headWorld.z);
+    }
+
+    if (!forceWarmupFrame && running) {
+      const headYawRange = clamp((maxYaw - minYaw) * 0.85, 0.15, 1.0);
+      const headPitchRange = clamp((maxPitch - minPitch) * 0.95, 0.15, 1.0);
+
+      activeTelemetry?.addStageTime?.('face', rawDt);
+      activeTelemetry?.updateMetrics?.({
+        faceCompleted: headYawRange > 0.55 || expressionPeak > 0.72,
+        headYawRange,
+        headPitchRange,
+        expressionPeak,
+      });
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  function tickLoop(nowMs) {
+    rafScheduled = false;
+    if (destroyed) return;
+    if (!isStageVisible()) return;
+    stepScene(nowMs, false);
+    rafScheduled = true;
+    requestAnimationFrame(tickLoop);
+  }
+
+  function ensureLoopRunning() {
+    if (destroyed || rafScheduled) return;
+    lastTimeMs = performance.now();
+    rafScheduled = true;
+    requestAnimationFrame(tickLoop);
+  }
 
   createCharacterInstance({
-    targetHeight: 1.8,
+    targetHeight: FACE_AVATAR_CONFIG.targetHeightMeters,
     anchor: 'feet',
   })
     .then((inst) => {
@@ -69,225 +218,88 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
         inst.dispose();
         return;
       }
-      character = inst;
-      scene.add(character.root);
-
-      const headPos = character.getBoneWorldPos('Head', new THREE.Vector3(0, 1.52, 0));
-      controls.target.set(headPos.x, headPos.y + 0.05, headPos.z);
-      camera.position.set(headPos.x + 0.05, headPos.y + 0.07, headPos.z + 1.08);
-      renderer.render(scene, camera);
+      charInst = inst;
+      rigGroup.add(charInst.root);
+      stepScene(performance.now(), true);
     })
     .catch((err) => {
-      console.error('[OJO Face 02] Erro ao carregar Character.fbx:', err);
+      console.warn('[OJO FaceAvatar] Erro ao carregar Character.fbx:', err);
     });
 
-  function getShape(shapes, key) {
-    return shapes?.find((s) => s.categoryName === key)?.score || 0;
-  }
-
-  let neutralInvQuat = null;
-  let latestRawQuat = null;
-  let lastTsMs = 0;
-
-  const targetHeadPose = {
-    pitch: 0,
-    yaw: 0,
-    roll: 0,
-    jawOpen: 0,
-    browUp: 0,
-  };
-
-  const stats = {
-    maxYaw: 0.1,
-    maxPitch: 0.1,
-    maxExpr: 0.1,
-    syncProgress: 0,
-    completedOnce: false,
-  };
-
-  function drawFaceOverlay(landmarks) {
-    const cvs = cameraManager.overlayEl;
-    const vid = cameraManager.videoEl;
-    if (!cvs || !vid) return;
-    if (cvs.width !== vid.videoWidth && vid.videoWidth > 0) {
-      cvs.width = vid.videoWidth;
-      cvs.height = vid.videoHeight;
-    }
-    const ctx = cvs.getContext('2d');
-    ctx.clearRect(0, 0, cvs.width, cvs.height);
-    if (!landmarks) return;
-
-    ctx.fillStyle = 'rgba(56,189,248,0.38)';
-    for (let i = 0; i < landmarks.length; i += 4) {
-      ctx.fillRect(landmarks[i].x * cvs.width - 1, landmarks[i].y * cvs.height - 1, 2, 2);
-    }
-    ctx.strokeStyle = '#b8ff57';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(landmarks[10].x * cvs.width, landmarks[10].y * cvs.height);
-    ctx.lineTo(landmarks[4].x * cvs.width, landmarks[4].y * cvs.height);
-    ctx.lineTo(landmarks[152].x * cvs.width, landmarks[152].y * cvs.height);
-    ctx.stroke();
-  }
-
-  function updateAvatar(matData, shapes, dt) {
-    const mat = new THREE.Matrix4().fromArray(matData);
-    const rawQuat = new THREE.Quaternion().setFromRotationMatrix(mat);
-    latestRawQuat = rawQuat.clone();
-    if (!neutralInvQuat) neutralInvQuat = rawQuat.clone().invert();
-
-    const relQuat = neutralInvQuat.clone().multiply(rawQuat);
-    const euler = new THREE.Euler().setFromQuaternion(relQuat, 'YXZ');
-
-    const pitch = THREE.MathUtils.clamp(-euler.x * 1.15, -0.7, 0.7);
-    const yaw   = THREE.MathUtils.clamp(-euler.y * 1.15, -1.15, 1.15);
-    const roll  = THREE.MathUtils.clamp(-euler.z * 1.15, -0.6, 0.6);
-
-    const jawOpen = getShape(shapes, 'jawOpen');
-    const browUp  = getShape(shapes, 'browInnerUp');
-
-    targetHeadPose.pitch = pitch;
-    targetHeadPose.yaw = yaw;
-    targetHeadPose.roll = roll;
-    targetHeadPose.jawOpen = jawOpen;
-    targetHeadPose.browUp = browUp;
-
-    stats.maxYaw   = Math.max(stats.maxYaw, Math.abs(yaw));
-    stats.maxPitch = Math.max(stats.maxPitch, Math.abs(pitch));
-    stats.maxExpr  = Math.max(stats.maxExpr, jawOpen, browUp);
-
-    const activity = Math.abs(yaw) * 0.35 + Math.abs(pitch) * 0.35 + jawOpen * 0.6 + browUp * 0.5 + 0.08;
-    if (!stats.completedOnce) {
-      stats.syncProgress = Math.min(100, stats.syncProgress + activity * dt * 22);
-      const pct = Math.round(stats.syncProgress);
-      syncPctEl.textContent = String(pct);
-      syncBarEl.style.width = `${pct}%`;
-
-      if (stats.syncProgress >= 100) {
-        stats.completedOnce = true;
-        statusText.textContent = 'Sincronia concluída! Desbloqueando Ato III...';
-        telemetry.updateMetrics({
-          faceCompleted: true,
-          headYawRange: THREE.MathUtils.clamp(stats.maxYaw, 0.2, 1.1),
-          headPitchRange: THREE.MathUtils.clamp(stats.maxPitch, 0.2, 0.8),
-          expressionPeak: THREE.MathUtils.clamp(stats.maxExpr, 0.2, 1.0),
-        });
-        setTimeout(() => onComplete(), 1100);
-      }
-    }
-  }
-
-  let faceLandmarker = null;
-  let running = false;
-  let cameraReady = false;
-  let activating = false;
-  let lastVideoTime = -1;
-
-  async function activateFaceTracking() {
-    if (activating || cameraReady) return;
-    activating = true;
-    btnCam.disabled = true;
-    statusText.textContent = 'Carregando Google FaceLandmarker...';
-    try {
-      faceLandmarker = await cameraManager.getFaceLandmarker();
-      await cameraManager.startStream();
-      cameraReady = true;
-      btnCam.textContent = 'Câmera Ativa';
-      btnCalib.disabled = false;
-      if (running) cameraManager.showPreview('Ato II · Rosto');
-      statusText.textContent = 'Mova o pescoço, olhe para os lados e abra a boca para chegar a 100%.';
-    } catch (err) {
-      statusText.textContent = `Erro na câmera: ${err.message}`;
-      btnCam.disabled = false;
-    } finally {
-      activating = false;
-    }
-  }
-
-  btnCam.addEventListener('click', activateFaceTracking);
-  btnCalib.addEventListener('click', () => {
-    if (latestRawQuat) neutralInvQuat = latestRawQuat.clone().invert();
-  });
-  window.addEventListener('keydown', (e) => {
-    if (running && e.code === 'Space' && latestRawQuat) neutralInvQuat = latestRawQuat.clone().invert();
-  });
-
-  container.querySelector('#btnFaceSkip').addEventListener('click', () => {
-    telemetry.updateMetrics({ faceCompleted: true });
-    onComplete();
-  });
-
-  function resize() {
-    const w = container.clientWidth || window.innerWidth;
-    const h = container.clientHeight || window.innerHeight;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-    renderer.render(scene, camera);
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
-  const clock = new THREE.Clock();
-  function loop() {
-    if (!running || destroyed) return;
-    requestAnimationFrame(loop);
-
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const t = clock.elapsedTime;
-    const vid = cameraManager.videoEl;
-    if (cameraReady && faceLandmarker && vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.currentTime !== lastVideoTime) {
-      lastVideoTime = vid.currentTime;
-      const ts = Math.max(performance.now(), lastTsMs + 1);
-      lastTsMs = ts;
-      const res = faceLandmarker.detectForVideo(vid, ts);
-      const matData = res.facialTransformationMatrixes?.[0]?.data;
-      const shapes = res.faceBlendshapes?.[0]?.categories;
-      const lm2d = res.faceLandmarks?.[0];
-      if (matData && lm2d) {
-        drawFaceOverlay(lm2d);
-        updateAvatar(matData, shapes, dt);
-      } else {
-        drawFaceOverlay(null);
-      }
-    }
-
-    if (character) {
-      const alpha = 1 - Math.exp(-dt * 16);
-      const breath = Math.sin(t * 1.4);
-      const { pitch, yaw, roll, jawOpen, browUp } = targetHeadPose;
-
-      character.dampBoneOffsetEuler('Spine_2', breath * 0.015 - browUp * 0.04, yaw * 0.14, roll * 0.12, alpha);
-      character.dampBoneOffsetEuler('Neck', pitch * 0.35 - jawOpen * 0.05, yaw * 0.35, roll * 0.38, alpha);
-      character.dampBoneOffsetEuler('Head', pitch * 0.65 + jawOpen * 0.08 - browUp * 0.06, yaw * 0.65, roll * 0.62, alpha);
-      character.dampBoneOffsetEuler('R_Shoulder_Ball', 0, 0, -breath * 0.014, alpha);
-      character.dampBoneOffsetEuler('L_Shoulder_Ball', 0, 0, breath * 0.014, alpha);
-    }
-
-    controls.update();
-    renderer.render(scene, camera);
-  }
+  onResize();
+  stepScene(performance.now(), true);
 
   return {
+    id: 'face',
+    index: 3,
+    scene,
+    camera,
+    renderer,
+    canvas: renderer.domElement,
+    domElement: renderer.domElement,
+    reset() {
+      minYaw = 0;
+      maxYaw = 0;
+      minPitch = 0;
+      maxPitch = 0;
+      expressionPeak = 0.38;
+    },
+    resize: onResize,
+    onResize,
+    update: () => stepScene(performance.now(), true),
+    render: () => renderer.render(scene, camera),
     resume() {
-      if (!running) {
-        running = true;
-        resize();
-        clock.getDelta();
-        if (cameraManager.stream && !cameraReady) activateFaceTracking();
-        else if (cameraReady) cameraManager.showPreview('Ato II · Rosto');
-        loop();
-      }
+      running = true;
+      onResize();
+      ensureLoopRunning();
     },
     pause() {
       running = false;
-      cameraManager.hidePreview();
+    },
+    setActive(active) {
+      if (active) this.resume();
+      else this.pause();
+    },
+    activate() {
+      this.resume();
+    },
+    deactivate() {
+      this.pause();
+    },
+    onEnter() {
+      this.resume();
+    },
+    onLeave() {
+      this.pause();
+    },
+    enter() {
+      this.resume();
+    },
+    leave() {
+      this.pause();
+    },
+    start() {
+      this.resume();
+    },
+    stop() {
+      this.pause();
     },
     destroy() {
       destroyed = true;
       running = false;
-      window.removeEventListener('resize', resize);
-      character?.dispose();
+      offStageActive?.();
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('resize', onResize);
+      charInst?.dispose?.();
+    },
+    dispose() {
+      this.destroy();
+    },
+    cleanup() {
+      this.destroy();
     },
   };
 }
+
+export const initFaceAvatarSection = createFaceAvatarExperience;
+export default createFaceAvatarExperience;
