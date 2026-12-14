@@ -952,6 +952,7 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     crystalMesh.rotation.z = Math.sin(elapsed * 0.72) * 0.035;
 
     controls.update();
+    releaseStage.limitOrbit(controls.target, controls);
     renderer.render(scene, camera);
   }
 

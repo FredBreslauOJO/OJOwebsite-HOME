@@ -306,6 +306,12 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.enableZoom = false;
+  controls.enablePan = false;
+  const orbitAxis = new THREE.Vector3(0,1,0);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let manualOrbit = false, phase = 0;
+  controls.addEventListener('start', () => { manualOrbit = true; });
+  controls.addEventListener('end', () => { manualOrbit = false; });
   camera.userData.focusTarget = controls.target;
   controls.target.set(0, 0, 0);
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
@@ -1701,9 +1707,17 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const dt = THREE.MathUtils.clamp(rawDt > 0 ? rawDt : 1 / 60, 1 / 240, 0.033);
     const t = clock.elapsedTime;
 
+    // Apply just the angular increment to preserve the user's chosen view.
+    if (!reducedMotion.matches && !manualOrbit && !state.grabbedId && state.mode !== 'CURSOR_THEFT') {
+      const next = phase + dt * Math.PI / 14;
+      const delta = (Math.sin(next) - Math.sin(phase)) * THREE.MathUtils.degToRad(6);
+      camera.position.sub(controls.target).applyAxisAngle(orbitAxis, delta).add(controls.target);
+      phase = next;
+    }
+    controls.update();
+    releaseStage.limitOrbit(controls.target, controls);
     const yankAct = stepSimulation(t, dt);
     syncVisuals(t, dt, yankAct);
-    controls.update();
     followGarden(character, dt);
     renderer.render(scene, camera);
   }

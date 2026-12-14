@@ -245,6 +245,35 @@ function atmosphere(root, time, pov) {
   }
 }
 
+// A single stage-space height grid for all chapters. Include every cell
+// touched by a triangle so the camera can't slip through sparse vertices.
+const floorGrid = new Float32Array(256*256).fill(.1);
+const indexedGround = new WeakSet();
+const cell = v => Math.floor(v*6+128);
+function indexGround(root, group) {
+  group.updateWorldMatrix(true,true);
+  const inverse = root.matrixWorld.clone().invert();
+  const a=new THREE.Vector3(), b=a.clone(), c=a.clone();
+  group.traverse(o=>{
+    if(!o.isMesh || indexedGround.has(o.geometry)) return;
+    indexedGround.add(o.geometry);
+    const matrix = new THREE.Matrix4().multiplyMatrices(inverse,o.matrixWorld);
+    const {index,attributes:{position}} = o.geometry;
+    const read = (v,i)=>v.fromBufferAttribute(position,index ? index.getX(i) : i).applyMatrix4(matrix);
+    for(let i=0;i<(index || position).count;i+=3){
+      read(a,i); read(b,i+1); read(c,i+2);
+      const height=Math.max(a.y,b.y,c.y);
+      if(height<=.1) continue;
+      const x0=Math.max(0,cell(Math.min(a.x,b.x,c.x))), x1=Math.min(255,cell(Math.max(a.x,b.x,c.x)));
+      const z0=Math.max(0,cell(Math.min(a.z,b.z,c.z))), z1=Math.min(255,cell(Math.max(a.z,b.z,c.z)));
+      for(let z=z0;z<=z1;z++) for(let x=x0;x<=x1;x++){
+        const k=z*256+x;
+        floorGrid[k]=Math.max(height,floorGrid[k]);
+      }
+    }
+  });
+}
+
 export function mountStage(scene, camera, chapter) {
   const root = new THREE.Group();
   const pov = chapter === 'hand';
@@ -307,6 +336,7 @@ export function mountStage(scene, camera, chapter) {
     if (disposed) return;
     border = stageClone(source,dark);
     root.add(border);
+    indexGround(root,border);
   }).catch(error => console.warn('OJO RockBorder',error));
   const bank=root.getObjectByName('OJO Shoreline');
   let bedReady;
@@ -321,6 +351,7 @@ export function mountStage(scene, camera, chapter) {
       if(disposed) return;
       bed=stageClone(source,dark);
       bank.add(bed);
+      indexGround(root,bed);
     }).catch(err=>console.warn('OJO garden bed',err));
   }
   const propsReady=loadStage().then(([light,props]) => {
@@ -348,6 +379,32 @@ export function mountStage(scene, camera, chapter) {
     });
   };
   release.ready=Promise.all([borderReady,bedReady,propsReady,releaseGarden.ready]);
+  const local = new THREE.Vector3(), offset = new THREE.Vector3();
+  const orbit = new THREE.Spherical();
+  release.limitOrbit = (target, controls) => {
+    const margin = Math.max(.12*root.scale.y, camera.near*1.5);
+    const p = camera.position;
+    orbit.setFromVector3(offset.subVectors(p,target));
+    const maxAngle = y => Math.acos(THREE.MathUtils.clamp(
+      (root.position.y+y*root.scale.y+margin-target.y)/Math.max(.001,orbit.radius),-1,1));
+    if(controls) controls.maxPolarAngle=maxAngle(.1);
+    // Recheck the new XZ position after lifting along the orbit.
+    for(let pass=0;pass<5;pass++){
+      root.worldToLocal(local.copy(p));
+      const cx=cell(local.x), cz=cell(local.z);
+      let h=.1;
+      for(let z=Math.max(0,cz-1);z<=Math.min(255,cz+1);z++)
+        for(let x=Math.max(0,cx-1);x<=Math.min(255,cx+1);x++)
+          h=Math.max(h,floorGrid[z*256+x]);
+      const floor=root.position.y+h*root.scale.y+margin;
+      if(p.y>=floor-1e-6) break;
+      orbit.phi=Math.min(orbit.phi,maxAngle(h));
+      if(pass===4 || orbit.phi===0) p.y=floor;
+      else p.setFromSpherical(orbit).add(target);
+      camera.lookAt(target);
+    }
+    camera.updateMatrixWorld();
+  };
   return release;
 }
 

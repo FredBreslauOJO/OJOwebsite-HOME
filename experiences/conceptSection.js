@@ -2028,6 +2028,7 @@ export function createConceptExperience(arg1, arg2) {
     camera.up.set(0, 1, 0);
     camera.lookAt(camRig.target);
     camera.userData.focusTarget = camRig.target;
+    releaseStage.limitOrbit(camRig.target);
     camera.updateMatrixWorld(true);
 
     if (!forceWarmupFrame && running && (pointerDirty || nowMs - lastStroke < 180) && charInst && surfaceInfo) {
