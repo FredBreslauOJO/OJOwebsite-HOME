@@ -2,7 +2,9 @@ import * as THREE from 'three-raw';
 import { gsap } from 'gsap';
 
 const dofMode = new URLSearchParams(window.location.search).get('dof');
-const useDof = dofMode === '1' || (dofMode !== '0' && !window.matchMedia?.('(pointer: coarse)').matches);
+export const editingDof = dofMode === 'edit';
+export const dofSettings = { stages: Object.create(null), bypass: false };
+const useDof = editingDof || dofMode === '1' || (dofMode !== '0' && !window.matchMedia?.('(pointer: coarse)').matches);
 
 export function checkWebGLSupport() {
   try {
@@ -98,8 +100,8 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   uniform sampler2D tFrom;
   uniform sampler2D depthFrom;
   uniform sampler2D depthTo;
-  uniform vec3 lensFrom;
-  uniform vec3 lensTo;
+  uniform vec4 lensFrom;
+  uniform vec4 lensTo;
   uniform sampler2D tTo;
   uniform sampler2D tRipple;
 
@@ -171,14 +173,14 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   }
 
   // For perspective projections, inverse view distance is linear in depth.
-  float focusError(float depth, vec3 lens) {
+  float focusError(float depth, vec4 lens) {
     return mix(lens.x, lens.y, depth) - 1.0;
   }
 
-  vec3 lensBlur(sampler2D imageTex, sampler2D zTex, vec2 uv, vec3 lens, vec3 center) {
+  vec3 lensBlur(sampler2D imageTex, sampler2D zTex, vec2 uv, vec4 lens, vec3 center) {
     if (lens.z <= 0.0) return center;
     float err = focusError(texture2D(zTex, uv).r, lens);
-    float radius = smoothstep(.095, .82, abs(err)) * lens.z;
+    float radius = smoothstep(lens.w, lens.w + .725, abs(err)) * lens.z;
     if (radius < .32) return center;
     vec3 sum = center * 1.5;
     float weight = 1.5;
@@ -198,7 +200,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   vec3 sampleScene(
     sampler2D tex,
     sampler2D zTex,
-    vec3 lens,
+    vec4 lens,
     vec2 baseUv,
     float warp,
     float curvature,
@@ -421,8 +423,8 @@ class OpticalPostFXEngine {
         tFrom: { value: this.rtFrom.texture },
         depthFrom: { value: this.rtFrom.depthTexture },
         depthTo: { value: this.rtTo.depthTexture },
-        lensFrom: { value: new THREE.Vector3() },
-        lensTo: { value: new THREE.Vector3() },
+        lensFrom: { value: new THREE.Vector4() },
+        lensTo: { value: new THREE.Vector4() },
         tTo: { value: this.rtTo.texture },
         tRipple: { value: this.rippleB.texture },
         uResolution: { value: new THREE.Vector2(w, h) },
@@ -780,15 +782,18 @@ class OpticalPostFXEngine {
     }
 
     const cu = this.compositeMat.uniforms;
-    const setLens = (uniform, camera) => {
-      if (!useDof || !camera?.isPerspectiveCamera) return uniform.value.set(0,0,0);
+    const setLens = (uniform, camera, id) => {
+      if (!useDof || dofSettings.bypass || !camera?.isPerspectiveCamera) return uniform.value.set(0,0,0,0);
+      const preset = dofSettings.stages[id];
       const target = camera.userData.focusTarget;
-      const distance = target ? camera.position.distanceTo(target) : camera.position.length();
+      const distance = (target ? camera.position.distanceTo(target) : camera.position.length())
+        * (preset?.focus ?? 100) / 100;
       uniform.value.set(distance/camera.near, distance/camera.far,
-        Math.min(4.2, window.innerHeight * .0034));
+        Math.min(4.2, window.innerHeight * .0034) * (preset?.blur ?? 100) / 100,
+        (preset?.band ?? 9.5) / 100);
     };
-    setLens(cu.lensFrom, fromMeta.camera);
-    setLens(cu.lensTo, toMeta.camera);
+    setLens(cu.lensFrom, fromMeta.camera, this.activeStageId);
+    setLens(cu.lensTo, toMeta.camera, this.targetStageId);
     cu.tFrom.value = fromTexObj;
     cu.tTo.value = toTexObj;
     cu.uMix.value = this.isTransitioning ? this.anim.mix : 0.0;

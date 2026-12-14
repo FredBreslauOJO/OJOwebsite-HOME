@@ -134,6 +134,10 @@ class HyperbodyExperienceManager {
         });
 
         this.bindExperienceEvents();
+        if (postFxMod.editingDof) {
+          const { mountDofPanel } = await import('../ui/dofPanel.js');
+          mountDofPanel(STAGE_MANIFEST, this.eventBus, postFxMod.dofSettings);
+        }
         this.uiMounted = true;
       }
 
