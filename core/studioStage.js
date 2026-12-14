@@ -360,6 +360,14 @@ export function mountStage(scene, camera, chapter) {
     else console.warn('OJO HDRI',light.reason);
     if (props.status==='fulfilled') {
       shared=stageClone(props.value,dark);
+      if (chapter==='marionette') {
+        // Keep the left pillar behind the full 9.4-unit camera orbit.
+        const left=shared.getObjectByName('Left');
+        if (left) {
+          left.position.x*=1.95;
+          left.position.z=1.04+(left.position.z-1.04)*1.95;
+        }
+      }
       root.add(shared);
     } else console.warn('OJO props',props.reason);
   });

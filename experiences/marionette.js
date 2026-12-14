@@ -255,7 +255,9 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
   const releaseStage = mountStage(scene, camera, 'marionette');
-  camera.position.set(0, 0.22, 9.4);
+  // Keep the existing framing distance, starting low on the left.
+  camera.position.setFromSphericalCoords(9.4, THREE.MathUtils.degToRad(101), THREE.MathUtils.degToRad(-23));
+  camera.lookAt(0, 0, 0);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -309,7 +311,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   controls.enablePan = false;
   const orbitAxis = new THREE.Vector3(0,1,0);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let manualOrbit = false, phase = 0;
+  const orbitSpeed = 2 * Math.PI / 60;
+  let manualOrbit = false;
   controls.addEventListener('start', () => { manualOrbit = true; });
   controls.addEventListener('end', () => { manualOrbit = false; });
   camera.userData.focusTarget = controls.target;
@@ -1709,10 +1712,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
     // Apply just the angular increment to preserve the user's chosen view.
     if (!reducedMotion.matches && !manualOrbit && !state.grabbedId && state.mode !== 'CURSOR_THEFT') {
-      const next = phase + dt * Math.PI / 14;
-      const delta = (Math.sin(next) - Math.sin(phase)) * THREE.MathUtils.degToRad(6);
+      const delta = orbitSpeed * Math.min(rawDt, .1);
       camera.position.sub(controls.target).applyAxisAngle(orbitAxis, delta).add(controls.target);
-      phase = next;
     }
     controls.update();
     releaseStage.limitOrbit(controls.target, controls);
