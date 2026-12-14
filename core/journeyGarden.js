@@ -4,6 +4,60 @@ import * as THREE from 'three';
 let garden = null;
 const followers = new WeakMap();
 
+// The growth shaders place each instance on the animated skin. The default
+// depth material would draw all of them at the origin, including hidden buds.
+export function enableGrowthShadows(mesh) {
+  const mat = mesh.material;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.customDepthMaterial = new THREE.ShaderMaterial({
+    uniforms: mat.uniforms,
+    vertexShader: mat.vertexShader,
+    side: THREE.DoubleSide,
+    fragmentShader: `
+      #include <packing>
+      void main() { gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }
+    `,
+  });
+  const uniforms = {
+    gardenDepth: {value:null},
+    gardenProjection: {value:new THREE.Matrix4()},
+    gardenTexel: {value:0},
+    gardenKey: {value:new THREE.Vector3(-1,.65,.4).normalize()},
+  };
+  mesh.onBeforeRender = (renderer,scene) => {
+    const light=scene.getObjectByName('OJO portrait key');
+    const shadow=light?.shadow;
+    uniforms.gardenTexel.value=shadow?.map ? 1/shadow.mapSize.x : 0;
+    if (!shadow?.map) return;
+    uniforms.gardenDepth.value=shadow.map.texture;
+    uniforms.gardenProjection.value.copy(shadow.matrix);
+    uniforms.gardenKey.value.subVectors(light.position,light.target.position).normalize();
+  };
+  mat.onBeforeCompile = shader => {
+    shader.uniforms = {...shader.uniforms, ...uniforms};
+    shader.fragmentShader = `
+      #include <packing>
+      uniform sampler2D gardenDepth;
+      uniform mat4 gardenProjection;
+      uniform float gardenTexel;
+      uniform vec3 gardenKey;
+    ` + shader.fragmentShader.replace(/void\s+main\s*\(\s*\)/, 'void shadeGrowth()') + `
+      void main(){
+        shadeGrowth();
+        if(gardenTexel<=0.) return;
+        vec3 p=(gardenProjection*vec4(vWorldPos,1.)).xyz;
+        if(any(lessThan(p,vec3(0.))) || any(greaterThan(p,vec3(1.)))) return;
+        float visibility=0.;
+        for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){
+          float d=unpackRGBAToDepth(texture2D(gardenDepth,p.xy+vec2(float(x),float(y))*gardenTexel));
+          visibility+=step(p.z-.85*gardenTexel,d)/9.;
+        }
+        gl_FragColor.rgb*=mix(.44,1.,visibility);
+      }
+    `;
+  };
+}
+
 export function shareGarden(layers, character) {
   garden = layers ? { layers, scale: character.uniformScale } : null;
 }
@@ -33,6 +87,7 @@ function attach(character) {
     const geometry = source.mesh.geometry.clone();
     const material = source.mesh.material.clone();
     const mesh = new THREE.Mesh(geometry, material);
+    enableGrowthShadows(mesh);
     mesh.frustumCulled = false;
     group.add(mesh);
     const attrs = geometry.attributes;
@@ -50,6 +105,7 @@ export function releaseGarden(character) {
   follower.group.removeFromParent();
   for (const {mesh} of follower.layers) {
     mesh.geometry.dispose();
+    mesh.customDepthMaterial.dispose();
     mesh.material.dispose();
   }
   followers.delete(character);

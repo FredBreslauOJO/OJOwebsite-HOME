@@ -1,5 +1,5 @@
 import { mountStage } from '../core/studioStage.js';
-import { gardenAnchor, shareGarden } from '../core/journeyGarden.js';
+import { enableGrowthShadows, gardenAnchor, shareGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
@@ -572,6 +572,7 @@ function buildTrackableInstancedMesh(baseGeo, specsList, material) {
   instGeo.instanceCount = count;
 
   const mesh = new THREE.Mesh(instGeo, material);
+  enableGrowthShadows(mesh);
   mesh.frustumCulled = false;
 
   return {
@@ -1159,7 +1160,7 @@ export function createConceptExperience(arg1, arg2) {
 
         vec3 mineral = mix(deepCol, bodyCol, clamp(hNorm * 0.95 + innerCloud * 0.30, 0.0, 1.0));
 
-        vec3 L_key = normalize(vec3(0.64, 0.75, 0.56));
+        vec3 L_key = gardenKey;
         vec3 L_cool = normalize(vec3(-0.82, 0.44, 0.30));
         float dKey = max(dot(N, L_key), 0.0);
         float dCool = max(dot(N, L_cool), 0.0);
@@ -1286,7 +1287,7 @@ export function createConceptExperience(arg1, arg2) {
           vec3 sakura = mix(vec3(0.84,0.07,0.21), vec3(1.0,0.66,0.74), smoothstep(0.06,0.92,vPetalUv.y));
           petalAlbedo = mix(petalAlbedo, sakura, 0.84);
         }
-        vec3 L1 = normalize(vec3(0.62, 0.72, 0.52));
+        vec3 L1 = gardenKey;
         vec3 L2 = normalize(vec3(-0.78, 0.35, -0.50));
         float wrap1 = max((dot(N, L1) + 0.45) / 1.45, 0.0);
         float wrap2 = max((dot(N, L2) + 0.35) / 1.35, 0.0);
@@ -1372,7 +1373,7 @@ export function createConceptExperience(arg1, arg2) {
           col += vec3(0.45, 0.92, 1.0) * pow(1.0 - max(dot(N, V), 0.0), 2.8) * 0.55;
           gl_FragColor = vec4(col, 1.0);
         } else {
-          vec3 L = normalize(vec3(0.6, 0.75, 0.5));
+          vec3 L = gardenKey;
           float diff = max(dot(N, L), 0.0) * 0.75 + 0.28;
           vec3 stem = mix(vec3(0.22, 0.44, 0.32), vec3(0.88, 0.64, 0.46), smoothstep(0.65, 1.0, vAlong));
           gl_FragColor = vec4(stem * diff, 1.0);
@@ -1504,6 +1505,7 @@ export function createConceptExperience(arg1, arg2) {
     shareGarden(null);
     for (const lay of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
       growthGroup.remove(lay.mesh);
+      lay.mesh.customDepthMaterial.dispose();
       lay.mesh.geometry?.dispose?.();
     }
     instLayers = null;

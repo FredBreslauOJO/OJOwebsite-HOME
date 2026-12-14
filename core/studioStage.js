@@ -284,11 +284,12 @@ function portraitRig(scene, camera, chapter) {
     chapter==='hero' ? -.48 : 0);
   key.castShadow=true;
   const shadow=key.shadow;
-  shadow.mapSize.set(1024,1024);
+  const resolution = chapter==='concept' || chapter==='face' ? 2048 : 1024;
+  shadow.mapSize.set(resolution,resolution);
   Object.assign(shadow.camera,{left:-size,right:size,bottom:-size,top:size,near:.1,far:6*size});
   shadow.camera.updateProjectionMatrix();
-  shadow.bias=-.0002;
-  shadow.normalBias=.003*size;
+  shadow.bias=-.14/resolution;
+  shadow.normalBias=1.5*size/resolution;
   scene.add(key,key.target);
   const up=new THREE.Vector3(0,1,0);
   const offset=new THREE.Vector3();
@@ -296,9 +297,9 @@ function portraitRig(scene, camera, chapter) {
   function update(){
     const target=camera.userData.focusTarget || key.target.position;
     const angle=Math.atan2(camera.position.x-target.x,camera.position.z-target.z);
-    offset.set(-1,.86,.54).normalize().multiplyScalar(3*size).applyAxisAngle(up,angle);
+    offset.set(-1,.67,.4).normalize().multiplyScalar(3*size).applyAxisAngle(up,angle);
     key.position.copy(key.target.position).add(offset);
-    rim.set(.63,.43,-1).normalize().applyAxisAngle(up,angle);
+    rim.set(.82,.36,-1).normalize().applyAxisAngle(up,angle);
     key.updateMatrixWorld();
     key.target.updateMatrixWorld();
   }
@@ -314,12 +315,12 @@ function portraitRig(scene, camera, chapter) {
           .replace(/getDirectionalLightInfo\s*\([^;]+;/, `
             getDirectionalLightInfo( directionalLight, directLight );
             #if UNROLLED_LOOP_INDEX == 0
-              directLight.color = vec3(3.05,2.63,2.19);
+              directLight.color = vec3(4.1,3.48,2.84);
               directLight.visible = true;
             #elif UNROLLED_LOOP_INDEX == 1
               directLight.direction = normalize(mat3(viewMatrix)*ojoRim);
-              directLight.color = vec3(4.6,2.88,1.55) *
-                (1.0-smoothstep(.24,.83,abs(dot(geometryNormal,geometryViewDir))));
+              directLight.color = vec3(7.4,4.65,2.35) *
+                (1.0-smoothstep(.18,.72,abs(dot(geometryNormal,geometryViewDir))));
             #else
               directLight.color = vec3(0.);
             #endif
@@ -328,7 +329,19 @@ function portraitRig(scene, camera, chapter) {
         // Drop flat ambient and hemisphere fill, retaining environment lighting
         // and interactive point lights from the cursor and chest.
         shader.fragmentShader='uniform vec3 ojoRim;\n'+shader.fragmentShader.replace(
-          '#include <lights_fragment_begin>',lights+'\n irradiance = vec3(0.);\n');
+          '#include <lights_fragment_begin>',lights+'\n irradiance = vec3(0.);\n')
+          .replace('#include <lights_fragment_end>', `
+            #include <lights_fragment_end>
+            reflectedLight.indirectDiffuse *= .34;
+            reflectedLight.indirectSpecular *= .58;
+          `)
+          .replace('#include <opaque_fragment>', `
+            // Directional edge reflection on the backlit side only.
+            float edge = pow(1.0-clamp(dot(normal,geometryViewDir),0.,1.),3.);
+            float backlight = smoothstep(-.1,.48,dot(normal,mat3(viewMatrix)*ojoRim));
+            outgoingLight += vec3(1.35,.79,.34)*edge*backlight;
+            #include <opaque_fragment>
+          `);
       };
       mat.needsUpdate=true;
     },
