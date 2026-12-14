@@ -18,6 +18,7 @@ export function checkWebGLSupport() {
 }
 
 export const OPTICAL_CONFIG = {
+  grainStrength: new URLSearchParams(window.location.search).get('grain') === '0' ? 0 : .012,
   durationMs: 950,
   warpIntensity: 1.50,
   curvature: 2.00,
@@ -120,6 +121,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
 
   uniform int uFromToneMap;
   uniform float uFromExposure;
+  uniform vec2 uGrain;
   uniform int uToToneMap;
   uniform float uToExposure;
 
@@ -279,7 +281,16 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     }
 
     finalLinear = max(vec3(0.0), finalLinear + vec3(rippleSheen));
-    gl_FragColor = vec4(linearToSRGB(finalLinear), 1.0);
+    vec3 displayColor = linearToSRGB(finalLinear);
+    if (uGrain.x > 0.0) {
+      // Monochrome grain in display space, strongest in the midtones.
+      vec3 p = fract(vec3(gl_FragCoord.xy, uGrain.y) * vec3(.1031, .1030, .0973));
+      p += dot(p, p.yzx + 33.33);
+      float noiseValue = fract((p.x + p.y) * p.z) * 2.0 - 1.0;
+      float luma = clamp(dot(displayColor, vec3(.2126, .7152, .0722)), 0.0, 1.0);
+      displayColor += vec3(noiseValue * uGrain.x * 4.0 * luma * (1.0-luma));
+    }
+    gl_FragColor = vec4(displayColor, 1.0);
   }
 `;
 
@@ -440,6 +451,7 @@ class OpticalPostFXEngine {
         uDir: { value: 1 },
         uFromToneMap: { value: 0 },
         uFromExposure: { value: 1.0 },
+        uGrain: { value: new THREE.Vector2() },
         uToToneMap: { value: 0 },
         uToExposure: { value: 1.0 },
       },
@@ -798,6 +810,9 @@ class OpticalPostFXEngine {
     cu.tFrom.value = fromTexObj;
     cu.tTo.value = toTexObj;
     cu.uMix.value = this.isTransitioning ? this.anim.mix : 0.0;
+    const sceneWeight = (fromMeta.camera ? 1 - cu.uMix.value : 0) + (toMeta.camera ? cu.uMix.value : 0);
+    cu.uGrain.value.set(OPTICAL_CONFIG.grainStrength * sceneWeight,
+      OPTICAL_CONFIG.fallbackFadeOnly ? 0 : Math.floor(performance.now() * .024) % 1024);
     cu.uWarp.value = this.isTransitioning ? this.anim.warpNorm * OPTICAL_CONFIG.warpIntensity : 0.0;
     cu.uCurvature.value = OPTICAL_CONFIG.curvature;
     cu.uZoomFrom.value = this.isTransitioning ? this.anim.zoomFrom : 0.0;

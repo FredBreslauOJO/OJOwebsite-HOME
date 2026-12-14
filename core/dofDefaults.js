@@ -6,5 +6,5 @@ export const dofDefaults = {
   marionette: { blur: 120, focus: 80,  band: 11 },
   archive:    { blur: 100, focus: 100, band: 9.5 },
   token:      { blur: 175, focus: 66,  band: 22.5 },
-  footer:     { blur: 100, focus: 100, band: 9.5 },
+  footer:     { blur: 300, focus: 70,  band: 32 },
 };

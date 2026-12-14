@@ -10,6 +10,10 @@ const controls = [
 export function mountDofPanel(stages, bus, settings, overlay, back) {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+  // Older snapshots included the default footer even when it was never edited.
+  if (!saved?.footerVersion && saved?.footer?.blur === 100 && saved.footer.focus === 100 && saved.footer.band === 9.5) {
+    delete saved.footer;
+  }
   const { stages: presets } = settings;
   for (const {id} of stages) {
     presets[id] = {};
@@ -57,7 +61,7 @@ export function mountDofPanel(stages, bus, settings, overlay, back) {
   function save() {
     text.hidden = true;
     try {
-      localStorage.setItem(key, JSON.stringify(presets));
+      localStorage.setItem(key, JSON.stringify({ ...presets, footerVersion: 1 }));
       status.textContent = 'Salvo neste navegador.';
     } catch { status.textContent = 'Armazenamento indisponível. Copie os valores.'; }
   }
