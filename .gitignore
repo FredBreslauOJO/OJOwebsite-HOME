@@ -12,3 +12,10 @@
 /assets/3D_Objects/substance_cache/
 /assets/3D_Objects/Staged OJO Website CLEAN.c4d
 /assets/Website-RefRedShift.png
+
+# Postshot source and full-precision working export
+/assets/3D_Objects/*.psht
+/assets/3D_Objects/*.psht.*
+/assets/3D_Objects/StageSource.ply
+/assets/OJO_Splatt.psht*
+/assets/3D_Objects/Stage.ply

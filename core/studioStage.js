@@ -1,3 +1,4 @@
+import { mountSplats } from './stageSplats.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
@@ -180,6 +181,7 @@ export function mountStage(scene, camera, chapter) {
     root.position.set(0,-6.93,29.47);
   }
   scene.add(root);
+  const releaseGarden=mountSplats(root,camera);
   scene.background = new THREE.Color(0xafa091);
   scene.fog = new THREE.FogExp2(0xe6c9a8,.014/scale);
   scene.environmentIntensity = .33;
@@ -231,6 +233,7 @@ export function mountStage(scene, camera, chapter) {
     if (disposed) return;
     disposed=true;
     scene.onBeforeRender=before;
+    releaseGarden();
     scene.remove(root);
     if (shared) root.remove(shared);
     water.dispose();

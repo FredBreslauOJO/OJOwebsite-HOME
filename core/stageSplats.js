@@ -1,0 +1,113 @@
+import * as THREE from 'three';
+
+const vertexShader = `
+uniform highp sampler2D garden;
+uniform vec2 viewportSize;
+attribute float splatIndex;
+varying vec4 colorAlpha;
+varying vec2 local;
+vec3 turn(vec4 q,vec3 v){
+  return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);
+}
+void main(){
+  int i=int(splatIndex);
+  ivec2 t=ivec2((i%1024)*4,i/1024);
+  vec4 p=modelViewMatrix*vec4(texelFetch(garden,t,0).xyz,1.);
+  gl_Position=vec4(2.,2.,2.,1.);
+  if(p.z>=-.01) return;
+  vec4 clip=projectionMatrix*p;
+  if(any(greaterThan(abs(clip.xy),vec2(1.4*clip.w)))) return;
+  vec3 s=texelFetch(garden,t+ivec2(1,0),0).xyz;
+  vec4 q=texelFetch(garden,t+ivec2(2,0),0);
+  mat3 r=mat3(modelViewMatrix)*mat3(turn(q,vec3(s.x,0,0)),turn(q,vec3(0,s.y,0)),turn(q,vec3(0,0,s.z)));
+  vec2 f=-.5*viewportSize*vec2(projectionMatrix[0][0],projectionMatrix[1][1])/p.z;
+  vec3 u=(vec3(1,0,-p.x/p.z)*r)*f.x;
+  vec3 v=(vec3(0,1,-p.y/p.z)*r)*f.y;
+  float xx=dot(u,u), yy=dot(v,v), xy=dot(u,v);
+  float a=sqrt(xx+.3), b=xy/a, c=sqrt(max(.001,yy+.3-b*b));
+  colorAlpha=texelFetch(garden,t+ivec2(3,0),0);
+  colorAlpha.a*=sqrt(max(0.,xx*yy-xy*xy))/(a*c);
+  local=position.xy*3.;
+  vec2 delta=vec2(a*local.x,b*local.x+c*local.y);
+  clip.xy+=2.*delta*clip.w/viewportSize;
+  gl_Position=clip;
+}`;
+const fragmentShader=`
+varying vec4 colorAlpha;
+varying vec2 local;
+void main(){
+  float alpha=colorAlpha.a*exp(-.5*dot(local,local));
+  if(alpha<.00392) discard;
+  gl_FragColor=vec4(colorAlpha.rgb,alpha);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+let shared;
+function createGarden(){
+  const worker=new Worker(new URL('./splatWorker.js',import.meta.url));
+  const quad=new THREE.PlaneGeometry(2,2);
+  const geometry=new THREE.InstancedBufferGeometry();
+  geometry.setIndex(quad.index);
+  geometry.setAttribute('position',quad.attributes.position);
+  geometry.instanceCount=0;
+  const uniforms={garden:{value:null},viewportSize:{value:new THREE.Vector2()}};
+  const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false});
+  const garden={worker,geometry,material,users:0,pending:false,last:new THREE.Vector3()};
+  worker.onerror=e=>console.warn('OJO garden',e.message);
+  worker.onmessage=({data})=>{
+    if(data.error){ console.warn('OJO garden',data.error); return; }
+    if(data.data){
+      const tex=new THREE.DataTexture(data.data,4096,Math.ceil(data.n/1024),THREE.RGBAFormat,THREE.FloatType);
+      tex.needsUpdate=true;
+      uniforms.garden.value=tex;
+      geometry.setAttribute('splatIndex',new THREE.InstancedBufferAttribute(new Float32Array(data.n),1).setUsage(THREE.DynamicDrawUsage));
+    } else {
+      const indices=geometry.attributes.splatIndex;
+      indices.array.set(data.order);
+      indices.needsUpdate=true;
+      geometry.instanceCount=data.order.length;
+      garden.pending=false;
+    }
+  };
+  worker.postMessage({url:new URL('../assets/3D_Objects/OJO_Garden.spz',import.meta.url).href});
+  return garden;
+}
+
+export function mountSplats(root,camera){
+  if(new URLSearchParams(location.search).get('garden')==='0' || typeof Worker==='undefined') return ()=>{};
+  const g=shared??=createGarden();
+  g.users++;
+  const mesh=new THREE.Mesh(g.geometry,g.material);
+  mesh.name='OJO Garden';
+  mesh.frustumCulled=false;
+  mesh.raycast=()=>{};
+  mesh.renderOrder=-4;
+  // Level the terrain and leave the central water channel open in the Hero.
+  mesh.rotation.set(Math.PI-.184,.39,.023,'YXZ');
+  mesh.scale.setScalar(4.4);
+  mesh.position.set(.34,.355,.94).applyQuaternion(mesh.quaternion).multiplyScalar(-4.4)
+    .add(new THREE.Vector3(-1.55,-.586,-5.44));
+  const viewport=new THREE.Vector4(), axis=new THREE.Vector3(), mv=new THREE.Matrix4();
+  mesh.onBeforeRender=(renderer,scene,cam)=>{
+    renderer.getCurrentViewport(viewport);
+    g.material.uniforms.viewportSize.value.set(viewport.z,viewport.w);
+    if(cam!==camera || g.pending || !g.material.uniforms.garden.value) return;
+    const e=mv.multiplyMatrices(cam.matrixWorldInverse,mesh.matrixWorld).elements;
+    axis.set(e[2],e[6],e[10]).normalize();
+    if(axis.dot(g.last)>.99998) return;
+    g.last.copy(axis);
+    g.pending=true;
+    g.worker.postMessage({axis:axis.toArray()});
+  };
+  root.add(mesh);
+  return ()=>{
+    root.remove(mesh);
+    if(--g.users) return;
+    g.worker.terminate();
+    g.material.uniforms.garden.value?.dispose();
+    g.material.dispose();
+    g.geometry.dispose();
+    shared=null;
+  };
+}
