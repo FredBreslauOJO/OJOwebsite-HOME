@@ -42,28 +42,34 @@ function stageClone(source, dark) {
   return group;
 }
 
-function distantBanks() {
-  const positions=[], colors=[], indices=[];
-  const segments=384;
-  for(let i=0;i<=segments;i++){
-    const a=i/segments*Math.PI*2;
-    const ridge=.96+.27*Math.sin(5*a)+.14*Math.cos(13*a)+.08*Math.sin(39*a)+.035*Math.cos(97*a);
-    const radius=13.2+.65*Math.cos(7*a)+.32*Math.sin(17*a);
-    const shade=.85+.12*Math.sin(11*a)+.055*Math.cos(67*a);
-    for(const [offset,y,t] of [[-1.5,-.24,.34],[-.62,ridge*.6,.56],[0,ridge,1],[.9,-.18,.53]]){
-      positions.push(Math.sin(a)*(radius+offset),y,Math.cos(a)*(radius+offset));
-      colors.push(.43*shade*t,.33*shade*t,.22*shade*t);
-    }
-    if(i<segments) for(let j=i*4;j<i*4+3;j++) indices.push(j,j+1,j+4,j+4,j+1,j+5);
-  }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  geo.setIndex(indices);
-  const ridge=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
-  ridge.name='Distant banks';
-  return ridge;
+// Shared across chapters. RockBorder.glb is in metres, with the source origin intact.
+let borderAsset;
+function loadRockBorder() {
+  if (borderAsset) return borderAsset;
+  const loader = new THREE.TextureLoader();
+  const path = './assets/3D_Objects/RockBorder';
+  borderAsset = Promise.all([
+    new GLTFLoader().loadAsync(path+'.glb'),
+    loader.loadAsync(path+'.webp'),
+    loader.loadAsync(path+'Normal.webp').catch(error => {
+      console.warn('OJO rock normal', error);
+      return null;
+    }),
+  ]).then(([{scene}, map, normalMap]) => {
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.flipY = false;
+    map.anisotropy = 4;
+    if (normalMap) normalMap.flipY = false;
+    const material = new THREE.MeshStandardMaterial({
+      map, normalMap, normalScale: new THREE.Vector2(.68,.68),
+      roughness: .88, metalness: 0, side: THREE.DoubleSide,
+    });
+    scene.traverse(o => { if (o.isMesh) o.material = material; });
+    return scene;
+  });
+  return borderAsset;
 }
+
 function loadStage() {
   if (assets) return assets;
   const light = new EXRLoader().loadAsync('./assets/Environment_HDRI0000.exr').then(tex => {
@@ -284,7 +290,6 @@ export function mountStage(scene, camera, chapter) {
   const water = makeWater(time, chapter==='hero');
   root.add(water);
   atmosphere(root,time,pov);
-  root.add(distantBanks());
   if (dark) {
     const materials = new Set();
     root.traverse(o => { if (o.material) materials.add(o.material); });
@@ -297,7 +302,12 @@ export function mountStage(scene, camera, chapter) {
     before.apply(this,args);
   };
   // Keep the panorama out of the background, including in the water pass.
-  let disposed = false, shared, bed;
+  let disposed = false, shared, bed, border;
+  loadRockBorder().then(source => {
+    if (disposed) return;
+    border = stageClone(source,dark);
+    root.add(border);
+  }).catch(error => console.warn('OJO RockBorder',error));
   const bank=root.getObjectByName('OJO Shoreline');
   if (bank) {
     bedAsset ??= new GLTFLoader().loadAsync('./assets/3D_Objects/GardenBed.glb').then(({scene})=>{
@@ -329,6 +339,7 @@ export function mountStage(scene, camera, chapter) {
     releaseGarden();
     scene.remove(root);
     if (shared) root.remove(shared);
+    if (border) root.remove(border);
     water.dispose();
     root.traverse(o => {
       o.geometry?.dispose();
