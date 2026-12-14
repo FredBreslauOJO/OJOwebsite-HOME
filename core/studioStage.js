@@ -128,9 +128,11 @@ function atmosphere(root, time, pov) {
           #include <colorspace_fragment>
         }`,
     }));
-    mist.position.set(x,y-.72,z);
+    mist.position.set(x,y-.46,z);
     mist.scale.set(w,h,1);
-    mist.renderOrder=-3;
+    // Distant fog sits behind the translucent garden. Keep a light veil nearby.
+    mist.renderOrder=z<0 ? -5 : -3;
+    if(z>=0) mist.material.uniforms.opacity.value*=.52;
     root.add(mist);
   }
   if (pov) return;

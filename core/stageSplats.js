@@ -24,9 +24,12 @@ void main(){
   vec3 u=(vec3(1,0,-p.x/p.z)*r)*f.x;
   vec3 v=(vec3(0,1,-p.y/p.z)*r)*f.y;
   float xx=dot(u,u), yy=dot(v,v), xy=dot(u,v);
-  float a=sqrt(xx+.3), b=xy/a, c=sqrt(max(.001,yy+.3-b*b));
+  float a=sqrt(xx+.22), b=xy/a, c=sqrt(max(.001,yy+.22-b*b));
   colorAlpha=texelFetch(garden,t+ivec2(3,0),0);
-  colorAlpha.a*=sqrt(max(0.,xx*yy-xy*xy))/(a*c);
+  // Preserve fine grass at subpixel sizes without inflating the larger rocks.
+  float coverage=clamp(sqrt(max(0.,xx*yy-xy*xy))/(a*c),0.,1.);
+  colorAlpha.a*=mix(.36,1.,sqrt(coverage));
+  colorAlpha.rgb*=vec3(.92,.99,.94);
   local=position.xy*3.;
   vec2 delta=vec2(a*local.x,b*local.x+c*local.y);
   clip.xy+=2.*delta*clip.w/viewportSize;
@@ -84,10 +87,14 @@ export function mountSplats(root,camera){
   mesh.raycast=()=>{};
   mesh.renderOrder=-4;
   // Level the terrain and leave the central water channel open in the Hero.
-  mesh.rotation.set(Math.PI-.184,.39,.023,'YXZ');
+  const bank=new THREE.Group();
+  bank.name='OJO Shoreline';
+  bank.position.set(-1.47,.1,-.98);
+  bank.scale.y=.68;
+  mesh.rotation.set(Math.PI-.184,.415,.023,'YXZ');
   mesh.scale.setScalar(4.4);
-  mesh.position.set(.34,.355,.94).applyQuaternion(mesh.quaternion).multiplyScalar(-4.4)
-    .add(new THREE.Vector3(-1.55,-.586,-5.44));
+  mesh.position.y=1.71;
+  bank.add(mesh);
   const viewport=new THREE.Vector4(), axis=new THREE.Vector3(), mv=new THREE.Matrix4();
   mesh.onBeforeRender=(renderer,scene,cam)=>{
     renderer.getCurrentViewport(viewport);
@@ -100,9 +107,9 @@ export function mountSplats(root,camera){
     g.pending=true;
     g.worker.postMessage({axis:axis.toArray()});
   };
-  root.add(mesh);
+  root.add(bank);
   return ()=>{
-    root.remove(mesh);
+    root.remove(bank);
     if(--g.users) return;
     g.worker.terminate();
     g.material.uniforms.garden.value?.dispose();
