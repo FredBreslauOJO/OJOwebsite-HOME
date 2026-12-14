@@ -421,7 +421,9 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     statusText.textContent = 'Carregando Google HandLandmarker...';
     try {
       handLandmarker = await cameraManager.getHandLandmarker();
+      if (!running) return;
       await cameraManager.startStream();
+      if (!running) return;
       cameraReady = true;
       btnCam.textContent = 'Câmera Ativa';
       btnCalib.disabled = false;
@@ -506,6 +508,10 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     },
     pause() {
       running = false;
+      cameraReady = false;
+      btnCam.disabled = false;
+      btnCam.textContent = 'Ativar Câmera';
+      btnCalib.disabled = true;
       cameraManager.hidePreview();
     },
     destroy() {

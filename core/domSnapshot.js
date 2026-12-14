@@ -111,7 +111,7 @@ export function captureElementToTexture(rootEl) {
     } else if (el.classList.contains('ojo-welcome__fallback')) {
       const style = getComputedStyle(el);
       const match = style.backgroundImage?.match(/url\(["']?([^"')]+)["']?\)/);
-      const url = match?.[1]?.replace('PlaceholderHero.png', 'PlaceholderHero.webp') || './assets/PlaceholderHero.webp';
+      const url = match?.[1]?.replace(/(?:optimized\/cover\.[a-f0-9]+\.webp|PlaceholderHero\.png)/, 'PlaceholderHero.webp') || './assets/PlaceholderHero.webp';
       preloadSnapshotImage(url);
       const cached = imageCache.get(url);
       if (cached && cached.complete && cached.naturalWidth > 0) {

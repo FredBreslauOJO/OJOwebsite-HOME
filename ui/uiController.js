@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
-import { UI_DYNAMICS } from './debugPanel.js';
+import { UI_DYNAMICS } from './uiDynamics.js';
 import { initUIAudio, playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
 import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
 import { HARPOON_ARROW_SVG } from '../design-system/components.js';

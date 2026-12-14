@@ -1,14 +1,10 @@
-import { OPTICAL_CONFIG, dofSettings, editingDof } from '../core/opticalPostFX.js';
+import { opticalEngine, OPTICAL_CONFIG, dofSettings, editingDof } from '../core/opticalPostFX.js';
 import { mountDofPanel } from './dofPanel.js';
 import { UI_CHAPTERS } from './uiConfig.js';
 import { SCROLLBAR_PARAMS } from './curvedScrollbar.js';
 import { AUDIO_CONFIG } from './uiAudio.js';
 
-export const UI_DYNAMICS = {
-  globalSceneSpeed: 1.0,
-  cursorFollowSpeed: 0.42,
-  ringParallaxAmount: 14,
-};
+import { UI_DYNAMICS } from './uiDynamics.js';
 
 const customGroupsRegistry = [];
 let dynamicMountContainer = null;
@@ -337,8 +333,9 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
     <div class="ojo-debug-card" role="dialog" aria-label="Painel Técnico OJO">
       <header class="ojo-debug-header">
         <div>
-          <span class="ojo-m-badge">DEV CONSOLE · PRESSIONE [M] OU [ESC] PARA FECHAR</span>
+          <span class="ojo-m-badge">DEV CONSOLE · PRESSIONE [F9] OU [ESC] PARA FECHAR</span>
           <h2 class="ojo-debug-title">System & Calibration</h2>
+          <div id="ojoPerf" style="font:11px/1.6 monospace; font-variant-numeric:tabular-nums"></div>
         </div>
         <div class="ojo-debug-header-actions">
           <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnOpenDof">DOF</button>
@@ -540,6 +537,30 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   customGroupsRegistry.forEach((g) => renderCustomGroup(g, dynamicMountContainer));
 
   let isOpen = false;
+  const perf = overlay.querySelector('#ojoPerf');
+  let frameTimes = [], lastStage;
+  function monitorFrame(now, dt, info, stage) {
+    if (lastStage !== stage || document.hidden || dt > 1000) {
+      frameTimes = [];
+      lastStage = stage;
+      return;
+    }
+    frameTimes.push(dt);
+    if (now - lastReport < 650) return;
+    lastReport = now;
+    const mean = frameTimes.reduce((sum, v) => sum + v, 0) / frameTimes.length;
+    frameTimes.sort((a, b) => a - b);
+    const p95 = frameTimes[Math.ceil(frameTimes.length * .95) - 1];
+    const { calls, triangles } = info.render;
+    const { textures, geometries } = info.memory;
+    perf.textContent = [
+      stage || 'WebGL', Math.round(1000 / mean) + ' FPS',
+      'p95 ' + p95.toFixed(1) + ' ms', calls + ' calls',
+      triangles.toLocaleString('pt-BR') + ' tri', textures + ' tex', geometries + ' geo',
+    ].join(' · ');
+    frameTimes = [];
+  }
+  let lastReport = 0;
   const openDof = overlay.querySelector('#btnOpenDof');
   const dof = mountDofPanel(UI_CHAPTERS, eventBus, dofSettings, overlay, () => {
     setOpen(true);
@@ -563,6 +584,10 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
     overlay.classList.remove('is-dof');
     dof.classList.remove('shown');
     isOpen = Boolean(nextState);
+    frameTimes = [];
+    lastReport = performance.now();
+    perf.textContent = opticalEngine.isRunning ? 'Medindo…' : 'WebGL em pausa';
+    opticalEngine.frameMonitor = isOpen ? monitorFrame : null;
     overlay.hidden = !isOpen;
     overlay.style.display = isOpen ? 'grid' : 'none';
     overlay.classList.toggle('is-open', isOpen);
@@ -619,7 +644,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
       btnInitCam.classList.add('is-active');
     } catch (err) {
       btnInitCam.textContent = 'Erro';
-      console.error('Erro ao iniciar câmera pelo painel [M]:', err);
+      console.error('Erro ao iniciar câmera pelo painel [F9]:', err);
     }
   });
 
@@ -686,30 +711,9 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   });
 
   window.addEventListener('keydown', (e) => {
-    const el = e.target;
-    const isTypingText =
-      el?.tagName === 'TEXTAREA' ||
-      el?.isContentEditable ||
-      (el?.tagName === 'INPUT' && !['range', 'button', 'checkbox', 'radio'].includes(el.type));
 
-    if (isTypingText) {
-      if (e.key === 'Escape' && isOpen) setOpen(false);
-      return;
-    }
-
-    if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') {
-      e.preventDefault();
-      if (document.activeElement && document.activeElement !== document.body) {
-        document.activeElement.blur?.();
-      }
-      toggleOpen();
-    } else if (e.code === 'KeyG' || e.key === 'g' || e.key === 'G') {
-      toggleDebugGrid();
-    } else if (e.key === 'Escape' && isOpen) {
-      e.preventDefault();
-      setOpen(false);
-    }
+    if (e.key === 'Escape' && isOpen) setOpen(false);
   });
 
-  return { toggleOpen, setOpen };
+  return { toggleOpen, setOpen, toggleDebugGrid };
 }

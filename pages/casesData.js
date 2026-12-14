@@ -21,7 +21,7 @@ export const PORTFOLIO_CASES = [
         'Global visual identity redesign unifying BMW, BMW M, and BMW i with clear principles across digital and physical touchpoints. Honored with the Red Dot Award (2021).\nIn partnership with BECC Agency.',
     },
     thumbVideo: null,
-    posterImage: './assets/PlaceholderHero.png',
+    posterImage: './assets/optimized/cover.d7889a50cdff.webp',
     overview: {
       'pt-BR':
         'Evolução do sistema global de identidade visual da BMW, tornando a marca mais aberta, legível e adaptável em interfaces digitais, comunicação e produto.\nEm parceria com BECC Agency.',
@@ -62,7 +62,7 @@ export const PORTFOLIO_CASES = [
         'Interactive installation where brain signals captured by an EEG headset transform a digital landscape in real time. Honored in 2023 at The Webby Awards (People’s Voice Winner) and w3 Awards (Best in Show).\nIn partnership with Dentsu / Merkle.',
     },
     thumbVideo: './assets/videos/thumbsHome/thumbDevenir.webm',
-    posterImage: './assets/PlaceholderHero.png',
+    posterImage: './assets/optimized/cover.d7889a50cdff.webp',
     overview: {
       'pt-BR':
         'Devenir investiga como a atividade neural e a atenção humana podem moldar diretamente um ambiente visual e sonoro sem controles tradicionais.\nEm parceria com Dentsu / Merkle.',
@@ -103,7 +103,7 @@ export const PORTFOLIO_CASES = [
         'Adaptive installation in Zug where visitor voice and choices shape the environment and reveal Siemens’ technology portfolio. Honored with the Red Dot Award (2026).\nIn partnership with Dentsu / Merkle.',
     },
     thumbVideo: null,
-    posterImage: './assets/PlaceholderHero.png',
+    posterImage: './assets/optimized/cover.d7889a50cdff.webp',
     overview: {
       'pt-BR':
         'Como tornar infraestruturas industriais e digitais tangíveis para quem visita a Siemens em Zug? O espaço responde em tempo real ao diálogo e às decisões de cada grupo.\nEm parceria com Dentsu / Merkle.',
@@ -185,7 +185,7 @@ export const PORTFOLIO_CASES = [
         'Interactive digital interface enabling visitors to explore vehicle trims, materials, and configuration details with immediate response.\nIn partnership with BECC Agency.',
     },
     thumbVideo: null,
-    posterImage: './assets/PlaceholderHero.png',
+    posterImage: './assets/optimized/cover.d7889a50cdff.webp',
     overview: {
       'pt-BR':
         'Como transformar a escolha de especificações automotivas em uma exploração visual intuitiva? O projeto organiza gestos, ângulos e comparação de acabamentos para apoiar a decisão no navegador.\nEm parceria com BECC Agency.',
@@ -224,7 +224,7 @@ export const PORTFOLIO_CASES = [
         'Corporate storytelling and audiovisual compositing making complex pharmaceutical processes and solutions visible and clear.',
     },
     thumbVideo: null,
-    posterImage: './assets/PlaceholderHero.png',
+    posterImage: './assets/optimized/cover.d7889a50cdff.webp',
     overview: {
       'pt-BR':
         'Direção de arte e composição em movimento combinando visualização técnica e clareza editorial para comunicar inovação científica a parceiros globais.',
@@ -263,7 +263,7 @@ export const PORTFOLIO_CASES = [
         'Interactive installation that comes to life when visitors step into the scene, linking physical movement with real-time visual response.\nIn partnership with Dentsu / Merkle.',
     },
     thumbVideo: null,
-    posterImage: './assets/PlaceholderHero.png',
+    posterImage: './assets/optimized/cover.d7889a50cdff.webp',
     overview: {
       'pt-BR':
         'Projeto interativo que explora a presença do visitante como gatilho principal da narrativa no espaço.\nEm parceria com Dentsu / Merkle.',

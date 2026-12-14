@@ -1,12 +1,10 @@
-import {
-  FilesetResolver,
-  HandLandmarker,
-  FaceLandmarker,
-} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+// Camera tracking is optional. Don't block the first scene on its CDN.
+const loadVision = () => import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
 
 class CameraManager {
   constructor() {
     this.stream = null;
+    this.streamVersion = 0;
     this.visionFileset = null;
     this.handLandmarker = null;
     this.faceLandmarker = null;
@@ -31,6 +29,7 @@ class CameraManager {
 
   async ensureVisionWasm() {
     if (!this.visionFileset) {
+      const { FilesetResolver } = await loadVision();
       this.visionFileset = await FilesetResolver.forVisionTasks(
         'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
       );
@@ -40,7 +39,7 @@ class CameraManager {
 
   async getHandLandmarker() {
     if (this.handLandmarker) return this.handLandmarker;
-    const vision = await this.ensureVisionWasm();
+    const [{ HandLandmarker }, vision] = await Promise.all([loadVision(), this.ensureVisionWasm()]);
     const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
     const opts = {
       baseOptions: { modelAssetPath, delegate: 'GPU' },
@@ -61,7 +60,7 @@ class CameraManager {
 
   async getFaceLandmarker() {
     if (this.faceLandmarker) return this.faceLandmarker;
-    const vision = await this.ensureVisionWasm();
+    const [{ FaceLandmarker }, vision] = await Promise.all([loadVision(), this.ensureVisionWasm()]);
     const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
     const opts = {
       baseOptions: { modelAssetPath, delegate: 'GPU' },
@@ -84,6 +83,7 @@ class CameraManager {
 
   async startStream(deviceId = null) {
     if (this.stream && !deviceId) return this.videoEl;
+    const version = ++this.streamVersion;
 
     const videoConstraints = {
       width: { ideal: 1280 },
@@ -95,17 +95,36 @@ class CameraManager {
     let nextStream;
     try {
       nextStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
-    } catch {
+    } catch (error) {
+      if (version !== this.streamVersion || error.name !== 'OverconstrainedError') throw error;
       delete videoConstraints.frameRate;
       nextStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
     }
 
+    if (version !== this.streamVersion) {
+      nextStream.getTracks().forEach(t => t.stop());
+      throw new DOMException('Camera request cancelled', 'AbortError');
+    }
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = nextStream;
     this.videoEl.srcObject = nextStream;
-    await this.videoEl.play();
-    await this.refreshDeviceList();
+    try {
+      await this.videoEl.play();
+      await this.refreshDeviceList();
+      if (this.stream !== nextStream) throw new DOMException('Camera closed', 'AbortError');
+    } catch (error) {
+      if (this.stream === nextStream) this.stopStream();
+      throw error;
+    }
     return this.videoEl;
+  }
+
+  stopStream() {
+    this.streamVersion++;
+    this.stream?.getTracks().forEach(track => track.stop());
+    this.stream = null;
+    if (this.videoEl) this.videoEl.srcObject = null;
+    this.previewBox?.classList.remove('visible');
   }
 
   async refreshDeviceList() {
@@ -134,7 +153,7 @@ class CameraManager {
         document.getElementById('sec-hand')?.classList.contains('is-running') ||
         document.getElementById('sec-face')?.classList.contains('is-running');
       if (!camStageActive) {
-        if (this.previewBox) this.previewBox.classList.remove('visible');
+        this.stopStream();
         const ctx = this.overlayEl?.getContext('2d');
         if (ctx && this.overlayEl) ctx.clearRect(0, 0, this.overlayEl.width, this.overlayEl.height);
       }

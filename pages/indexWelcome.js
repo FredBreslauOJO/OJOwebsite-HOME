@@ -3,7 +3,6 @@ import { isMobileExperienceBypass } from '../design-system/tokens.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 const WELCOME_VIDEO_SRC = './assets/videos/video_homepage.webm';
-const WELCOME_POSTER_SRC = './assets/PlaceholderHero.png';
 
 export function renderWelcomeIndex({
   container,
@@ -15,24 +14,28 @@ export function renderWelcomeIndex({
 }) {
   const section = document.createElement('section');
   section.className = 'ojo-welcome';
+  const poster = isMobileExperienceBypass() || Math.max(window.innerWidth, window.innerHeight * 1.5) * (window.devicePixelRatio || 1) <= 1920
+    ? './assets/PlaceholderHero.webp'
+    : './assets/optimized/cover.d7889a50cdff.webp';
 
-  const prefersReducedMotion =
+  const saveData = navigator.connection?.saveData;
+  const prefersReducedMotion = saveData ||
     typeof window !== 'undefined' &&
     window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   section.innerHTML = `
     <div class="ojo-welcome__media" aria-hidden="true">
-      <div class="ojo-welcome__fallback" style="background-image: url('${WELCOME_POSTER_SRC}')"></div>
+      <div class="ojo-welcome__fallback" style="background-image: url('${poster}')"></div>
       <video
         class="ojo-welcome__video"
         id="welcomeBgVideo"
-        poster="${WELCOME_POSTER_SRC}"
+        poster="${poster}"
         muted
         loop
         playsinline
         ${prefersReducedMotion ? '' : 'autoplay'}
-        preload="metadata"
+        preload="${saveData ? 'none' : 'metadata'}"
       >
         <source src="${WELCOME_VIDEO_SRC}" type="video/webm" />
       </video>
@@ -89,6 +92,7 @@ export function renderWelcomeIndex({
 
   function syncPreloadBadge(state) {
     if (!statusDot || !statusText) return;
+    statusDot.parentElement.style.display = ['deferred', 'failed'].includes(state) ? 'none' : '';
     const isReady = state === 'ready';
     statusDot.classList.toggle('is-ready', isReady);
     statusText.textContent = isReady

@@ -193,7 +193,7 @@ class HyperbodyExperienceManager {
 
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const lowMemory = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;
-    if (conn?.saveData || lowMemory) {
+    if (conn?.saveData || lowMemory || ['slow-2g', '2g', '3g'].includes(conn?.effectiveType)) {
       return;
     }
 
@@ -201,6 +201,10 @@ class HyperbodyExperienceManager {
     let cursor = 1;
 
     const loadNextIdle = () => {
+      if (!this.isActive) {
+        this.priority2Started = false;
+        return;
+      }
       if (cursor >= STAGE_MANIFEST.length) return;
       const idxToLoad = cursor++;
 

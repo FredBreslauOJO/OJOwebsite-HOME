@@ -87,10 +87,10 @@ const PUBLISHED_CASE_SPECS = {
     },
     hero: {
       type: 'image',
-      src: './assets/PlaceholderHero.png',
+      src: './assets/optimized/cover.d7889a50cdff.webp',
     },
     gallery: [
-      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': '2021 · BMW Global Brand Identity', en: '2021 · BMW Global Brand Identity' } },
+      { type: 'image', src: './assets/optimized/cover.d7889a50cdff.webp', caption: { 'pt-BR': '2021 · BMW Global Brand Identity', en: '2021 · BMW Global Brand Identity' } },
     ],
   },
   DEVENIR: {
@@ -127,7 +127,7 @@ const PUBLISHED_CASE_SPECS = {
     hero: {
       type: 'video',
       src: './assets/videos/thumbsHome/thumbDevenir.webm',
-      poster: './assets/PlaceholderHero.png',
+      poster: './assets/optimized/cover.d7889a50cdff.webp',
     },
     gallery: [
       { type: 'video', src: './assets/videos/thumbsHome/thumbDevenir.webm', caption: { 'pt-BR': '2023 · Devenir', en: '2023 · Devenir' } },
@@ -166,10 +166,10 @@ const PUBLISHED_CASE_SPECS = {
     },
     hero: {
       type: 'image',
-      src: './assets/PlaceholderHero.png',
+      src: './assets/optimized/cover.d7889a50cdff.webp',
     },
     gallery: [
-      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': '2026 · Siemens Experience Room · Zug', en: '2026 · Siemens Experience Room · Zug' } },
+      { type: 'image', src: './assets/optimized/cover.d7889a50cdff.webp', caption: { 'pt-BR': '2026 · Siemens Experience Room · Zug', en: '2026 · Siemens Experience Room · Zug' } },
     ],
   },
   IM: {
@@ -252,10 +252,10 @@ const PUBLISHED_CASE_SPECS = {
     },
     hero: {
       type: 'image',
-      src: './assets/PlaceholderHero.png',
+      src: './assets/optimized/cover.d7889a50cdff.webp',
     },
     gallery: [
-      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'BMW Configurator', en: 'BMW Configurator' } },
+      { type: 'image', src: './assets/optimized/cover.d7889a50cdff.webp', caption: { 'pt-BR': 'BMW Configurator', en: 'BMW Configurator' } },
     ],
   },
   SCHOTT: {
@@ -291,10 +291,10 @@ const PUBLISHED_CASE_SPECS = {
     },
     hero: {
       type: 'image',
-      src: './assets/PlaceholderHero.png',
+      src: './assets/optimized/cover.d7889a50cdff.webp',
     },
     gallery: [
-      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'SCHOTT Pharma · Pharmaversity', en: 'SCHOTT Pharma · Pharmaversity' } },
+      { type: 'image', src: './assets/optimized/cover.d7889a50cdff.webp', caption: { 'pt-BR': 'SCHOTT Pharma · Pharmaversity', en: 'SCHOTT Pharma · Pharmaversity' } },
     ],
   },
   MERKLEEXP: {
@@ -330,10 +330,10 @@ const PUBLISHED_CASE_SPECS = {
     },
     hero: {
       type: 'image',
-      src: './assets/PlaceholderHero.png',
+      src: './assets/optimized/cover.d7889a50cdff.webp',
     },
     gallery: [
-      { type: 'image', src: './assets/PlaceholderHero.png', caption: { 'pt-BR': 'Merkle Experience', en: 'Merkle Experience' } },
+      { type: 'image', src: './assets/optimized/cover.d7889a50cdff.webp', caption: { 'pt-BR': 'Merkle Experience', en: 'Merkle Experience' } },
     ],
   },
 };

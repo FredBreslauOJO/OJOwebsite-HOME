@@ -589,7 +589,8 @@ export function renderExperienceFallbackPage({ container, router, i18n }) {
         </div>
         <div style="margin-top:28px;border-radius:12px;overflow:hidden;max-width:680px;border:1px solid rgba(255,255,255,0.12);">
           <img
-            src="./assets/PlaceholderHero.png"
+            src="./assets/PlaceholderHero.webp"
+            width="1920" height="1280"
             alt="HYPERBODY preview"
             style="width:100%;height:auto;display:block;"
           />

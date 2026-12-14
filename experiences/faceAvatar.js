@@ -252,7 +252,9 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     statusText.textContent = 'Carregando Google FaceLandmarker...';
     try {
       faceLandmarker = await cameraManager.getFaceLandmarker();
+      if (!running) return;
       await cameraManager.startStream();
+      if (!running) return;
       cameraReady = true;
       btnCam.textContent = 'Câmera Ativa';
       btnCalib.disabled = false;
@@ -365,6 +367,10 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
         syncBarEl.style.width = '0%';
         statusText.textContent = 'Vire o rosto devagar para sincronizar.';
       }
+      cameraReady = false;
+      btnCam.disabled = false;
+      btnCam.textContent = 'Ativar Câmera';
+      btnCalib.disabled = true;
       cameraManager.hidePreview();
     },
     destroy() {

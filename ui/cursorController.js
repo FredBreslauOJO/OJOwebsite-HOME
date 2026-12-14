@@ -1,4 +1,4 @@
-import { UI_DYNAMICS } from './debugPanel.js';
+import { UI_DYNAMICS } from './uiDynamics.js';
 import { eventBus } from '../core/eventBus.js';
 
 let initialized = false;

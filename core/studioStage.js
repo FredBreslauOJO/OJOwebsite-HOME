@@ -72,7 +72,9 @@ function loadRockBorder() {
 
 function loadStage() {
   if (assets) return assets;
-  const light = new EXRLoader().loadAsync('./assets/Environment_HDRI0000.exr').then(tex => {
+  const exr = new EXRLoader();
+  const light = exr.loadAsync('./assets/optimized/studio.58997e80c224.exr')
+    .catch(() => exr.loadAsync('./assets/Environment_HDRI0000.exr')).then(tex => {
     tex.mapping = THREE.EquirectangularReflectionMapping;
     return tex;
   });

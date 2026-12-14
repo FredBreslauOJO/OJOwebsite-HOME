@@ -7,7 +7,6 @@ import { initUIAudio, playTransitionSound } from './ui/uiAudio.js';
 import { initCursorController } from './ui/cursorController.js';
 import { createGlobalTopbar } from './ui/globalTopbar.js';
 import { UI_CHAPTERS } from './ui/uiConfig.js';
-import { mountDebugPanel } from './ui/debugPanel.js';
 
 syncMasterGridVars();
 window.addEventListener('resize', syncMasterGridVars);
@@ -19,43 +18,31 @@ function syncDocumentLang() {
 syncDocumentLang();
 i18n.onChange(syncDocumentLang);
 
-// ============================================================================
-// REMAPEAMENTO DO ATALHO DE DEBUG: BLOQUEIA [M] E ATIVA NO [F9] EM TODO O SITE
-// ============================================================================
-let allowSyntheticDebugToggle = false;
-window.addEventListener(
-  'keydown',
-  (e) => {
-    if ((e.key === 'm' || e.key === 'M' || e.code === 'KeyM') && !allowSyntheticDebugToggle) {
-      e.stopImmediatePropagation();
-      return;
-    }
+// Keep Three.js and the calibration UI off the initial institutional page.
+let debugPromise;
+function loadDebugPanel() {
+  return debugPromise ??= import('./ui/debugPanel.js')
+    .then(({ mountDebugPanel }) => mountDebugPanel({
+      eventBus,
+      getCameraManager: async () => (await getExperienceManager()).cameraManager,
+    }))
+    .catch(error => { debugPromise = null; throw error; });
+}
 
-    if (e.key === 'F9' || e.code === 'F9') {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      allowSyntheticDebugToggle = true;
-      window.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: 'm',
-          code: 'KeyM',
-          keyCode: 77,
-          which: 77,
-          bubbles: true,
-          cancelable: true,
-        })
-      );
-      allowSyntheticDebugToggle = false;
-
-      document.querySelectorAll('body > [id*="debug" i] *, body > [class*="debug" i] *').forEach((node) => {
-        if (node.children.length === 0 && node.textContent && node.textContent.includes('[M]')) {
-          node.textContent = node.textContent.replace('[M]', '[F9]');
-        }
-      });
-    }
-  },
-  true
-);
+window.addEventListener('keydown', async e => {
+  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+  const grid = e.code === 'KeyG' || e.key?.toLowerCase() === 'g';
+  if (!grid && e.key !== 'F9' && e.code !== 'F9') return;
+  if (grid && (e.target?.isContentEditable || e.target?.matches?.('input, textarea, select'))) return;
+  e.preventDefault();
+  try {
+    const panel = await loadDebugPanel();
+    if (grid) panel.toggleDebugGrid();
+    else panel.toggleOpen();
+  } catch (error) {
+    console.warn('[OJO] Debug panel unavailable', error);
+  }
+}, true);
 
 initUIAudio({ eventBus });
 initCursorController();
@@ -142,20 +129,16 @@ async function ensureSnapshotModule() {
 let expManagerPromise = null;
 function getExperienceManager() {
   if (!expManagerPromise) {
-    expManagerPromise = import('./experience/experienceManager.js').then((m) =>
+    expManagerPromise = Promise.all([
+      import('./experience/experienceManager.js'),
+      loadDebugPanel().catch(error => console.warn('[OJO] Debug panel unavailable', error)),
+    ]).then(([m]) =>
       m.getOrCreateExperienceManager({ router, i18n, eventBus })
     );
   }
   return expManagerPromise;
 }
 
-mountDebugPanel({
-  eventBus,
-  getCameraManager: async () => {
-    const m = await getExperienceManager();
-    return m.cameraManager;
-  },
-});
 
 let opticalModsPromise = null;
 function getOpticalModules() {
@@ -340,7 +323,11 @@ function schedulePriority1Scene01Warmup() {
   if (scene01PreloadState !== 'idle') return;
 
   const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  if (conn?.saveData) return;
+  if (conn?.saveData || ['slow-2g', '2g', '3g'].includes(conn?.effectiveType)) {
+    scene01PreloadState = 'deferred';
+    eventBus.emit('preload:scene01-status', { status: 'deferred' });
+    return;
+  }
 
   scene01PreloadState = 'warming';
   eventBus.emit('preload:scene01-status', { status: 'warming' });
@@ -356,7 +343,7 @@ function schedulePriority1Scene01Warmup() {
       await manager.prepareScene01();
       scene01PreloadState = 'ready';
       eventBus.emit('preload:scene01-status', { status: 'ready' });
-      manager.schedulePriority2Queue();
+      // Later chapters are mounted by activate() only after entering HYPERBODY.
     } catch (err) {
       scene01PreloadState = 'failed';
       eventBus.emit('preload:scene01-status', { status: 'failed', error: err });

@@ -8,8 +8,8 @@ export const CHARACTER_ASSET_CONFIG = {
   useExternalTextures: true,
   textures: {
     baseColor: 'character_BaseColor.webp',
-    normal: 'character_Normal.webp',
-    orm: 'character_ORM.webp',
+    normal: './assets/optimized/normal.2c8209d781a4.webp',
+    orm: './assets/optimized/orm.d17db0761971.webp',
   },
   defaultHeightMeters: 1.8,
 };
@@ -57,7 +57,7 @@ function createSilentFBXLoader() {
   return new FBXLoader(manager);
 }
 
-function loadOptionalTexture(url, { srgb = false } = {}) {
+function loadOptionalTexture(url, { srgb = false, fallback } = {}) {
   return new Promise((resolve) => {
     const loader = new THREE.TextureLoader();
     loader.load(
@@ -69,7 +69,7 @@ function loadOptionalTexture(url, { srgb = false } = {}) {
         resolve(tex);
       },
       undefined,
-      () => resolve(null)
+      () => resolve(fallback ? loadOptionalTexture(fallback, { srgb }) : null)
     );
   });
 }
@@ -93,8 +93,8 @@ export function loadCharacterTextures({ bustCache = false, forceLoad = false } =
 
   cachedTexturesPromise = Promise.all([
     loadOptionalTexture(`${dir}/${files.baseColor}${suffix}`, { srgb: true }),
-    loadOptionalTexture(`${dir}/${files.normal}${suffix}`, { srgb: false }),
-    loadOptionalTexture(`${dir}/${files.orm}${suffix}`),
+    loadOptionalTexture(`${files.normal}${suffix}`, { fallback: `${dir}/character_Normal.webp` }),
+    loadOptionalTexture(`${files.orm}${suffix}`, { fallback: `${dir}/character_ORM.webp` }),
   ]).then(([baseColor, normal, orm]) => ({
     baseColor, normal, occlusion: orm, roughness: orm, metallic: orm,
   }));

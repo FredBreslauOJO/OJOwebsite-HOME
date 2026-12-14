@@ -7,11 +7,15 @@ export const editingDof = dofMode === 'edit';
 export const dofSettings = { stages: Object.create(null), bypass: false };
 const useDof = editingDof || dofMode === '1' || (dofMode !== '0' && !window.matchMedia?.('(pointer: coarse)').matches);
 
+let webGLAvailable;
 export function checkWebGLSupport() {
+  if (webGLAvailable !== undefined) return webGLAvailable;
   try {
     const testCanvas = document.createElement('canvas');
-    const gl = testCanvas.getContext('webgl2') || testCanvas.getContext('webgl');
-    return Boolean(gl);
+    const gl = testCanvas.getContext('webgl2');
+    webGLAvailable = Boolean(gl);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return webGLAvailable;
   } catch {
     return false;
   }
@@ -574,6 +578,7 @@ class OpticalPostFXEngine {
     if (next === this.isRunning) return;
     this.isRunning = next;
     if (!this.isRunning) {
+      cancelAnimationFrame(this.frameRequest);
       this.hasPointer = false;
       this.pointerMovedFlag = 0;
     } else {
@@ -754,7 +759,7 @@ class OpticalPostFXEngine {
 
   renderLoop() {
     if (!this.isRunning || !this.masterRenderer) return;
-    requestAnimationFrame(() => this.renderLoop());
+    this.frameRequest = requestAnimationFrame(() => this.renderLoop());
 
     const now = performance.now();
     const dtMs = now - this.lastFrameTime;
@@ -768,6 +773,13 @@ class OpticalPostFXEngine {
       this.slowFrameStreak = Math.max(0, this.slowFrameStreak - 1);
     }
 
+    const sample = this.frameMonitor;
+    const info = this.masterRenderer.info;
+    const autoReset = info.autoReset;
+    if (sample) {
+      info.autoReset = false;
+      info.reset();
+    }
     this.stepRipplePass();
 
     let fromTexObj = this.rtFrom.texture;
@@ -832,6 +844,10 @@ class OpticalPostFXEngine {
     this.quadMesh.material = this.compositeMat;
     this.masterRenderer.setRenderTarget(null);
     this.masterRenderer.render(this.quadScene, this.quadCam);
+    if (sample) {
+      info.autoReset = autoReset;
+      sample(now, dtMs, info, this.activeStageId);
+    }
   }
 }
 
