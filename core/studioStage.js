@@ -23,7 +23,7 @@ function loadStage() {
       const dark = mesh.name === 'Column' || mesh.name.startsWith('Fillet');
       mesh.material = new THREE.MeshStandardMaterial({
         color: dark ? 0x764c33 : 0xb88451, metalness: .985,
-        roughness: dark ? .205 : .15, envMapIntensity: dark ? .24 : .39,
+        roughness: dark ? .17 : .125, envMapIntensity: dark ? .29 : .46,
       });
       mesh.material.roughnessMap = grain();
       // Approximate the dark ground reflected in the metal below the horizon.
@@ -33,9 +33,11 @@ function loadStage() {
           vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal),viewMatrix);
           float skyWeight = smoothstep(-.07,.21,reflected.y);
           float grazing = pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-          float strip = exp(-pow(abs(abs(reflected.x)-.82)*32.,2.));
-          outgoingLight *= mix(vec3(.055,.034,.024),vec3(.88),skyWeight);
-          outgoingLight += vec3(1.,.69,.38)*(strip*.38+grazing*.6)*(.22+skyWeight);
+          float stripDistance = abs(reflected.x)-.82;
+          float strip = exp(-stripDistance*stripDistance*1700.);
+          float softbox = exp(-stripDistance*stripDistance*105.);
+          outgoingLight *= mix(vec3(.085,.057,.041),vec3(.88),skyWeight);
+          outgoingLight += vec3(1.,.76,.48)*(strip*.55+softbox*.075+grazing*.68)*(.24+skyWeight);
           #include <opaque_fragment>
         `);
       };

@@ -191,6 +191,8 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     vec3 col = max(vec3(0.0), vec3(r, g, b)) * exposure;
     if (toneMode == 1) {
       col = applyACESToneMapping(col);
+      // Gentle S-curve in display-linear light, keeping black and white fixed.
+      col += .28 * col * (1.0 - col) * (col - .46);
     } else {
       col = clamp(col, 0.0, 1.0);
     }

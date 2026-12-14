@@ -90,7 +90,7 @@ export function mountSplats(root,camera){
   const bank=new THREE.Group();
   bank.name='OJO Shoreline';
   bank.position.set(-1.47,.1,-.98);
-  bank.scale.y=.68;
+  bank.scale.y=.68*1.12; // Raise relief around the waterline, keeping the channel in place.
   mesh.rotation.set(Math.PI-.184,.415,.023,'YXZ');
   mesh.scale.setScalar(4.4);
   mesh.position.y=1.71;
