@@ -1,4 +1,6 @@
-const key = 'ojo.dof.v1';
+import { dofDefaults } from '../core/dofDefaults.js';
+
+const key = 'ojo.dof.v2';
 const controls = [
   ['blur', 'Desfoque', 0, 300, 5, 100],
   ['focus', 'Distância do foco', 40, 180, 1, 100],
@@ -13,7 +15,7 @@ export function mountDofPanel(stages, bus, settings, overlay, back) {
     presets[id] = {};
     for (const [name,,min,max,,initial] of controls) {
       const n = saved?.[id]?.[name];
-      presets[id][name] = Number.isFinite(n) && n >= min && n <= max ? n : initial;
+      presets[id][name] = Number.isFinite(n) && n >= min && n <= max ? n : (dofDefaults[id]?.[name] ?? initial);
     }
   }
   const host = document.createElement('aside');
@@ -41,7 +43,7 @@ export function mountDofPanel(stages, bus, settings, overlay, back) {
     <details open><summary>DOF · <span></span></summary><section>
       <button id="back">← Debug · F9 fecha</button>
       <select aria-label="Ir para o ato"></select>
-      <div><button id="compare" aria-pressed="false">Desligar DOF</button><button id="reset">Zerar este ato</button></div>
+      <div><button id="compare" aria-pressed="false">Desligar DOF</button><button id="reset">Restaurar ato</button></div>
       <button id="copy">Copiar todos os atos</button>
       <textarea hidden readonly rows="5" aria-label="Ajustes de todos os atos"></textarea>
       <small role="status">100% de foco acompanha a câmera.</small>
@@ -89,7 +91,7 @@ export function mountDofPanel(stages, bus, settings, overlay, back) {
   bus.on('stage:active', showStage);
   showStage(stages[0]);
   get('#reset').onclick = () => {
-    for (const [name,,,,,initial] of controls) presets[active][name] = initial;
+    for (const [name,,,,,initial] of controls) presets[active][name] = dofDefaults[active]?.[name] ?? initial;
     showStage({id:active});
     save();
   };

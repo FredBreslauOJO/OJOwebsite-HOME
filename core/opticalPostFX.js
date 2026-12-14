@@ -1,5 +1,6 @@
 import * as THREE from 'three-raw';
 import { gsap } from 'gsap';
+import { dofDefaults } from './dofDefaults.js';
 
 const dofMode = new URLSearchParams(window.location.search).get('dof');
 export const editingDof = dofMode === 'edit';
@@ -784,7 +785,7 @@ class OpticalPostFXEngine {
     const cu = this.compositeMat.uniforms;
     const setLens = (uniform, camera, id) => {
       if (!useDof || dofSettings.bypass || !camera?.isPerspectiveCamera) return uniform.value.set(0,0,0,0);
-      const preset = dofSettings.stages[id];
+      const preset = dofSettings.stages[id] ?? dofDefaults[id];
       const target = camera.userData.focusTarget;
       const distance = (target ? camera.position.distanceTo(target) : camera.position.length())
         * (preset?.focus ?? 100) / 100;
