@@ -128,13 +128,19 @@ export function followGarden(character, dt) {
   follower.time += dt;
   character.root.parent.updateWorldMatrix(true, false);
   character.root.updateMatrixWorld(true);
-  inv.copy(follower.group.matrixWorld).invert();
+  updateGardenAnchors(character, follower.group, follower.layers, follower.time);
+}
+
+// Use the same skinning pass in the full-body reveal and the following acts.
+export function updateGardenAnchors(character, group, layers, time) {
+  inv.copy(group.matrixWorld).invert();
   transforms.clear();
-  for (const {source, attrs, mesh} of follower.layers) {
-    mesh.material.uniforms.uTime.value = follower.time;
-    const original = source.mesh.geometry.attributes;
+  for (const {source, attrs, mesh} of layers) {
+    mesh.material.uniforms.uTime.value = time;
+    const original = source.restAttributes || source.mesh.geometry.attributes;
+    const painting = mesh === source.mesh;
     let previous = null;
-    mesh.visible = false;
+    if (!painting) mesh.visible = false;
     for (let i=0; i<source.count; i++) {
       if (source.aState[2*i] <= 0.003) continue;
       mesh.visible = true;
@@ -160,7 +166,7 @@ export function followGarden(character, dt) {
       }
     }
     if (!mesh.visible) continue;
-    attrs.aState.array.set(source.aState);
+    if (!painting) attrs.aState.array.set(source.aState);
     attrs.aState.needsUpdate = attrs.aRootPos.needsUpdate = attrs.aRootNorm.needsUpdate = attrs.aRootTan.needsUpdate = true;
   }
 }

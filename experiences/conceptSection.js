@@ -1,5 +1,5 @@
 import { mountStage } from '../core/studioStage.js';
-import { enableGrowthShadows, gardenAnchor, shareGarden } from '../core/journeyGarden.js';
+import { enableGrowthShadows, gardenAnchor, shareGarden, updateGardenAnchors } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
@@ -317,7 +317,44 @@ function buildFiligreeTendrilGeometry() {
 // ANÁLISE ANATÔMICA SOBRE CHARACTER.FBX + AMOSTRAGEM ESTRATIFICADA POR ZONA
 // ============================================================================
 // Todas as medidas, inclusive o pincel, usam metros no espaço de rigGroup.
-const focusParts = [['Torso', 'Abdomen'], ['Hand_R', 'LowerArm_R'], ['Head_2']];
+const focusParts = [
+  ['Torso', 'Abdomen'], ['Hand_R', 'LowerArm_R'], ['Head_2'],
+  // Secondary colonies are revealed with the wide shot, outside the brush score.
+  ['UpperArm_R'], ['UpperLeg_R', 'LowerLeg_R'], ['UpperLeg_L', 'LowerLeg_L'],
+];
+
+function floatingPose(character, rig) {
+  const delta = new THREE.Quaternion(), angles = new THREE.Euler();
+  const invRig = rig.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const channels = new Map();
+  function sway(name,x,y,z) {
+    const bone = character.bones[name];
+    let channel = channels.get(name);
+    if (!channel) {
+      const basis = bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(invRig);
+      channel = { rest: bone.quaternion.clone(), basis, inverse: basis.clone().invert() };
+      channels.set(name,channel);
+    }
+    delta.setFromEuler(angles.set(x,y,z,'YXZ'));
+    bone.quaternion.copy(channel.rest).multiply(channel.inverse).multiply(delta).multiply(channel.basis);
+  }
+  return (t,wide) => {
+    const inhale = Math.sin(t*1.13), wave = Math.sin(t*.61);
+    sway('R_Thigh_Ball',-.055*wave,0,.024*Math.cos(t*.56));
+    sway('R_Knee_Down',.055+.045*Math.sin(t*.61-.8),0,0);
+    sway('L_Thigh_Ball',.065*Math.sin(t*.61+1.9),0,.032*wave);
+    sway('L_Knee_Down',.052*Math.sin(t*.61+1.2),0,0);
+    sway('R_Ankle',.04*Math.sin(t*.65-1.1),0,0);
+    sway('L_Ankle',.035*Math.cos(t*.65),0,0);
+    sway('L_Shoulder_Ball',.045*wave,0,.04*inhale);
+    sway('L_Elbow',.052*Math.sin(t*.61-.7),0,.025*wave);
+    // Keep the three painted surfaces aligned with their cached picking geometry.
+    sway('Spine_2',-.031*inhale*wide,.053*wave*wide,.026*Math.cos(t*.61)*wide);
+    sway('Neck',.028*Math.sin(t*.76-.6)*wide,-.043*wave*wide,0);
+    sway('R_Shoulder_Ball',.04*wave*wide,0,-.052*inhale*wide);
+    sway('R_Elbow',.065*Math.sin(t*.61-.85)*wide,0,0);
+  };
+}
 function analyzeCharacterRigAndSurface(charInst) {
   const { root, parts } = charInst;
   const rig = root.parent;
@@ -334,6 +371,15 @@ function analyzeCharacterRigAndSurface(charInst) {
   tilt('L_Elbow', -0.18, -0.28, 1.28);
   tilt('L_Thigh_Ball', -0.38, 0.1, 0.16);
   tilt('L_Knee_Down', 0.28, 0.05, 0.16);
+  for (const side of ['R_', 'L_']) {
+    const shin = charInst.bones[side+'Knee_Down'].getWorldQuaternion(new THREE.Quaternion())
+      .multiply(charInst.restWorldQuats[side+'Knee_Down'].clone().invert());
+    const axis = new THREE.Vector3(1,0,0);
+    const pitch = side==='R_' ? .81 : .76;
+    for (const [joint,angle] of [['Ankle',pitch],['Ball',pitch+.30]]) {
+      charInst.applyWorldDeltaToBone(side+joint,new THREE.Quaternion().setFromAxisAngle(axis,angle).premultiply(shin));
+    }
+  }
   rig.updateMatrixWorld(true);
   const rootInv = rig.matrixWorld.clone().invert();
   const zones = focusParts.map(names => names.map(name => parts[name]));
@@ -380,9 +426,9 @@ function analyzeCharacterRigAndSurface(charInst) {
 
 
   const faceFrontZ = bounds[2].max.z;
-  const zoneTris = [[], [], []];
-  const zoneCdfs = [[], [], []];
-  const zoneTotals = [0, 0, 0];
+  const zoneTris = zones.map(()=>[]);
+  const zoneCdfs = zones.map(()=>[]);
+  const zoneTotals = zones.map(()=>0);
 
   zones.flat().forEach((mesh) => {
     const zone = zones.findIndex(group => group.includes(mesh));
@@ -441,7 +487,8 @@ function analyzeCharacterRigAndSurface(charInst) {
         zoneTris[zone].push(triIndex);
         // Faixas orgânicas com respiros entre as colônias.
         const ridge = Math.sin(24 * cx + 12 * cy + 1.8 * Math.sin(19 * cy + 11 * cz));
-        const density = zone === 0 ? 0.12 + 0.88 * ((1 + ridge) / 2) ** 2
+        const density = zone >= 3 ? .012 + ((1+ridge)/2)**5
+          : zone === 0 ? 0.12 + 0.88 * ((1 + ridge) / 2) ** 2
           : zone === 1 ? 0.4 + 0.6 * Math.abs(ridge)
           : 0.08 + 0.92 * clamp(0.5 + (cy-headPos.y) * 8, 0, 1) ** 2;
         zoneTotals[zone] += weight * density * (mesh.name === "Hand_R" ? 1.65 : 1);
@@ -515,7 +562,7 @@ function analyzeCharacterRigAndSurface(charInst) {
 
   // O raio passa ao espaço local do jardim; evita recalcular skinning a cada pincelada.
   const surfaces = zones.map(group => group.map(mesh => new THREE.Mesh(posed.get(mesh), mesh.material)));
-  return { bounds, zones, posed, surfaces, sampleInZone };
+  return { bounds, zones, posed, surfaces, sampleInZone, animate: floatingPose(charInst,rig) };
 }
 
 function buildTrackableInstancedMesh(baseGeo, specsList, material) {
@@ -574,9 +621,15 @@ function buildTrackableInstancedMesh(baseGeo, specsList, material) {
   const mesh = new THREE.Mesh(instGeo, material);
   enableGrowthShadows(mesh);
   mesh.frustumCulled = false;
+  const restAttributes = {};
+  for (const name of ['aRootPos','aRootNorm','aRootTan']) {
+    restAttributes[name] = instGeo.attributes[name].clone();
+    instGeo.attributes[name].setUsage(THREE.DynamicDrawUsage);
+  }
 
   return {
     mesh,
+    restAttributes,
     count,
     restCoords,
     anchors: specsList.map(spec => spec.anchor),
@@ -629,7 +682,7 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
           tz: tan.z,
           seed: Math.random(),
           scale: sc,
-          variant: zoneIdx,
+          variant: zoneIdx >= 3 ? zoneIdx % 3 : zoneIdx,
           sweep: sweepAmt,
         });
       }
@@ -693,6 +746,13 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
   pushTendrils(0, 235, 0.035, 0.092, 0.85); // Torso: caules botânicos
   pushTendrils(1, 240, 0.016, 0.046, 0.15); // Mãos: filigrana cromada
   pushTendrils(2, 118, 0.015, 0.048, 0.45); // Cabeça: ramos finos mistos
+
+  for (const zone of [3,4,5]) {
+    const arm = zone === 3;
+    pushCrystalClusters(zone, arm ? 9 : 7, 2, .009, .028, .24);
+    pushFlowers(zone, arm ? 18 : 13, .009, .033);
+    pushTendrils(zone, arm ? 16 : 12, .022, .054, .85);
+  }
 
   return {
     crystals: buildTrackableInstancedMesh(buildChiseledShardGeometry(), crystalSpecs, materials.crystal),
@@ -1388,6 +1448,7 @@ export function createConceptExperience(arg1, arg2) {
   let charInst = null;
   let surfaceInfo = null;
   let instLayers = null;
+  let animatedLayers = [];
 
   const zoneProgress = [0, 0, 0];
   const zoneCompleted = [false, false, false];
@@ -1489,6 +1550,14 @@ export function createConceptExperience(arg1, arg2) {
   }
 
   function applyPoseAndCameraForStage(stageIdx) {
+    if (finale) {
+      for (const {source,attrs} of animatedLayers) {
+        for (const [name,rest] of Object.entries(source.restAttributes)) {
+          attrs[name].array.set(rest.array);
+          attrs[name].needsUpdate = true;
+        }
+      }
+    }
     finale = null;
     activeStageIdx = clamp(stageIdx, 0, 2);
     camRig.orbitOffsetTheta = 0;
@@ -1509,6 +1578,7 @@ export function createConceptExperience(arg1, arg2) {
       lay.mesh.geometry?.dispose?.();
     }
     instLayers = null;
+    animatedLayers = [];
   }
 
   async function mountCharacterAsset() {
@@ -1537,6 +1607,9 @@ export function createConceptExperience(arg1, arg2) {
       flower: flowerMaterial,
       tendril: tendrilMaterial,
     });
+    animatedLayers = Object.values(instLayers).map(source => ({
+      source, mesh: source.mesh, attrs: source.mesh.geometry.attributes,
+    }));
     shareGarden(instLayers, charInst);
     growthGroup.add(instLayers.tendrils.mesh, instLayers.flowers.mesh, instLayers.crystals.mesh);
 
@@ -2002,6 +2075,7 @@ export function createConceptExperience(arg1, arg2) {
     const drift = finale ? revealFullBody(rawDt) : 0;
     const camDamp = finale ? 0 : 1.0 - Math.exp(-rawDt * 2.25);
     if (charInst) {
+      surfaceInfo.animate(elapsed, drift);
       // Respiração conjunta para manter as raízes sobre a pele.
       rigGroup.position.y = Math.sin(elapsed * 0.63) * (0.014 + drift * 0.042);
       rigGroup.rotation.y = Math.sin(elapsed * 0.37) * (0.06 + drift * 0.075);
@@ -2060,6 +2134,10 @@ export function createConceptExperience(arg1, arg2) {
         let dirty = false;
 
         for (let i = 0; i < n; i++) {
+          if (finale && lay.instanceZone[i] >= 3) {
+            const delay = .12 + .10*(lay.instanceZone[i]-3) + .26*(i%11)/10;
+            targets[i] = .82 * THREE.MathUtils.smoothstep(drift,delay,delay+.38);
+          }
           const tgt = targets[i];
           const cur = state[i * 2];
           const shim = state[i * 2 + 1];
@@ -2083,6 +2161,7 @@ export function createConceptExperience(arg1, arg2) {
 
         if (dirty) lay.stateAttr.needsUpdate = true;
       }
+      if (finale) updateGardenAnchors(charInst, growthGroup, animatedLayers, elapsed);
       if (running) updateGrowthProgress();
     }
 
