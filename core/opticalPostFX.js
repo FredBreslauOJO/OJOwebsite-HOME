@@ -193,6 +193,8 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
       col = applyACESToneMapping(col);
       // Gentle S-curve in display-linear light, keeping black and white fixed.
       col += .28 * col * (1.0 - col) * (col - .46);
+      float luminance = dot(col, vec3(.2126, .7152, .0722));
+      col = clamp(mix(vec3(luminance), col, 1.12), 0.0, 1.0);
     } else {
       col = clamp(col, 0.0, 1.0);
     }

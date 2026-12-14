@@ -177,9 +177,9 @@ function makeWater(time, hero) {
 
 // Local VDB centres including their parent transform. Radii approximate the density bounds.
 const banks = [
-  [-2.18,1.60,5.52, 4.4,2.7,.59], [.82,1.81,-6.31, 14,4.4,.53],
-  [2.68,1.75,2.87, 5.25,3.3,.63], [-8.77,2.60,-13.78, 19,7,.63],
-  [6.10,3.32,-15.76, 18,8,.67],
+  [-3.2,1.12,1.4, 5.2,1.55,.28], [0,1.38,-8.4, 31,2.55,.72],
+  [3.6,1.23,.85, 5.6,1.8,.34], [-7,1.64,-11.5, 21,3.1,.58],
+  [7,1.72,-12.2, 21,3.25,.60],
 ];
 function atmosphere(root, time, pov) {
   const plane = new THREE.PlaneGeometry(1,1);
@@ -198,7 +198,7 @@ function atmosphere(root, time, pov) {
           vec2 p = vec2(seed,.13)+v*vec2(.024,.018)+vec2(stageTime*.00038,0.);
           float a=cloud(p + .005*cloud(p*1.72));
           float soft=smoothstep(.19,.83,a+.12-.17*q.y);
-          gl_FragColor=vec4(1.05,.85,.63,opacity*shape*soft);
+          gl_FragColor=vec4(.79,.575,.36,opacity*shape*soft);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -260,7 +260,7 @@ export function mountStage(scene, camera, chapter) {
   scene.add(root);
   const dark = chapter!=='hero';
   scene.background = new THREE.Color(0xafa091);
-  scene.fog = new THREE.FogExp2(0xe6c9a8,.014/scale);
+  scene.fog = new THREE.Fog(0xd2ad80,16*scale,39*scale);
   scene.environmentIntensity = .33;
   // A warm cyclorama behind the fog, never the environment texture.
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1,32,18),new THREE.ShaderMaterial({
@@ -276,8 +276,8 @@ export function mountStage(scene, camera, chapter) {
       varying vec3 direction;
       void main(){
         vec3 ray=normalize(direction);
-        float falloff=exp(-pow(abs(ray.y+.025)*9.,2.));
-        vec3 tone=mix(vec3(.352,.282,.196),vec3(1.08,.67,.37),falloff);
+        float falloff=exp(-pow(abs(ray.y+.005)*15.,2.));
+        vec3 tone=mix(vec3(.32,.246,.165),vec3(.86,.53,.28),falloff);
         gl_FragColor=vec4(tone,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -303,12 +303,13 @@ export function mountStage(scene, camera, chapter) {
   };
   // Keep the panorama out of the background, including in the water pass.
   let disposed = false, shared, bed, border;
-  loadRockBorder().then(source => {
+  const borderReady=loadRockBorder().then(source => {
     if (disposed) return;
     border = stageClone(source,dark);
     root.add(border);
   }).catch(error => console.warn('OJO RockBorder',error));
   const bank=root.getObjectByName('OJO Shoreline');
+  let bedReady;
   if (bank) {
     bedAsset ??= new GLTFLoader().loadAsync('./assets/3D_Objects/GardenBed.glb').then(({scene})=>{
       scene.traverse(o=>{
@@ -316,13 +317,13 @@ export function mountStage(scene, camera, chapter) {
       });
       return scene;
     });
-    bedAsset.then(source=>{
+    bedReady=bedAsset.then(source=>{
       if(disposed) return;
       bed=stageClone(source,dark);
       bank.add(bed);
     }).catch(err=>console.warn('OJO garden bed',err));
   }
-  loadStage().then(([light,props]) => {
+  const propsReady=loadStage().then(([light,props]) => {
     if (disposed) return;
     if (light.status==='fulfilled') scene.environment=light.value;
     else console.warn('OJO HDRI',light.reason);
@@ -331,7 +332,7 @@ export function mountStage(scene, camera, chapter) {
       root.add(shared);
     } else console.warn('OJO props',props.reason);
   });
-  return () => {
+  const release = () => {
     if (disposed) return;
     disposed=true;
     scene.onBeforeRender=before;
@@ -346,5 +347,7 @@ export function mountStage(scene, camera, chapter) {
       if (o!==water) o.material?.dispose();
     });
   };
+  release.ready=Promise.all([borderReady,bedReady,propsReady,releaseGarden.ready]);
+  return release;
 }
 

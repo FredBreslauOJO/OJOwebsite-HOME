@@ -58,20 +58,32 @@ function createGarden(){
   const uniforms={garden:{value:null},viewportSize:{value:new THREE.Vector2()},gardenLight:{value:1}};
   const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false});
   const garden={worker,geometry,material,users:0,pending:false,last:new THREE.Vector3()};
-  worker.onerror=e=>console.warn('OJO garden',e.message);
+  let decoded, sorted;
+  garden.decoded=new Promise(resolve=>{ decoded=resolve; });
+  garden.ready=new Promise(resolve=>{ sorted=resolve; });
+  garden.finish=()=>{ decoded(false); sorted(); };
+  function fail(message){
+    console.warn('OJO garden',message);
+    garden.pending=false;
+    garden.finish();
+  }
+  worker.onerror=e=>fail(e.message);
+  worker.onmessageerror=()=>fail('Invalid worker response');
   worker.onmessage=({data})=>{
-    if(data.error){ console.warn('OJO garden',data.error); return; }
+    if(data.error){ fail(data.error); return; }
     if(data.data){
       const tex=new THREE.DataTexture(data.data,4096,Math.ceil(data.n/1024),THREE.RGBAFormat,THREE.FloatType);
       tex.needsUpdate=true;
       uniforms.garden.value=tex;
       geometry.setAttribute('splatIndex',new THREE.InstancedBufferAttribute(new Float32Array(data.n),1).setUsage(THREE.DynamicDrawUsage));
+      decoded(true);
     } else {
       const indices=geometry.attributes.splatIndex;
       indices.array.set(data.order);
       indices.needsUpdate=true;
       geometry.instanceCount=data.order.length;
       garden.pending=false;
+      sorted();
     }
   };
   worker.postMessage({url:new URL('../assets/3D_Objects/OJO_Garden.spz',import.meta.url).href});
@@ -102,22 +114,35 @@ export function mountSplats(root,camera,light=1){
     g.material.uniformsNeedUpdate=true;
     renderer.getCurrentViewport(viewport);
     g.material.uniforms.viewportSize.value.set(viewport.z,viewport.w);
-    if(cam!==camera || g.pending || !g.material.uniforms.garden.value) return;
-    const e=mv.multiplyMatrices(cam.matrixWorldInverse,mesh.matrixWorld).elements;
+    if(cam===camera) requestSort();
+  };
+  function requestSort(){
+    if(g.pending || !g.material.uniforms.garden.value) return;
+    const e=mv.multiplyMatrices(camera.matrixWorldInverse,mesh.matrixWorld).elements;
     axis.set(e[2],e[6],e[10]).normalize();
     if(axis.dot(g.last)>.99998) return;
     g.last.copy(axis);
     g.pending=true;
     g.worker.postMessage({axis:axis.toArray()});
-  };
+  }
   root.add(bank);
-  return ()=>{
+  // The preloader pauses rendering. Start the first sort without a draw call.
+  g.decoded.then(ok=>{
+    if(!ok || !bank.parent || g.geometry.instanceCount) return;
+    camera.updateWorldMatrix(true,false);
+    mesh.updateWorldMatrix(true,false);
+    requestSort();
+  });
+  const release=()=>{
     root.remove(bank);
     if(--g.users) return;
     g.worker.terminate();
+    g.finish();
     g.material.uniforms.garden.value?.dispose();
     g.material.dispose();
     g.geometry.dispose();
     shared=null;
   };
+  release.ready=g.ready;
+  return release;
 }

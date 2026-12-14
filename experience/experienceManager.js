@@ -137,7 +137,9 @@ class HyperbodyExperienceManager {
         this.uiMounted = true;
       }
 
-      await this.ensureStageMounted(0, heroBundle);
+      const hero = await this.ensureStageMounted(0, heroBundle);
+      await hero.ready;
+      hero.update?.();
       this.opticalEngine.warmupStage('hero');
 
       this.scene01Ready = true;

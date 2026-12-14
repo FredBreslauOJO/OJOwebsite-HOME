@@ -258,7 +258,7 @@ export function createHeroExperience(arg1, arg2) {
     requestAnimationFrame(tickLoop);
   }
 
-  createCharacterInstance({
+  const characterReady = createCharacterInstance({
     targetHeight: HERO_CONFIG.targetHeightMeters,
     anchor: 'feet',
   })
@@ -283,6 +283,7 @@ export function createHeroExperience(arg1, arg2) {
 
   return {
     id: 'hero',
+    ready: Promise.all([characterReady, releaseStage.ready]),
     index: 0,
     scene,
     camera,
