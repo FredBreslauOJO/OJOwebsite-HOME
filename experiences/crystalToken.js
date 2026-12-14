@@ -799,6 +799,7 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   controls.dampingFactor = 0.06;
   controls.enableZoom = false;
   controls.enablePan = false;
+  camera.userData.focusTarget = controls.target;
   controls.target.set(0.04, 0.04, 0);
 
   let currentDNA = telemetry.computeCrystalDNA();

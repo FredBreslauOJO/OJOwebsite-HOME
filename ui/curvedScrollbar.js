@@ -298,7 +298,7 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
       const pullX = ampMain * Math.exp(-(dy * dy) / twoSigmaSq) + SCROLLBAR_PARAMS.hoverPull * hoverInf;
       const xItem = baseX - pullX - 14;
       const scale = 1.0 + influence * 0.62;
-      const opacity = 0.42 + influence * 0.58;
+      const opacity = 0.68 + influence * 0.32;
 
       btn.style.transform = `translate3d(${xItem.toFixed(1)}px, ${yItem.toFixed(1)}px, 0) translate(-50%, -50%) rotate(-90deg) scale(${scale.toFixed(3)})`;
       btn.style.opacity = opacity.toFixed(2);

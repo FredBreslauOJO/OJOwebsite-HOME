@@ -3,9 +3,9 @@
    ========================================================================== */
 
 .ojo-ui[data-theme="dark"] {
-  --ojo-ink: var(--ds-palette-ivory);
+  --ojo-ink: #fff;
   --ojo-bg-ink: #141413;
-  --ojo-muted: rgba(243, 240, 234, 0.72);
+  --ojo-muted: rgba(255, 255, 255, 0.90);
   --ojo-line: rgba(243, 240, 234, 0.38);
   --ojo-line-strong: rgba(243, 240, 234, 0.85);
   --ojo-ring: rgba(243, 240, 234, 0.20);
@@ -13,9 +13,9 @@
 }
 
 .ojo-ui[data-theme="light"] {
-  --ojo-ink: #161514;
+  --ojo-ink: #000;
   --ojo-bg-ink: #d5cfc7;
-  --ojo-muted: rgba(22, 21, 20, 0.72);
+  --ojo-muted: rgba(0, 0, 0, 0.86);
   --ojo-line: rgba(22, 21, 20, 0.38);
   --ojo-line-strong: rgba(22, 21, 20, 0.85);
   --ojo-ring: rgba(255, 255, 255, 0.46);
@@ -536,7 +536,7 @@
   fill: none;
   stroke: var(--ojo-ink);
   stroke-width: 1;
-  opacity: 0.55;
+  opacity: 0.78;
   transition: stroke 0.45s ease;
 }
 
@@ -544,7 +544,7 @@
   fill: none;
   stroke: var(--ojo-ink);
   stroke-width: 0.75;
-  opacity: 0.22;
+  opacity: 0.38;
   transition: stroke 0.45s ease;
 }
 

@@ -55,6 +55,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.enableZoom = false;
+  camera.userData.focusTarget = controls.target;
   controls.target.set(0, 1.54, 0);
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 

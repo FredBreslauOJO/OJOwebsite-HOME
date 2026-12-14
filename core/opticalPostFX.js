@@ -1,6 +1,9 @@
 import * as THREE from 'three-raw';
 import { gsap } from 'gsap';
 
+const dofMode = new URLSearchParams(window.location.search).get('dof');
+const useDof = dofMode === '1' || (dofMode !== '0' && !window.matchMedia?.('(pointer: coarse)').matches);
+
 export function checkWebGLSupport() {
   try {
     const testCanvas = document.createElement('canvas');
@@ -93,6 +96,10 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   varying vec2 vUv;
 
   uniform sampler2D tFrom;
+  uniform sampler2D depthFrom;
+  uniform sampler2D depthTo;
+  uniform vec3 lensFrom;
+  uniform vec3 lensTo;
   uniform sampler2D tTo;
   uniform sampler2D tRipple;
 
@@ -163,8 +170,35 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     return clamp(outUv, vec2(0.001), vec2(0.999));
   }
 
+  // For perspective projections, inverse view distance is linear in depth.
+  float focusError(float depth, vec3 lens) {
+    return mix(lens.x, lens.y, depth) - 1.0;
+  }
+
+  vec3 lensBlur(sampler2D imageTex, sampler2D zTex, vec2 uv, vec3 lens, vec3 center) {
+    if (lens.z <= 0.0) return center;
+    float err = focusError(texture2D(zTex, uv).r, lens);
+    float radius = smoothstep(.095, .82, abs(err)) * lens.z;
+    if (radius < .32) return center;
+    vec3 sum = center * 1.5;
+    float weight = 1.5;
+    vec2 dir = vec2(1.,0.);
+    for (int i=0;i<10;i++) {
+      dir = mat2(-.73737,.67549,-.67549,-.73737) * dir;
+      vec2 tap = uv + dir * sqrt((float(i)+.5)*.1) * radius / uResolution;
+      float other = focusError(texture2D(zTex,tap).r, lens);
+      // Keep foreground silhouettes from bleeding into the background.
+      float w = 1.0 - smoothstep(.08,.45,abs(other-err));
+      sum += texture2D(imageTex,tap).rgb * w;
+      weight += w;
+    }
+    return sum / weight;
+  }
+
   vec3 sampleScene(
     sampler2D tex,
+    sampler2D zTex,
+    vec3 lens,
     vec2 baseUv,
     float warp,
     float curvature,
@@ -188,7 +222,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     float b = 0.65 * texture2D(tex, clamp(lUv + shift, 0.001, 0.999)).b
             + 0.35 * texture2D(tex, clamp(lUv + shift * 0.5, 0.001, 0.999)).b;
 
-    vec3 col = max(vec3(0.0), vec3(r, g, b)) * exposure;
+    vec3 col = max(vec3(0.0), lensBlur(tex,zTex,lUv,lens,vec3(r,g,b))) * exposure;
     if (toneMode == 1) {
       col = applyACESToneMapping(col);
       // Gentle S-curve in display-linear light, keeping black and white fixed.
@@ -230,13 +264,13 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     float totalChroma = uChroma + rippleChroma;
 
     vec3 colFrom = sampleScene(
-      tFrom, uv, uWarp, uCurvature, uZoomFrom, totalChroma, uDir, uFromToneMap, uFromExposure
+      tFrom, depthFrom, lensFrom, uv, uWarp, uCurvature, uZoomFrom, totalChroma, uDir, uFromToneMap, uFromExposure
     );
 
     vec3 finalLinear = colFrom;
     if (uMix > 0.0005) {
       vec3 colTo = sampleScene(
-        tTo, uv, uWarp, uCurvature, uZoomTo, totalChroma, -uDir, uToToneMap, uToExposure
+        tTo, depthTo, lensTo, uv, uWarp, uCurvature, uZoomTo, totalChroma, -uDir, uToToneMap, uToExposure
       );
       finalLinear = mix(colFrom, colTo, uMix);
     }
@@ -343,6 +377,11 @@ class OpticalPostFXEngine {
 
     this.rtFrom = new THREE.WebGLRenderTarget(Math.floor(w * dpr), Math.floor(h * dpr), rtOpts);
     this.rtTo = new THREE.WebGLRenderTarget(Math.floor(w * dpr), Math.floor(h * dpr), rtOpts);
+    if (useDof) {
+      for (const rt of [this.rtFrom,this.rtTo]) {
+        rt.depthTexture = new THREE.DepthTexture(rt.width,rt.height,THREE.UnsignedIntType);
+      }
+    }
 
     const rippleSize = 256;
     const rippleOpts = {
@@ -380,6 +419,10 @@ class OpticalPostFXEngine {
       depthWrite: false,
       uniforms: {
         tFrom: { value: this.rtFrom.texture },
+        depthFrom: { value: this.rtFrom.depthTexture },
+        depthTo: { value: this.rtTo.depthTexture },
+        lensFrom: { value: new THREE.Vector3() },
+        lensTo: { value: new THREE.Vector3() },
         tTo: { value: this.rtTo.texture },
         tRipple: { value: this.rippleB.texture },
         uResolution: { value: new THREE.Vector2(w, h) },
@@ -565,7 +608,7 @@ class OpticalPostFXEngine {
 
     const toneMode = virtualRenderer.toneMapping === THREE.ACESFilmicToneMapping ? 1 : 0;
     const exposure = virtualRenderer.toneMappingExposure ?? 1.0;
-    return { toneMode, exposure };
+    return { toneMode, exposure, camera };
   }
 
   _runOpticalTimeline({ fromTex, toTex, nextStageId, direction, onApexSwap, onComplete }) {
@@ -737,6 +780,15 @@ class OpticalPostFXEngine {
     }
 
     const cu = this.compositeMat.uniforms;
+    const setLens = (uniform, camera) => {
+      if (!useDof || !camera?.isPerspectiveCamera) return uniform.value.set(0,0,0);
+      const target = camera.userData.focusTarget;
+      const distance = target ? camera.position.distanceTo(target) : camera.position.length();
+      uniform.value.set(distance/camera.near, distance/camera.far,
+        Math.min(4.2, window.innerHeight * .0034));
+    };
+    setLens(cu.lensFrom, fromMeta.camera);
+    setLens(cu.lensTo, toMeta.camera);
     cu.tFrom.value = fromTexObj;
     cu.tTo.value = toTexObj;
     cu.uMix.value = this.isTransitioning ? this.anim.mix : 0.0;

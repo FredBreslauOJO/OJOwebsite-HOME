@@ -306,6 +306,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.enableZoom = false;
+  camera.userData.focusTarget = controls.target;
   controls.target.set(0, 0, 0);
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 

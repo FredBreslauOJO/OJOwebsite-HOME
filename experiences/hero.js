@@ -230,6 +230,7 @@ export function createHeroExperience(arg1, arg2) {
     camera.fov = THREE.MathUtils.lerp(fov, HERO_CONFIG.cameraFov, u);
     camera.updateProjectionMatrix();
     camera.lookAt(aim);
+    camera.userData.focusTarget = aim;
     if (!forceWarmupFrame && charInst && canMove() && requested === 1 && travel >= 0.987) {
       completed = true;
       resolved.onComplete?.();
