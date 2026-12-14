@@ -73,6 +73,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
         return;
       }
       character = inst;
+      releaseStage.lightCharacter(character, renderer);
       scene.add(character.root);
 
       const headPos = character.getBoneWorldPos('Head', new THREE.Vector3(0, 1.52, 0));

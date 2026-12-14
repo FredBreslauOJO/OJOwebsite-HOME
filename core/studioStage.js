@@ -274,6 +274,71 @@ function indexGround(root, group) {
   });
 }
 
+// Three sorts shadow-casting directional lights first. The key has zero
+// radiance on the set, and gets its colour only in the character's PBR pass.
+function portraitRig(scene, camera, chapter) {
+  const size = chapter==='marionette' ? 3.25 : chapter==='archive' ? 1.85 : 1.24;
+  const key = new THREE.DirectionalLight(0xffffff,0);
+  key.name='OJO portrait key';
+  key.target.position.set(0,chapter==='marionette' || chapter==='archive' ? .12 : .94,
+    chapter==='hero' ? -.48 : 0);
+  key.castShadow=true;
+  const shadow=key.shadow;
+  shadow.mapSize.set(1024,1024);
+  Object.assign(shadow.camera,{left:-size,right:size,bottom:-size,top:size,near:.1,far:6*size});
+  shadow.camera.updateProjectionMatrix();
+  shadow.bias=-.0002;
+  shadow.normalBias=.003*size;
+  scene.add(key,key.target);
+  const up=new THREE.Vector3(0,1,0);
+  const offset=new THREE.Vector3();
+  const rim=new THREE.Vector3();
+  function update(){
+    const target=camera.userData.focusTarget || key.target.position;
+    const angle=Math.atan2(camera.position.x-target.x,camera.position.z-target.z);
+    offset.set(-1,.86,.54).normalize().multiplyScalar(3*size).applyAxisAngle(up,angle);
+    key.position.copy(key.target.position).add(offset);
+    rim.set(.63,.43,-1).normalize().applyAxisAngle(up,angle);
+    key.updateMatrixWorld();
+    key.target.updateMatrixWorld();
+  }
+  update();
+  return {
+    update,
+    apply(instance,renderer){
+      renderer.shadowMap.enabled=true;
+      const mat=instance.material;
+      mat.onBeforeCompile = shader => {
+        shader.uniforms.ojoRim={value:rim};
+        const lights=THREE.ShaderChunk.lights_fragment_begin
+          .replace(/getDirectionalLightInfo\s*\([^;]+;/, `
+            getDirectionalLightInfo( directionalLight, directLight );
+            #if UNROLLED_LOOP_INDEX == 0
+              directLight.color = vec3(3.05,2.63,2.19);
+              directLight.visible = true;
+            #elif UNROLLED_LOOP_INDEX == 1
+              directLight.direction = normalize(mat3(viewMatrix)*ojoRim);
+              directLight.color = vec3(4.6,2.88,1.55) *
+                (1.0-smoothstep(.24,.83,abs(dot(geometryNormal,geometryViewDir))));
+            #else
+              directLight.color = vec3(0.);
+            #endif
+          `)
+          .replace(/getSpotLightInfo\s*\([^;]+;/, '$&\n directLight.color = vec3(0.);');
+        // Drop flat ambient and hemisphere fill, retaining environment lighting
+        // and interactive point lights from the cursor and chest.
+        shader.fragmentShader='uniform vec3 ojoRim;\n'+shader.fragmentShader.replace(
+          '#include <lights_fragment_begin>',lights+'\n irradiance = vec3(0.);\n');
+      };
+      mat.needsUpdate=true;
+    },
+    dispose(){
+      scene.remove(key,key.target);
+      shadow.dispose();
+    }
+  };
+}
+
 export function mountStage(scene, camera, chapter) {
   const root = new THREE.Group();
   const pov = chapter === 'hand';
@@ -326,7 +391,9 @@ export function mountStage(scene, camera, chapter) {
   }
   const releaseGarden=mountSplats(root,camera,dark ? backgroundLight : 1);
   const before = scene.onBeforeRender;
+  let portrait;
   scene.onBeforeRender = function(...args) {
+    portrait?.update();
     time.value = performance.now()*.001;
     before.apply(this,args);
   };
@@ -375,6 +442,7 @@ export function mountStage(scene, camera, chapter) {
     if (disposed) return;
     disposed=true;
     scene.onBeforeRender=before;
+    portrait?.dispose();
     if(bed) bank.remove(bed);
     releaseGarden();
     scene.remove(root);
@@ -387,6 +455,11 @@ export function mountStage(scene, camera, chapter) {
     });
   };
   release.ready=Promise.all([borderReady,bedReady,propsReady,releaseGarden.ready]);
+  release.lightCharacter=(instance,renderer)=>{
+    if (new URLSearchParams(window.location.search).get('portrait')==='0') return;
+    portrait ??= portraitRig(scene,camera,chapter);
+    portrait.apply(instance,renderer);
+  };
   const local = new THREE.Vector3(), offset = new THREE.Vector3();
   const orbit = new THREE.Spherical();
   release.limitOrbit = (target, controls) => {

@@ -1526,6 +1526,7 @@ export function createConceptExperience(arg1, arg2) {
     clearGrowthLayers();
 
     charInst = nextChar;
+    releaseStage.lightCharacter(charInst, renderer);
     rigGroup.add(charInst.root);
 
     surfaceInfo = analyzeCharacterRigAndSurface(charInst);

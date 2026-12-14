@@ -338,6 +338,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
         return;
       }
       character = inst;
+      releaseStage.lightCharacter(character, renderer);
       for (const side of ['R_', 'L_']) {
         const axis = (a,b) => inst.getBoneWorldPos(side+b).sub(inst.getBoneWorldPos(side+a)).normalize();
         bindAxes[side] = {

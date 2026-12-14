@@ -269,6 +269,7 @@ export function createHeroExperience(arg1, arg2) {
         return;
       }
       charInst = inst;
+      releaseStage.lightCharacter(charInst, renderer);
       for (const side of ['R_', 'L_']) {
         shinRest[side] = inst.restWorldQuats[side+'Knee_Down'].clone().invert();
       }

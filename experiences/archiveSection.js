@@ -102,6 +102,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
         return;
       }
       character = inst;
+      releaseStage.lightCharacter(character, renderer);
       character.material.emissive.setHex(0xfde68a);
       character.material.emissiveIntensity = 0.08;
       formGroup.add(character.root);
