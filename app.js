@@ -184,6 +184,35 @@ const loadingScreen = createExperienceLoadingScreen({
 });
 document.body.appendChild(loadingScreen.el);
 
+// Disable at the 1.0 launch.
+const showDevelopmentNotice = true;
+if (showDevelopmentNotice) {
+  const key = 'ojo.developmentNotice.dismissed';
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem(key) === '1'; } catch {}
+  if (!dismissed) {
+    const notice = document.createElement('aside');
+    notice.className = 'ojo-development-notice';
+    const message = document.createElement('span');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '×';
+    const translate = () => {
+      message.textContent = i18n.t('nav.developmentNotice');
+      close.setAttribute('aria-label', i18n.t('nav.dismissNotice'));
+    };
+    translate();
+    const unsubscribe = i18n.onChange(translate);
+    close.addEventListener('click', () => {
+      unsubscribe();
+      notice.remove();
+      try { sessionStorage.setItem(key, '1'); } catch {}
+    });
+    notice.append(message, close);
+    document.body.append(notice);
+  }
+}
+
 let currentViewCleanup = null;
 let scene01PreloadState = 'idle';
 let routeTransitionLock = false;

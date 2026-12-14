@@ -1,6 +1,8 @@
 export const LOCALES = {
   'pt-BR': {
     nav: {
+      developmentNotice: 'Site em desenvolvimento. Alguns recursos podem não funcionar como esperado.',
+      dismissNotice: 'Fechar aviso',
       home: 'Início',
       experience: 'Experiência',
       about: 'Sobre',
@@ -343,6 +345,8 @@ export const LOCALES = {
 
   en: {
     nav: {
+      developmentNotice: 'Site in development. Some features may not work as expected.',
+      dismissNotice: 'Dismiss notice',
       home: 'Home',
       experience: 'Experience',
       about: 'About',

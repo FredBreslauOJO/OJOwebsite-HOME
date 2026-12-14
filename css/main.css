@@ -137,6 +137,42 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 /* ==========================================================================
    NAVEGAÇÃO GLOBAL HÍBRIDA & PERSISTENTE (z-index: 600 — Zero Pop nas Transições)
    ========================================================================== */
+.ojo-development-notice {
+  position: fixed;
+  z-index: 590;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(280px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 7px 4px 7px 14px;
+  background: rgba(16, 15, 14, .82);
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 12px;
+  color: #f3f0ea;
+  font: 400 12px/1.4 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.ojo-development-notice button {
+  flex: 0 0 36px;
+  height: 36px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font-size: 20px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  body.is-experience-route .ojo-development-notice {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+}
+
 #global-header-slot {
   position: fixed;
   top: 0;
