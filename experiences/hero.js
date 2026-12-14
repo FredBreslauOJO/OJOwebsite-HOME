@@ -11,6 +11,8 @@ import { telemetry } from '../core/telemetry.js';
  */
 export const HERO_CONFIG = {
   targetHeightMeters: 1.8,
+  characterZ: -0.48,
+  floatHeight: 0.065,
   cameraFov: 2 * Math.atan(24 / (2 * 50)) * 180 / Math.PI,
   defaultCamPos: [0, 0.22216, 11.96],
   defaultCamTarget: [0, 0.6194, 0.0],
@@ -83,19 +85,19 @@ export function createHeroExperience(arg1, arg2) {
     container.appendChild(renderer.domElement);
   }
 
-  const ambientLight = new THREE.AmbientLight(0xdbe4f5, 0.78);
+  const ambientLight = new THREE.AmbientLight(0xffeed9, 0.54);
   scene.add(ambientLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfff1de, 2.4);
+  const keyLight = new THREE.DirectionalLight(0xfff2df, 2.1);
   keyLight.position.set(2.5, 3.8, 3.4);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.5);
-  rimLight.position.set(-2.8, 2.0, -2.2);
+  const rimLight = new THREE.DirectionalLight(0xffdba6, 3.1);
+  rimLight.position.set(-1.1, 2.8, -3.2);
   scene.add(rimLight);
 
   const rigGroup = new THREE.Group();
-  rigGroup.position.set(0, 0.0, 0.0);
+  rigGroup.position.z = HERO_CONFIG.characterZ;
   scene.add(rigGroup);
 
   let charInst = null;
@@ -111,6 +113,10 @@ export function createHeroExperience(arg1, arg2) {
   const end = new THREE.Vector3(...HERO_CONFIG.nearCamPos);
   const focus = new THREE.Vector3(...HERO_CONFIG.defaultCamTarget);
   const nearFocus = new THREE.Vector3(...HERO_CONFIG.nearCamTarget);
+  end.z += HERO_CONFIG.characterZ;
+  nearFocus.z += HERO_CONFIG.characterZ;
+  end.y += HERO_CONFIG.floatHeight;
+  nearFocus.y += HERO_CONFIG.floatHeight;
   const aim = new THREE.Vector3();
   let requested = 0, travel = 0, completed = false, touchY = null;
   const canMove = () => running && !completed && !destroyed &&
@@ -175,7 +181,7 @@ export function createHeroExperience(arg1, arg2) {
     if (!forceWarmupFrame && !isStageVisible()) return;
 
     elapsedSec += rawDt;
-    rigGroup.position.y = Math.sin(elapsedSec * 0.63) * 0.046;
+    rigGroup.position.y = HERO_CONFIG.floatHeight + Math.sin(elapsedSec * 0.63) * 0.046;
     rigGroup.rotation.y = Math.sin(elapsedSec * 0.37) * 0.085;
     rigGroup.rotation.z = Math.sin(elapsedSec * 0.45) * 0.022;
 
@@ -218,7 +224,8 @@ export function createHeroExperience(arg1, arg2) {
     const u = travel * travel * (3 - 2 * travel);
     camera.position.lerpVectors(start, end, u);
     aim.lerpVectors(focus, nearFocus, u);
-    const filmAspect = Math.max(.85, camera.aspect);
+    // Preserve the 36 x 24 mm gate vertically on wide displays.
+    const filmAspect = clamp(camera.aspect, .85, 1.5);
     const fov = 2 * Math.atan(18 / (50 * filmAspect)) * 180 / Math.PI;
     camera.fov = THREE.MathUtils.lerp(fov, HERO_CONFIG.cameraFov, u);
     camera.updateProjectionMatrix();

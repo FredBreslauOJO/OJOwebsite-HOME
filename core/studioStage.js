@@ -20,12 +20,25 @@ function loadStage() {
   const props = new GLTFLoader().loadAsync('./assets/3D_Objects/StageProps.glb').then(({ scene }) => {
     scene.traverse(mesh => {
       if (!mesh.isMesh) return;
-      const dark = mesh.name === 'Column';
+      const dark = mesh.name === 'Column' || mesh.name.startsWith('Fillet');
       mesh.material = new THREE.MeshStandardMaterial({
-        color: dark ? 0x855b3d : 0xc19964, metalness: .95,
-        roughness: dark ? .235 : .16, envMapIntensity: dark ? .42 : .63,
+        color: dark ? 0x764c33 : 0xb88451, metalness: .985,
+        roughness: dark ? .205 : .15, envMapIntensity: dark ? .24 : .39,
       });
       mesh.material.roughnessMap = grain();
+      // Approximate the dark ground reflected in the metal below the horizon.
+      // The garden itself isn't present in the static environment map.
+      mesh.material.onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+          vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal),viewMatrix);
+          float skyWeight = smoothstep(-.07,.21,reflected.y);
+          float grazing = pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+          float strip = exp(-pow(abs(abs(reflected.x)-.82)*32.,2.));
+          outgoingLight *= mix(vec3(.055,.034,.024),vec3(.88),skyWeight);
+          outgoingLight += vec3(1.,.69,.38)*(strip*.38+grazing*.6)*(.22+skyWeight);
+          #include <opaque_fragment>
+        `);
+      };
     });
     return scene;
   });
@@ -88,11 +101,12 @@ function makeWater(time, hero) {
       float t = stageTime*.005;
       float n = cloud(p+vec2(t,-t))-.5;
       float m = cloud(p*1.7+vec2(-t,t*.7))-.5;
-      vec2 uv = projected.xy/projected.w + vec2(n*.036,m*.085);
+      float fine = cloud(p*vec2(2.1,5.8)+vec2(t,-t*2.))-.5;
+      vec2 uv = projected.xy/projected.w + vec2(n*.018,m*.052+fine*.023);
       vec3 refl = texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
-      float path = exp(-abs(surface.x+n*.26)*4.);
-      vec3 col = refl * vec3(.72,.65,.56) + vec3(.048,.038,.024);
-      col += vec3(1.,.75,.39)*path*(.32+smoothstep(.14,.38,n+m)*3.);
+      float path = exp(-abs(surface.x+n*.26+fine*.21)*5.);
+      vec3 col = refl * vec3(.68,.62,.56) + vec3(.019,.014,.009);
+      col += vec3(1.,.75,.39)*path*(.22+smoothstep(.03,.34,n+m+fine)*3.8);
       gl_FragColor = vec4(col,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -132,7 +146,7 @@ function atmosphere(root, time, pov) {
     mist.scale.set(w,h,1);
     // Distant fog sits behind the translucent garden. Keep a light veil nearby.
     mist.renderOrder=z<0 ? -5 : -3;
-    if(z>=0) mist.material.uniforms.opacity.value*=.52;
+    if(z>=0) mist.material.uniforms.opacity.value*=x<0 ? .14 : .32;
     root.add(mist);
   }
   if (pov) return;
@@ -142,7 +156,7 @@ function atmosphere(root, time, pov) {
       varying vec2 v;
       void main(){
         float x = abs(v.x-.5);
-        float a=.17*exp(-x*9.)+.095*exp(-x*45.);
+        float a=.048*exp(-x*9.)+.065*exp(-x*45.);
         a+=2.8*(1.-smoothstep(.024,.064,x))*smoothstep(.43,.56,v.y);
         a+=4.*exp(-length(vec2(x*18.,v.y*70.)));
         gl_FragColor=vec4(vec3(1.,.69,.32)*a,1.);
@@ -201,8 +215,8 @@ export function mountStage(scene, camera, chapter) {
       varying vec3 direction;
       void main(){
         vec3 ray=normalize(direction);
-        float falloff=exp(-pow(abs(ray.y+.025)*8.,2.));
-        vec3 tone=mix(vec3(.36,.285,.22),vec3(1.1,.82,.55),falloff);
+        float falloff=exp(-pow(abs(ray.y+.025)*9.,2.));
+        vec3 tone=mix(vec3(.352,.282,.196),vec3(1.08,.67,.37),falloff);
         gl_FragColor=vec4(tone,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
