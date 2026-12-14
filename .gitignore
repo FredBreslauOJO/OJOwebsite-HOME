@@ -7,3 +7,8 @@
 /assets/3D_Objects/Character_Painter_4.fbx
 /assets/3D_Objects/Character_UDIM.fbx
 /assets/3D_Objects/Character_UDIM_v2.fbx
+
+# Local Cinema 4D sources and render reference
+/assets/3D_Objects/substance_cache/
+/assets/3D_Objects/Staged OJO Website CLEAN.c4d
+/assets/Website-RefRedShift.png

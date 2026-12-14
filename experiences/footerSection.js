@@ -1,3 +1,4 @@
+import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 import { UI_FOOTER_CONFIG } from '../ui/uiConfig.js';
 import { i18n } from '../i18n/index.js';
@@ -148,32 +149,17 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
   telemetry.onChange(refreshSessionSummary);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0b0e);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  const releaseStage = mountStage(scene, camera, 'footer');
   camera.position.set(0, 1.8, 7.5);
   camera.lookAt(0, -0.4, 0);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;';
   container.appendChild(renderer.domElement);
-
-  const planeGeo = new THREE.PlaneGeometry(24, 12, 44, 22);
-  planeGeo.rotateX(-Math.PI / 2);
-  const basePos = planeGeo.attributes.position.clone();
-
-  const horizonMesh = new THREE.Mesh(
-    planeGeo,
-    new THREE.MeshBasicMaterial({
-      color: 0xe5a970,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.09,
-    })
-  );
-  horizonMesh.position.y = -1.35;
-  scene.add(horizonMesh);
 
   const ptr = { x: 0, y: 0 };
   container.addEventListener('pointermove', (e) => {
@@ -193,22 +179,10 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
   resize();
 
   let running = false;
-  const clock = new THREE.Clock();
 
   function loop() {
     if (!running) return;
     requestAnimationFrame(loop);
-    const t = clock.getElapsedTime();
-
-    const pos = planeGeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const bx = basePos.getX(i);
-      const bz = basePos.getZ(i);
-      const wave = Math.sin(bx * 0.45 + t * 0.55) * Math.cos(bz * 0.55 + t * 0.35) * 0.28;
-      pos.setY(i, wave);
-    }
-    pos.needsUpdate = true;
-
     camera.position.x += (ptr.x * 0.45 - camera.position.x) * 0.04;
     camera.lookAt(0, -0.4, 0);
     renderer.render(scene, camera);
@@ -223,6 +197,7 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
         loop();
       }
     },
+    destroy() { running = false; releaseStage(); window.removeEventListener('resize', resize); },
     pause() {
       running = false;
     },

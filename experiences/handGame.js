@@ -1,3 +1,4 @@
+import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 
 class OneEuroFilter {
@@ -53,15 +54,12 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
   const btnCalib = container.querySelector('#btnHandCalib');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b0e14);
-  scene.fog = new THREE.FogExp2(0x0b0e14, 0.018);
 
   const FLOOR_Y = -6.5;
-  const grid = new THREE.GridHelper(46, 46, 0x26354d, 0x151d2a);
-  grid.position.y = FLOOR_Y;
-  scene.add(grid);
+
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+  const releaseStage = mountStage(scene, camera, 'hand');
   camera.position.set(0, 3.5, 25);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld(true);
@@ -511,6 +509,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       cameraManager.hidePreview();
     },
     destroy() {
+      releaseStage();
       destroyed = true;
       running = false;
       window.removeEventListener('resize', resize);

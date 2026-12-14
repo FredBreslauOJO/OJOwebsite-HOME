@@ -1,3 +1,4 @@
+import { mountStage } from '../core/studioStage.js';
 import { gardenAnchor, shareGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
@@ -988,7 +989,6 @@ export function createConceptExperience(arg1, arg2) {
   container.querySelectorAll('.aug-hud-wrap').forEach((n) => n.remove());
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x06080d);
 
   const camera = new THREE.PerspectiveCamera(
     26,
@@ -996,6 +996,7 @@ export function createConceptExperience(arg1, arg2) {
     0.05,
     25
   );
+  const releaseStage = mountStage(scene, camera, 'concept');
 
   const rendererOpts = {
     antialias: true,
@@ -1024,50 +1025,6 @@ export function createConceptExperience(arg1, arg2) {
     uAccentCol: { value: new THREE.Color(FOCUS_STAGES[0].accentCol) },
   };
 
-  // 1. Ciclorama Chiaroscuro de Estúdio
-  const backdropMat = new THREE.ShaderMaterial({
-    depthWrite: false,
-    uniforms: {
-      uTime: sharedUniforms.uTime,
-      uHaloCol: sharedUniforms.uHaloCol,
-      uAccentCol: sharedUniforms.uAccentCol,
-    },
-    vertexShader: /* glsl */ `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = vec4(position.xy, 0.999, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      varying vec2 vUv;
-      uniform float uTime;
-      uniform vec3 uHaloCol;
-      uniform vec3 uAccentCol;
-
-      float hash21(vec2 p) {
-        p = fract(p * vec2(123.34, 456.21));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
-      }
-
-      void main() {
-        vec2 p = vUv - vec2(0.56, 0.50);
-        p.x *= 1.32;
-        float r = length(p);
-        vec3 voidBlack = vec3(0.022, 0.027, 0.040);
-        float vignette = exp(-r * r * 3.4);
-        vec3 col = mix(voidBlack, uHaloCol * 1.15, vignette);
-        col += uAccentCol * exp(-length(vUv - vec2(0.58, 0.54)) * 4.6) * 0.075;
-        col += (hash21(vUv * 1024.0 + fract(uTime)) - 0.5) * 0.007;
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-  const backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backdropMat);
-  backdropMesh.frustumCulled = false;
-  backdropMesh.renderOrder = -10;
-  scene.add(backdropMesh);
 
   // Luzes para o Character.fbx (PBR) e as camadas crescidas
   const keyLight = new THREE.DirectionalLight(0xfff1de, 2.2);
@@ -2206,6 +2163,7 @@ export function createConceptExperience(arg1, arg2) {
       this.pause();
     },
     destroy() {
+      releaseStage();
       destroyed = true;
       running = false;
       clearTimeout(autoAdvanceTimer);
@@ -2220,7 +2178,6 @@ export function createConceptExperience(arg1, arg2) {
       clearGrowthLayers();
       surfaceInfo?.posed.forEach(geometry => geometry.dispose());
       charInst?.dispose?.();
-      backdropMat.dispose();
       crystalMaterial.dispose();
       flowerMaterial.dispose();
       tendrilMaterial.dispose();

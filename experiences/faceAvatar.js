@@ -1,3 +1,4 @@
+import { mountStage } from '../core/studioStage.js';
 import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -27,10 +28,9 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   const btnCalib = container.querySelector('#btnFaceCalib');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b0e14);
-  scene.fog = new THREE.FogExp2(0x0b0e14, 0.08);
 
   const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 40);
+  const releaseStage = mountStage(scene, camera, 'face');
   camera.position.set(0.06, 1.56, 1.18);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -362,6 +362,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       cameraManager.hidePreview();
     },
     destroy() {
+      releaseStage();
       destroyed = true;
       running = false;
       window.removeEventListener('resize', resize);

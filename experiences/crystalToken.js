@@ -1,3 +1,4 @@
+import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { downloadPrintableSTL, downloadDigitalGLB } from '../core/exporter3d.js';
@@ -716,9 +717,9 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   const readingEl = container.querySelector('#ojoCrystalReading');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x07090e);
 
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+  const releaseStage = mountStage(scene, camera, 'token');
   camera.position.set(0, 0.12, 5.15);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -728,54 +729,6 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   renderer.toneMappingExposure = 1.12;
   container.appendChild(renderer.domElement);
 
-  // 1. Ciclorama Atmosférico Dinâmico (adapta o halo de estúdio à família mineral sem pedestal)
-  const backdropMat = new THREE.ShaderMaterial({
-    depthWrite: false,
-    uniforms: {
-      uTime: { value: 0 },
-      uHaloCol: { value: new THREE.Color('#132642') },
-      uCoreCol: { value: new THREE.Color('#28f7ff') },
-    },
-    vertexShader: /* glsl */ `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = vec4(position.xy, 0.999, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      varying vec2 vUv;
-      uniform float uTime;
-      uniform vec3 uHaloCol;
-      uniform vec3 uCoreCol;
-
-      float hash21(vec2 p) {
-        p = fract(p * vec2(123.34, 456.21));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
-      }
-
-      void main() {
-        vec2 p = vUv - vec2(0.51, 0.50);
-        p.x *= 1.28;
-        float r = length(p);
-
-        vec3 darkVoid = vec3(0.024, 0.029, 0.042);
-        float studioVignette = exp(-r * r * 3.1);
-        float stemAura = exp(-length(vUv - vec2(0.51, 0.44)) * 4.4);
-
-        vec3 col = mix(darkVoid, uHaloCol * 1.15, studioVignette);
-        col += uCoreCol * stemAura * 0.11;
-        col += (hash21(vUv * 1024.0 + fract(uTime)) - 0.5) * 0.008;
-
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `,
-  });
-  const backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), backdropMat);
-  backdropMesh.frustumCulled = false;
-  backdropMesh.renderOrder = -10;
-  scene.add(backdropMesh);
 
   // 2. Grupo de Levitação (Flutuando livremente, sem base/pedestal)
   const floatGroup = new THREE.Group();
@@ -934,8 +887,6 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     u.uInclusions.value = dna.inclusionAmount;
     u.uStriations.value = mineral.striationStrength;
 
-    backdropMat.uniforms.uHaloCol.value.set(mineral.bgHaloCol);
-    backdropMat.uniforms.uCoreCol.value.set(mineral.coreCol);
     dustMat.uniforms.uDustCol.value.set(mineral.coreCol);
 
     if (codeEl) codeEl.textContent = dna.tokenCode;
@@ -992,7 +943,6 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   function renderSingleFrame(dt) {
     elapsed += dt;
     crystalMat.uniforms.uTime.value = elapsed;
-    backdropMat.uniforms.uTime.value = elapsed;
     dustMat.uniforms.uTime.value = elapsed;
 
     // Levitação magnética suave em gravidade zero + rotação escultural
@@ -1032,6 +982,7 @@ export function createCrystalTokenExperience({ container, telemetry }) {
       running = false;
     },
     destroy() {
+      releaseStage();
       running = false;
       offTelemetry?.();
       langObserver.disconnect();

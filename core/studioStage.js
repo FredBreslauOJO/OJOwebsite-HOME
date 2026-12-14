@@ -1,0 +1,243 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+
+// C4D in metres, Z reversed. Map the suspended feet to each chapter's existing rig.
+const mounts = {
+  hero: [1, 0, 0], concept: [1, .11, 0], face: [1, 0, 0],
+  marionette: [1.75, 0, -1.41], archive: [2.35 / 1.8, 0, -1.175],
+  token: [1, 0, -.9], footer: [1, 0, -.9],
+};
+let assets, noise;
+function loadStage() {
+  if (assets) return assets;
+  const light = new EXRLoader().loadAsync('./assets/Environment_HDRI0000.exr').then(tex => {
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    return tex;
+  });
+  const props = new GLTFLoader().loadAsync('./assets/3D_Objects/StageProps.glb').then(({ scene }) => {
+    scene.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      const dark = mesh.name === 'Column';
+      mesh.material = new THREE.MeshStandardMaterial({
+        color: dark ? 0x855b3d : 0xc19964, metalness: .95,
+        roughness: dark ? .235 : .16, envMapIntensity: dark ? .42 : .63,
+      });
+      mesh.material.roughnessMap = grain();
+    });
+    return scene;
+  });
+  assets = Promise.allSettled([light, props]);
+  return assets;
+}
+
+function grain() {
+  if (noise) return noise;
+  const data = new Uint8Array(256 * 256 * 4);
+  let seed = 47;
+  for (let i = 0; i < data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    data[i] = seed >>> 24;
+    data[i + 1] = 190 + (seed >>> 26);
+    data[i + 2] = (seed >>> 16) & 255;
+    data[i + 3] = 255;
+  }
+  noise = new THREE.DataTexture(data, 256, 256);
+  noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+  noise.magFilter = noise.minFilter = THREE.LinearFilter;
+  noise.needsUpdate = true;
+  return noise;
+}
+
+const ripple = `
+  uniform float stageTime;
+  uniform sampler2D grainMap;
+  float cloud(vec2 p) {
+    return .5*texture2D(grainMap,p).r + .27*texture2D(grainMap,p*2.13).b
+      + .15*texture2D(grainMap,p*4.31).r + .08*texture2D(grainMap,p*9.13).b;
+  }
+`;
+
+function makeWater(time, hero) {
+  const size = hero ? 768 : 384;
+  const water = new Reflector(new THREE.PlaneGeometry(36, 42), {
+    textureWidth: size, textureHeight: size, multisample: 0, clipBias: .001,
+  });
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, .1, -4);
+  const mat = water.material;
+  mat.uniforms.stageTime = time;
+  mat.uniforms.grainMap = { value: grain() };
+  mat.vertexShader = `
+    uniform mat4 textureMatrix;
+    varying vec4 projected;
+    varying vec2 surface;
+    void main() {
+      projected = textureMatrix * vec4(position,1.);
+      surface = position.xy;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+    }`;
+  mat.fragmentShader = ripple + `
+    uniform sampler2D tDiffuse;
+    varying vec4 projected;
+    varying vec2 surface;
+    void main() {
+      vec2 p = surface * vec2(.046,.32);
+      float t = stageTime*.005;
+      float n = cloud(p+vec2(t,-t))-.5;
+      float m = cloud(p*1.7+vec2(-t,t*.7))-.5;
+      vec2 uv = projected.xy/projected.w + vec2(n*.036,m*.085);
+      vec3 refl = texture2D(tDiffuse,clamp(uv,.001,.999)).rgb;
+      float path = exp(-abs(surface.x+n*.26)*4.);
+      vec3 col = refl * vec3(.72,.65,.56) + vec3(.048,.038,.024);
+      col += vec3(1.,.75,.39)*path*(.32+smoothstep(.14,.38,n+m)*3.);
+      gl_FragColor = vec4(col,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`;
+  return water;
+}
+
+// Local VDB centres including their parent transform. Radii approximate the density bounds.
+const banks = [
+  [-2.18,1.60,5.52, 4.4,2.7,.59], [.82,1.81,-6.31, 14,4.4,.53],
+  [2.68,1.75,2.87, 5.25,3.3,.63], [-8.77,2.60,-13.78, 19,7,.63],
+  [6.10,3.32,-15.76, 18,8,.67],
+];
+function atmosphere(root, time, pov) {
+  const plane = new THREE.PlaneGeometry(1,1);
+  const vert = `varying vec2 v;
+    void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+  for (const [x,y,z,w,h,density] of banks) {
+    const mist = new THREE.Mesh(plane,new THREE.ShaderMaterial({
+      transparent:true, depthWrite:false, side:THREE.DoubleSide, forceSinglePass:true,
+      uniforms:{ stageTime:time, grainMap:{ value:grain() }, opacity:{ value:density }, seed:{ value:x } },
+      vertexShader:vert, fragmentShader:ripple+`
+        varying vec2 v;
+        uniform float opacity, seed;
+        void main(){
+          vec2 q=v*2.-1.;
+          float shape = 1.-smoothstep(.12,1.,dot(q,q));
+          vec2 p = vec2(seed,.13)+v*vec2(.024,.018)+vec2(stageTime*.00038,0.);
+          float a=cloud(p + .005*cloud(p*1.72));
+          float soft=smoothstep(.19,.83,a+.12-.17*q.y);
+          gl_FragColor=vec4(1.05,.85,.63,opacity*shape*soft);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    }));
+    mist.position.set(x,y-.72,z);
+    mist.scale.set(w,h,1);
+    mist.renderOrder=-3;
+    root.add(mist);
+  }
+  if (pov) return;
+  const shaft = new THREE.Mesh(plane, new THREE.ShaderMaterial({
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:vert, fragmentShader:`
+      varying vec2 v;
+      void main(){
+        float x = abs(v.x-.5);
+        float a=.17*exp(-x*9.)+.095*exp(-x*45.);
+        a+=2.8*(1.-smoothstep(.024,.064,x))*smoothstep(.43,.56,v.y);
+        a+=4.*exp(-length(vec2(x*18.,v.y*70.)));
+        gl_FragColor=vec4(vec3(1.,.69,.32)*a,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  shaft.position.set(0,3.58,-4.29);
+  shaft.scale.set(4.1,7,1);
+  shaft.renderOrder=-2;
+  root.add(shaft);
+  const luminous = new THREE.MeshBasicMaterial({color:new THREE.Color(4,2.55,1.1)});
+  for (const [y,r] of [[3.62,.68],[.14,.75]]) {
+    const hoop=new THREE.Mesh(new THREE.TorusGeometry(r,.0055,6,96),luminous);
+    hoop.rotation.x=Math.PI/2;
+    hoop.position.set(0,y,-4.18);
+    root.add(hoop);
+  }
+  for (const [y,r] of [[2.066,2.124],[1.088,1.34]]) {
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(r,.0035,5,180),new THREE.MeshBasicMaterial({
+      color:0xffebc2, transparent:true, opacity:.8, depthWrite:false,
+    }));
+    halo.position.set(0,y,-5.45);
+    root.add(halo);
+  }
+}
+
+export function mountStage(scene, camera, chapter) {
+  const root = new THREE.Group();
+  const pov = chapter === 'hand';
+  const [scale,x,y] = mounts[chapter] || [1,0,0];
+  root.name = 'OJO Studio';
+  root.scale.setScalar(scale);
+  root.position.set(x,y-.76*scale,-1.04*scale);
+  if (pov) {
+    root.rotation.y = Math.PI;
+    root.scale.setScalar(4.3);
+    root.position.set(0,-6.93,29.47);
+  }
+  scene.add(root);
+  scene.background = new THREE.Color(0xafa091);
+  scene.fog = new THREE.FogExp2(0xe6c9a8,.014/scale);
+  scene.environmentIntensity = .33;
+  // A warm cyclorama behind the fog, never the environment texture.
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1,32,18),new THREE.ShaderMaterial({
+    side:THREE.BackSide, depthWrite:false,
+    vertexShader:`
+      varying vec3 direction;
+      void main(){
+        direction=position;
+        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+        gl_Position.z=gl_Position.w;
+      }`,
+    fragmentShader:`
+      varying vec3 direction;
+      void main(){
+        vec3 ray=normalize(direction);
+        float falloff=exp(-pow(abs(ray.y+.025)*8.,2.));
+        vec3 tone=mix(vec3(.36,.285,.22),vec3(1.1,.82,.55),falloff);
+        gl_FragColor=vec4(tone,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  sky.frustumCulled=false;
+  sky.renderOrder=-20;
+  root.add(sky);
+  const time = { value:0 };
+  const water = makeWater(time, chapter==='hero');
+  root.add(water);
+  atmosphere(root,time,pov);
+  const before = scene.onBeforeRender;
+  scene.onBeforeRender = function(...args) {
+    time.value = performance.now()*.001;
+    before.apply(this,args);
+  };
+  // Keep the panorama out of the background, including in the water pass.
+  let disposed = false, shared;
+  loadStage().then(([light,props]) => {
+    if (disposed) return;
+    if (light.status==='fulfilled') scene.environment=light.value;
+    else console.warn('OJO HDRI',light.reason);
+    if (props.status==='fulfilled') {
+      shared=props.value.clone();
+      root.add(shared);
+    } else console.warn('OJO props',props.reason);
+  });
+  return () => {
+    if (disposed) return;
+    disposed=true;
+    scene.onBeforeRender=before;
+    scene.remove(root);
+    if (shared) root.remove(shared);
+    water.dispose();
+    root.traverse(o => {
+      o.geometry?.dispose();
+      if (o!==water) o.material?.dispose();
+    });
+  };
+}
+

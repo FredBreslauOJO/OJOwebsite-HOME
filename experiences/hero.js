@@ -1,3 +1,4 @@
+import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
@@ -10,9 +11,9 @@ import { telemetry } from '../core/telemetry.js';
  */
 export const HERO_CONFIG = {
   targetHeightMeters: 1.8,
-  cameraFov: 28,
-  defaultCamPos: [0.08, 0.68, 13.5],
-  defaultCamTarget: [0.08, 0.59, 0.0],
+  cameraFov: 2 * Math.atan(24 / (2 * 50)) * 180 / Math.PI,
+  defaultCamPos: [0, 0.22216, 11.96],
+  defaultCamTarget: [0, 0.6194, 0.0],
   nearCamPos: [0.22, 1.59, 2.10],
   nearCamTarget: [0.08, 1.55, 0.0],
   scrollDistance: 1280,
@@ -54,8 +55,6 @@ export function createHeroExperience(arg1, arg2) {
   const horizontal = new THREE.Vector3(1,0,0);
   const shinRotation = new THREE.Quaternion();
   const shinRest = {};
-  scene.background = new THREE.Color(0x07090e);
-  scene.fog = new THREE.FogExp2(0x07090e, 0.035);
 
   const camera = new THREE.PerspectiveCamera(
     HERO_CONFIG.cameraFov,
@@ -63,6 +62,7 @@ export function createHeroExperience(arg1, arg2) {
     0.05,
     30
   );
+  const releaseStage = mountStage(scene, camera, 'hero');
   camera.position.set(...HERO_CONFIG.defaultCamPos);
 
   const rendererOpts = {
@@ -95,7 +95,7 @@ export function createHeroExperience(arg1, arg2) {
   scene.add(rimLight);
 
   const rigGroup = new THREE.Group();
-  rigGroup.position.set(0.08, 0.0, 0.0);
+  rigGroup.position.set(0, 0.0, 0.0);
   scene.add(rigGroup);
 
   let charInst = null;
@@ -218,8 +218,10 @@ export function createHeroExperience(arg1, arg2) {
     const u = travel * travel * (3 - 2 * travel);
     camera.position.lerpVectors(start, end, u);
     aim.lerpVectors(focus, nearFocus, u);
-    const portrait = Math.max(1, 0.56 / camera.aspect);
-    camera.position.z *= portrait;
+    const filmAspect = Math.max(.85, camera.aspect);
+    const fov = 2 * Math.atan(18 / (50 * filmAspect)) * 180 / Math.PI;
+    camera.fov = THREE.MathUtils.lerp(fov, HERO_CONFIG.cameraFov, u);
+    camera.updateProjectionMatrix();
     camera.lookAt(aim);
     if (!forceWarmupFrame && charInst && canMove() && requested === 1 && travel >= 0.987) {
       completed = true;
@@ -324,6 +326,7 @@ export function createHeroExperience(arg1, arg2) {
       this.pause();
     },
     destroy() {
+      releaseStage();
       destroyed = true;
       running = false;
       offStageActive?.();

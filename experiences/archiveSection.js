@@ -1,3 +1,4 @@
+import { mountStage } from '../core/studioStage.js';
 import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
@@ -17,10 +18,9 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
 
   // Cena e Câmera
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b0d12);
-  scene.fog = new THREE.FogExp2(0x0b0d12, 0.036);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
+  const releaseStage = mountStage(scene, camera, 'archive');
   camera.position.set(0, 0.25, 7.6);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -492,6 +492,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       else onComplete?.();
     },
     destroy() {
+      releaseStage();
       destroyed = true;
       running = false;
       primaryCtaBtn?.removeEventListener('click', onExternalCtaClick);

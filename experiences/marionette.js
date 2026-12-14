@@ -1,3 +1,4 @@
+import { mountStage } from '../core/studioStage.js';
 import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -251,10 +252,9 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   // Cena Three.js
   const FLOOR_Y = -2.75, FLOAT_PELVIS_Y = 0.24;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x14161b);
-  scene.fog = new THREE.FogExp2(0x14161b, 0.038);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+  const releaseStage = mountStage(scene, camera, 'marionette');
   camera.position.set(0, 0.22, 9.4);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -284,7 +284,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(44, 44),
-    new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.8, metalness: 0.06 })
+    new THREE.ShadowMaterial({ opacity: 0.25, depthWrite: false })
   );
   floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR_Y; floor.receiveShadow = true;
   scene.add(floor);
@@ -1728,6 +1728,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       updateAudio(0, 1, 0, 0);
     },
     destroy() {
+      releaseStage();
       destroyed = true;
       running = false;
       container.removeEventListener('pointerdown', onPointerDown);
