@@ -136,7 +136,7 @@ const ripple = `
 
 function makeWater(time, hero) {
   const size = hero ? 768 : 384;
-  const water = new Reflector(new THREE.PlaneGeometry(36, 42), {
+  const water = new Reflector(new THREE.CircleGeometry(26, 256), {
     textureWidth: size, textureHeight: size, multisample: 0, clipBias: .001,
   });
   water.rotation.x = -Math.PI / 2;
