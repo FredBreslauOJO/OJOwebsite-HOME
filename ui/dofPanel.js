@@ -5,8 +5,7 @@ const controls = [
   ['band', 'Faixa nítida', 0, 50, .5, 9.5],
 ];
 
-export function mountDofPanel(stages, bus, settings) {
-  if (document.getElementById('ojo-dof')) return;
+export function mountDofPanel(stages, bus, settings, overlay, back) {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
   const { stages: presets } = settings;
@@ -40,6 +39,7 @@ export function mountDofPanel(stages, bus, settings) {
       textarea[hidden] {display:none}
     </style>
     <details open><summary>DOF · <span></span></summary><section>
+      <button id="back">← Debug · F9 fecha</button>
       <select aria-label="Ir para o ato"></select>
       <div><button id="compare" aria-pressed="false">Desligar DOF</button><button id="reset">Zerar este ato</button></div>
       <button id="copy">Copiar todos os atos</button>
@@ -47,6 +47,7 @@ export function mountDofPanel(stages, bus, settings) {
       <small role="status">100% de foco acompanha a câmera.</small>
     </section></details>`;
   const get = selector => root.querySelector(selector);
+  get('#back').onclick = back;
   const select = get('select'), status = get('small'), text = get('textarea');
   let active = stages[0].id;
   for (const {id,index} of stages) select.add(new Option(String(index+1).padStart(2,'0')+' · '+id, id));
@@ -111,8 +112,9 @@ export function mountDofPanel(stages, bus, settings) {
   for (const type of ['wheel','keydown','pointerdown','pointermove','mousedown','mousemove','touchstart','touchmove','click']) {
     host.addEventListener(type,e=>e.stopPropagation());
   }
-  const visibility = () => host.classList.toggle('shown',document.body.classList.contains('is-experience-route'));
-  new MutationObserver(visibility).observe(document.body,{attributes:true,attributeFilter:['class']});
-  document.body.append(host);
-  visibility();
+  host.addEventListener('keydown', e => {
+    if (e.key === 'Escape') back();
+  });
+  overlay.append(host);
+  return host;
 }

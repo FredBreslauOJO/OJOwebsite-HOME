@@ -1,4 +1,6 @@
-import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
+import { OPTICAL_CONFIG, dofSettings, editingDof } from '../core/opticalPostFX.js';
+import { mountDofPanel } from './dofPanel.js';
+import { UI_CHAPTERS } from './uiConfig.js';
 import { SCROLLBAR_PARAMS } from './curvedScrollbar.js';
 import { AUDIO_CONFIG } from './uiAudio.js';
 
@@ -42,6 +44,16 @@ function injectDebugStyles() {
 
     #ojoDebugModal.is-open {
       display: grid;
+    }
+    #ojoDebugModal.is-dof {
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      pointer-events: none;
+    }
+    #ojoDebugModal.is-dof .ojo-debug-card,
+    body:not(.is-experience-route) #btnOpenDof {
+      display: none;
     }
 
     body.ojo-debug-open,
@@ -329,6 +341,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
           <h2 class="ojo-debug-title">System & Calibration</h2>
         </div>
         <div class="ojo-debug-header-actions">
+          <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnOpenDof">DOF</button>
           <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnCopyDebugPreset">
             Copiar Preset JSON
           </button>
@@ -527,8 +540,28 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   customGroupsRegistry.forEach((g) => renderCustomGroup(g, dynamicMountContainer));
 
   let isOpen = false;
+  const openDof = overlay.querySelector('#btnOpenDof');
+  const dof = mountDofPanel(UI_CHAPTERS, eventBus, dofSettings, overlay, () => {
+    setOpen(true);
+    openDof.focus();
+  });
+  function showDof() {
+    setOpen(true);
+    overlay.classList.add('is-dof');
+    document.body.classList.remove('ojo-debug-open');
+    dof.classList.add('shown');
+  }
+  openDof.onclick = showDof;
+  if (editingDof) {
+    const off = eventBus.on('stage:active', () => { off(); showDof(); });
+  }
+  new MutationObserver(() => {
+    if (overlay.classList.contains('is-dof') && !document.body.classList.contains('is-experience-route')) setOpen(false);
+  }).observe(document.body, { attributes:true, attributeFilter:['class'] });
 
   function setOpen(nextState) {
+    overlay.classList.remove('is-dof');
+    dof.classList.remove('shown');
     isOpen = Boolean(nextState);
     overlay.hidden = !isOpen;
     overlay.style.display = isOpen ? 'grid' : 'none';
@@ -630,6 +663,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
     const btn = e.currentTarget;
     const snapshot = {
       OPTICAL_CONFIG: { ...OPTICAL_CONFIG },
+      DOF: dofSettings.stages,
       UI_DYNAMICS: { ...UI_DYNAMICS },
       AUDIO_CONFIG: { ...AUDIO_CONFIG },
       SCROLLBAR_PARAMS: {
