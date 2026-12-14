@@ -10,7 +10,60 @@ const mounts = {
   marionette: [1.75, 0, -1.41], archive: [2.35 / 1.8, 0, -1.175],
   token: [1, 0, -.9], footer: [1, 0, -.9],
 };
-let assets, noise;
+let assets, noise, bedAsset;
+const backgroundLight = .36;
+const dimmed = new WeakMap();
+
+// Keep the HDRI and foreground lighting intact, including during crossfades.
+function dimBackground(material) {
+  const compile = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => key + '-dim';
+  material.onBeforeCompile = function(shader, renderer) {
+    compile.call(this,shader,renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>',
+      'gl_FragColor.rgb *= '+backgroundLight+';\n#include <tonemapping_fragment>');
+  };
+}
+
+function stageClone(source, dark) {
+  const group = source.clone();
+  if (dark) group.traverse(o => {
+    if (!o.isMesh) return;
+    const src = o.material;
+    if (!dimmed.has(src)) {
+      const mat = src.clone();
+      mat.onBeforeCompile = src.onBeforeCompile;
+      dimBackground(mat);
+      dimmed.set(src,mat);
+    }
+    o.material = dimmed.get(src);
+  });
+  return group;
+}
+
+function distantBanks() {
+  const positions=[], colors=[], indices=[];
+  const segments=384;
+  for(let i=0;i<=segments;i++){
+    const a=i/segments*Math.PI*2;
+    const ridge=.96+.27*Math.sin(5*a)+.14*Math.cos(13*a)+.08*Math.sin(39*a)+.035*Math.cos(97*a);
+    const radius=13.2+.65*Math.cos(7*a)+.32*Math.sin(17*a);
+    const shade=.85+.12*Math.sin(11*a)+.055*Math.cos(67*a);
+    for(const [offset,y,t] of [[-1.5,-.24,.34],[-.62,ridge*.6,.56],[0,ridge,1],[.9,-.18,.53]]){
+      positions.push(Math.sin(a)*(radius+offset),y,Math.cos(a)*(radius+offset));
+      colors.push(.43*shade*t,.33*shade*t,.22*shade*t);
+    }
+    if(i<segments) for(let j=i*4;j<i*4+3;j++) indices.push(j,j+1,j+4,j+4,j+1,j+5);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);
+  const ridge=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));
+  ridge.name='Distant banks';
+  return ridge;
+}
 function loadStage() {
   if (assets) return assets;
   const light = new EXRLoader().loadAsync('./assets/Environment_HDRI0000.exr').then(tex => {
@@ -199,7 +252,7 @@ export function mountStage(scene, camera, chapter) {
     root.position.set(0,-6.93,29.47);
   }
   scene.add(root);
-  const releaseGarden=mountSplats(root,camera);
+  const dark = chapter!=='hero';
   scene.background = new THREE.Color(0xafa091);
   scene.fog = new THREE.FogExp2(0xe6c9a8,.014/scale);
   scene.environmentIntensity = .33;
@@ -231,19 +284,40 @@ export function mountStage(scene, camera, chapter) {
   const water = makeWater(time, chapter==='hero');
   root.add(water);
   atmosphere(root,time,pov);
+  root.add(distantBanks());
+  if (dark) {
+    const materials = new Set();
+    root.traverse(o => { if (o.material) materials.add(o.material); });
+    materials.forEach(dimBackground);
+  }
+  const releaseGarden=mountSplats(root,camera,dark ? backgroundLight : 1);
   const before = scene.onBeforeRender;
   scene.onBeforeRender = function(...args) {
     time.value = performance.now()*.001;
     before.apply(this,args);
   };
   // Keep the panorama out of the background, including in the water pass.
-  let disposed = false, shared;
+  let disposed = false, shared, bed;
+  const bank=root.getObjectByName('OJO Shoreline');
+  if (bank) {
+    bedAsset ??= new GLTFLoader().loadAsync('./assets/3D_Objects/GardenBed.glb').then(({scene})=>{
+      scene.traverse(o=>{
+        if(o.isMesh) o.material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+      });
+      return scene;
+    });
+    bedAsset.then(source=>{
+      if(disposed) return;
+      bed=stageClone(source,dark);
+      bank.add(bed);
+    }).catch(err=>console.warn('OJO garden bed',err));
+  }
   loadStage().then(([light,props]) => {
     if (disposed) return;
     if (light.status==='fulfilled') scene.environment=light.value;
     else console.warn('OJO HDRI',light.reason);
     if (props.status==='fulfilled') {
-      shared=props.value.clone();
+      shared=stageClone(props.value,dark);
       root.add(shared);
     } else console.warn('OJO props',props.reason);
   });
@@ -251,6 +325,7 @@ export function mountStage(scene, camera, chapter) {
     if (disposed) return;
     disposed=true;
     scene.onBeforeRender=before;
+    if(bed) bank.remove(bed);
     releaseGarden();
     scene.remove(root);
     if (shared) root.remove(shared);

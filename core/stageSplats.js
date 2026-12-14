@@ -38,10 +38,11 @@ void main(){
 const fragmentShader=`
 varying vec4 colorAlpha;
 varying vec2 local;
+uniform float gardenLight;
 void main(){
   float alpha=colorAlpha.a*exp(-.5*dot(local,local));
   if(alpha<.00392) discard;
-  gl_FragColor=vec4(colorAlpha.rgb,alpha);
+  gl_FragColor=vec4(colorAlpha.rgb*gardenLight,alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -54,7 +55,7 @@ function createGarden(){
   geometry.setIndex(quad.index);
   geometry.setAttribute('position',quad.attributes.position);
   geometry.instanceCount=0;
-  const uniforms={garden:{value:null},viewportSize:{value:new THREE.Vector2()}};
+  const uniforms={garden:{value:null},viewportSize:{value:new THREE.Vector2()},gardenLight:{value:1}};
   const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,depthWrite:false});
   const garden={worker,geometry,material,users:0,pending:false,last:new THREE.Vector3()};
   worker.onerror=e=>console.warn('OJO garden',e.message);
@@ -77,7 +78,7 @@ function createGarden(){
   return garden;
 }
 
-export function mountSplats(root,camera){
+export function mountSplats(root,camera,light=1){
   if(new URLSearchParams(location.search).get('garden')==='0' || typeof Worker==='undefined') return ()=>{};
   const g=shared??=createGarden();
   g.users++;
@@ -97,6 +98,8 @@ export function mountSplats(root,camera){
   bank.add(mesh);
   const viewport=new THREE.Vector4(), axis=new THREE.Vector3(), mv=new THREE.Matrix4();
   mesh.onBeforeRender=(renderer,scene,cam)=>{
+    g.material.uniforms.gardenLight.value=light;
+    g.material.uniformsNeedUpdate=true;
     renderer.getCurrentViewport(viewport);
     g.material.uniforms.viewportSize.value.set(viewport.z,viewport.w);
     if(cam!==camera || g.pending || !g.material.uniforms.garden.value) return;
