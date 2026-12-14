@@ -3,16 +3,13 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 export const CHARACTER_ASSET_CONFIG = {
-  fbxUrl: './assets/3D_Objects/Character.fbx',
+  fbxUrl: './assets/3D_Objects/Character_Painter_23.fbx',
   textureDir: './assets/3D_Objects/CharacterTexture',
-  // Mude para true quando salvar os PNGs do Substance Painter em assets/3D_Objects/CharacterTexture/
-  useExternalTextures: false,
+  useExternalTextures: true,
   textures: {
-    baseColor: 'character_BaseColor.png',
-    normal: 'character_Normal.png',
-    roughness: 'character_Roughness.png',
-    metallic: 'character_Metallic.png',
-    emissive: 'character_Emissive.png',
+    baseColor: 'character_BaseColor.webp',
+    normal: 'character_Normal.webp',
+    orm: 'character_ORM.webp',
   },
   defaultHeightMeters: 1.8,
 };
@@ -97,15 +94,9 @@ export function loadCharacterTextures({ bustCache = false, forceLoad = false } =
   cachedTexturesPromise = Promise.all([
     loadOptionalTexture(`${dir}/${files.baseColor}${suffix}`, { srgb: true }),
     loadOptionalTexture(`${dir}/${files.normal}${suffix}`, { srgb: false }),
-    loadOptionalTexture(`${dir}/${files.roughness}${suffix}`, { srgb: false }),
-    loadOptionalTexture(`${dir}/${files.metallic}${suffix}`, { srgb: false }),
-    loadOptionalTexture(`${dir}/${files.emissive}${suffix}`, { srgb: true }),
-  ]).then(([baseColor, normal, roughness, metallic, emissive]) => ({
-    baseColor,
-    normal,
-    roughness,
-    metallic,
-    emissive,
+    loadOptionalTexture(`${dir}/${files.orm}${suffix}`),
+  ]).then(([baseColor, normal, orm]) => ({
+    baseColor, normal, occlusion: orm, roughness: orm, metallic: orm,
   }));
 
   return cachedTexturesPromise;
@@ -122,6 +113,7 @@ export function applyTexturesToCharacterMaterial(material, texSet) {
     material.normalScale.set(1, 1);
   }
 
+  material.aoMap = texSet.occlusion || null;
   material.roughnessMap = texSet.roughness || null;
   material.roughness = texSet.roughness ? 1.0 : 0.42;
 
@@ -169,12 +161,23 @@ function fetchCharacterTemplate() {
       CHARACTER_ASSET_CONFIG.fbxUrl,
       (fbxRoot) => {
         const curvesToRemove = [];
+        const mappedUVs = new Set();
         fbxRoot.traverse((node) => {
           if (node.isLine || node.isLineSegments || node.type === 'Line') {
             curvesToRemove.push(node);
           } else if (node.isMesh) {
             if (node.geometry && !node.geometry.attributes.normal) {
               node.geometry.computeVertexNormals();
+            }
+            // Atlas 2x2 gerado por tools/prepare_character.py. Cada malha ocupa um UDIM.
+            const uv = node.geometry.attributes.uv;
+            if (uv && !mappedUVs.has(uv)) {
+              const tile = Math.floor(uv.getX(0));
+              for (let i = 0; i < uv.count; i++) {
+                uv.setXY(i, (uv.getX(i) - tile + tile % 2) / 2,
+                  (uv.getY(i) + Math.floor(tile / 2)) / 2);
+              }
+              mappedUVs.add(uv);
             }
             node.frustumCulled = false;
             node.castShadow = true;
