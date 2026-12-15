@@ -8,17 +8,17 @@
   align-items: center;
   gap: var(--ds-space-xs);
   font-family: var(--ds-font-mono);
-  font-size: var(--ds-size-mono-sm);
-  letter-spacing: var(--ds-tracking-mono-wide);
+  font-size: var(--ds-label-size);
+  letter-spacing: var(--ds-label-spacing);
   text-transform: uppercase;
   color: var(--ds-text-secondary);
 }
 
 .ds-eyebrow::before {
   content: '';
-  width: clamp(22px, calc(2 * var(--u)), 36px);
+  width: clamp(32px, calc(2.5 * var(--u)), 80px);
   height: 1px;
-  background: currentColor;
+  background: var(--ds-rule);
   flex-shrink: 0;
 }
 
@@ -55,9 +55,9 @@
 .ds-body-editorial {
   font-family: var(--ds-font-sans);
   font-size: var(--ds-size-body-lg);
-  line-height: var(--ds-leading-relaxed);
+  line-height: 1.35;
   letter-spacing: var(--ds-tracking-body);
-  color: var(--ds-text-secondary);
+  color: var(--ds-text-primary);
   margin: 0;
 }
 
@@ -143,15 +143,15 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 34px;
-  padding: 0 16px;
-  border-radius: var(--ds-radius-pill);
-  border: 1px solid var(--ds-border-default);
+  min-height: var(--ds-control-height);
+  padding: 0 clamp(12px, var(--ds-space-xs), 20px);
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--ds-rule) 72%, transparent);
   background: transparent;
-  color: var(--ds-text-secondary);
+  color: var(--ds-text-primary);
   font-family: var(--ds-font-mono);
-  font-size: var(--ds-size-mono-xs);
-  letter-spacing: 0.16em;
+  font-size: var(--ds-label-size);
+  letter-spacing: var(--ds-label-spacing);
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;

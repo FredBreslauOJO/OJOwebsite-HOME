@@ -183,7 +183,7 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 }
 
 .ojo-global-topbar[data-topbar-theme="dark"] {
-  --topbar-ink: #f3f0ea;
+  --topbar-ink: #fff;
   --topbar-muted: rgba(243, 240, 234, 0.64);
   --topbar-border: rgba(243, 240, 234, 0.34);
   --topbar-pill-bg: rgba(10, 12, 17, 0.30);
@@ -206,7 +206,7 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 
 .ojo-global-topbar {
   width: 100%;
-  height: clamp(56px, calc(3.8 * var(--u)), 82px);
+  height: clamp(56px, calc(3 * var(--u)), 96px);
   color: var(--topbar-ink);
   background: transparent;
   border-bottom: 1px solid transparent;
@@ -244,7 +244,7 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: clamp(12px, calc(1.55 * var(--u)), 28px);
+  gap: clamp(12px, var(--u), 32px);
 }
 
 .ojo-gnav__item--has-menu {
@@ -257,21 +257,26 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   position: relative;
   padding: 6px 0;
   font-family: var(--ds-font-mono);
-  font-size: clamp(8.5px, calc(0.52 * var(--u)), 10.5px);
-  letter-spacing: 0.19em;
+  font-size: var(--ds-label-size);
+  letter-spacing: var(--ds-label-spacing);
   text-transform: uppercase;
   text-decoration: none;
-  color: var(--topbar-muted);
+  color: var(--topbar-ink);
   transition: color 0.38s ease;
 }
 
 .ojo-gnav__link--has-caret {
+  outline: 1px solid color-mix(in srgb, var(--ds-rule) 65%, transparent);
+  outline-offset: 3px;
+  border-radius: 1px;
+  padding-block: 1px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
 .ojo-gnav__caret {
+  color: var(--ds-rule);
   font-size: 8px;
   line-height: 1;
   opacity: 0.72;
@@ -430,10 +435,10 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 }
 
 .ojo-gnav__logo {
-  width: clamp(58px, calc(3.75 * var(--u)), 90px);
+  width: clamp(52px, calc(2.5 * var(--u)), 80px);
   height: auto;
   display: block;
-  filter: grayscale(100%) contrast(1.08);
+  filter: none;
   transition:
     filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -793,11 +798,13 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
    WELCOME INDEX (Rota Principal /)
    ========================================================================== */
 .ojo-welcome {
+  --ds-text-primary: #fff;
+  --ds-text-secondary: rgb(255 255 255 / 86%);
   position: relative;
   width: 100vw;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: clamp(110px, calc(9 * var(--u)), 160px) var(--ds-page-margin-x) clamp(48px, calc(4 * var(--u)), 80px);
+  padding: clamp(88px, calc(4 * var(--u)), 128px) var(--ds-page-margin-x) clamp(110px, 10dvh, 160px);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -840,11 +847,12 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 .ojo-welcome__content {
   position: relative;
   z-index: 2;
-  max-width: clamp(320px, calc(46 * var(--u)), 860px);
+  width: var(--ds-editorial-width);
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(20px, var(--ds-space-md), 34px);
+  gap: clamp(16px, calc(1.25 * var(--u)), 40px);
   transform-style: preserve-3d;
 }
 
@@ -854,13 +862,28 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 .ojo-welcome__headline { white-space: pre-line; }
-.ojo-welcome__intro { max-width: 580px; }
+.ojo-welcome__subintro {
+  margin: calc(-.5 * var(--u)) 0 0;
+  color: var(--ds-text-secondary);
+  font: 400 var(--ds-size-body-lg)/1.35 var(--ds-font-sans);
+}
+
+.ojo-welcome__actions .ds-btn-circle__label,
+.ojo-global-topbar .ds-lang-switch {
+  font-size: var(--ds-label-size);
+  letter-spacing: var(--ds-label-spacing);
+  word-spacing: normal;
+}
+
+.ojo-welcome__actions .ds-btn-circle__icon {
+  border-color: var(--ds-rule);
+}
 
 .ojo-welcome__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 28px;
+  gap: 16px;
   margin-top: 8px;
 }
 

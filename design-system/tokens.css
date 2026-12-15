@@ -50,23 +50,23 @@
   --ds-weight-medium: 500;
   --ds-weight-semibold: 600;
 
-  --ds-size-display-hero: clamp(34px, calc(2.85 * var(--u)), 68px);
+  --ds-size-display-hero: clamp(36px, calc(2.5 * var(--u)), 80px);
   --ds-size-display-xl: clamp(28px, calc(2.15 * var(--u)), 52px);
   --ds-size-display-lg: clamp(24px, calc(1.75 * var(--u)), 40px);
   --ds-size-heading-md: clamp(18px, calc(1.15 * var(--u)), 24px);
-  --ds-size-body-lg: clamp(15px, calc(0.88 * var(--u)), 18px);
+  --ds-size-body-lg: clamp(15px, calc(.625 * var(--u)), 20px);
   --ds-size-body-md: clamp(13.5px, calc(0.75 * var(--u)), 15.5px);
   --ds-size-mono-md: clamp(9.5px, calc(0.54 * var(--u)), 11px);
   --ds-size-mono-sm: clamp(8.5px, calc(0.50 * var(--u)), 10px);
   --ds-size-mono-xs: clamp(8px, calc(0.46 * var(--u)), 9.5px);
 
-  --ds-tracking-display: 0.055em;
+  --ds-tracking-display: -0.018em;
   --ds-tracking-heading: 0.03em;
   --ds-tracking-mono-wide: 0.20em;
   --ds-tracking-mono-base: 0.13em;
   --ds-tracking-body: 0.01em;
 
-  --ds-leading-tight: 1.08;
+  --ds-leading-tight: 1;
   --ds-leading-snug: 1.25;
   --ds-leading-relaxed: 1.75;
   --ds-leading-mono: 1.95;
@@ -76,6 +76,11 @@
   --vh-rows: 45;
   --ds-grid-columns: 80;
   --ds-page-margin-x: calc(4 * var(--u));
+  --ds-editorial-width: clamp(360px, calc(20 * var(--u)), 640px);
+  --ds-label-size: clamp(10px, calc(5 * var(--u) / 12), 14px);
+  --ds-label-spacing: .025em;
+  --ds-rule: #efa623;
+  --ds-control-height: clamp(36px, calc(1.5 * var(--u)), 48px);
   --ds-page-margin-top: calc(1 * var(--u));
   --ds-content-max-w: calc(72 * var(--u));
 
@@ -141,6 +146,7 @@
 @media (max-width: 860px) {
   :root {
     --ds-grid-columns: 12;
+    --ds-editorial-width: min(100%, 480px);
     --ds-page-margin-x: 20px;
     --ds-content-max-w: calc(100vw - 40px);
     --ds-size-display-hero: clamp(30px, 8.5vw, 42px);
