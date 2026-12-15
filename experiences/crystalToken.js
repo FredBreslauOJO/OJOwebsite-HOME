@@ -896,7 +896,7 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   }
 
   function triggerVariationSimulation() {
-    playExperienceCue(659.25);
+    playExperienceCue('variation', 659.25);
     readingEl?.classList.add('is-refreshing');
     setTimeout(() => readingEl?.classList.remove('is-refreshing'), 240);
 

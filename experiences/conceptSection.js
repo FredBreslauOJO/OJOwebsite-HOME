@@ -798,7 +798,7 @@ function createSensoryAudio() {
     ctx ??= ensureAudioContext();
   }
 
-  function tone(freq, start, amplitude, tail, attack = 0.32, vibrato = false) {
+  function tone(channel, freq, start, amplitude, tail, attack = 0.32, vibrato = false) {
     const osc = ctx.createOscillator(), env = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.value = freq;
@@ -813,7 +813,7 @@ function createSensoryAudio() {
     env.gain.setValueAtTime(0, start);
     env.gain.linearRampToValueAtTime(amplitude, start + attack);
     env.gain.exponentialRampToValueAtTime(0.00001, start + tail);
-    osc.connect(env).connect(experienceOutput());
+    osc.connect(env).connect(experienceOutput(channel));
     osc.start(start);
     osc.stop(start + tail + 0.04);
   }
@@ -828,13 +828,13 @@ function createSensoryAudio() {
     const gain = CONCEPT_SENSES_CONFIG.tactileAudioGain;
     if (mineralShare > 0.45) {
       // Parciais inarmônicos e ataque curto de um sino suspenso.
-      tone(freq * 2, now, gain * 0.52, 4.2, 0.024);
-      tone(freq * 4.76, now, gain * 0.13, 1.9, 0.012);
-      tone(freq * 2.009, now + 0.07, gain * 0.18, 3.3, 0.05);
+      tone('crystals', freq * 2, now, gain * 0.52, 4.2, 0.024);
+      tone('crystals', freq * 4.76, now, gain * 0.13, 1.9, 0.012);
+      tone('crystals', freq * 2.009, now + 0.07, gain * 0.18, 3.3, 0.05);
     } else {
-      tone(freq, now, gain, 3.5, 0.29, true);
-      tone(freq * 2, now + 0.08, gain * 0.18, 2.5);
-      tone(freq * 3, now + 0.12, gain * 0.045, 1.6);
+      tone('plants', freq, now, gain, 3.5, 0.29, true);
+      tone('plants', freq * 2, now + 0.08, gain * 0.18, 2.5);
+      tone('plants', freq * 3, now + 0.12, gain * 0.045, 1.6);
     }
   }
 
@@ -843,7 +843,7 @@ function createSensoryAudio() {
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden || ctx?.state !== 'running') return;
     lastGrainTime = ctx.currentTime + 1.5;
     [146.83, 220, 329.63].forEach((freq,i) =>
-      tone(freq, ctx.currentTime + i * 0.38, CONCEPT_SENSES_CONFIG.tactileAudioGain * 0.65, 4.2));
+      tone('bloom', freq, ctx.currentTime + i * 0.38, CONCEPT_SENSES_CONFIG.tactileAudioGain * 0.65, 4.2));
   }
 
   return { unlock, playBrushGrain, playStageCompleteChord };

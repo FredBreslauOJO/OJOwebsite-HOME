@@ -1,3 +1,4 @@
+import { channelOutput, mixGain } from './audioMix.js';
 export const AUDIO_CONFIG = {
   ambienceVolume: 0.12,
   transitionVolume: 0.10,
@@ -71,13 +72,13 @@ function playFallbackHtmlAudio(url, volume) {
   el.play().catch(() => {});
 }
 
-async function triggerSound(key, volume, isDirectGesture = false) {
+async function triggerSound(key, volume, isDirectGesture, channel) {
   if (volume <= 0.001 || (experienceBar && muted)) return;
 
   const ctx = ensureAudioContext();
   if (experienceBar && ctx?.state !== 'running') return;
   if (!ctx) {
-    playFallbackHtmlAudio(AUDIO_PATHS[key], volume);
+    playFallbackHtmlAudio(AUDIO_PATHS[key], volume * mixGain(channel));
     return;
   }
 
@@ -95,7 +96,7 @@ async function triggerSound(key, volume, isDirectGesture = false) {
 
   const buffer = decodedBuffers[key] || (await decodeIfNeeded(key));
   if (!buffer) {
-    if (isDirectGesture) playFallbackHtmlAudio(AUDIO_PATHS[key], volume);
+    if (isDirectGesture) playFallbackHtmlAudio(AUDIO_PATHS[key], volume * mixGain(channel));
     return;
   }
 
@@ -106,7 +107,7 @@ async function triggerSound(key, volume, isDirectGesture = false) {
   gainNode.gain.value = volume;
 
   source.connect(gainNode);
-  gainNode.connect(experienceBar ? experienceOutput() : ctx.destination);
+  gainNode.connect(channelOutput(channel, experienceBar ? experienceOutput() : ctx.destination));
   source.start(0);
 }
 
@@ -114,19 +115,19 @@ export function playTransitionSound() {
   const now = performance.now();
   if (now - lastTransitionPlayMs < 65) return;
   lastTransitionPlayMs = now;
-  triggerSound('transition', AUDIO_CONFIG.transitionVolume, true);
+  triggerSound('transition', AUDIO_CONFIG.transitionVolume, true, 'transition');
 }
 
 export function playSliderHoverSound() {
   const now = performance.now();
   if (now - lastHoverPlayMs < 38) return;
   lastHoverPlayMs = now;
-  triggerSound('sliderHover', AUDIO_CONFIG.sliderHoverVolume, false);
+  triggerSound('sliderHover', AUDIO_CONFIG.sliderHoverVolume, false, 'hover');
 }
 
 export function playSliderClickSound() {
   lastHoverPlayMs = performance.now();
-  triggerSound('sliderHover', AUDIO_CONFIG.sliderHoverVolume, true);
+  triggerSound('sliderHover', AUDIO_CONFIG.sliderHoverVolume, true, 'click');
 }
 
 export function initUIAudio({ eventBus } = {}) {
@@ -167,7 +168,7 @@ let loadingAmbience = false;
 let volume = 0.85;
 let muted = false;
 
-export function experienceOutput() {
+export function experienceOutput(channel) {
   const ctx = ensureAudioContext();
   if (!ctx) return null;
   if (!master) {
@@ -175,7 +176,7 @@ export function experienceOutput() {
     master.gain.value = 0;
     master.connect(ctx.destination);
   }
-  return master;
+  return channel ? channelOutput(channel, master) : master;
 }
 
 function syncExperienceSound() {
@@ -218,7 +219,7 @@ function syncExperienceSound() {
   const bed = ctx.createGain();
   bed.gain.value = 0;
   bed.gain.setTargetAtTime(AUDIO_CONFIG.ambienceVolume, ctx.currentTime, 0.7);
-  ambience.connect(bed).connect(master);
+  ambience.connect(bed).connect(experienceOutput('ambience'));
   ambience.start();
 }
 
@@ -236,7 +237,7 @@ export function setExperienceAudio(bar) {
   syncExperienceSound();
 }
 
-export function playExperienceCue(frequency) {
+export function playExperienceCue(channel, frequency) {
   const ctx = audioCtx;
   if (!experienceBar || muted || document.hidden || ctx?.state !== 'running') return;
   const osc = ctx.createOscillator(), env = ctx.createGain();
@@ -245,7 +246,7 @@ export function playExperienceCue(frequency) {
   env.gain.setValueAtTime(0, now);
   env.gain.linearRampToValueAtTime(0.055, now + 0.05);
   env.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
-  osc.connect(env).connect(master);
+  osc.connect(env).connect(experienceOutput(channel));
   osc.start(now);
   osc.stop(now + 1.7);
 }

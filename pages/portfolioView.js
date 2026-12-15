@@ -1,3 +1,4 @@
+import { channelOutput, mixGain, onMixChange } from '../ui/audioMix.js';
 import { gsap } from 'gsap';
 import {
   DEFAULT_PORTFOLIO_SLUG,
@@ -151,7 +152,7 @@ function playSlideSwoosh(direction = 1, isMuted = false, masterSlider = sessionM
       gain.gain.value = effectiveGain;
 
       source.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(channelOutput('swoosh', ctx.destination));
       source.start(0);
 
       const entry = { source, gain };
@@ -170,7 +171,7 @@ function playSlideSwoosh(direction = 1, isMuted = false, masterSlider = sessionM
     if (voice) {
       voice.pause();
       voice.currentTime = 0;
-      voice.volume = effectiveGain;
+      voice.volume = clamp(effectiveGain * mixGain('swoosh'), 0, 1);
       voice.playbackRate = rate;
       voice.play().catch(() => {});
     }
@@ -718,7 +719,7 @@ export function renderPortfolioView({
       vc.fadeTween?.kill();
       vc.gainProxy.vol = perceptualGain;
       vc.el.muted = false;
-      vc.el.volume = perceptualGain;
+      applyVideoMix(vc);
       if (vc.el.paused) {
         vc.el.play().catch(() => {});
       }
@@ -726,6 +727,12 @@ export function renderPortfolioView({
 
     syncTopbarAudioState();
   }
+
+  // Scale the current envelope without restarting playback or cancelling fades.
+  function applyVideoMix(vc) {
+    vc.el.volume = clamp(vc.gainProxy.vol * mixGain(vc.mixChannel), 0, 1);
+  }
+  const offMix = onMixChange(() => allVideoControllers.forEach(applyVideoMix));
 
   const offMasterVolBus = eventBus.on('audio:master-volume', ({ slider }) => {
     if (typeof slider === 'number' && Math.abs(slider - masterSlider) > 0.001) {
@@ -753,7 +760,7 @@ export function renderPortfolioView({
             duration: 0.34,
             ease: 'sine.inOut',
             onUpdate: () => {
-              vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+              applyVideoMix(vc);
             },
             onComplete: () => {
               vc.el.muted = true;
@@ -781,14 +788,14 @@ export function renderPortfolioView({
         vc.fadeTween?.kill();
         if (vc.inEvidence) {
           vc.el.muted = false;
-          vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+          applyVideoMix(vc);
           vc.el.play().catch(() => {});
           vc.fadeTween = gsap.to(vc.gainProxy, {
             vol: getTargetVideoGain(),
             duration: 0.48,
             ease: 'sine.out',
             onUpdate: () => {
-              if (!userMuted) vc.el.volume = clamp(vc.gainProxy.vol, 0, 1);
+              if (!userMuted) applyVideoMix(vc);
             },
           });
         }
@@ -822,13 +829,13 @@ export function renderPortfolioView({
       }
 
       if (wasInEvidence && !vid.paused && !vid.muted && Math.abs(mediaObj.gainProxy.vol - targetGain) <= 0.015) {
-        vid.volume = targetGain;
+        vid.volume = clamp(targetGain * mixGain(mediaObj.mixChannel), 0, 1);
         syncTopbarAudioState();
         return;
       }
 
       vid.muted = false;
-      vid.volume = clamp(mediaObj.gainProxy.vol, 0, 1);
+      applyVideoMix(mediaObj);
       const playPromise = vid.play();
 
       if (playPromise !== undefined) {
@@ -849,7 +856,7 @@ export function renderPortfolioView({
               ease: 'sine.out',
               onUpdate: () => {
                 if (!userMuted && mediaObj.inEvidence) {
-                  vid.volume = clamp(mediaObj.gainProxy.vol, 0, 1);
+                  applyVideoMix(mediaObj);
                 }
               },
             });
@@ -885,7 +892,7 @@ export function renderPortfolioView({
         duration: VIDEO_AUDIO_CONFIG.fadeOutSec,
         ease: 'sine.inOut',
         onUpdate: () => {
-          vid.volume = clamp(mediaObj.gainProxy.vol, 0, 1);
+          applyVideoMix(mediaObj);
         },
         onComplete: () => {
           vid.volume = 0;
@@ -1005,7 +1012,7 @@ export function renderPortfolioView({
     allVideoControllers.delete(mediaObj);
   }
 
-  function createMediaWrapper(mediaSpec, { preloadMode = 'auto' } = {}) {
+  function createMediaWrapper(mediaSpec, { preloadMode = 'auto', mixChannel = 'cover' } = {}) {
     if (!mediaSpec || mediaSpec.type === 'none' || !mediaSpec.src) return null;
 
     if (mediaSpec.type === 'video') {
@@ -1034,6 +1041,7 @@ export function renderPortfolioView({
 
       const controller = {
         el: vid,
+        mixChannel,
         isVideo: true,
         inEvidence: false,
         gainProxy: { vol: 0 },
@@ -1347,7 +1355,7 @@ export function renderPortfolioView({
         ensureLoaded() {
           if (entry.loaded || destroyed) return;
           entry.loaded = true;
-          const mObj = createMediaWrapper(itemSpec, { preloadMode: 'metadata' });
+          const mObj = createMediaWrapper(itemSpec, { preloadMode: 'metadata', mixChannel: 'gallery' });
           if (mObj) {
             entry.mediaObj = mObj;
             wrap.insertBefore(mObj.el, dimEl);
@@ -1860,6 +1868,7 @@ export function renderPortfolioView({
 
   const cleanup = () => {
     destroyed = true;
+    offMix();
     offMasterVolBus();
     offCatalogHydrate();
     clearTransitionTimers();

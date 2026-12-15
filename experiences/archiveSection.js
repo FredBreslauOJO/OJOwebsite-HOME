@@ -69,7 +69,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
         gain.gain.linearRampToValueAtTime(0.032, now + idx * 0.045 + 0.14);
         gain.gain.exponentialRampToValueAtTime(0.0004, now + (mode === 'release' ? 2.6 : 1.4));
         osc.connect(gain);
-        gain.connect(experienceOutput());
+        gain.connect(experienceOutput(mode === 'release' ? 'release' : 'follow'));
         osc.start(now + idx * 0.045);
         osc.stop(now + (mode === 'release' ? 2.7 : 1.5));
       });

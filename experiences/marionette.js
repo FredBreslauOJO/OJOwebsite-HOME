@@ -161,7 +161,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     celloFilter.type = 'lowpass'; celloFilter.frequency.value = 260;
     celloGain.gain.value = 0;
     celloOsc1.connect(celloFilter); celloOsc2.connect(celloFilter);
-    celloFilter.connect(celloGain); celloGain.connect(experienceOutput());
+    celloFilter.connect(celloGain); celloGain.connect(experienceOutput('cello'));
     celloOsc1.start(); celloOsc2.start();
   }
 
@@ -187,7 +187,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     osc.frequency.exponentialRampToValueAtTime(72, now + 0.22);
     g.gain.setValueAtTime(0.08 + sev * 0.06, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-    osc.connect(g); g.connect(experienceOutput());
+    osc.connect(g); g.connect(experienceOutput('yank'));
     osc.start(now); osc.stop(now + 0.26);
   }
 
@@ -204,7 +204,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       osc.frequency.setValueAtTime(f, now + idx * 0.05);
       g.gain.setValueAtTime(0.075, now + idx * 0.05);
       g.gain.exponentialRampToValueAtTime(0.0006, now + (isFinal ? 4.2 : 1.3));
-      osc.connect(g); g.connect(experienceOutput());
+      osc.connect(g); g.connect(experienceOutput('rupture'));
       osc.start(now + idx * 0.05); osc.stop(now + (isFinal ? 4.3 : 1.35));
     });
   }
@@ -222,7 +222,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       g.gain.setValueAtTime(0.06, now + idx * 0.04);
       g.gain.exponentialRampToValueAtTime(0.0008, now + 1.4);
       osc.connect(g);
-      g.connect(experienceOutput());
+      g.connect(experienceOutput('capture'));
       osc.start(now + idx * 0.04);
       osc.stop(now + 1.45);
     });
@@ -240,7 +240,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       g.gain.setValueAtTime(0.055, now + idx * 0.045);
       g.gain.exponentialRampToValueAtTime(0.0005, now + 2.8);
       osc.connect(g);
-      g.connect(experienceOutput());
+      g.connect(experienceOutput('absorb'));
       osc.start(now + idx * 0.045);
       osc.stop(now + 2.9);
     });

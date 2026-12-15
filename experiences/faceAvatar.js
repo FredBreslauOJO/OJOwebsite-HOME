@@ -182,7 +182,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
       if (stats.syncProgress >= 100) {
         stats.completedOnce = true;
-        playExperienceCue(392);
+        playExperienceCue('face', 392);
         statusText.textContent = 'Sincronia concluída!';
         telemetry.updateMetrics({
           faceCompleted: true,

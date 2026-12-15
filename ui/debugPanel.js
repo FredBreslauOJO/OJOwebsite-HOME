@@ -2,7 +2,8 @@ import { opticalEngine, OPTICAL_CONFIG, dofSettings, editingDof } from '../core/
 import { mountDofPanel } from './dofPanel.js';
 import { UI_CHAPTERS } from './uiConfig.js';
 import { SCROLLBAR_PARAMS } from './curvedScrollbar.js';
-import { AUDIO_CONFIG } from './uiAudio.js';
+import { mix } from './audioMix.js';
+import { mountAudioMixPanel } from './audioMixPanel.js';
 
 import { UI_DYNAMICS } from './uiDynamics.js';
 
@@ -360,6 +361,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
           <div id="ojoPerf" style="font:11px/1.6 monospace; font-variant-numeric:tabular-nums"></div>
         </div>
         <div class="ojo-debug-header-actions">
+          <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnOpenMix">Áudio</button>
           <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnOpenGrain">Grain + Luz</button>
           <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnOpenDof">DOF</button>
           <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnCopyDebugPreset">
@@ -399,25 +401,6 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
             </div>
           </div>
 
-          <div class="ojo-m-section">
-            <span class="ojo-m-kicker">AUDIO · UI & TRANSITIONS</span>
-
-            <label class="ojo-dbg-ctrl">
-              <div class="ojo-dbg-row">
-                <span>Volume Transição (Rotas & Cenas)</span>
-                <strong id="valAudioTrans">${Math.round(AUDIO_CONFIG.transitionVolume * 100)}%</strong>
-              </div>
-              <input type="range" id="rngAudioTrans" min="0" max="1.5" step="0.05" value="${AUDIO_CONFIG.transitionVolume}" />
-            </label>
-
-            <label class="ojo-dbg-ctrl">
-              <div class="ojo-dbg-row">
-                <span>Volume Slider (Hover/Click)</span>
-                <strong id="valAudioHover">${Math.round(AUDIO_CONFIG.sliderHoverVolume * 100)}%</strong>
-              </div>
-              <input type="range" id="rngAudioHover" min="0" max="1.5" step="0.05" value="${AUDIO_CONFIG.sliderHoverVolume}" />
-            </label>
-          </div>
 
           <div class="ojo-m-section">
             <span class="ojo-m-kicker">VELOCIDADE & FÍSICA DOS ELEMENTOS</span>
@@ -588,6 +571,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
     frameTimes = [];
   }
   let lastReport = 0;
+  mountAudioMixPanel(overlay, () => setOpen(false));
   const openDof = overlay.querySelector('#btnOpenDof');
   const dof = mountDofPanel(UI_CHAPTERS, eventBus, dofSettings, overlay, () => {
     setOpen(true);
@@ -617,7 +601,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   }).observe(document.body, { attributes:true, attributeFilter:['class'] });
 
   function setOpen(nextState) {
-    overlay.classList.remove('is-dof', 'is-grain');
+    overlay.classList.remove('is-dof', 'is-grain', 'is-mix');
     dof.classList.remove('shown');
     isOpen = Boolean(nextState);
     frameTimes = [];
@@ -647,8 +631,6 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
     });
   }
 
-  bindSlider('rngAudioTrans', 'valAudioTrans', AUDIO_CONFIG, 'transitionVolume', (v) => `${Math.round(v * 100)}%`);
-  bindSlider('rngAudioHover', 'valAudioHover', AUDIO_CONFIG, 'sliderHoverVolume', (v) => `${Math.round(v * 100)}%`);
 
   bindSlider('rngSceneSpeed', 'valSceneSpeed', UI_DYNAMICS, 'globalSceneSpeed', (v) => `${v.toFixed(2)}x`, (v) => {
     eventBus.emit('debug:speedChange', { speed: v });
@@ -728,7 +710,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
       OPTICAL_CONFIG: { ...OPTICAL_CONFIG },
       DOF: dofSettings.stages,
       UI_DYNAMICS: { ...UI_DYNAMICS },
-      AUDIO_CONFIG: { ...AUDIO_CONFIG },
+      audioMix: { ...mix },
       SCROLLBAR_PARAMS: {
         mainOmega: SCROLLBAR_PARAMS.mainOmega,
         echoOmega: SCROLLBAR_PARAMS.echoOmega,
