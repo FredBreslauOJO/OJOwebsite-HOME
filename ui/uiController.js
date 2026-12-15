@@ -36,8 +36,6 @@ export function initUI({ eventBus, i18n }) {
           <p class="ojo-body ojo-z-item" id="ojoBody"></p>
           <p class="ojo-concept ojo-z-item" id="ojoReflectionQuestion"></p>
 
-          <div class="ojo-live-metric ojo-z-item" id="ojoLiveMetric" style="display:none"></div>
-
           <div class="ojo-cta-group ojo-z-item">
             <button type="button" class="ojo-circle-cta" id="ojoPrimaryCta">
               <span class="ojo-circle-icon">${HARPOON_ARROW_SVG}</span>
@@ -47,6 +45,10 @@ export function initUI({ eventBus, i18n }) {
 
           <div class="ojo-sub-actions ojo-z-item" id="ojoSubActions"></div>
         </section>
+
+        <div class="ojo-live-metric ojo-z-item" id="ojoLiveMetric" hidden>
+          <span></span><strong></strong>
+        </div>
 
         <aside class="ojo-case-card" id="ojoCaseCard">
           <div class="ojo-case-backdrop" aria-hidden="true">
@@ -318,9 +320,7 @@ export function initUI({ eventBus, i18n }) {
       });
     }
 
-    if (!ch.liveMetricSelector) {
-      metricEl.style.display = 'none';
-    }
+    updateMetric();
 
     const fc = ch.featuredCase;
     shell.classList.toggle('has-featured-case', Boolean(fc && !ch.hideEditorialHud));
@@ -444,15 +444,32 @@ export function initUI({ eventBus, i18n }) {
     }
   });
 
-  setInterval(() => {
-    if (!document.body.classList.contains('is-experience-route')) return;
-    if (!currentChapter.liveMetricSelector) return;
-    const srcEl = document.querySelector(currentChapter.liveMetricSelector);
-    if (srcEl) {
-      metricEl.style.display = 'inline-block';
-      metricEl.textContent = currentChapter.liveMetricTemplate.replace('{val}', srcEl.textContent.trim());
+  function updateMetric() {
+    const { liveMetricSelector, liveMetricTemplate, metricMax } = currentChapter;
+    const source = liveMetricSelector && document.querySelector(liveMetricSelector);
+    metricEl.hidden = !source;
+    if (!source) return;
+    const raw = source.textContent.trim();
+    const [label, value] = liveMetricTemplate.replace('{val}', raw).split(' · ');
+    const number = metricEl.lastElementChild;
+    if (number.textContent === value && metricEl.firstElementChild.textContent === label) return;
+    metricEl.firstElementChild.textContent = label;
+    number.textContent = value;
+    metricEl.classList.toggle('has-progress', Boolean(metricMax));
+    if (metricMax) {
+      const fraction = Math.max(0, Math.min(1, Number(raw) / metricMax));
+      metricEl.style.setProperty('--progress', String(fraction));
+      metricEl.setAttribute('role', 'progressbar');
+      metricEl.setAttribute('aria-label', label);
+      metricEl.setAttribute('aria-valuenow', Math.round(fraction * 100));
+      metricEl.setAttribute('aria-valuetext', value);
+    } else {
+      for (const attr of ['role', 'aria-label', 'aria-valuenow', 'aria-valuetext']) metricEl.removeAttribute(attr);
     }
-  }, 180);
+  }
+  setInterval(() => {
+    if (document.body.classList.contains('is-experience-route') && currentChapter.liveMetricSelector) updateMetric();
+  }, 100);
 
   window.addEventListener(
     'pointermove',

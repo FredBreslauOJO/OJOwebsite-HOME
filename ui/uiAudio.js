@@ -250,3 +250,33 @@ export function playExperienceCue(channel, frequency) {
   osc.start(now);
   osc.stop(now + 1.7);
 }
+
+// A single low note with a soft amplitude pulse, released without clicks.
+export function startHoldPulse() {
+  const ctx = ensureAudioContext();
+  if (!ctx) return () => {};
+  const bass = ctx.createOscillator();
+  const harmonic = ctx.createOscillator();
+  const pulse = ctx.createOscillator();
+  const depth = ctx.createGain(), shimmer = ctx.createGain();
+  const beat = ctx.createGain(), envelope = ctx.createGain();
+  bass.frequency.value = 65.41;
+  harmonic.frequency.value = 130.82;
+  shimmer.gain.value = 0.24;
+  pulse.frequency.value = 1.32;
+  depth.gain.value = 0.048;
+  beat.gain.value = 0.062;
+  pulse.connect(depth).connect(beat.gain);
+  bass.connect(beat);
+  harmonic.connect(shimmer).connect(beat);
+  beat.connect(envelope).connect(experienceOutput('hold'));
+  envelope.gain.value = 0;
+  envelope.gain.setTargetAtTime(1, ctx.currentTime, 0.018);
+  const oscillators = [bass, harmonic, pulse];
+  for (const osc of oscillators) osc.start();
+  return () => {
+    const now = ctx.currentTime;
+    envelope.gain.setTargetAtTime(0, now, 0.024);
+    for (const osc of oscillators) osc.stop(now + 0.15);
+  };
+}

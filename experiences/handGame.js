@@ -1,4 +1,4 @@
-import { playExperienceCue } from '../ui/uiAudio.js';
+import { playExperienceCue, startHoldPulse } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 
@@ -289,6 +289,24 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(ix, iy); ctx.stroke();
   }
 
+  let stopPulse = null;
+  let lastHandSeen = 0;
+  function releaseObject() {
+    pinchState.grabbedObject = null;
+    stopPulse?.();
+    stopPulse = null;
+  }
+  function loseHand() {
+    releaseObject();
+    pinchState.isPinching = false;
+    pinchState.hoveredObject = null;
+    pinchCursor.visible = false;
+  }
+  function onVisibilityChange() {
+    if (document.hidden) loseHand();
+  }
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
   function checkSlotSnap(obj) {
     for (const slot of targetSlots) {
       if (slot.occupiedBy) continue;
@@ -301,7 +319,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
         slot.innerDisc.material.color.setHex(0xb8ff57);
         slot.innerDisc.material.opacity = 0.38;
 
-        pinchState.grabbedObject = null;
+        releaseObject();
         stats.alignedCount++;
         playExperienceCue('hand', [293.66, 369.99, 440][stats.alignedCount - 1] || 440);
         countEl.textContent = String(stats.alignedCount);
@@ -368,6 +386,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       const buffered = pinchState.isPinching && (now - pinchState.lastPinchTime <= 250);
       if (target && ((!wasPinching && pinchState.isPinching) || buffered)) {
         pinchState.grabbedObject = target;
+        stopPulse = startHoldPulse();
         pinchState.grabStartObjPos.copy(target.position);
         pinchState.grabStartObjQuat.copy(target.quaternion);
         pinchState.grabStartHandQuat.copy(handQuat);
@@ -378,7 +397,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
 
     if (pinchState.grabbedObject) {
       if (!pinchState.isPinching) {
-        pinchState.grabbedObject = null;
+        releaseObject();
       } else {
         const obj = pinchState.grabbedObject;
         const newZ = THREE.MathUtils.clamp(
@@ -472,6 +491,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       const lmWorld = res.worldLandmarks?.[0];
       const side = res.handednesses?.[0]?.[0]?.categoryName || 'Right';
       if (lm2d && lmWorld) {
+        lastHandSeen = now;
         drawOverlay(lm2d);
         updateFromHand(lm2d, lmWorld, side, now);
       } else {
@@ -479,6 +499,8 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       }
     }
 
+    // Tolerate a few missed frames, including a stalled camera stream.
+    if (pinchState.grabbedObject && performance.now() - lastHandSeen > 250) loseHand();
     const dt = Math.min(clock.getDelta(), 0.05);
     const alpha = 1 - Math.exp(-dt * 18);
 
@@ -509,6 +531,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       }
     },
     pause() {
+      loseHand();
       running = false;
       cameraReady = false;
       btnCam.disabled = false;
@@ -517,6 +540,8 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       cameraManager.hidePreview();
     },
     destroy() {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      loseHand();
       releaseStage();
       destroyed = true;
       running = false;

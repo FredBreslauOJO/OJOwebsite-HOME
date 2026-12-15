@@ -19,8 +19,9 @@ export const channels = {
     crystals: ['Cristais · sinos', 35],
     bloom: ['Conclusão de área', 35],
   },
-  'Espelho e novos sentidos': {
+  'Sincronicidade e novos sentidos': {
     face: ['Sincronia do rosto', 30],
+    hold: ['Pulso grave · objeto na mão', 35],
     hand: ['Encaixe dos fragmentos', 30],
   },
   'Resistência': {

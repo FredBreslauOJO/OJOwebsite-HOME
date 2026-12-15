@@ -1499,10 +1499,19 @@ export function createConceptExperience(arg1, arg2) {
     camRig.orbitOffsetTheta = camRig.orbitOffsetPhi = 0;
   }
 
+  function advanceAfterGarden() {
+    if (finale?.advanced) return;
+    if (finale) finale.advanced = true;
+    bus?.emit?.('ui:navigate', { index: 2 });
+  }
+
   function revealFullBody(dt) {
     const f = finale;
     f.time += dt;
     const u = clamp((f.time - 0.75) / 4.2, 0, 1);
+    if (f.time >= 5.6 && !f.advanced && running && !document.hidden && isStageInteractive()) {
+      advanceAfterGarden();
+    }
     const ease = u * u * (3 - 2 * u);
     const span = Math.max(f.size.y / 0.72, (f.size.x + f.size.z * 0.3) / (camera.aspect * 0.82));
     const distance = span / (2 * Math.tan(THREE.MathUtils.degToRad(14))) + f.size.z / 2;
@@ -1733,7 +1742,7 @@ export function createConceptExperience(arg1, arg2) {
     nextActBtn?.addEventListener('pointerenter', () => playSliderHoverSound());
     nextActBtn?.addEventListener('click', () => {
       playSliderClickSound();
-      bus?.emit?.('ui:navigate', { index: 2 });
+      advanceAfterGarden();
     });
 
     updateHudDOM();

@@ -198,16 +198,48 @@
   text-wrap: pretty;
 }
 
-.ojo-live-metric {
-  height: calc(1 * var(--u));
-  line-height: calc(1 * var(--u));
-  font-family: var(--font-mono);
-  font-size: clamp(8px, calc(0.50 * var(--u)), 10px);
-  letter-spacing: 0.18em;
-  color: var(--ojo-accent);
-  border-left: 2px solid var(--ojo-accent);
-  padding-left: calc(0.5 * var(--u));
-  margin: 0 0 calc(1 * var(--u)) 0;
+.ojo-live-metric:not([hidden]) {
+  position: fixed;
+  bottom: clamp(18px, calc(2.1 * var(--u)), 36px);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: min(220px, 70vw);
+  padding: 13px 22px;
+  border: 1px solid #ffffff40;
+  border-radius: 32px;
+  color: #fff;
+  background: rgb(12 10 9 / 88%);
+  font: 400 clamp(11px, .62vw, 14px)/1.25 var(--ds-font-mono);
+  letter-spacing: .08em;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.ojo-live-metric strong {
+  font-size: 1.45em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.ojo-live-metric.has-progress { padding-bottom: 19px; }
+.ojo-live-metric.has-progress::before,
+.ojo-live-metric.has-progress::after {
+  content: '';
+  position: absolute;
+  inset: auto 23px 10px;
+  height: 3px;
+  background: #ffffff38;
+  border-radius: 3px;
+}
+.ojo-live-metric.has-progress::after {
+  background: var(--ds-rule);
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  transition: transform .12s linear;
 }
 
 .ojo-cta-group {
