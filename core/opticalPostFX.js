@@ -22,9 +22,8 @@ export function checkWebGLSupport() {
 }
 
 export const OPTICAL_CONFIG = {
-  highlightRollOff: .45,
-  contactStrength: .28,
-  grainStrength: new URLSearchParams(window.location.search).get('grain') === '0' ? 0 : .012,
+  contactStrength: .14,
+  grainStrength: new URLSearchParams(window.location.search).get('grain') === '0' ? 0 : .04,
   durationMs: 950,
   warpIntensity: 1.50,
   curvature: 2.00,
@@ -128,7 +127,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   uniform int uFromToneMap;
   uniform float uFromExposure;
   uniform vec2 uGrain;
-  uniform vec2 uFinish;
+  uniform float uContactStrength;
   uniform vec2 zFrom, zTo;
   uniform vec3 lightFrom, lightTo;
   uniform int uToToneMap;
@@ -211,7 +210,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
 
   // Four short steps toward the projected key. Reject sky and distant layers.
   float contactOcclusion(sampler2D zTex, vec2 uv, vec2 invZ, vec3 lightRay, vec4 lens) {
-    if (uFinish.y <= 0.0 || invZ.x <= 0.0) return 0.0;
+    if (uContactStrength <= 0.0 || invZ.x <= 0.0) return 0.0;
     float d = texture2D(zTex,uv).r;
     if (d >= .999999) return 0.0;
     float focus = lens.z > 0.0 ? 1.0-smoothstep(lens.w,lens.w+.42,abs(focusError(d,lens))) : 1.0;
@@ -264,11 +263,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
 
     vec3 col = max(vec3(0.0), lensBlur(tex,zTex,lUv,lens,vec3(r,g,b))) * exposure;
     if (toneMode == 1) {
-      col *= 1.0 - uFinish.y*contactOcclusion(zTex,lUv,invZ,lightRay,lens);
-      // Compress the HDR peak before ACES clipping, preserving RGB ratios.
-      float peak = max(col.r,max(col.g,col.b));
-      float excess = max(peak-.8,0.);
-      col *= 1.0 - uFinish.x * (excess/max(.8,peak)) * (excess/(excess+1.25));
+      col *= 1.0 - uContactStrength*contactOcclusion(zTex,lUv,invZ,lightRay,lens);
       col = applyACESToneMapping(col);
       // Gentle S-curve in display-linear light, keeping black and white fixed.
       col += .28 * col * (1.0 - col) * (col - .46);
@@ -491,7 +486,7 @@ class OpticalPostFXEngine {
         uDir: { value: 1 },
         uFromToneMap: { value: 0 },
         uFromExposure: { value: 1.0 },
-        uFinish: { value: new THREE.Vector2() },
+        uContactStrength: { value: 0 },
         zFrom: { value: new THREE.Vector2() },
         zTo: { value: new THREE.Vector2() },
         lightFrom: { value: new THREE.Vector3() },
@@ -887,7 +882,7 @@ class OpticalPostFXEngine {
     cu.tTo.value = toTexObj;
     cu.uMix.value = this.isTransitioning ? this.anim.mix : 0.0;
     const sceneWeight = (fromMeta.camera ? 1 - cu.uMix.value : 0) + (toMeta.camera ? cu.uMix.value : 0);
-    cu.uFinish.value.set(OPTICAL_CONFIG.highlightRollOff,OPTICAL_CONFIG.contactStrength);
+    cu.uContactStrength.value = OPTICAL_CONFIG.contactStrength;
     const setContact = (camera, z, light) => {
       if (!useDof || !camera?.isPerspectiveCamera || !OPTICAL_CONFIG.contactStrength) {
         z.value.set(0,0);

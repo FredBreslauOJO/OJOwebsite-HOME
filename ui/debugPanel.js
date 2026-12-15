@@ -346,11 +346,6 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
       </div>
       <input id="rngGrain" type="range" min="0" max="0.08" step="0.001" value="${OPTICAL_CONFIG.grainStrength}" />
       <div class="ojo-dbg-row">
-        <label for="rngRoll">HIGHLIGHT ROLL-OFF</label>
-        <strong id="valRoll">${Math.round(100*OPTICAL_CONFIG.highlightRollOff)}%</strong>
-      </div>
-      <input id="rngRoll" type="range" min="0" max="1" step="0.01" value="${OPTICAL_CONFIG.highlightRollOff}" />
-      <div class="ojo-dbg-row">
         <label for="rngContact">CONTACT SHADOWS</label>
         <strong id="valContact">${Math.round(100*OPTICAL_CONFIG.contactStrength)}%</strong>
       </div>
@@ -663,7 +658,6 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   bindSlider('rngScrollOmega',  'valScrollOmega',  SCROLLBAR_PARAMS, 'mainOmega',          (v) => v.toFixed(1));
   bindSlider('rngScrollEcho',   'valScrollEcho',   SCROLLBAR_PARAMS, 'echoOmega',          (v) => v.toFixed(1));
 
-  bindSlider('rngRoll', 'valRoll', OPTICAL_CONFIG, 'highlightRollOff', v => Math.round(100*v)+'%');
   bindSlider('rngContact', 'valContact', OPTICAL_CONFIG, 'contactStrength', v => Math.round(100*v)+'%');
   bindSlider('rngGrain', 'valGrain', OPTICAL_CONFIG, 'grainStrength', v => `${(100*v).toFixed(1)}%`);
   bindSlider('rngTransDuration',  'valTransDuration',  OPTICAL_CONFIG, 'durationMs',     (v) => `${v}ms`);
