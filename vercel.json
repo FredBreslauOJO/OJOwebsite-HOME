@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node tools/buildCaseMedia.mjs",
+  "outputDirectory": ".",
   "headers": [
     {
       "source": "/assets/optimized/(.*)",

@@ -1,3 +1,5 @@
+import caseMedia from './caseMedia.js';
+
 export const DEFAULT_PORTFOLIO_SLUG = 'bmw-brand-identity';
 
 // Ordem cronológica dos projetos premiados (2021 BMW -> 2023 Devenir -> 2026 Siemens) seguida dos demais cases
@@ -44,6 +46,7 @@ const FOLDER_DISPLAY_NAMES = {
 };
 
 const FOLDER_SLUGS = {
+  CANNYON: 'canyon',
   BMW: 'bmw-brand-identity',
   DEVENIR: 'devenir',
   SIEMENS: 'siemens-experience-room',
@@ -205,18 +208,18 @@ const PUBLISHED_CASE_SPECS = {
     },
     hero: {
       type: 'video',
-      src: './assets/Cases/IM/videos/immotors.mp4',
-      poster: './assets/Cases/IM/images/IMMOTORS_00000.png',
+      src: './assets/Cases/IM/videos/immotors.webm',
+      poster: './assets/Cases/IM/images/IMMOTORS_00000.webp',
     },
     gallery: [
-      { type: 'video', src: './assets/Cases/IM/videos/immotors.mp4', caption: { 'pt-BR': 'Filme de Estreia', en: 'Debut Film' } },
-      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00000.png', caption: { 'pt-BR': '01', en: '01' } },
-      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00001.png', caption: { 'pt-BR': '02', en: '02' } },
-      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00002.png', caption: { 'pt-BR': '03', en: '03' } },
-      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00003.png', caption: { 'pt-BR': '04', en: '04' } },
-      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00004.png', caption: { 'pt-BR': '05', en: '05' } },
-      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00005.png', caption: { 'pt-BR': '06', en: '06' } },
-      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00006.png', caption: { 'pt-BR': '07', en: '07' } },
+      { type: 'video', src: './assets/Cases/IM/videos/immotors.webm', caption: { 'pt-BR': 'Filme de Estreia', en: 'Debut Film' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00000.webp', caption: { 'pt-BR': '01', en: '01' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00001.webp', caption: { 'pt-BR': '02', en: '02' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00002.webp', caption: { 'pt-BR': '03', en: '03' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00003.webp', caption: { 'pt-BR': '04', en: '04' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00004.webp', caption: { 'pt-BR': '05', en: '05' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00005.webp', caption: { 'pt-BR': '06', en: '06' } },
+      { type: 'image', src: './assets/Cases/IM/images/IMMOTORS_00006.webp', caption: { 'pt-BR': '07', en: '07' } },
     ],
   },
   BMWCONFIGURATOR: {
@@ -362,7 +365,7 @@ function folderToDisplayName(folderName) {
     .replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
-function createBaselineEntry(folderName, idx = 0) {
+function createEditorialEntry(folderName, idx = 0) {
   const slug = folderToSlug(folderName);
   const label = folderToDisplayName(folderName);
   const gradient = FALLBACK_GRADIENTS[idx % FALLBACK_GRADIENTS.length];
@@ -417,6 +420,33 @@ function createBaselineEntry(folderName, idx = 0) {
       fallbackGradient: gradient,
     },
     gallery: [],
+  };
+}
+
+// Use real filenames even before the bilingual sheets finish loading.
+function createBaselineEntry(folder, idx) {
+  const entry = createEditorialEntry(folder, idx);
+  const files = caseMedia[folder];
+  if (!files) return entry;
+  const path = (dir, name) => './assets/Cases/' + folder + '/' + dir + '/' + encodeURIComponent(name);
+  const poster = files.images.length ? path('images', files.images[0]) : '';
+  const gallery = [
+    ...files.videos.map(name => ({ type:'video', src:path('videos',name), poster })),
+    ...files.images.map(name => ({ type:'image', src:path('images',name) })),
+  ].map((item, i) => {
+    const number = String(i+1).padStart(2,'0');
+    return { ...item, caption: {
+      'pt-BR': entry.title['pt-BR'] + ' · ' + number,
+      en: entry.title.en + ' · ' + number,
+    }};
+  });
+  if (!gallery.length) return entry;
+  return {
+    ...entry,
+    hasCase: true,
+    selectorBrief: entry.hasCase ? entry.selectorBrief : entry.scope,
+    hero: { ...gallery[0], fallbackGradient: entry.hero.fallbackGradient },
+    gallery,
   };
 }
 
@@ -576,6 +606,7 @@ async function loadFolderCaseData(folderName, idx) {
     (parsed?.TITULO?.EN || '').trim().toLowerCase() === 'im motors';
 
   if (isUneditedImTemplate) {
+    if (cfg.ATIVO !== undefined && !isTruthyFlag(cfg.ATIVO)) return { ...baseEntry, hasCase: false };
     return baseEntry;
   }
 

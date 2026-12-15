@@ -13,11 +13,11 @@ GRADIENTE_FUNDO: radial-gradient(circle at 70% 45%, #1d2633 0%, #090c12 100%)
 [MIDIA]
 # HERO_VIDEO busca na subpasta heroVideo/ (ex: hero.mp4). Vazio = usa o 1º vídeo do case.
 # IMAGENS_CASE aceita contagem simples para arquivos 001, 002... (ex: 7 webp ou 7 png)
-# ou intervalo personalizado (ex: IMMOTORS_00000.png .. IMMOTORS_00006.png).
+# ou intervalo personalizado (ex: IMMOTORS_00000.webp .. IMMOTORS_00006.webp).
 HERO_VIDEO:
 HERO_POSTER:
-VIDEOS_CASE: immotors.mp4
-IMAGENS_CASE: IMMOTORS_00000.png .. IMMOTORS_00006.png
+VIDEOS_CASE: immotors.webm
+IMAGENS_CASE: IMMOTORS_00000.webp .. IMMOTORS_00006.webp
 
 [TITULO]
 PT: IM Motors
