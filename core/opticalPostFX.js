@@ -22,6 +22,8 @@ export function checkWebGLSupport() {
 }
 
 export const OPTICAL_CONFIG = {
+  highlightRollOff: .45,
+  contactStrength: .28,
   grainStrength: new URLSearchParams(window.location.search).get('grain') === '0' ? 0 : .012,
   durationMs: 950,
   warpIntensity: 1.50,
@@ -126,6 +128,9 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   uniform int uFromToneMap;
   uniform float uFromExposure;
   uniform vec2 uGrain;
+  uniform vec2 uFinish;
+  uniform vec2 zFrom, zTo;
+  uniform vec3 lightFrom, lightTo;
   uniform int uToToneMap;
   uniform float uToExposure;
 
@@ -204,10 +209,36 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     return sum / weight;
   }
 
+  // Four short steps toward the projected key. Reject sky and distant layers.
+  float contactOcclusion(sampler2D zTex, vec2 uv, vec2 invZ, vec3 lightRay, vec4 lens) {
+    if (uFinish.y <= 0.0 || invZ.x <= 0.0) return 0.0;
+    float d = texture2D(zTex,uv).r;
+    if (d >= .999999) return 0.0;
+    float focus = lens.z > 0.0 ? 1.0-smoothstep(lens.w,lens.w+.42,abs(focusError(d,lens))) : 1.0;
+    if (focus < .01) return 0.0;
+    float z = 1.0 / mix(invZ.x,invZ.y,d);
+    float reach = min(.065, .018*z);
+    vec2 ray = lightRay.xy + (uv-.5)*lightRay.z;
+    float shadow = 0.0;
+    for (int i=1;i<=4;i++) {
+      float t = float(i)*.25;
+      float stepSize = t*reach;
+      float rayZ = z-stepSize*lightRay.z;
+      vec2 tap = uv + ray*(stepSize/rayZ);
+      if (any(lessThan(tap,vec2(0.))) || any(greaterThan(tap,vec2(1.)))) break;
+      float hitZ = 1.0/mix(invZ.x,invZ.y,texture2D(zTex,tap).r);
+      float gap = (rayZ-hitZ)/reach;
+      float hit = smoothstep(.045,.14,gap)*(1.0-smoothstep(.32,.88,gap));
+      shadow = max(shadow,hit*(1.0-.65*t));
+    }
+    return shadow*focus;
+  }
+
   vec3 sampleScene(
     sampler2D tex,
     sampler2D zTex,
     vec4 lens,
+    vec2 invZ, vec3 lightRay,
     vec2 baseUv,
     float warp,
     float curvature,
@@ -233,6 +264,11 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
 
     vec3 col = max(vec3(0.0), lensBlur(tex,zTex,lUv,lens,vec3(r,g,b))) * exposure;
     if (toneMode == 1) {
+      col *= 1.0 - uFinish.y*contactOcclusion(zTex,lUv,invZ,lightRay,lens);
+      // Compress the HDR peak before ACES clipping, preserving RGB ratios.
+      float peak = max(col.r,max(col.g,col.b));
+      float excess = max(peak-.8,0.);
+      col *= 1.0 - uFinish.x * (excess/max(.8,peak)) * (excess/(excess+1.25));
       col = applyACESToneMapping(col);
       // Gentle S-curve in display-linear light, keeping black and white fixed.
       col += .28 * col * (1.0 - col) * (col - .46);
@@ -273,13 +309,13 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     float totalChroma = uChroma + rippleChroma;
 
     vec3 colFrom = sampleScene(
-      tFrom, depthFrom, lensFrom, uv, uWarp, uCurvature, uZoomFrom, totalChroma, uDir, uFromToneMap, uFromExposure
+      tFrom, depthFrom, lensFrom, zFrom, lightFrom, uv, uWarp, uCurvature, uZoomFrom, totalChroma, uDir, uFromToneMap, uFromExposure
     );
 
     vec3 finalLinear = colFrom;
     if (uMix > 0.0005) {
       vec3 colTo = sampleScene(
-        tTo, depthTo, lensTo, uv, uWarp, uCurvature, uZoomTo, totalChroma, -uDir, uToToneMap, uToExposure
+        tTo, depthTo, lensTo, zTo, lightTo, uv, uWarp, uCurvature, uZoomTo, totalChroma, -uDir, uToToneMap, uToExposure
       );
       finalLinear = mix(colFrom, colTo, uMix);
     }
@@ -455,6 +491,11 @@ class OpticalPostFXEngine {
         uDir: { value: 1 },
         uFromToneMap: { value: 0 },
         uFromExposure: { value: 1.0 },
+        uFinish: { value: new THREE.Vector2() },
+        zFrom: { value: new THREE.Vector2() },
+        zTo: { value: new THREE.Vector2() },
+        lightFrom: { value: new THREE.Vector3() },
+        lightTo: { value: new THREE.Vector3() },
         uGrain: { value: new THREE.Vector2() },
         uToToneMap: { value: 0 },
         uToExposure: { value: 1.0 },
@@ -846,6 +887,22 @@ class OpticalPostFXEngine {
     cu.tTo.value = toTexObj;
     cu.uMix.value = this.isTransitioning ? this.anim.mix : 0.0;
     const sceneWeight = (fromMeta.camera ? 1 - cu.uMix.value : 0) + (toMeta.camera ? cu.uMix.value : 0);
+    cu.uFinish.value.set(OPTICAL_CONFIG.highlightRollOff,OPTICAL_CONFIG.contactStrength);
+    const setContact = (camera, z, light) => {
+      if (!useDof || !camera?.isPerspectiveCamera || !OPTICAL_CONFIG.contactStrength) {
+        z.value.set(0,0);
+        return;
+      }
+      z.value.set(1/camera.near,1/camera.far);
+      const dir = light.value;
+      if (camera.userData.contactLight) dir.copy(camera.userData.contactLight).transformDirection(camera.matrixWorldInverse);
+      else dir.set(-1,.67,.4).normalize();
+      const p = camera.projectionMatrix.elements;
+      dir.x *= .5*p[0];
+      dir.y *= .5*p[5];
+    };
+    setContact(fromMeta.camera,cu.zFrom,cu.lightFrom);
+    setContact(toMeta.camera,cu.zTo,cu.lightTo);
     cu.uGrain.value.set(OPTICAL_CONFIG.grainStrength * sceneWeight,
       OPTICAL_CONFIG.fallbackFadeOnly ? 0 : Math.floor(performance.now() * .024) % 1024);
     cu.uWarp.value = this.isTransitioning ? this.anim.warpNorm * OPTICAL_CONFIG.warpIntensity : 0.0;

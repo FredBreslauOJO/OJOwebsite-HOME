@@ -184,6 +184,20 @@ const banks = [
   [7,1.72,-12.2, 21,3.25,.60],
 ];
 function atmosphere(root, time, pov) {
+  const cards = [];
+  const eye = new THREE.Vector3();
+  function faceMist(camera) {
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    root.worldToLocal(eye);
+    for (const card of cards) {
+      const dx = eye.x - card.position.x, dz = eye.z - card.position.z;
+      if (dx*dx + dz*dz < 1e-8) continue;
+      const yaw = Math.atan2(dx, dz);
+      if (card.rotation.y === yaw) continue;
+      card.rotation.y = yaw;
+      card.updateMatrixWorld();
+    }
+  }
   const plane = new THREE.PlaneGeometry(1,1);
   const vert = `varying vec2 v;
     void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -211,8 +225,9 @@ function atmosphere(root, time, pov) {
     mist.renderOrder=z<0 ? -5 : -3;
     if(z>=0) mist.material.uniforms.opacity.value*=x<0 ? .14 : .32;
     root.add(mist);
+    cards.push(mist);
   }
-  if (pov) return;
+  if (pov) return faceMist;
   const shaft = new THREE.Mesh(plane, new THREE.ShaderMaterial({
     transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
     vertexShader:vert, fragmentShader:`
@@ -245,6 +260,7 @@ function atmosphere(root, time, pov) {
     halo.position.set(0,y,-5.45);
     root.add(halo);
   }
+  return faceMist;
 }
 
 // A single stage-space height grid for all chapters. Include every cell
@@ -301,6 +317,7 @@ function portraitRig(scene, camera, chapter) {
     const angle=Math.atan2(camera.position.x-target.x,camera.position.z-target.z);
     offset.set(-1,.67,.4).normalize().multiplyScalar(3*size).applyAxisAngle(up,angle);
     key.position.copy(key.target.position).add(offset);
+    camera.userData.contactLight = offset;
     rim.set(.82,.36,-1).normalize().applyAxisAngle(up,angle);
     key.updateMatrixWorld();
     key.target.updateMatrixWorld();
@@ -398,7 +415,7 @@ export function mountStage(scene, camera, chapter) {
   const time = { value:0 };
   const water = makeWater(time, chapter==='hero');
   root.add(water);
-  atmosphere(root,time,pov);
+  const faceMist = atmosphere(root,time,pov);
   if (dark) {
     const materials = new Set();
     root.traverse(o => { if (o.material) materials.add(o.material); });
@@ -408,6 +425,8 @@ export function mountStage(scene, camera, chapter) {
   const before = scene.onBeforeRender;
   let portrait;
   scene.onBeforeRender = function(...args) {
+    // Use the real eye for both passes so the reflected mist stays aligned.
+    faceMist(camera);
     portrait?.update();
     time.value = performance.now()*.001;
     before.apply(this,args);

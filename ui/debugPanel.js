@@ -41,12 +41,21 @@ function injectDebugStyles() {
     #ojoDebugModal.is-open {
       display: grid;
     }
-    #ojoDebugModal.is-dof {
+    #ojoDebugModal.is-dof, #ojoDebugModal.is-grain {
       background: transparent;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       pointer-events: none;
     }
+    #ojoDebugModal .grain-preview { display:none; }
+    #ojoDebugModal.is-grain .grain-preview {
+      display:grid; gap:12px; pointer-events:auto; color:white;
+      position:absolute; bottom:6vh; right:4vw; width:min(310px,84vw);
+      padding:16px; background:rgba(13,15,20,.94); border-radius:14px;
+      font:12px var(--dbg-mono,monospace); box-sizing:border-box;
+    }
+    #ojoDebugModal.is-grain .ojo-debug-card,
+    body:not(.is-experience-route) #btnOpenGrain,
     #ojoDebugModal.is-dof .ojo-debug-card,
     body:not(.is-experience-route) #btnOpenDof {
       display: none;
@@ -330,6 +339,24 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   overlay.setAttribute('aria-hidden', 'true');
 
   overlay.innerHTML = `
+    <div class="grain-preview" role="dialog" aria-label="Fotografia">
+      <div class="ojo-dbg-row">
+        <label for="rngGrain">FILM GRAIN</label>
+        <strong id="valGrain">${(OPTICAL_CONFIG.grainStrength * 100).toFixed(1)}%</strong>
+      </div>
+      <input id="rngGrain" type="range" min="0" max="0.08" step="0.001" value="${OPTICAL_CONFIG.grainStrength}" />
+      <div class="ojo-dbg-row">
+        <label for="rngRoll">HIGHLIGHT ROLL-OFF</label>
+        <strong id="valRoll">${Math.round(100*OPTICAL_CONFIG.highlightRollOff)}%</strong>
+      </div>
+      <input id="rngRoll" type="range" min="0" max="1" step="0.01" value="${OPTICAL_CONFIG.highlightRollOff}" />
+      <div class="ojo-dbg-row">
+        <label for="rngContact">CONTACT SHADOWS</label>
+        <strong id="valContact">${Math.round(100*OPTICAL_CONFIG.contactStrength)}%</strong>
+      </div>
+      <input id="rngContact" type="range" min="0" max="1" step="0.01" value="${OPTICAL_CONFIG.contactStrength}" />
+      <button type="button" class="ojo-dbg-btn" id="backGrain">Voltar ao painel</button>
+    </div>
     <div class="ojo-debug-card" role="dialog" aria-label="Painel Técnico OJO">
       <header class="ojo-debug-header">
         <div>
@@ -338,6 +365,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
           <div id="ojoPerf" style="font:11px/1.6 monospace; font-variant-numeric:tabular-nums"></div>
         </div>
         <div class="ojo-debug-header-actions">
+          <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnOpenGrain">Grain + Luz</button>
           <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnOpenDof">DOF</button>
           <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnCopyDebugPreset">
             Copiar Preset JSON
@@ -577,15 +605,24 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
     dof.classList.add('shown');
   }
   openDof.onclick = showDof;
+  const openGrain = overlay.querySelector('#btnOpenGrain');
+  openGrain.onclick = () => {
+    overlay.classList.add('is-grain');
+    overlay.querySelector('#rngGrain').focus();
+  };
+  overlay.querySelector('#backGrain').onclick = () => {
+    overlay.classList.remove('is-grain');
+    openGrain.focus();
+  };
   if (editingDof) {
     const off = eventBus.on('stage:active', () => { off(); showDof(); });
   }
   new MutationObserver(() => {
-    if (overlay.classList.contains('is-dof') && !document.body.classList.contains('is-experience-route')) setOpen(false);
+    if (overlay.matches('.is-dof,.is-grain') && !document.body.classList.contains('is-experience-route')) setOpen(false);
   }).observe(document.body, { attributes:true, attributeFilter:['class'] });
 
   function setOpen(nextState) {
-    overlay.classList.remove('is-dof');
+    overlay.classList.remove('is-dof', 'is-grain');
     dof.classList.remove('shown');
     isOpen = Boolean(nextState);
     frameTimes = [];
@@ -626,6 +663,9 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   bindSlider('rngScrollOmega',  'valScrollOmega',  SCROLLBAR_PARAMS, 'mainOmega',          (v) => v.toFixed(1));
   bindSlider('rngScrollEcho',   'valScrollEcho',   SCROLLBAR_PARAMS, 'echoOmega',          (v) => v.toFixed(1));
 
+  bindSlider('rngRoll', 'valRoll', OPTICAL_CONFIG, 'highlightRollOff', v => Math.round(100*v)+'%');
+  bindSlider('rngContact', 'valContact', OPTICAL_CONFIG, 'contactStrength', v => Math.round(100*v)+'%');
+  bindSlider('rngGrain', 'valGrain', OPTICAL_CONFIG, 'grainStrength', v => `${(100*v).toFixed(1)}%`);
   bindSlider('rngTransDuration',  'valTransDuration',  OPTICAL_CONFIG, 'durationMs',     (v) => `${v}ms`);
   bindSlider('rngWarpInt',        'valWarpInt',        OPTICAL_CONFIG, 'warpIntensity',  (v) => v.toFixed(2));
   bindSlider('rngCurvature',      'valCurvature',      OPTICAL_CONFIG, 'curvature',      (v) => v.toFixed(2));
