@@ -14,8 +14,6 @@ export const SCROLLBAR_PARAMS = {
   echoOmega: 5.2,
 };
 
-const PUBLIC_ACT_LABELS = ['01', '02', '02', '02', '03', '04', '✦', 'OJO'];
-
 export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }) {
   const wrapper = document.createElement('div');
   wrapper.className = 'ojo-scrollbar';
@@ -44,14 +42,13 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   let lastSoundHoverIdx = -1;
   let lastDragIdx = -1;
   const maxIdx = Math.max(1, chapters.length - 1);
-  const isExperienceList = chapters.length === 8 && chapters[0]?.id === 'hero';
 
   const labelItems = chapters.map((rawCh, idx) => {
     const loc = resolveLocalizedChapter(rawCh);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ojo-scroll-num';
-    btn.textContent = isExperienceList ? (PUBLIC_ACT_LABELS[idx] || rawCh.num) : rawCh.num;
+    btn.textContent = rawCh.num;
     btn.setAttribute('aria-label', loc.hoverLabel || loc.title);
 
     const hoverTag = document.createElement('span');

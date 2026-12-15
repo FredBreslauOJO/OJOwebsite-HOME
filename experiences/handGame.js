@@ -37,7 +37,7 @@ const HAND_CONNECTIONS = [
 export function createHandExperience({ container, telemetry, cameraManager, onComplete }) {
   container.innerHTML = `
     <div class="exp-hud">
-      <span class="exp-step">Ato II · Captura de Mão & Espaço</span>
+      <span class="exp-step">Ato 04 · Novos sentidos</span>
       <h2>Alinhamento Cinético (<span id="handAlignedCount">0</span>/3)</h2>
       <p id="handStatusText">Ative a câmera e use o movimento de pinça (polegar + indicador) para alinhar os 3 artefatos nos anéis centrais.</p>
       <div class="exp-actions">

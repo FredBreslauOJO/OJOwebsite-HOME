@@ -7,7 +7,7 @@ import { createCharacterInstance } from '../core/characterAsset.js';
 export function createFaceExperience({ container, telemetry, cameraManager, onComplete }) {
   container.innerHTML = `
     <div class="exp-hud">
-      <span class="exp-step">Ato II · Espelho Cervical & Expressão</span>
+      <span class="exp-step">Ato 03 · Espelho</span>
       <h2>Sincronia Facial (<span id="faceSyncPct">0</span>%)</h2>
       <p id="faceStatusText">Gire suavemente a cabeça, pisque e abra a boca para sincronizar o avatar e gravar as ondas harmônicas do seu cristal.</p>
       <div style="width:100%;height:5px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;margin-bottom:14px;">

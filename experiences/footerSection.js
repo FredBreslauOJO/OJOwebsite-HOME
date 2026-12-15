@@ -82,7 +82,7 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
       <div class="ojo-ft-top">
         <div class="ojo-ft-cta-block">
           <span class="ojo-ft-kicker">— ${i18n.t('contact.eyebrow')}</span>
-          <h2 class="ojo-ft-headline">${UI_FOOTER_CONFIG.headline}</h2>
+          <h2 class="ojo-ft-headline">${i18n.t('chapters.c08.body')}</h2>
           <a href="mailto:${UI_FOOTER_CONFIG.email}" class="ojo-ft-mail">
             <span class="ojo-circle-icon">↗</span>
             <span>${UI_FOOTER_CONFIG.email}</span>

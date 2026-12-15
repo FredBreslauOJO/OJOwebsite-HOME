@@ -114,11 +114,14 @@ export const UI_CHAPTERS = [
 
 export function resolveLocalizedChapter(rawCh) {
   const p = rawCh.i18nPrefix;
+  const title = i18n.t(`${p}.title`);
+  const isAct = p.startsWith('chapters.');
+  const hoverLabel = isAct ? rawCh.num + ' · ' + title.toUpperCase() : i18n.t(p + '.hoverLabel');
   return {
     ...rawCh,
-    hoverLabel: i18n.t(`${p}.hoverLabel`),
-    eyebrow: i18n.t(`${p}.eyebrow`),
-    title: i18n.t(`${p}.title`),
+    hoverLabel,
+    eyebrow: isAct ? i18n.t(p + '.eyebrow') + ' ' + hoverLabel : i18n.t(p + '.eyebrow'),
+    title,
     body: rawCh.hideEditorialHud ? '' : i18n.t(`${p}.body`),
     ctaLabel: rawCh.hideEditorialHud ? '' : i18n.t(`${p}.ctaLabel`),
     secondaryActions: (rawCh.secondaryActions || []).map((a) => ({
@@ -138,18 +141,14 @@ export function resolveLocalizedChapter(rawCh) {
 }
 
 export const UI_FOOTER_CONFIG = {
-  headline: 'DESIGN & CREATIVE DIRECTION FOR A WORLD IN MOTION.',
   email: 'hello@ojo-studio.com',
   columns: [
     {
-      title: 'HYPERBODY · ACTS',
-      links: [
-        { label: '01 · Encounter', navIndex: 0 },
-        { label: '02 · Expanded Senses', navIndex: 2 },
-        { label: '03 · Resistance', navIndex: 4 },
-        { label: '04 · Becoming', navIndex: 5 },
-        { label: 'Memory Crystal', navIndex: 6 },
-      ],
+      title: 'HYPERBODY',
+      links: UI_CHAPTERS.filter(ch => ch.id !== 'footer').map(ch => ({
+        navIndex: ch.index,
+        get label() { return ch.num + ' · ' + i18n.t(ch.i18nPrefix + '.title'); },
+      })),
     },
     {
       title: 'OJO STUDIO',

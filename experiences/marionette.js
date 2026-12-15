@@ -108,7 +108,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
   container.innerHTML = `
     <div class="exp-hud">
-      <span class="exp-step">Ato 03 · Resistência</span>
+      <span class="exp-step">Ato 05 · Resistência</span>
       <h2>Resistência (<span id="marRuptureNum">0</span>/4)</h2>
       <p id="marStatusText">Puxe um ponto de luz. Se a forma resistir, experimente mudar de ritmo ou de direção.</p>
       <div id="marPips" style="display:flex;gap:10px;margin:10px 0 12px;">

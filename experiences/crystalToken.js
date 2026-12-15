@@ -700,7 +700,7 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   // Mantém .exp-hud com os IDs exatos que o uiController.js consome via proxy + adiciona o Card Humano visível
   container.innerHTML = `
     <div class="exp-hud" style="max-width:410px;">
-      <span class="exp-step">Artefato Gerado · Token Único</span>
+      <span class="exp-step">Ato 07 · Cristal de memória</span>
       <h2>Cristal de Memória #<span id="uiTokenCode">------</span></h2>
       <div id="uiTokenStats"></div>
       <div class="exp-actions">
