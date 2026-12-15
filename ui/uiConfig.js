@@ -123,6 +123,7 @@ export function resolveLocalizedChapter(rawCh) {
     eyebrow: isAct ? i18n.t(p + '.eyebrow') + ' ' + hoverLabel : i18n.t(p + '.eyebrow'),
     title,
     body: rawCh.hideEditorialHud ? '' : i18n.t(`${p}.body`),
+    concept: isAct && !rawCh.hideEditorialHud ? i18n.t(p + '.concept') : '',
     ctaLabel: rawCh.hideEditorialHud ? '' : i18n.t(`${p}.ctaLabel`),
     secondaryActions: (rawCh.secondaryActions || []).map((a) => ({
       ...a,

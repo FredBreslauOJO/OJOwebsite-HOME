@@ -239,14 +239,11 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
     const pt = isPt();
     const bodyEl = document.getElementById('ojoBody');
     const ctaLabelEl = document.getElementById('ojoCtaLabel');
-    const reflectionEl = document.getElementById('ojoReflectionQuestion');
     const ringsEl = document.getElementById('ojoRings');
 
     if (phase === 'idle') {
       if (bodyEl) {
-        bodyEl.textContent = pt
-          ? 'Dê espaço à forma. Acompanhe seu movimento por um instante. Quando quiser, deixe que ela siga.'
-          : 'Give the form some room. Follow its movement for a moment. When you’re ready, let it go.';
+        bodyEl.textContent = i18n.t('chapters.c06.body');
       }
       if (ctaLabelEl) {
         ctaLabelEl.textContent = pt ? 'Acompanhar a forma' : 'Follow the form';
@@ -261,7 +258,6 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       if (ctaLabelEl) {
         ctaLabelEl.textContent = pt ? 'Deixar seguir' : 'Let it go';
       }
-      if (reflectionEl) reflectionEl.style.display = 'block';
       if (ringsEl) ringsEl.style.setProperty('--ring-scale', '1.16');
     } else if (phase === 'released') {
       if (bodyEl) {
@@ -272,7 +268,6 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       if (ctaLabelEl) {
         ctaLabelEl.textContent = pt ? 'Revelar o cristal' : 'Reveal the crystal';
       }
-      if (reflectionEl) reflectionEl.style.display = 'block';
       if (ringsEl) ringsEl.style.setProperty('--ring-scale', '1.36');
     }
   }

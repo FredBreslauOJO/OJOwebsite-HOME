@@ -34,7 +34,7 @@ export function initUI({ eventBus, i18n }) {
 
           <h1 class="ojo-title ojo-z-item" id="ojoTitle"></h1>
           <p class="ojo-body ojo-z-item" id="ojoBody"></p>
-          <p class="ojo-body ojo-z-item" id="ojoReflectionQuestion" style="margin-top:10px;opacity:0.85;font-style:italic;display:none;"></p>
+          <p class="ojo-concept ojo-z-item" id="ojoReflectionQuestion"></p>
 
           <div class="ojo-live-metric ojo-z-item" id="ojoLiveMetric" style="display:none"></div>
 
@@ -115,7 +115,6 @@ export function initUI({ eventBus, i18n }) {
   let currentChapter = resolveLocalizedChapter(UI_CHAPTERS[0]);
   let textTimeline = null;
   let loadedVideoSrc = '';
-  let reflectionRevealTimer = null;
 
   // Estado específico do Ato 4 (Devir): 'idle' -> 'following' -> 'released'
   let becomingState = 'idle';
@@ -166,7 +165,6 @@ export function initUI({ eventBus, i18n }) {
         ? 'A forma acompanha o seu ritmo. Quando quiser, deixe que ela siga.'
         : 'The form follows your pace. When you’re ready, let it go.';
       ctaLabel.textContent = isPt ? 'Deixar seguir' : 'Let it go';
-      reflectionEl.style.display = 'block';
     } else if (stepAction === 'release') {
       becomingState = 'released';
       ringsEl.style.setProperty('--ring-scale', '1.34');
@@ -174,7 +172,6 @@ export function initUI({ eventBus, i18n }) {
         ? 'A forma ganhou movimento próprio. O cristal guarda o vestígio deste encontro.'
         : 'The form moves on its own. The crystal holds the trace of this encounter.';
       ctaLabel.textContent = isPt ? 'Revelar o cristal' : 'Reveal the crystal';
-      reflectionEl.style.display = 'block';
     } else {
       advanceToNextStage();
     }
@@ -265,7 +262,6 @@ export function initUI({ eventBus, i18n }) {
 
   function populateChapterDOM(index) {
     activeChapterIndex = index;
-    clearTimeout(reflectionRevealTimer);
 
     const rawCh = UI_CHAPTERS[index] || UI_CHAPTERS[0];
     const ch = resolveLocalizedChapter(rawCh);
@@ -287,23 +283,8 @@ export function initUI({ eventBus, i18n }) {
     eyebrowEl.textContent = ch.eyebrow;
     titleEl.textContent = ch.title;
 
-    // Separa orientação (instrução imediata) e reflexão (pergunta revelada após o início do gesto)
-    const lines = String(ch.body || '').split('\n').filter(Boolean);
-    if (lines.length > 1) {
-      bodyEl.textContent = lines[0];
-      reflectionEl.textContent = lines.slice(1).join(' ');
-      reflectionEl.style.display = 'none';
-      reflectionRevealTimer = setTimeout(() => {
-        if (activeChapterIndex === index && !ch.hideEditorialHud) {
-          reflectionEl.style.display = 'block';
-        }
-      }, 2400);
-    } else {
-      bodyEl.textContent = ch.body;
-      reflectionEl.textContent = '';
-      reflectionEl.style.display = 'none';
-    }
-
+    bodyEl.textContent = ch.body;
+    reflectionEl.textContent = ch.concept;
     ctaLabel.textContent = ch.ctaLabel;
 
     subActionsEl.innerHTML = '';

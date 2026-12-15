@@ -22,11 +22,11 @@ export const LOCALES = {
     },
     welcome: {
       eyebrow: 'OJO STUDIO · DESIGN & DIREÇÃO CRIATIVA',
-      headline: 'E se você pudesse ver pelos olhos de uma máquina?',
+      headline: 'Algumas coisas não podem ser explicadas. Apenas vividas.',
       intro:
-        'Entre em HYPERBODY, um experimento da OJO Studio. Seus gestos dão vida a um corpo digital. Até que ele começa a mover você.',
+        'Convidamos você a entrar em HYPERBODY, um experimento sensorial da OJO Studio. Um corpo digital ganha vida com seus gestos. O som faz você sentir a textura da pele. A certa altura, você vê pelos olhos da máquina e percebe que ela também guia seus movimentos.',
       subIntro:
-        'Experimente ou conheça o estúdio e nosso trabalho com marcas, filmes, sites e experiências imersivas.',
+        'Entre na experiência ou conheça o estúdio e nosso trabalho com marcas, filmes, sites e experiências imersivas.',
       enterExperience: 'Entrar em HYPERBODY',
       aboutCta: 'Conhecer a OJO',
       workCta: 'Ver portfólio',
@@ -74,7 +74,8 @@ export const LOCALES = {
       c01: {
         eyebrow: 'ATO',
         title: 'Encontro',
-        body: 'Role para se aproximar. Mova o mouse para olhar ao redor.\nQuando você olha para um corpo digital, quem observa quem?',
+        body: 'Role para se aproximar. Mova o mouse para olhar ao redor.',
+        concept: 'À distância, você vê um corpo suspenso. Ao chegar mais perto, talvez sinta a temperatura da luz ou o peso daquela pele. Antes mesmo do primeiro toque, seus sentidos já atravessaram a tela. Onde começa esse outro corpo?',
         ctaLabel: 'Aproximar',
         scrollHint: 'USE O ARCO À DIREITA PARA NAVEGAR OU',
         scrollCta: 'Iniciar encontro',
@@ -85,7 +86,8 @@ export const LOCALES = {
       c02: {
         eyebrow: 'ATO',
         title: 'Despertar',
-        body: 'Passe o cursor devagar sobre a pele. Veja onde brotam flores e cristais.\nSe um gesto faz nascer um jardim, até onde vai o seu toque?',
+        body: 'Passe o cursor devagar sobre a pele e escute o que nasce.',
+        concept: 'A pele floresce onde você passa. O som de um cristal sugere uma superfície que seus dedos nunca tocaram. Por um instante, a audição faz o trabalho do tato. Quantas outras maneiras de sentir cabem em um corpo digital?',
         ctaLabel: 'Continuar',
         caseTitle: 'Devenir',
         caseBody: 'Sinais captados por um headset transformam uma paisagem digital em tempo real.\nEm parceria com Dentsu / Merkle.',
@@ -94,7 +96,8 @@ export const LOCALES = {
       c03: {
         eyebrow: 'ATO',
         title: 'Espelho',
-        body: 'Vire o rosto devagar. Ela acompanha você. Mantenha a sincronia para ver pelos olhos dela.\nEm que instante o rosto dela começa a parecer seu?',
+        body: 'Ative a câmera e vire o rosto devagar até entrar em sincronia.',
+        concept: 'Você conhece o gesto de inclinar a cabeça. Agora ele pertence também a um rosto que você nunca viu no espelho. Entre tantas identidades que habitamos na rede, talvez a mais íntima dure apenas o tempo de um gesto.',
         ctaLabel: 'Ativar câmera',
         secCalib: 'Calibrar rosto',
         secSkip: 'Pular este ato',
@@ -106,7 +109,8 @@ export const LOCALES = {
       c04: {
         eyebrow: 'ATO',
         title: 'Novos sentidos',
-        body: 'Agora você vê pelos olhos dela. Una o polegar e o indicador e leve cada fragmento ao anel correspondente.\nOnde termina a sua mão quando ela alcança o outro lado da tela?',
+        body: 'Ative a câmera. Una o polegar e o indicador para levar cada fragmento ao anel correspondente.',
+        concept: 'Agora você olha de dentro dela. Seus olhos calculam a distância, a câmera lê sua mão e, em algum lugar entre os dois, um objeto ganha peso. Até onde se estende o corpo quando a máquina participa dos sentidos?',
         ctaLabel: 'Ativar câmera',
         secCalib: 'Calibrar profundidade',
         secSkip: 'Pular este ato',
@@ -118,7 +122,8 @@ export const LOCALES = {
       c05: {
         eyebrow: 'ATO',
         title: 'Resistência',
-        body: 'Arraste um ponto de luz. Quando ela agarrar o cursor, continue movendo a mão.\nVocê ainda conduz o movimento ou já está seguindo o dela?',
+        body: 'Arraste um ponto de luz. Quando ela agarrar o cursor, continue movendo a mão.',
+        concept: 'Você tenta conduzir o braço dela e percebe que já mudou o ritmo da própria mão. É um desvio pequeno. Mas, nesse instante, a vontade de um corpo interfere na do outro. Quem está ensinando quem a se mover?',
         ctaLabel: 'Ativar som',
         secForce: 'Forçar ruptura',
         secReset: 'Reiniciar',
@@ -130,7 +135,8 @@ export const LOCALES = {
       c06: {
         eyebrow: 'ATO',
         title: 'Devir',
-        body: 'Acompanhe o movimento dela por um instante. Depois, deixe que ela siga.\nO que ela escolhe fazer quando você solta o controle?',
+        body: 'Acompanhe o movimento dela. Quando quiser, deixe que ela siga.',
+        concept: 'Depois de tantos gestos compartilhados, é difícil dizer onde termina o seu impulso e começa o dela. Quando você se afasta, o movimento continua. O que significa reconhecer uma vontade própria naquilo que criamos?',
         ctaLabel: 'Acompanhar a forma',
         secCalib: 'Deixar seguir',
         secSkip: 'Revelar o cristal',
@@ -141,7 +147,8 @@ export const LOCALES = {
       c07: {
         eyebrow: 'ATO',
         title: 'Cristal de memória',
-        body: 'Seus gestos deixaram marcas na forma deste cristal. Gire a peça para explorá-la.\nO que mudou em você enquanto dava forma a ela?',
+        body: 'Gire o cristal para explorar suas facetas. Baixe a peça se quiser guardá-la.',
+        concept: 'Este cristal é uma cartografia do virtual. Seus gestos e o tempo que passou aqui ganham relevo nas facetas. Você leva consigo um mapa de um encontro que já se desfez. Que parte dele continua viva no seu corpo?',
         ctaLabel: 'Baixar para impressão 3D (.STL)',
         secGlb: 'Baixar modelo 3D (.GLB)',
         secSim: 'Explorar variação',
@@ -357,11 +364,11 @@ export const LOCALES = {
     },
     welcome: {
       eyebrow: 'OJO STUDIO · DESIGN & CREATIVE DIRECTION',
-      headline: 'What if you could see through a machine’s eyes?',
+      headline: 'Some things can only be understood by experiencing them.',
       intro:
-        'Step into HYPERBODY, an experiment by OJO Studio. Your gestures bring a digital body to life. Then it begins to move you.',
+        'Step into HYPERBODY, a sensory experiment by OJO Studio. Your gestures bring a digital body to life. You touch her skin through sound, see through her eyes and slowly begin to feel her guiding you.',
       subIntro:
-        'Try the experience or get to know our studio and our work in branding, film, web and immersive design.',
+        'Enter the experience or meet the studio and explore our work in branding, film, web and immersive design.',
       enterExperience: 'Enter HYPERBODY',
       aboutCta: 'Meet OJO',
       workCta: 'See work',
@@ -409,7 +416,8 @@ export const LOCALES = {
       c01: {
         eyebrow: 'ACT',
         title: 'Encounter',
-        body: 'Scroll to move closer. Move your mouse to look around.\nAs you look at a digital body, who is watching whom?',
+        body: 'Scroll to move closer. Move your mouse to look around.',
+        concept: 'From a distance, you see a body suspended in space. Come closer and you might feel the warmth of the light or the weight of her skin. Even before you touch her, your senses have crossed the screen. Where does this other body begin?',
         ctaLabel: 'Move closer',
         scrollHint: 'USE THE RIGHT ARC TO NAVIGATE OR',
         scrollCta: 'Begin encounter',
@@ -420,7 +428,8 @@ export const LOCALES = {
       c02: {
         eyebrow: 'ACT',
         title: 'Awakening',
-        body: 'Move the cursor slowly across her skin. Watch where flowers and crystals grow.\nIf a gesture can grow a garden, how far does your touch reach?',
+        body: 'Move the cursor slowly over her skin. Listen to what grows.',
+        concept: 'Skin blooms in your wake. The sound of a crystal suggests a surface your fingers have never touched. For a moment, your ears do the work of your fingertips. How many other ways of sensing can a digital body hold?',
         ctaLabel: 'Continue',
         caseTitle: 'Devenir',
         caseBody: 'Signals captured by a headset transform a digital landscape in real time.\nIn partnership with Dentsu / Merkle.',
@@ -429,7 +438,8 @@ export const LOCALES = {
       c03: {
         eyebrow: 'ACT',
         title: 'Mirror',
-        body: 'Turn your head slowly. She follows you. Stay in sync to see through her eyes.\nAt what point does her face begin to feel like yours?',
+        body: 'Turn on your camera and slowly turn your head until you move in sync.',
+        concept: 'You know what it feels like to tilt your head. Now that gesture also belongs to a face you have never seen in the mirror. Of all the identities we inhabit online, perhaps the most intimate lasts only as long as a gesture.',
         ctaLabel: 'Enable camera',
         secCalib: 'Calibrate face',
         secSkip: 'Skip this act',
@@ -441,7 +451,8 @@ export const LOCALES = {
       c04: {
         eyebrow: 'ACT',
         title: 'New senses',
-        body: 'You now see through her eyes. Pinch your thumb and index finger together to move each fragment to its matching ring.\nWhere does your hand end when it reaches through the screen?',
+        body: 'Turn on your camera. Pinch your thumb and index finger together to guide each fragment to its matching ring.',
+        concept: 'You are looking through her eyes now. Your eyes judge distance, the camera reads your hand and somewhere between them an object acquires weight. How far does the body reach when a machine shares in the act of sensing?',
         ctaLabel: 'Enable camera',
         secCalib: 'Calibrate depth',
         secSkip: 'Skip this act',
@@ -453,7 +464,8 @@ export const LOCALES = {
       c05: {
         eyebrow: 'ACT',
         title: 'Resistance',
-        body: 'Drag a point of light. When she grabs the cursor, keep moving your hand.\nAre you still leading the movement, or are you following hers?',
+        body: 'Drag a point of light. When she grips the cursor, keep moving your hand.',
+        concept: 'You try to guide her arm and notice that your own hand has already changed its rhythm. A small shift, yet one body has altered the intentions of another. Who is teaching whom to move?',
         ctaLabel: 'Enable sound',
         secForce: 'Force a break',
         secReset: 'Restart',
@@ -465,7 +477,8 @@ export const LOCALES = {
       c06: {
         eyebrow: 'ACT',
         title: 'Becoming',
-        body: 'Follow her movement for a moment. Then let her go.\nWhat does she choose to do when you let go of control?',
+        body: 'Follow her movement. When you are ready, let her go.',
+        concept: 'After so many shared gestures, it is hard to tell where your impulse ends and hers begins. You step away and the movement continues. What does it mean to recognise a will of its own in something we have made?',
         ctaLabel: 'Follow the form',
         secCalib: 'Let it go',
         secSkip: 'Reveal the crystal',
@@ -476,7 +489,8 @@ export const LOCALES = {
       c07: {
         eyebrow: 'ACT',
         title: 'Memory crystal',
-        body: 'Your gestures shaped this crystal. Turn it to explore its facets.\nWhat changed in you as you shaped her?',
+        body: 'Turn the crystal to explore its facets. Download it if you want to keep it.',
+        concept: 'This crystal is a cartography of the virtual. Its facets give shape to your gestures and the time you spent here. You take away a map of an encounter that has already dissolved. What part of it lives on in your body?',
         ctaLabel: 'Download for 3D printing (.STL)',
         secGlb: 'Download 3D model (.GLB)',
         secSim: 'Explore variation',
