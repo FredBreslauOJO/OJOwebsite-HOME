@@ -66,7 +66,8 @@ export const LOCALES = {
       metaYear: 'ANO',
       metaScope: 'ENTREGA',
       challengeTitle: 'CONTEXTO',
-      processTitle: 'CONTRIBUIÇÃO',
+      processTitle: 'O QUE FIZEMOS',
+      awardWinner: 'Projeto vencedor',
       resultTitle: 'RESULTADO',
     },
     chapters: {
@@ -410,7 +411,8 @@ export const LOCALES = {
       metaYear: 'YEAR',
       metaScope: 'DELIVERABLE',
       challengeTitle: 'CONTEXT',
-      processTitle: 'CONTRIBUTION',
+      processTitle: 'OUR WORK',
+      awardWinner: 'Award winner',
       resultTitle: 'OUTCOME',
     },
     chapters: {

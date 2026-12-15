@@ -519,6 +519,7 @@ export function renderPortfolioView({
           <div class="pview-ed-left">
             <span class="pview-ed-kicker" id="pviewEdKicker"></span>
             <h2 class="pview-ed-headline" id="pviewEdHeadline"></h2>
+            <div class="pview-awards" id="pviewAwards" hidden></div>
           </div>
 
           <div class="pview-ed-right">
@@ -571,6 +572,7 @@ export function renderPortfolioView({
   const whiteScreenEl = root.querySelector('#pviewEditorialWhite');
   const edKicker = root.querySelector('#pviewEdKicker');
   const edHeadline = root.querySelector('#pviewEdHeadline');
+  const edAwards = root.querySelector('#pviewAwards');
   const edMeta = root.querySelector('#pviewEdMeta');
   const titleChallenge = root.querySelector('#pviewTitleChallenge');
   const titleProcess = root.querySelector('#pviewTitleProcess');
@@ -1247,16 +1249,34 @@ export function renderPortfolioView({
   function updateCaseCopyOnly(proj) {
     if (!proj?.hasCase) return;
     const scopeStr = i18n.resolve(proj.scope);
-    coverEyebrow.textContent = `${proj.client} · ${proj.year} · ${scopeStr}`;
+    coverEyebrow.textContent = [proj.client, proj.year, scopeStr].filter(Boolean).join(' · ');
     coverTitle.textContent = i18n.resolve(proj.title);
     coverShort.textContent = i18n.resolve(proj.coverShort);
     scrollHintLabel.textContent = i18n.t('portfolio.scrollExplore').replace(/\s*↓\s*$/, '');
 
     edKicker.textContent = i18n.t('portfolio.challengeKicker');
     edHeadline.textContent = i18n.resolve(proj.headline);
+    const wins = i18n.t('about.awardsList').filter(item => item.route === '/work/' + proj.slug);
+    edAwards.hidden = !wins.length;
+    edAwards.replaceChildren();
+    if (wins.length) {
+      const label = document.createElement('small');
+      label.textContent = i18n.t('portfolio.awardWinner');
+      edAwards.append(label);
+      for (const win of wins) {
+        const line = document.createElement('strong');
+        line.textContent = win.award + ' · ' + win.year;
+        edAwards.append(line);
+      }
+      for (const credit of new Set(wins.map(win => win.credit).filter(Boolean))) {
+        const line = document.createElement('span');
+        line.textContent = credit;
+        edAwards.append(line);
+      }
+    }
     edMeta.innerHTML = `
       <div><small>${i18n.t('portfolio.metaClient')}</small><strong>${proj.client}</strong></div>
-      <div><small>${i18n.t('portfolio.metaYear')}</small><strong>${proj.year}</strong></div>
+      ${proj.year ? `<div><small>${i18n.t('portfolio.metaYear')}</small><strong>${proj.year}</strong></div>` : ''}
       <div><small>${i18n.t('portfolio.metaScope')}</small><strong>${scopeStr}</strong></div>
     `;
     titleChallenge.textContent = i18n.t('portfolio.challengeTitle');

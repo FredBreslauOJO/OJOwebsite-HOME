@@ -1,60 +1,36 @@
-# ==============================================================================
-# OJO STUDIO · FICHA DE CASE BILÍNGUE
-# Salve como "case.txt" dentro da pasta do cliente (ex: assets/Cases/BMW/case.txt)
-# ==============================================================================
-
 [CONFIG]
-SLUG: im-motors
+SLUG: AUTO
 ATIVO: SIM
-CLIENTE: IM MOTORS
-ANO: 2026
-GRADIENTE_FUNDO: radial-gradient(circle at 70% 45%, #1d2633 0%, #090c12 100%)
+CLIENTE: FERRERO
 
 [TITULO]
-PT: IM Motors
-EN: IM Motors
+PT: My Ferrero
+EN: My Ferrero
 
 [ESCOPO]
-PT: Direção Criativa, CGI & Filme
-EN: Creative Direction, CGI & Film
+PT: Conceito de jogo e realidade aumentada
+EN: Game concept and augmented reality
 
 [RESUMO_ROLETA]
-PT: Nasce uma nova estrela elétrica — performance escultural e direção óptica em CGI.
-EN: A new electric star is born — sculptural performance and optical CGI direction.
+PT: Um álbum de figurinhas que entra em campo.
+EN: A sticker album that takes the field.
 
 [CAPA_INTRO]
-PT: Filme de lançamento global explorando aerodinâmica fluida, luz arquitetônica e presença sensorial.
-EN: Global launch film exploring fluid aerodynamics, architectural light, and sensory presence.
+PT: Para o lançamento do app My Ferrero na Alemanha, criamos um conceito de jogo inspirado nos álbuns de futebol da marca.
+EN: For the German launch of the My Ferrero app, we developed a game concept inspired by the brand’s football sticker albums.
 
 [HEADLINE_EDITORIAL]
-PT: Esculpindo a luz sobre superfícies elétricas de próxima geração.
-EN: Sculpting light across next-generation electric surfaces.
+PT: E se cada figurinha pudesse jogar?
+EN: What if every sticker could play?
 
 [DESAFIO]
-PT: Traduzir a engenharia silenciosa e a precisão óptica do novo veículo em uma linguagem cinematográfica tátil, fugindo dos clichês metálicos da indústria automotiva.
-EN: Translating the silent engineering and optical precision of the new vehicle into a tactile cinematic language, moving away from conventional automotive clichés.
+PT: Durante a Eurocopa, a Ferrero queria levar a tradição de colecionar figurinhas para seu novo aplicativo de fidelidade.
+EN: During the European Championship, Ferrero wanted to bring its sticker collecting tradition to a new loyalty app.
 
 [PROCESSO]
-PT: Combinamos simulação física de reflexos, direção de fotografia virtual em ambiente controlado e pós-produção óptica quadro a quadro.
-EN: We combined physical reflection simulation, virtual cinematography in controlled environments, and frame-by-frame optical post-production.
+PT: Desenhamos um álbum digital em que QR codes nas embalagens liberam jogadores. Cada um tem habilidades próprias para disputar partidas em realidade aumentada.
+EN: We designed a digital album where QR codes on packs unlock players. Each player has distinct abilities for augmented reality matches.
 
 [RESULTADO]
-PT: Campanha global de lançamento apresentada em múltiplos formatos digitais, filmes de marca e instalações imersivas.
-EN: Global launch campaign deployed across digital flagships, brand films, and immersive spatial installations.
-
-[LEGENDAS_GALERIA]
-# Opcional: legenda para cada item na ordem em que entram no túnel (vídeos primeiro, depois imagens 001, 002...)
-01_PT: Filme Principal · Direção & CGI
-01_EN: Main Film · Direction & CGI
-02_PT: Estudo de Superfície & Óptica
-02_EN: Surface & Optical Study
-03_PT: Assinatura Luminosa Traseira
-03_EN: Rear Light Signature
-04_PT: Cabine Panorâmica & Cockpit Digital
-04_EN: Panoramic Cabin & Digital Cockpit
-05_PT: Interface Sensorial & Telemetria
-05_EN: Sensory Interface & Telemetry
-06_PT: Arquitetura Interna & Luz Natural
-06_EN: Interior Architecture & Natural Light
-07_PT: Vista Aérea Escultural
-07_EN: Sculptural Aerial View
+PT: O conceito conecta a coleção a duelos em tempo real. A cada nova figurinha, o torcedor ganha outra opção para enfrentar os amigos.
+EN: The concept links collecting to real-time duels. Each new sticker gives fans another player to field against friends.

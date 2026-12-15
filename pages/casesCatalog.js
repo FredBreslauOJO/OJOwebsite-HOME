@@ -400,7 +400,7 @@ function createEditorialEntry(folderName, idx = 0) {
     slug,
     hasCase: false,
     client: label.toUpperCase(),
-    year: '2026',
+    year: '',
     title: { 'pt-BR': label, en: label },
     scope: {
       'pt-BR': 'Direção Criativa & Design',

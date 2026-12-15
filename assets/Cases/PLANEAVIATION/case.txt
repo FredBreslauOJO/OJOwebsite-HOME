@@ -1,60 +1,36 @@
-# ==============================================================================
-# OJO STUDIO · FICHA DE CASE BILÍNGUE
-# Salve como "case.txt" dentro da pasta do cliente (ex: assets/Cases/BMW/case.txt)
-# ==============================================================================
-
 [CONFIG]
-SLUG: im-motors
+SLUG: AUTO
 ATIVO: SIM
-CLIENTE: IM MOTORS
-ANO: 2026
-GRADIENTE_FUNDO: radial-gradient(circle at 70% 45%, #1d2633 0%, #090c12 100%)
+CLIENTE: PLANE AVIATION GROUP
 
 [TITULO]
-PT: IM Motors
-EN: IM Motors
+PT: Plane Aviation Group
+EN: Plane Aviation Group
 
 [ESCOPO]
-PT: Direção Criativa, CGI & Filme
-EN: Creative Direction, CGI & Film
+PT: Estratégia e arquitetura de marca
+EN: Brand strategy and architecture
 
 [RESUMO_ROLETA]
-PT: Nasce uma nova estrela elétrica — performance escultural e direção óptica em CGI.
-EN: A new electric star is born — sculptural performance and optical CGI direction.
+PT: Duas marcas para mercados distintos na aviação executiva.
+EN: Two brands for distinct segments of private aviation.
 
 [CAPA_INTRO]
-PT: Filme de lançamento global explorando aerodinâmica fluida, luz arquitetônica e presença sensorial.
-EN: Global launch film exploring fluid aerodynamics, architectural light, and sensory presence.
+PT: Reorganizamos o portfólio do grupo e criamos a KURT para atuar no mercado de aeronaves seminovas de várias marcas.
+EN: We reorganized the group’s portfolio and created KURT for the multi-brand pre-owned aircraft market.
 
 [HEADLINE_EDITORIAL]
-PT: Esculpindo a luz sobre superfícies elétricas de próxima geração.
-EN: Sculpting light across next-generation electric surfaces.
+PT: Onde termina a Plane Aviation e começa a KURT?
+EN: Where does Plane Aviation end and KURT begin?
 
 [DESAFIO]
-PT: Traduzir a engenharia silenciosa e a precisão óptica do novo veículo em uma linguagem cinematográfica tátil, fugindo dos clichês metálicos da indústria automotiva.
-EN: Translating the silent engineering and optical precision of the new vehicle into a tactile cinematic language, moving away from conventional automotive clichés.
+PT: A associação com a Cirrus dava força à Plane Aviation, mas dificultava a apresentação de aeronaves de outros fabricantes.
+EN: Plane Aviation’s close ties to Cirrus made it harder to market aircraft from other manufacturers.
 
 [PROCESSO]
-PT: Combinamos simulação física de reflexos, direção de fotografia virtual em ambiente controlado e pós-produção óptica quadro a quadro.
-EN: We combined physical reflection simulation, virtual cinematography in controlled environments, and frame-by-frame optical post-production.
+PT: Definimos a Plane Aviation Group como marca principal. A Plane Aviation ficou dedicada aos Cirrus novos e usados. Criamos a KURT para selecionar seminovos de outras marcas e orientar importações.
+EN: We established Plane Aviation Group as the parent brand. Plane Aviation focuses on new and used Cirrus aircraft. We created KURT to source pre-owned aircraft across brands and advise on imports.
 
 [RESULTADO]
-PT: Campanha global de lançamento apresentada em múltiplos formatos digitais, filmes de marca e instalações imersivas.
-EN: Global launch campaign deployed across digital flagships, brand films, and immersive spatial installations.
-
-[LEGENDAS_GALERIA]
-# Opcional: legenda para cada item na ordem em que entram no túnel (vídeos primeiro, depois imagens 001, 002...)
-01_PT: Filme Principal · Direção & CGI
-01_EN: Main Film · Direction & CGI
-02_PT: Estudo de Superfície & Óptica
-02_EN: Surface & Optical Study
-03_PT: Assinatura Luminosa Traseira
-03_EN: Rear Light Signature
-04_PT: Cabine Panorâmica & Cockpit Digital
-04_EN: Panoramic Cabin & Digital Cockpit
-05_PT: Interface Sensorial & Telemetria
-05_EN: Sensory Interface & Telemetry
-06_PT: Arquitetura Interna & Luz Natural
-06_EN: Interior Architecture & Natural Light
-07_PT: Vista Aérea Escultural
-07_EN: Sculptural Aerial View
+PT: Marketing e vendas passaram a usar os mesmos critérios de qualificação. Com o funil estruturado no CRM, a conversão na etapa final chegou a 18%.
+EN: Marketing and sales adopted shared qualification criteria. With the sales pipeline in place in the CRM, conversion at the final stage reached 18%.
