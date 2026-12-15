@@ -359,7 +359,7 @@ function portraitRig(scene, camera, chapter) {
   };
 }
 
-export function applyGoldReflections(material) {
+export function applyGoldReflections(material, dim = false) {
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal),viewMatrix);
@@ -373,6 +373,7 @@ export function applyGoldReflections(material) {
       #include <opaque_fragment>
     `);
   };
+  if (dim) dimBackground(material);
 }
 
 export function mountStage(scene, camera, chapter) {

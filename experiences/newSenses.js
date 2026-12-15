@@ -4,9 +4,9 @@ import { applyGoldReflections } from '../core/studioStage.js';
 
 const ROOT = './assets/3D_Objects/NewSenses/';
 const PAIRS = [
-  ['Space', 'Tesseract', 0x9acaff],
-  ['Life', 'Leaf', 0x9ce7ab],
-  ['Time', 'Moebius', 0xe1abf6],
+  ['Space', 'Tesseract', 0xe4ebf2],
+  ['Life', 'Leaf', 0xf4dfa4],
+  ['Time', 'Moebius', 0xf7be99],
 ];
 
 export async function loadSculptures() {
@@ -29,9 +29,9 @@ export async function loadSculptures() {
       const gold = name.startsWith('Podium_');
       mesh.material = new THREE.MeshStandardMaterial({
         map, normalMap, aoMap: orm, roughnessMap: orm, metalnessMap: orm,
-        metalness: 1, roughness: 1, envMapIntensity: gold ? .46 : .82,
+        metalness: 1, roughness: 1, envMapIntensity: gold ? .46 : .78, fog: false,
       });
-      if (gold) applyGoldReflections(mesh.material);
+      if (gold || !name.startsWith('Sensor_')) applyGoldReflections(mesh.material, gold);
     })());
   });
   await Promise.all(jobs);
@@ -46,7 +46,7 @@ export function shufflePieces() {
 export function createPuzzle(scene, meshes) {
   const targetSlots = [], grabbables = [], hitProxies = [];
   const top = -1.65, z = 0, travel = .27;
-  const homes = [-3.8, 1.6, 7];
+  const homes = [-5.2, 0, 5.2];
   const poses = [
     new THREE.Euler(.24, -.45, .06),
     new THREE.Euler(.12, -.18, -.53),
@@ -56,8 +56,8 @@ export function createPuzzle(scene, meshes) {
     const body = meshes['Podium_' + id], plate = meshes['Sensor_' + id];
     body.position.set(homes[i], top - 2.8, z);
     plate.position.set(homes[i], top + .13, z);
-    plate.material.emissive.setHex(0xff6464);
-    plate.material.emissiveIntensity = .23;
+    plate.material.emissive.setHex(0xfff5e5);
+    plate.material.emissiveIntensity = .04;
     scene.add(body, plate);
     const obj = meshes[name];
     obj.rotation.copy(poses[i]);
@@ -77,6 +77,7 @@ export function createPuzzle(scene, meshes) {
     hitProxies.push(hit);
     obj.userData = {
       id, lockedSlot: null, spawnPos: new THREE.Vector3(), targetPos: new THREE.Vector3(),
+      restY: slot.position.y, returnFrom: new THREE.Vector3(),
       homeQuat: obj.quaternion.clone(), targetQuat: obj.quaternion.clone(),
     };
     scene.add(obj);
@@ -93,6 +94,7 @@ export function createPuzzle(scene, meshes) {
     grabbables.forEach((obj, i) => {
       const data = obj.userData;
       data.lockedSlot = null;
+      data.returnTime = null;
       data.spawnPos.set(homes[order[i]], 3.45, z);
       obj.position.copy(data.spawnPos);
       data.targetPos.copy(data.spawnPos);
@@ -114,12 +116,29 @@ export function createPuzzle(scene, meshes) {
         mat.emissive.setHex(slot.tint);
         mat.emissiveIntensity = .48 + .45 * (1 - t);
       } else {
-        mat.emissive.setHex(slot.reject ? 0xff2008 : 0xff6464);
-        mat.emissiveIntensity = .23 + slot.reject * 1.6;
+        mat.emissive.setHex(0xfff5e5);
+        mat.emissiveIntensity = .04 + slot.reject * .45;
       }
     }
     for (const obj of grabbables) {
-      obj.material.emissiveIntensity = obj === held ? .55 : obj.userData.lockedSlot ? .24 : obj === hovered ? .32 : .07;
+      const data = obj.userData;
+      obj.material.emissiveIntensity = obj === held ? .16 : data.lockedSlot ? .08 : obj === hovered ? .1 : .015;
+      if (held === obj) {
+        data.returnTime = null;
+        // Keep the held piece above the plate without locking it.
+        const p = data.targetPos;
+        for (const s of targetSlots) {
+          if (Math.hypot(p.x - s.position.x, p.z) < 1.9) {
+            p.y = Math.max(p.y, data.restY);
+          }
+        }
+      } else if (data.returnTime != null) {
+        const t = Math.min(1, (data.returnTime += dt) / .78);
+        const ease = t * t * (3 - 2 * t);
+        data.targetPos.lerpVectors(data.returnFrom, data.spawnPos, ease);
+        data.targetPos.y += Math.sin(Math.PI * t) * (1.15 + .65 * Math.cos(2 * Math.PI * t));
+        if (t === 1) data.returnTime = null;
+      }
     }
   }
 

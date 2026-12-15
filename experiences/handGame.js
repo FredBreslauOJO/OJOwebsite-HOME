@@ -223,13 +223,16 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
 
   let stopPulse = null;
   let lastHandSeen = 0;
+  let openingSince = null;
   function releaseObject() {
     const held = pinchState.grabbedObject;
     if (held && !held.userData.lockedSlot) {
-      held.userData.targetPos.copy(held.userData.spawnPos);
+      held.userData.returnFrom.copy(held.position);
+      held.userData.returnTime = 0;
       held.userData.targetQuat.copy(held.userData.homeQuat);
     }
     pinchState.grabbedObject = null;
+    openingSince = null;
     stopPulse?.();
     stopPulse = null;
   }
@@ -251,16 +254,17 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       const data = obj.userData;
       const pos = data.targetPos;
       // Snap only near the pressure surface, allowing for depth jitter.
-      const dy = pos.y - slot.position.y;
-      if (Math.abs(pos.x - slot.position.x) < 1.55 && dy < .52 && dy > -2.5 && Math.abs(pos.z) < 2.6) {
+      const dy = pos.y - data.restY;
+      if (Math.abs(pos.x - slot.position.x) < 1.85 && dy < .95 && dy > -2.5 && Math.abs(pos.z) < 3.1) {
         releaseObject();
         dragPointer = null;
         if (slot.occupiedBy || slot.id !== data.id) {
           if (!slot.occupiedBy) slot.reject = .56;
-          data.targetPos.copy(data.spawnPos);
-          data.targetQuat.copy(data.homeQuat);
+          data.returnFrom.copy(pos);
+          data.returnFrom.y = Math.max(pos.y, data.restY);
           return;
         }
+        data.returnTime = null;
         slot.occupiedBy = obj;
         data.lockedSlot = slot;
         data.targetPos.copy(slot.position);
@@ -287,6 +291,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
         return;
       }
     }
+    releaseObject();
   }
 
   function updateFromHand(lm2d, lmWorld, side, now) {
@@ -319,8 +324,14 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       pinchState.isPinching = true;
       pinchState.lastPinchTime = now;
       stats.pinchCount++;
-    } else if (wasPinching && ratio > 0.56) {
-      pinchState.isPinching = false;
+    } else if (wasPinching && ratio > .62) {
+      openingSince ??= now;
+      if (now - openingSince >= 100) {
+        pinchState.isPinching = false;
+        openingSince = null;
+      }
+    } else {
+      openingSince = null;
     }
 
     if (!pinchState.grabbedObject) {
@@ -343,8 +354,8 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
 
     if (pinchState.grabbedObject) {
       if (!pinchState.isPinching) {
-        releaseObject();
-      } else {
+        checkSlotSnap(pinchState.grabbedObject);
+      } else if (openingSince === null) {
         const obj = pinchState.grabbedObject;
         const newZ = THREE.MathUtils.clamp(
           pinchState.grabStartObjPos.z + (handDeltaZ - pinchState.grabStartCursor.z) * .32, -3.5, 3.5
@@ -359,7 +370,6 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
 
         const dq = handQuat.clone().multiply(pinchState.grabStartHandQuat.clone().invert());
         obj.userData.targetQuat.copy(dq).multiply(pinchState.grabStartObjQuat);
-        checkSlotSnap(obj);
       }
     }
 
@@ -396,11 +406,15 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     const obj = pinchState.grabbedObject;
     obj.userData.targetPos.copy(pointerPoint(e)).sub(pinchState.grabStartCursor).add(pinchState.grabStartObjPos);
     obj.userData.targetPos.y = Math.max(-1.65, obj.userData.targetPos.y);
-    checkSlotSnap(obj);
   }, options);
-  for (const type of ['pointerup', 'pointercancel']) {
-    window.addEventListener(type, e => { if (dragPointer === e.pointerId) loseHand(); }, options);
-  }
+  window.addEventListener('pointerup', e => {
+    if (dragPointer !== e.pointerId) return;
+    dragPointer = null;
+    checkSlotSnap(pinchState.grabbedObject);
+  }, options);
+  window.addEventListener('pointercancel', e => {
+    if (dragPointer === e.pointerId) loseHand();
+  }, options);
   window.addEventListener('blur', loseHand, options);
 
   let handLandmarker = null;
@@ -473,7 +487,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     }
 
     // Tolerate a few missed frames, including a stalled camera stream.
-    if (dragPointer === null && pinchState.grabbedObject && performance.now() - lastHandSeen > 250) loseHand();
+    if (dragPointer === null && pinchState.grabbedObject && performance.now() - lastHandSeen > 550) loseHand();
     const dt = Math.min(clock.getDelta(), 0.05);
     const alpha = 1 - Math.exp(-dt * 18);
     puzzle.update(dt, pinchState.grabbedObject, pinchState.hoveredObject);
