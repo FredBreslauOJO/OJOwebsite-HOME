@@ -198,48 +198,185 @@
   text-wrap: pretty;
 }
 
-.ojo-live-metric:not([hidden]) {
-  position: fixed;
-  bottom: clamp(18px, calc(2.1 * var(--u)), 36px);
-  left: 50%;
-  translate: -50% 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  min-width: min(220px, 70vw);
-  padding: 13px 22px;
-  border: 1px solid #ffffff40;
-  border-radius: 32px;
-  color: #fff;
-  background: rgb(12 10 9 / 88%);
-  font: 400 clamp(11px, .62vw, 14px)/1.25 var(--ds-font-mono);
-  letter-spacing: .08em;
-  pointer-events: none;
-  white-space: nowrap;
-}
+/* Shared progress HUD. Only the inner content is animated by GSAP. */
 
-.ojo-live-metric strong {
-  font-size: 1.45em;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-
-.ojo-live-metric.has-progress { padding-bottom: 19px; }
-.ojo-live-metric.has-progress::before,
-.ojo-live-metric.has-progress::after {
-  content: '';
+#sec-concept .aug-hud-wrap, #ojoLiveMetric.aug-hud-wrap {
   position: absolute;
-  inset: auto 23px 10px;
-  height: 3px;
-  background: #ffffff38;
-  border-radius: 3px;
+  left: 50%;
+  bottom: clamp(18px, calc(2.1 * var(--u, 1.25vw)), 36px);
+  transform: translateX(-50%);
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  user-select: none;
 }
-.ojo-live-metric.has-progress::after {
-  background: var(--ds-rule);
-  transform-origin: left;
-  transform: scaleX(var(--progress, 0));
-  transition: transform .12s linear;
+:is(#sec-concept, #ojoLiveMetric) .aug-hint-caption {
+  font-family: var(--ds-font-mono, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.74);
+  background: rgba(8, 10, 15, 0.58);
+  border: 1px solid rgba(243, 240, 234, 0.12);
+  padding: 4px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-hud-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: rgba(9, 11, 16, 0.80);
+  border: 1px solid rgba(243, 240, 234, 0.18);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-stage-btn {
+  position: relative;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(243, 240, 234, 0.62);
+  font-family: var(--ds-font-mono, monospace);
+  font-size: clamp(7.5px, calc(0.44 * var(--u, 1.25vw)), 9px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  transition: color 0.25s ease, background-color 0.28s ease, border-color 0.28s ease;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-stage-btn:hover {
+  color: #ffffff;
+  background: rgba(243, 240, 234, 0.08);
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-stage-btn.is-active {
+  color: #090b10;
+  background: #f3f0ea;
+  border-color: #f3f0ea;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-stage-btn.is-done:not(.is-active) {
+  color: #e5a970;
+  border-color: rgba(229, 169, 112, 0.34);
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-stage-check {
+  font-size: 9px;
+  line-height: 1;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-sep {
+  width: 1px;
+  height: 15px;
+  background: rgba(243, 240, 234, 0.16);
+  margin: 0 3px;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-progress-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 4px;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-progress-track {
+  width: 58px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(243, 240, 234, 0.16);
+  overflow: hidden;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: var(--aug-accent, #4de8ff);
+  box-shadow: 0 0 10px var(--aug-accent, #4de8ff);
+  transition: width 0.16s ease-out, background-color 0.35s ease;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-progress-pct {
+  min-width: 32px;
+  text-align: right;
+  font-family: var(--ds-font-mono, monospace);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: #f3f0ea;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-reset-btn,
+:is(#sec-concept, #ojoLiveMetric) .aug-next-act-btn {
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 240, 234, 0.18);
+  background: transparent;
+  color: rgba(243, 240, 234, 0.70);
+  font-family: var(--ds-font-mono, monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 0 10px;
+  transition: all 0.25s ease;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-reset-btn:hover {
+  color: #ffffff;
+  border-color: rgba(243, 240, 234, 0.5);
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-next-act-btn {
+  border-color: rgba(229, 169, 112, 0.65);
+  background: rgba(229, 169, 112, 0.16);
+  color: #f5c99b;
+  display: none;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-next-act-btn.is-visible {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+:is(#sec-concept, #ojoLiveMetric) .aug-next-act-btn:hover {
+  background: #e5a970;
+  color: #090b10;
+}
+@media (max-width: 1220px) {
+  #sec-concept .aug-hud-wrap, #ojoLiveMetric.aug-hud-wrap {
+    left: auto;
+    right: calc(7 * var(--u, 1.25vw));
+    transform: none;
+    align-items: flex-end;
+  }
+  :is(#sec-concept, #ojoLiveMetric) .aug-stage-name {
+    display: none;
+  }
+}
+
+#ojoLiveMetric.aug-hud-wrap { pointer-events: none; --aug-accent: #a7d7b8; }
+#ojoLiveMetric[hidden], #ojoLiveMetric [hidden] { display: none; }
+#ojoLiveMetric .metric-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: inherit;
+}
+#ojoLiveMetric .aug-hud-bar { box-sizing: border-box; }
+#ojoLiveMetric.has-progress .aug-hud-bar {
+  width: min(450px, 85vw);
+  justify-content: space-between;
+}
+#ojoLiveMetric .aug-progress-box, #ojoLiveMetric .aug-progress-track { flex: 1; }
+#ojoLiveMetric .aug-progress-pct { white-space: nowrap; }
+
+/* Extra controls should not shift the editorial block above its baseline. */
+@media (min-width: 861px) and (min-height: 801px) {
+  .ojo-editorial .ojo-sub-actions { position: absolute; top: 100%; left: 0; }
+  .ojo-ui.has-featured-case .ojo-editorial:has(.ojo-sub-actions:not(:empty)) {
+    translate: 0 min(-50%, calc(50dvh - 14 * var(--u) - 100%));
+  }
 }
 
 .ojo-cta-group {

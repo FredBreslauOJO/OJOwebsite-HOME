@@ -46,8 +46,18 @@ export function initUI({ eventBus, i18n }) {
           <div class="ojo-sub-actions ojo-z-item" id="ojoSubActions"></div>
         </section>
 
-        <div class="ojo-live-metric ojo-z-item" id="ojoLiveMetric" hidden>
-          <span></span><strong></strong>
+        <div class="aug-hud-wrap" id="ojoLiveMetric" hidden>
+          <div class="metric-stack ojo-z-item">
+            <div class="aug-hint-caption" hidden></div>
+            <div class="aug-hud-bar">
+              <span class="aug-stage-btn is-active"></span>
+              <span class="aug-sep" aria-hidden="true"></span>
+              <div class="aug-progress-box">
+                <div class="aug-progress-track"><div class="aug-progress-fill"></div></div>
+                <span class="aug-progress-pct"></span>
+              </div>
+            </div>
+          </div>
         </div>
 
         <aside class="ojo-case-card" id="ojoCaseCard">
@@ -98,6 +108,11 @@ export function initUI({ eventBus, i18n }) {
   const bodyEl = document.getElementById('ojoBody');
   const reflectionEl = document.getElementById('ojoReflectionQuestion');
   const metricEl = document.getElementById('ojoLiveMetric');
+  const metricLabel = metricEl.querySelector('.aug-stage-btn');
+  const metricCaption = metricEl.querySelector('.aug-hint-caption');
+  const metricTrack = metricEl.querySelector('.aug-progress-track');
+  const metricFill = metricEl.querySelector('.aug-progress-fill');
+  const metricValue = metricEl.querySelector('.aug-progress-pct');
   const ctaBtn = document.getElementById('ojoPrimaryCta');
   const ctaLabel = document.getElementById('ojoCtaLabel');
   const subActionsEl = document.getElementById('ojoSubActions');
@@ -320,6 +335,8 @@ export function initUI({ eventBus, i18n }) {
       });
     }
 
+    metricCaption.textContent = ch.metricHint || '';
+    metricCaption.hidden = !ch.metricHint;
     updateMetric();
 
     const fc = ch.featuredCase;
@@ -451,14 +468,14 @@ export function initUI({ eventBus, i18n }) {
     if (!source) return;
     const raw = source.textContent.trim();
     const [label, value] = liveMetricTemplate.replace('{val}', raw).split(' · ');
-    const number = metricEl.lastElementChild;
-    if (number.textContent === value && metricEl.firstElementChild.textContent === label) return;
-    metricEl.firstElementChild.textContent = label;
-    number.textContent = value;
+    if (metricValue.textContent === value && metricLabel.textContent === label) return;
+    metricLabel.textContent = label;
+    metricValue.textContent = value;
+    metricTrack.hidden = !metricMax;
     metricEl.classList.toggle('has-progress', Boolean(metricMax));
     if (metricMax) {
       const fraction = Math.max(0, Math.min(1, Number(raw) / metricMax));
-      metricEl.style.setProperty('--progress', String(fraction));
+      metricFill.style.width = (fraction * 100) + '%';
       metricEl.setAttribute('role', 'progressbar');
       metricEl.setAttribute('aria-label', label);
       metricEl.setAttribute('aria-valuenow', Math.round(fraction * 100));

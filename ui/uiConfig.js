@@ -132,6 +132,7 @@ export function resolveLocalizedChapter(rawCh) {
       ...a,
       label: i18n.t(a.i18nKey),
     })),
+    metricHint: rawCh.metricMax ? i18n.t(p + '.metricHint') : '',
     liveMetricTemplate: rawCh.liveMetricKey ? i18n.t(rawCh.liveMetricKey) : '',
     featuredCase: rawCh.featuredCase
       ? {
