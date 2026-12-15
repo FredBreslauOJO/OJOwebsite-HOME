@@ -19,6 +19,7 @@ export const HERO_CONFIG = {
   nearCamPos: [0.22, 1.59, 2.10],
   nearCamTarget: [0.08, 1.55, 0.0],
   scrollDistance: 1280,
+  lookDegrees: { side: 25, down: 20, up: 6 },
 };
 
 function clamp(v, min, max) {
@@ -104,6 +105,10 @@ export function createHeroExperience(arg1, arg2) {
   let elapsedSec = 0;
   let pointerX = 0;
   let pointerY = 0;
+  const gaze = new THREE.Vector2();
+  const gazeTarget = new THREE.Vector2();
+  const gazeRotation = new THREE.Quaternion();
+  const centerGaze = () => gazeTarget.set(0, 0);
   let running = false;
   let destroyed = false;
   let rafScheduled = false;
@@ -154,8 +159,15 @@ export function createHeroExperience(arg1, arg2) {
   }
 
   const onPointerMove = (e) => {
+    if (!canMove() || e.pointerType === 'touch') return;
     pointerX = clamp(((e.clientX / Math.max(1, window.innerWidth)) * 2 - 1), -1, 1);
     pointerY = clamp(-((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1), -1, 1);
+    // A quiet center leaves the opening composition steady.
+    const limits = HERO_CONFIG.lookDegrees;
+    gazeTarget.set(
+      -pointerX * Math.abs(pointerX) * limits.side,
+      pointerY * Math.abs(pointerY) * (pointerY < 0 ? limits.down : limits.up)
+    ).multiplyScalar(Math.PI / 180);
   };
 
   const onResize = () => {
@@ -168,6 +180,8 @@ export function createHeroExperience(arg1, arg2) {
   };
 
   window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('blur', centerGaze);
+  document.documentElement.addEventListener('pointerleave', centerGaze);
   window.addEventListener('resize', onResize);
 
   const offStageActive = bus?.on?.('stage:active', ({ index, id } = {}) => {
@@ -230,6 +244,11 @@ export function createHeroExperience(arg1, arg2) {
     camera.fov = THREE.MathUtils.lerp(fov, HERO_CONFIG.cameraFov, u);
     camera.updateProjectionMatrix();
     camera.lookAt(aim);
+    // Offset only the viewing direction. Return to the original shot for the cut.
+    gaze.lerp(gazeTarget, 1 - Math.exp(-rawDt * 6));
+    const freedom = 1 - THREE.MathUtils.smoothstep(travel, .76, .985);
+    gazeRotation.setFromEuler(lookEuler.set(gaze.y * freedom, gaze.x * freedom, 0, 'YXZ'));
+    camera.quaternion.multiply(gazeRotation);
     camera.userData.focusTarget = aim;
     if (!forceWarmupFrame && charInst && canMove() && requested === 1 && travel >= 0.987) {
       completed = true;
@@ -306,6 +325,9 @@ export function createHeroExperience(arg1, arg2) {
       touchY = null;
       completed = false;
       requested = travel = 0;
+      pointerX = pointerY = 0;
+      centerGaze();
+      gaze.set(0, 0);
     },
     setActive(active) {
       if (active) this.resume();
@@ -344,6 +366,8 @@ export function createHeroExperience(arg1, arg2) {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('blur', centerGaze);
+      document.documentElement.removeEventListener('pointerleave', centerGaze);
       window.removeEventListener('resize', onResize);
       charInst?.dispose?.();
     },
