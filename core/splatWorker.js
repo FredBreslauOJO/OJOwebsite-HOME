@@ -1,5 +1,5 @@
 // Postshot SPZ v3, degree zero. Decode and sort off the render thread.
-let xyz, depth, bins;
+let xyz, depth, bins, radius, visibility, sortedAxis;
 const counts = new Uint32Array(65536);
 
 async function open(url) {
@@ -17,6 +17,9 @@ async function open(url) {
     throw Error('Expected Postshot SPZ v3, SH 0');
   const step = 2 ** -bytes[13];
   const data = new Float32Array(4096 * Math.ceil(n/1024) * 4);
+  sortedAxis = null;
+  radius = new Float32Array(n);
+  visibility = new Uint8Array(n);
   xyz = new Float32Array(n*3);
   depth = new Float32Array(n);
   bins = new Uint16Array(n);
@@ -31,6 +34,7 @@ async function open(url) {
       const c = Math.max(0,Math.min(1,(bytes[rgb+k]/255-.5)*1.880632+.5));
       data[offset+12+j] = c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4;
     }
+    radius[i] = .06 * Math.sqrt(1+xyz[i*3]**2+xyz[i*3+1]**2+xyz[i*3+2]**2);
     data[offset+15] = bytes[alpha+i]/255;
     let bits = view.getUint32(rot+i*4,true);
     const largest = bits >>> 30;
@@ -47,7 +51,40 @@ async function open(url) {
   postMessage({data,n},[data.buffer]);
 }
 
-function sort([x,y,z],id) {
+// Planes are unit 4-vectors. The padding bounds camera movement between sorts.
+function inside(planes,x,y,z,pad) {
+  if (!planes) return false;
+  return planes[0]*x+planes[1]*y+planes[2]*z+planes[3] >= -pad &&
+    planes[4]*x+planes[5]*y+planes[6]*z+planes[7] >= -pad &&
+    planes[8]*x+planes[9]*y+planes[10]*z+planes[11] >= -pad &&
+    planes[12]*x+planes[13]*y+planes[14]*z+planes[15] >= -pad &&
+    planes[16]*x+planes[17]*y+planes[18]*z+planes[19] >= -pad;
+}
+
+function sort({axis:[x,y,z],views,buffer}) {
+  if (views) {
+    for(let i=0,j=0;i<depth.length;i++,j+=3) {
+      const a=xyz[j],b=xyz[j+1],c=xyz[j+2],pad=radius[i];
+      visibility[i]=Number(inside(views[0],a,b,c,pad)) | (inside(views[1],a,b,c,pad)<<1);
+    }
+  }
+  updateDepthOrder(x,y,z);
+  const order=buffer ? new Float32Array(buffer) : new Float32Array(depth.length*3);
+  let main=0,mirror=0;
+  for(let k=0;k<depth.length;k++) {
+    const i=depth[k], mask=visibility[i];
+    order[3*k]=i;
+    if(mask&1) order[3*(main++)+1]=i;
+    if(mask&2) order[3*(mirror++)+2]=i;
+  }
+  postMessage({order,main,mirror},[order.buffer]);
+}
+
+// Translation and zoom change visibility but not depth order. Reuse the depth
+// scratch space for exact indices (the SPZ decoder caps the count below 2^24).
+function updateDepthOrder(x,y,z) {
+  if(sortedAxis && x===sortedAxis[0] && y===sortedAxis[1] && z===sortedAxis[2]) return;
+  sortedAxis=[x,y,z];
   let min=Infinity,max=-Infinity;
   for(let i=0,j=0;i<depth.length;i++,j+=3) {
     const d=depth[i]=xyz[j]*x+xyz[j+1]*y+xyz[j+2]*z;
@@ -65,13 +102,11 @@ function sort([x,y,z],id) {
     counts[i]=sum;
     sum+=n;
   }
-  const order=new Float32Array(depth.length);
-  for(let i=0;i<depth.length;i++) order[counts[bins[i]]++]=i;
-  postMessage({id,order},[order.buffer]);
+  for(let i=0;i<depth.length;i++) depth[counts[bins[i]]++]=i;
 }
 self.onmessage=async ({data})=>{
   try {
     if (data.url) await open(data.url);
-    else sort(data.axis,data.id);
+    else sort(data);
   } catch(e) { postMessage({error:e.message}); }
 };

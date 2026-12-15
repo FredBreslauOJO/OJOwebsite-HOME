@@ -91,7 +91,7 @@ function attach(character) {
     mesh.frustumCulled = false;
     group.add(mesh);
     const attrs = geometry.attributes;
-    for (const key of ['aRootPos','aRootNorm','aRootTan','aState']) attrs[key].setUsage(THREE.DynamicDrawUsage);
+    for (const key of ['aRootPos','aRootNorm','aRootTan','aState','aMeta']) attrs[key].setUsage(THREE.DynamicDrawUsage);
     return { source, attrs, mesh };
   });
   const follower = { garden, group, layers, time: layers[0].source.mesh.material.uniforms.uTime.value };
@@ -140,9 +140,17 @@ export function updateGardenAnchors(character, group, layers, time) {
     const original = source.restAttributes || source.mesh.geometry.attributes;
     const painting = mesh === source.mesh;
     let previous = null;
+    // Keep the source indices stable for painting. Followers draw only grown instances.
+    let visibleCount = 0;
+    const meta = source.mesh.geometry.attributes.aMeta;
     if (!painting) mesh.visible = false;
     for (let i=0; i<source.count; i++) {
-      if (source.aState[2*i] <= 0.003) continue;
+      if (source.aState[2*i] <= 0.003 || meta.getY(i) <= 0.0005) continue;
+      const dst = painting ? i : visibleCount++;
+      if (!painting) {
+        attrs.aMeta.copyAt(dst, meta, i);
+        attrs.aState.setXY(dst, source.aState[2*i], source.aState[2*i+1]);
+      }
       mesh.visible = true;
       const anchor = source.anchors[i];
       if (previous !== anchor) {
@@ -159,14 +167,17 @@ export function updateGardenAnchors(character, group, layers, time) {
       }
       // Mantém o pequeno deslocamento de cada ponta dentro de um mesmo cristal.
       tmp.fromBufferAttribute(original.aRootPos,i).sub(anchor.point).applyMatrix4(rotation).add(point);
-      attrs.aRootPos.setXYZ(i,tmp.x,tmp.y,tmp.z);
+      attrs.aRootPos.setXYZ(dst,tmp.x,tmp.y,tmp.z);
       for (const key of ['aRootNorm','aRootTan']) {
         tmp.fromBufferAttribute(original[key],i).transformDirection(rotation);
-        attrs[key].setXYZ(i,tmp.x,tmp.y,tmp.z);
+        attrs[key].setXYZ(dst,tmp.x,tmp.y,tmp.z);
       }
     }
+    if (!painting) {
+      mesh.geometry.instanceCount = visibleCount;
+      attrs.aMeta.needsUpdate = true;
+    }
     if (!mesh.visible) continue;
-    if (!painting) attrs.aState.array.set(source.aState);
     attrs.aState.needsUpdate = attrs.aRootPos.needsUpdate = attrs.aRootNorm.needsUpdate = attrs.aRootTan.needsUpdate = true;
   }
 }

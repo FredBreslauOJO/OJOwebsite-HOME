@@ -72,6 +72,8 @@ function buildShardBuffers(spec, rand, mineralColors) {
     },
   ];
 
+  ringProfile[4].r *= .65 + .35 * spec.cut;
+  ringProfile[5].r *= spec.cut;
   const R = ringProfile.length;
   const totalVerts = 2 + R * N; // 0 = rootApex, 1..R*N = rings, 1+R*N = topApex
   const vPos = new Array(totalVerts);
@@ -239,10 +241,36 @@ function smoothstepJS(e0, e1, x) {
 /**
  * Constrói o monólito único ou cluster ímpar (1, 3, 5, 7 ou 9 pontas) brotando do mesmo Stem
  */
+// Each habit has its own crown cut and branching plan. Angles in degrees.
+// Branch tuple: azimuth, tilt from vertical, length, width, attachment height.
+function crystalHabit(count) {
+  switch (count) {
+    case 3: return { name:'Trident', cut:.60, width:.83, branches:[
+      [0,31,.84,.63,.03], [175,40,.72,.55,.08],
+    ]};
+    case 5: return { name:'Fan', cut:1.17, width:.91, branches:[
+      [5,27,.92,.69,.01], [0,54,.81,.6,0], [12,81,.64,.51,-.02], [193,46,.47,.52,.04],
+    ]};
+    case 7: return { name:'Star', cut:.72, width:.84, branches:[
+      [0,48,.81,.55,.07], [178,57,.77,.52,.03], [8,103,.86,.57,.04],
+      [186,110,.81,.53,.06], [82,73,.67,.5,.12], [272,88,.71,.48,.02],
+    ]};
+    case 9: return { name:'Hourglass', cut:.92, width:.88, branches:[
+      [0,36,.72,.59,.13], [180,42,.69,.54,.15], [85,47,.55,.51,.12], [265,38,.65,.5,.10],
+      [16,140,.69,.55,.03], [195,145,.74,.56,.05], [100,156,.65,.49,.04], [280,133,.57,.49,.01],
+    ]};
+    default: return { name:'Spiral', cut:.48, width:.72,
+      branches:Array.from({length:10},(_,i)=>[
+        137.508*i, 30+i*5.4, .52-i*.017, .46-i*.017, .44-i*.05,
+      ]) };
+  }
+}
+
 function buildFloatingClusterGeometry(dna) {
   const rand = createSeededRandom(dna.seed || 2026);
   const mineral = dna.mineral || MINERAL_FAMILIES['glacial-sapphire'];
-  const K = dna.pointCount || 1; // Sempre ímpar: 1, 3, 5, 7 ou 9
+  const habit = crystalHabit(dna.pointCount);
+  const K = habit.branches.length + 1;
 
   const allPos = [];
   const allNorm = [];
@@ -254,10 +282,7 @@ function buildFloatingClusterGeometry(dna) {
   const shardSpecs = [];
 
   // Haste Soberana #0
-  const primaryTilt =
-    K === 1
-      ? 0.20 + rand() * 0.12 // Monólito único flutua inclinado como nas referências
-      : 0.05 + rand() * 0.09 * dna.asymmetry * 2.0;
+  const primaryTilt = .035 + rand() * .08 * dna.asymmetry;
   const primaryAzim = rand() * Math.PI * 2;
 
   const q0 = new THREE.Quaternion().setFromAxisAngle(
@@ -272,8 +297,8 @@ function buildFloatingClusterGeometry(dna) {
     clusterCount: K,
     sides: dna.facets,
     length: dna.height,
-    radiusX: dna.baseWidth,
-    radiusZ: dna.baseWidth * dna.tabularFlatness,
+    radiusX: dna.baseWidth * habit.width,
+    radiusZ: dna.baseWidth * habit.width * dna.tabularFlatness,
     roundness: dna.roundness,
     asymmetry: dna.asymmetry,
     twist: dna.twistRad,
@@ -286,45 +311,18 @@ function buildFloatingClusterGeometry(dna) {
     ),
   });
 
-  // Pontas secundárias brotando organicamente do mesmo Stem (para K = 3, 5, 7, 9)
-  const goldenAngle = 2.39996323;
-  const baseAzimOffset = rand() * Math.PI * 2;
-
+  const rad = Math.PI / 180;
+  const phase = (rand()-.5)*.35;
   for (let s = 1; s < K; s++) {
-    const rankT = s / Math.max(1, K - 1); // 0 = pontas médias-altas -> 1 = brotos basais
-
-    // Hierarquia mineral natural: segunda haste alta (como na ref. verde) + médias + brotos na raiz
-    let lenRatio;
-    if (K >= 7 && s === 1) {
-      lenRatio = 0.80 + rand() * 0.11;
-    } else {
-      lenRatio = clamp((0.74 - rankT * 0.42) * (0.88 + rand() * 0.24), 0.25, 0.84);
-    }
-
-    const widthRatio = clamp(0.48 + lenRatio * 0.44 + (rand() - 0.5) * 0.12, 0.34, 0.88);
-
-    // Ângulo de abertura a partir do Stem: hastes altas abrem menos; brotos inferiores abraçam a base
-    let splayAngle;
-    if (K >= 7 && s === 1) {
-      splayAngle = 0.22 + rand() * 0.14;
-    } else {
-      splayAngle =
-        (0.32 + rankT * 0.52) * (0.72 + dna.splaySpread * 0.58) + (rand() - 0.5) * 0.10;
-    }
-    splayAngle = clamp(splayAngle, 0.18, 0.98);
-
-    const azim = baseAzimOffset + s * goldenAngle + (rand() - 0.5) * 0.32;
-    const tiltAxis = new THREE.Vector3(-Math.sin(azim), 0, Math.cos(azim)).normalize();
-
-    const q = new THREE.Quaternion().setFromAxisAngle(tiltAxis, splayAngle);
-    q.multiply(new THREE.Quaternion().setFromAxisAngle(upAxis, rand() * Math.PI * 2));
-
-    // Ancoragem dentro do núcleo do Stem para fusão sólida sem frestas
-    const stemOffset = new THREE.Vector3(
-      Math.cos(azim) * dna.baseWidth * 0.22 * rankT,
-      -0.04 + rankT * 0.06,
-      Math.sin(azim) * dna.baseWidth * 0.22 * rankT
-    );
+    const [angle, tilt, length, width, joint] = habit.branches[s-1];
+    const lenRatio = length * (.95 + .1*rand());
+    const widthRatio = width * (.94 + .12*rand());
+    const azim = angle*rad + phase + (rand()-.5)*.13;
+    const splayAngle = tilt*rad + (rand()-.5)*.08 + (dna.splaySpread-.55)*.12;
+    const tiltAxis = new THREE.Vector3(Math.sin(azim),0,-Math.cos(azim));
+    const q = new THREE.Quaternion().setFromAxisAngle(tiltAxis,splayAngle);
+    q.multiply(new THREE.Quaternion().setFromAxisAngle(upAxis,rand()*Math.PI*2));
+    const stemOffset = new THREE.Vector3(0,joint*dna.height,0).applyQuaternion(q0);
 
     const shardSides = clamp(
       dna.facets + (s % 2 === 0 ? 0 : -1),
@@ -349,6 +347,7 @@ function buildFloatingClusterGeometry(dna) {
   }
 
   for (const spec of shardSpecs) {
+    spec.cut = habit.cut;
     const b = buildShardBuffers(spec, rand, mineral);
     for (let i = 0; i < b.outPos.length; i++) allPos.push(b.outPos[i]);
     for (let i = 0; i < b.outNorm.length; i++) allNorm.push(b.outNorm[i]);
@@ -358,6 +357,7 @@ function buildFloatingClusterGeometry(dna) {
   }
 
   const geo = new THREE.BufferGeometry();
+  geo.userData.habit = habit.name;
   geo.setAttribute('position', new THREE.Float32BufferAttribute(allPos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(allNorm, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(allCol, 3));
@@ -912,7 +912,9 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   }
 
   rebuildCrystal(currentDNA);
-  const offTelemetry = telemetry.onChange((dna) => rebuildCrystal(dna));
+  const offTelemetry = telemetry.onChange((dna) => {
+    if (running && dna.seed !== currentDNA.seed) rebuildCrystal(dna);
+  });
 
   const langObserver = new MutationObserver(() => renderHumanReadingCard(currentDNA));
   langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
@@ -972,7 +974,8 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     renderer,
     resize,
     resume() {
-      rebuildCrystal(telemetry.computeCrystalDNA());
+      const dna = telemetry.computeCrystalDNA();
+      if (dna.seed !== currentDNA.seed) rebuildCrystal(dna);
       if (!running) {
         running = true;
         resize();

@@ -776,10 +776,33 @@ class OpticalPostFXEngine {
     const sample = this.frameMonitor;
     const info = this.masterRenderer.info;
     const autoReset = info.autoReset;
+    const draw = this.masterRenderer.renderBufferDirect;
+    let totals;
     if (sample) {
       info.autoReset = false;
       info.reset();
+      // Count actual submissions including shadow maps and the water reflection.
+      totals = { splats: 0, garden: 0, skin: 0, other: 0 };
+      this.masterRenderer.renderBufferDirect = function(camera, scene, geometry, material, object, group) {
+        const before = info.render.triangles;
+        draw.call(this, camera, scene, geometry, material, object, group);
+        const attrs = geometry.attributes;
+        const key = attrs.splatIndex ? 'splats' : attrs.aRootPos ? 'garden' : object.isSkinnedMesh ? 'skin' : 'other';
+        totals[key] += info.render.triangles - before;
+      };
     }
+    try {
+      this.renderCompositeFrame();
+    } finally {
+      if (sample) {
+        this.masterRenderer.renderBufferDirect = draw;
+        info.autoReset = autoReset;
+      }
+    }
+    if (sample) sample(now, dtMs, info, this.activeStageId, totals);
+  }
+
+  renderCompositeFrame() {
     this.stepRipplePass();
 
     let fromTexObj = this.rtFrom.texture;
@@ -844,10 +867,6 @@ class OpticalPostFXEngine {
     this.quadMesh.material = this.compositeMat;
     this.masterRenderer.setRenderTarget(null);
     this.masterRenderer.render(this.quadScene, this.quadCam);
-    if (sample) {
-      info.autoReset = autoReset;
-      sample(now, dtMs, info, this.activeStageId);
-    }
   }
 }
 

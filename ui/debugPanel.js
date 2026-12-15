@@ -539,7 +539,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   let isOpen = false;
   const perf = overlay.querySelector('#ojoPerf');
   let frameTimes = [], lastStage;
-  function monitorFrame(now, dt, info, stage) {
+  function monitorFrame(now, dt, info, stage, totals) {
     if (lastStage !== stage || document.hidden || dt > 1000) {
       frameTimes = [];
       lastStage = stage;
@@ -558,6 +558,10 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
       'p95 ' + p95.toFixed(1) + ' ms', calls + ' calls',
       triangles.toLocaleString('pt-BR') + ' tri', textures + ' tex', geometries + ' geo',
     ].join(' · ');
+    const format = value => value.toLocaleString('pt-BR');
+    perf.style.whiteSpace = 'pre-line';
+    perf.textContent += '\nSplats ' + format(totals.splats) + ' · Jardim ' + format(totals.garden)
+      + ' · Skin ' + format(totals.skin) + ' · Outros ' + format(totals.other);
     frameTimes = [];
   }
   let lastReport = 0;

@@ -281,20 +281,17 @@ function buildEmotionalReading({
         ? 'razor-sharp fracture planes'
         : 'balanced chiseled facets';
 
-  let formTagPt, formTagEn, outcomePt, outcomeEn;
-  if (pointCount === 1) {
-    const silhouettePt = slenderness > 0.58 ? 'esguio' : 'tabular';
-    const silhouetteEn = slenderness > 0.58 ? 'slender' : 'tabular';
-    formTagPt = `Monólito Único · ${mineral.namePt}`;
-    formTagEn = `Single Monolith · ${mineral.nameEn}`;
-    outcomePt = `Essa presença íntima condensou-se em um monólito ${silhouettePt} de ${mineral.namePt}, flutuando com ${cutDescPt}.`;
-    outcomeEn = `That intimate presence condensed into a ${silhouetteEn} ${mineral.nameEn} monolith, levitating with ${cutDescEn}.`;
-  } else {
-    formTagPt = `${pointCount} Pontas · ${mineral.namePt}`;
-    formTagEn = `${pointCount} Spires · ${mineral.nameEn}`;
-    outcomePt = `Desse encontro brotaram ${pointCount} pontas ímpares de ${mineral.namePt} da mesma raiz luminosa, marcadas por ${cutDescPt}.`;
-    outcomeEn = `From that encounter sprouted ${pointCount} odd spires of ${mineral.nameEn} out of a single luminous root, shaped with ${cutDescEn}.`;
-  }
+  const [formPt,formEn] = {
+    3: ['Tridente', 'Trident'],
+    5: ['Leque', 'Fan'],
+    7: ['Estrela', 'Star'],
+    9: ['Ampulheta', 'Hourglass'],
+    11: ['Espiral', 'Spiral'],
+  }[pointCount];
+  const formTagPt = `${formPt} · ${pointCount} pontas · ${mineral.namePt}`;
+  const formTagEn = `${formEn} · ${pointCount} spires · ${mineral.nameEn}`;
+  let outcomePt = `De uma mesma raiz luminosa nasceram ${pointCount} pontas de ${mineral.namePt}, marcadas por ${cutDescPt}.`;
+  let outcomeEn = `From one luminous root grew ${pointCount} spires of ${mineral.nameEn}, shaped by ${cutDescEn}.`;
 
   if (hasFinalAct && finalScore > 0.62) {
     outcomePt += ' Veios dourados raros selaram o último ato.';
@@ -340,6 +337,7 @@ class TelemetryStore {
   }
 
   reset() {
+    this.previewPoints = null;
     this.sessionStart = performance.now();
     this.stageTimeSec = {
       hero: 0,
@@ -398,6 +396,8 @@ class TelemetryStore {
 
   // Cicla entre arquétipos contrastantes com variação orgânica para demonstrar toda a amplitude plástica
   simulateArchetypeVariation() {
+    const previous = this.computeCrystalDNA().pointCount;
+    this.previewPoints = previous === 11 ? 3 : previous + 2;
     const preset = ARCHETYPE_PRESETS[this._simCursor % ARCHETYPE_PRESETS.length];
     this._simCursor++;
 
@@ -475,17 +475,17 @@ class TelemetryStore {
       1
     );
 
-    // 5. Contagem Ímpar de Pontas no mesmo Stem (1, 3, 5, 7 ou 9)
-    const oddChoices = [1, 3, 5, 7, 9];
-    const clusterDrive = clamp(paceScore * 0.62 + spontaneityScore * 0.38, 0, 0.999);
-    const pointCount = oddChoices[Math.min(4, Math.floor(clusterDrive * 5))];
+    // Mix independent gestures so similar pacing can still yield distinct habits.
+    const signature = [paceScore, spontaneityScore, forceScore, empathyScore]
+      .reduce((h, v) => Math.imul(h ^ Math.round(v * 1000), 16777619), 2166136261);
+    const pointCount = this.previewPoints ?? (3 + 2 * ((signature >>> 0) % 5));
 
     // 6. Morfologia: Arredondamento vs. Agudeza, Comprimento, Largura e Achatamento Tabular
     const roundness = clamp(1.0 - (forceScore * 0.82 + spontaneityScore * 0.14), 0.04, 0.92);
     const slenderness = clamp(0.24 + empathyScore * 0.56 + (pointCount >= 7 ? 0.16 : 0), 0.16, 0.94);
 
     const height = Number((2.05 + slenderness * 0.95).toFixed(3));
-    const singleWidthBoost = pointCount === 1 ? 1.24 : pointCount === 3 ? 1.02 : 0.84;
+    const singleWidthBoost = pointCount === 3 ? 1.02 : 0.84;
     const baseWidth = Number(
       (clamp(0.54 - slenderness * 0.26, 0.20, 0.56) * singleWidthBoost).toFixed(3)
     );
