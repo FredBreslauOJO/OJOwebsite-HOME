@@ -22,7 +22,7 @@ export const channels = {
   'Sincronicidade e novos sentidos': {
     face: ['Sincronia do rosto', 30],
     hold: ['Pulso grave · objeto na mão', 35],
-    hand: ['Encaixe dos fragmentos', 30],
+    hand: ['Encaixe · SFX_Platform', 30],
   },
   'Resistência': {
     cello: ['Tensão das cordas', 40],

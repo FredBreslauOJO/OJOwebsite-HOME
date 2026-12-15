@@ -29,7 +29,7 @@ const STAGE_MANIFEST = [
     index: 3,
     id: 'hand',
     domId: 'sec-hand',
-    load: () => import('../experiences/handGame.js').then((m) => ({ factory: m.createHandExperience })),
+    load: () => import('../experiences/handGame.js').then(m => m.prepareHandGame()),
   },
   {
     index: 4,

@@ -1,4 +1,5 @@
-import { playExperienceCue, startHoldPulse } from '../ui/uiAudio.js';
+import { createPuzzle, loadSculptures } from './newSenses.js';
+import { playPlatformSound, preloadPlatformSound, startHoldPulse } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 
@@ -35,12 +36,17 @@ const HAND_CONNECTIONS = [
   [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
 ];
 
-export function createHandExperience({ container, telemetry, cameraManager, onComplete }) {
+export async function prepareHandGame() {
+  const [meshes] = await Promise.all([loadSculptures(), preloadPlatformSound()]);
+  return { factory: opts => createHandExperience({ ...opts, meshes }) };
+}
+
+export function createHandExperience({ meshes, container, telemetry, cameraManager, onComplete }) {
   container.innerHTML = `
     <div class="exp-hud">
       <span class="exp-step">Ato 04 · Novos sentidos</span>
       <h2>Alinhamento Cinético (<span id="handAlignedCount">0</span>/3)</h2>
-      <p id="handStatusText">Ative a câmera e use o movimento de pinça (polegar + indicador) para alinhar os 3 artefatos nos anéis centrais.</p>
+      <p id="handStatusText">Ative a câmera e use o movimento de pinça (polegar + indicador) para alinhar os 3 artefatos nos pódios correspondentes.</p>
       <div class="exp-actions">
         <button class="primary-btn" id="btnHandCam">Ativar Câmera</button>
         <button id="btnHandCalib" disabled>Calibrar Z (Espaço)</button>
@@ -94,84 +100,10 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     return m;
   }
 
-  // Linha e 3 Bases de Alinhamento
-  const SLOT_Y = -2.3, SLOT_Z = -0.5;
-  const alignBeam = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.07, 0.07, 14, 16),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
-  );
-  alignBeam.rotation.z = Math.PI / 2;
-  alignBeam.position.set(0, SLOT_Y, SLOT_Z);
-  scene.add(alignBeam);
-
-  const targetSlots = [-5.5, 0, 5.5].map((x) => {
-    const pos = new THREE.Vector3(x, SLOT_Y, SLOT_Z);
-    const group = new THREE.Group();
-    group.position.copy(pos);
-
-    const outerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.75, 0.09, 16, 48),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 })
-    );
-    outerRing.rotation.x = Math.PI / 2;
-    const innerDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(1.65, 32),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.DoubleSide })
-    );
-    innerDisc.rotation.x = Math.PI / 2;
-    group.add(outerRing, innerDisc);
-    scene.add(group);
-    return { position: pos, group, outerRing, innerDisc, occupiedBy: null };
-  });
-
-  const SPAWN_POSITIONS = [
-    new THREE.Vector3(-6.6, 3.3, 2.0),
-    new THREE.Vector3(0.0, 4.2, -2.5),
-    new THREE.Vector3(6.6, 2.9, 1.6),
-  ];
-  const colors = [0xf97316, 0xa855f7, 0x10b981];
-  const grabbables = [];
-  const hitProxies = [];
-
-  SPAWN_POSITIONS.forEach((spawnPos, idx) => {
-    const geo = idx === 1
-      ? new THREE.OctahedronGeometry(1.6, 0)
-      : idx === 2
-        ? new THREE.TorusKnotGeometry(0.95, 0.32, 72, 16)
-        : new THREE.BoxGeometry(2.2, 2.2, 2.2);
-
-    const mesh = new THREE.Mesh(
-      geo,
-      new THREE.MeshStandardMaterial({ color: colors[idx], roughness: 0.3, metalness: 0.2 })
-    );
-    mesh.position.copy(spawnPos);
-
-    const outline = new THREE.LineSegments(
-      new THREE.EdgesGeometry(geo, 20),
-      new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })
-    );
-    outline.scale.setScalar(1.05);
-    mesh.add(outline);
-
-    const hitSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(3.0, 14, 14),
-      new THREE.MeshBasicMaterial({ visible: false })
-    );
-    hitSphere.userData.ownerMesh = mesh;
-    mesh.add(hitSphere);
-    hitProxies.push(hitSphere);
-
-    mesh.userData = {
-      spawnPos: spawnPos.clone(),
-      targetPos: spawnPos.clone(),
-      targetQuat: new THREE.Quaternion(),
-      outline,
-      shadow: createShadow(1.35, 0x000000, 0.5),
-      lockedSlot: null,
-    };
-    scene.add(mesh);
-    grabbables.push(mesh);
-  });
+  const puzzle = createPuzzle(scene, meshes);
+  const { targetSlots, grabbables, hitProxies } = puzzle;
+  let completionTimer = null;
+  let dragPointer = null;
 
   // Cursor 3D da Pinça
   const pinchCursor = new THREE.Mesh(
@@ -292,15 +224,22 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
   let stopPulse = null;
   let lastHandSeen = 0;
   function releaseObject() {
+    const held = pinchState.grabbedObject;
+    if (held && !held.userData.lockedSlot) {
+      held.userData.targetPos.copy(held.userData.spawnPos);
+      held.userData.targetQuat.copy(held.userData.homeQuat);
+    }
     pinchState.grabbedObject = null;
     stopPulse?.();
     stopPulse = null;
   }
   function loseHand() {
+    dragPointer = null;
     releaseObject();
     pinchState.isPinching = false;
     pinchState.hoveredObject = null;
     pinchCursor.visible = false;
+    cursorShadow.visible = false;
   }
   function onVisibilityChange() {
     if (document.hidden) loseHand();
@@ -309,23 +248,28 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
 
   function checkSlotSnap(obj) {
     for (const slot of targetSlots) {
-      if (slot.occupiedBy) continue;
-      if (obj.userData.targetPos.distanceTo(slot.position) <= 3.1) {
-        slot.occupiedBy = obj;
-        obj.userData.lockedSlot = slot;
-        obj.userData.targetPos.copy(slot.position);
-        obj.userData.targetQuat.identity();
-        slot.outerRing.material.color.setHex(0xb8ff57);
-        slot.innerDisc.material.color.setHex(0xb8ff57);
-        slot.innerDisc.material.opacity = 0.38;
-
+      const data = obj.userData;
+      const pos = data.targetPos;
+      // Snap only near the pressure surface, allowing for depth jitter.
+      const dy = pos.y - slot.position.y;
+      if (Math.abs(pos.x - slot.position.x) < 1.55 && dy < .52 && dy > -2.5 && Math.abs(pos.z) < 2.6) {
         releaseObject();
+        dragPointer = null;
+        if (slot.occupiedBy || slot.id !== data.id) {
+          if (!slot.occupiedBy) slot.reject = .56;
+          data.targetPos.copy(data.spawnPos);
+          data.targetQuat.copy(data.homeQuat);
+          return;
+        }
+        slot.occupiedBy = obj;
+        data.lockedSlot = slot;
+        data.targetPos.copy(slot.position);
+        data.targetQuat.copy(data.homeQuat);
         stats.alignedCount++;
-        playExperienceCue('hand', [293.66, 369.99, 440][stats.alignedCount - 1] || 440);
+        playPlatformSound();
         countEl.textContent = String(stats.alignedCount);
 
         if (stats.alignedCount === 3) {
-          alignBeam.material.color.setHex(0xb8ff57);
           statusText.textContent = 'Alinhamento completo!';
           const entropy = THREE.MathUtils.clamp(((stats.maxX - stats.minX) + (stats.maxY - stats.minY)) * 0.35, 0.15, 1.0);
           telemetry.updateMetrics({
@@ -335,7 +279,9 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
           });
           if (!stats.completedOnce) {
             stats.completedOnce = true;
-            setTimeout(() => onComplete(), 1300);
+            completionTimer = setTimeout(() => {
+              if (running && !destroyed) onComplete();
+            }, 1900);
           }
         }
         return;
@@ -401,12 +347,12 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       } else {
         const obj = pinchState.grabbedObject;
         const newZ = THREE.MathUtils.clamp(
-          pinchState.grabStartObjPos.z + (handDeltaZ - pinchState.grabStartCursor.z), -15, 9
+          pinchState.grabStartObjPos.z + (handDeltaZ - pinchState.grabStartCursor.z) * .32, -3.5, 3.5
         );
         const posAtZ = unprojectAtZ(ndcX, ndcY, newZ);
         obj.userData.targetPos.set(
           posAtZ.x + (pinchState.grabStartObjPos.x - pinchState.grabStartCursor.x),
-          Math.max(FLOOR_Y + 1.35, posAtZ.y + (pinchState.grabStartObjPos.y - pinchState.grabStartCursor.y)),
+          Math.max(-1.65, posAtZ.y + (pinchState.grabStartObjPos.y - pinchState.grabStartCursor.y)),
           newZ
         );
         pinchState.cursorTarget.set(posAtZ.x, posAtZ.y, newZ + 1.4);
@@ -423,14 +369,39 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     cursorRing.scale.setScalar(THREE.MathUtils.clamp(ratio * 1.6, 0.45, 2.1));
     cursorRing.lookAt(camera.position);
 
-    for (const obj of grabbables) {
-      const locked = Boolean(obj.userData.lockedSlot);
-      const grabbed = obj === pinchState.grabbedObject;
-      const hovered = obj === pinchState.hoveredObject && !grabbed && !locked;
-      obj.userData.outline.material.opacity = locked ? 0.9 : grabbed ? 1.0 : hovered ? 0.85 : 0.0;
-      obj.userData.outline.material.color.setHex(locked || grabbed ? 0xb8ff57 : 0xffffff);
-    }
   }
+
+  // Pointer input uses the same targets, audio and completion rules as hand tracking.
+  const controls = new AbortController();
+  const options = { signal: controls.signal };
+  function pointerPoint(e) {
+    pointerNDC.set(e.clientX / window.innerWidth * 2 - 1, 1 - e.clientY / window.innerHeight * 2);
+    return unprojectAtZ(pointerNDC.x, pointerNDC.y, 0);
+  }
+  window.addEventListener('pointerdown', e => {
+    if (!running || document.hidden || pinchState.grabbedObject || e.button !== 0 ||
+        e.target.closest('button, a, input, #ojoDebugModal, .ojo-scrollbar, .ojo-case-card')) return;
+    const point = pointerPoint(e);
+    const obj = findTarget(pointerNDC);
+    if (!obj || point.distanceTo(obj.position) > 2) return;
+    dragPointer = e.pointerId;
+    pinchState.grabbedObject = obj;
+    pinchState.grabStartCursor.copy(point);
+    pinchState.grabStartObjPos.copy(obj.position);
+    stopPulse = startHoldPulse();
+    stats.pinchCount++;
+  }, options);
+  window.addEventListener('pointermove', e => {
+    if (dragPointer !== e.pointerId) return;
+    const obj = pinchState.grabbedObject;
+    obj.userData.targetPos.copy(pointerPoint(e)).sub(pinchState.grabStartCursor).add(pinchState.grabStartObjPos);
+    obj.userData.targetPos.y = Math.max(-1.65, obj.userData.targetPos.y);
+    checkSlotSnap(obj);
+  }, options);
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, e => { if (dragPointer === e.pointerId) loseHand(); }, options);
+  }
+  window.addEventListener('blur', loseHand, options);
 
   let handLandmarker = null;
   let running = false;
@@ -448,8 +419,8 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       cameraReady = true;
       btnCam.textContent = 'Câmera Ativa';
       btnCalib.disabled = false;
-      if (running) cameraManager.showPreview('Ato II · Mão');
-      statusText.textContent = 'Pinça pronta! Alinhe os 3 objetos nos anéis azuis.';
+      if (running) cameraManager.showPreview('Ato 04 · Novos sentidos');
+      statusText.textContent = 'Pinça pronta! Alinhe os 3 objetos nos pódios correspondentes.';
     } catch (err) {
       statusText.textContent = `Erro na câmera: ${err.message}`;
       btnCam.disabled = false;
@@ -460,7 +431,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
   btnCalib.addEventListener('click', () => { neutralPalmSize = latestPalmSize; });
   window.addEventListener('keydown', (e) => {
     if (running && e.code === 'Space') neutralPalmSize = latestPalmSize;
-  });
+  }, options);
 
   container.querySelector('#btnHandSkip').addEventListener('click', () => {
     telemetry.updateMetrics({ handCompleted: true });
@@ -471,6 +442,8 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
     camera.aspect = w / h;
+    camera.fov = Math.max(40, THREE.MathUtils.radToDeg(2 * Math.atan(11 / (camera.aspect * 25))));
+    camera.updateMatrixWorld(true);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
   }
@@ -483,7 +456,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     requestAnimationFrame(loop);
 
     const vid = cameraManager.videoEl;
-    if (cameraReady && handLandmarker && vid && vid.readyState >= 2 && vid.currentTime !== lastVideoTime) {
+    if (!document.hidden && dragPointer === null && cameraReady && handLandmarker && vid && vid.readyState >= 2 && vid.currentTime !== lastVideoTime) {
       lastVideoTime = vid.currentTime;
       const now = performance.now();
       const res = handLandmarker.detectForVideo(vid, now);
@@ -500,9 +473,10 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     }
 
     // Tolerate a few missed frames, including a stalled camera stream.
-    if (pinchState.grabbedObject && performance.now() - lastHandSeen > 250) loseHand();
+    if (dragPointer === null && pinchState.grabbedObject && performance.now() - lastHandSeen > 250) loseHand();
     const dt = Math.min(clock.getDelta(), 0.05);
     const alpha = 1 - Math.exp(-dt * 18);
+    puzzle.update(dt, pinchState.grabbedObject, pinchState.hoveredObject);
 
     if (pinchCursor.visible) {
       pinchCursor.position.lerp(pinchState.cursorTarget, alpha);
@@ -512,8 +486,6 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
     for (const obj of grabbables) {
       obj.position.lerp(obj.userData.targetPos, alpha);
       obj.quaternion.slerp(obj.userData.targetQuat, alpha);
-      obj.userData.shadow.position.x = obj.position.x;
-      obj.userData.shadow.position.z = obj.position.z;
     }
 
     renderer.render(scene, camera);
@@ -522,15 +494,22 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
   return {
     resume() {
       if (!running) {
+        if (stats.completedOnce) {
+          puzzle.reset();
+          stats.alignedCount = 0;
+          stats.completedOnce = false;
+          countEl.textContent = "0";
+        }
         running = true;
         resize();
         clock.getDelta();
         if (cameraManager.stream && !cameraReady) activateHandTracking();
-        else if (cameraReady) cameraManager.showPreview('Ato II · Mão');
+        else if (cameraReady) cameraManager.showPreview('Ato 04 · Novos sentidos');
         loop();
       }
     },
     pause() {
+      clearTimeout(completionTimer);
       loseHand();
       running = false;
       cameraReady = false;
@@ -540,6 +519,9 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
       cameraManager.hidePreview();
     },
     destroy() {
+      clearTimeout(completionTimer);
+      controls.abort();
+      puzzle.dispose();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       loseHand();
       releaseStage();

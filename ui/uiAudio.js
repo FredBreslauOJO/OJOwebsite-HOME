@@ -6,6 +6,7 @@ export const AUDIO_CONFIG = {
 };
 
 const AUDIO_PATHS = {
+  platform: './assets/audio/SFX_PLatform.mp3',
   ambience: './assets/audio/meditation.mp3',
   transition: './assets/audio/Transitions_Pages.mp3',
   sliderHover: './assets/audio/Digital_Hover.mp3',
@@ -109,6 +110,14 @@ async function triggerSound(key, volume, isDirectGesture, channel) {
   source.connect(gainNode);
   gainNode.connect(channelOutput(channel, experienceBar ? experienceOutput() : ctx.destination));
   source.start(0);
+}
+
+export function preloadPlatformSound() {
+  if (!decodedBuffers.platform) return preloadSound('platform', AUDIO_PATHS.platform);
+}
+
+export function playPlatformSound() {
+  if (experienceBar) triggerSound('platform', 0.48, true, 'hand');
 }
 
 export function playTransitionSound() {

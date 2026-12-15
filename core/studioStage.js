@@ -89,19 +89,7 @@ function loadStage() {
       mesh.material.roughnessMap = grain();
       // Approximate the dark ground reflected in the metal below the horizon.
       // The garden itself isn't present in the static environment map.
-      mesh.material.onBeforeCompile = shader => {
-        shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-          vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal),viewMatrix);
-          float skyWeight = smoothstep(-.07,.21,reflected.y);
-          float grazing = pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-          float stripDistance = abs(reflected.x)-.82;
-          float strip = exp(-stripDistance*stripDistance*1700.);
-          float softbox = exp(-stripDistance*stripDistance*105.);
-          outgoingLight *= mix(vec3(.085,.057,.041),vec3(.88),skyWeight);
-          outgoingLight += vec3(1.,.76,.48)*(strip*.55+softbox*.075+grazing*.68)*(.24+skyWeight);
-          #include <opaque_fragment>
-        `);
-      };
+      applyGoldReflections(mesh.material);
     });
     return scene;
   });
@@ -371,6 +359,22 @@ function portraitRig(scene, camera, chapter) {
   };
 }
 
+export function applyGoldReflections(material) {
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal),viewMatrix);
+      float skyWeight = smoothstep(-.07,.21,reflected.y);
+      float grazing = pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+      float stripDistance = abs(reflected.x)-.82;
+      float strip = exp(-stripDistance*stripDistance*1700.);
+      float softbox = exp(-stripDistance*stripDistance*105.);
+      outgoingLight *= mix(vec3(.085,.057,.041),vec3(.88),skyWeight);
+      outgoingLight += vec3(1.,.76,.48)*(strip*.55+softbox*.075+grazing*.68)*(.24+skyWeight);
+      #include <opaque_fragment>
+    `);
+  };
+}
+
 export function mountStage(scene, camera, chapter) {
   const root = new THREE.Group();
   const pov = chapter === 'hand';
@@ -461,6 +465,10 @@ export function mountStage(scene, camera, chapter) {
     else console.warn('OJO HDRI',light.reason);
     if (props.status==='fulfilled') {
       shared=stageClone(props.value,dark);
+      if (pov) {
+        const oldPedestal = shared.getObjectByName('Foreground');
+        if (oldPedestal) oldPedestal.visible = false;
+      }
       if (chapter==='marionette') {
         // Keep the left pillar behind the full 9.4-unit camera orbit.
         const left=shared.getObjectByName('Left');
