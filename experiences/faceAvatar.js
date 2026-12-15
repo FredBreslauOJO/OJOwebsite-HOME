@@ -1,3 +1,4 @@
+import { playExperienceCue } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
@@ -181,6 +182,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
       if (stats.syncProgress >= 100) {
         stats.completedOnce = true;
+        playExperienceCue(392);
         statusText.textContent = 'Sincronia concluída!';
         telemetry.updateMetrics({
           faceCompleted: true,

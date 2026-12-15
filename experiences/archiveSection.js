@@ -1,3 +1,4 @@
+import { ensureAudioContext, experienceOutput } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
@@ -51,10 +52,8 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   let audioCtx = null;
   function playHarmonicShift(mode = 'follow') {
     try {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      audioCtx ??= ensureAudioContext();
+      if (audioCtx?.state !== 'running') return;
       const now = audioCtx.currentTime;
       const freqs =
         mode === 'release'
@@ -70,7 +69,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
         gain.gain.linearRampToValueAtTime(0.032, now + idx * 0.045 + 0.14);
         gain.gain.exponentialRampToValueAtTime(0.0004, now + (mode === 'release' ? 2.6 : 1.4));
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(experienceOutput());
         osc.start(now + idx * 0.045);
         osc.stop(now + (mode === 'release' ? 2.7 : 1.5));
       });

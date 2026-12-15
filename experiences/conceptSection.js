@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
 import { telemetry } from '../core/telemetry.js';
-import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
+import { ensureAudioContext, experienceOutput, playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 /**
  * CAPÍTULO 02 — AUGMENTED SENSES
@@ -16,7 +16,7 @@ export const CONCEPT_SENSES_CONFIG = {
   autoAdvanceDelayMs: 3200,
   completionThreshold: 0.68,
   tactileAudioEnabled: true,
-  tactileAudioGain: 0.012,
+  tactileAudioGain: 0.075,
 };
 
 // Paletas minerais alinhadas às famílias do Capítulo 07
@@ -795,11 +795,7 @@ function createSensoryAudio() {
 
   function unlock() {
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled) return;
-    if (!ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) ctx = new AudioCtx();
-    }
-    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    ctx ??= ensureAudioContext();
   }
 
   function tone(freq, start, amplitude, tail, attack = 0.32, vibrato = false) {
@@ -817,12 +813,13 @@ function createSensoryAudio() {
     env.gain.setValueAtTime(0, start);
     env.gain.linearRampToValueAtTime(amplitude, start + attack);
     env.gain.exponentialRampToValueAtTime(0.00001, start + tail);
-    osc.connect(env).connect(ctx.destination);
+    osc.connect(env).connect(experienceOutput());
     osc.start(start);
     osc.stop(start + tail + 0.04);
   }
 
   function playBrushGrain(zoneIdx, mineralShare) {
+    unlock();
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden || ctx?.state !== 'running') return;
     const now = ctx.currentTime;
     if (now - lastGrainTime < 1.1) return;
@@ -842,6 +839,7 @@ function createSensoryAudio() {
   }
 
   function playStageCompleteChord() {
+    unlock();
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden || ctx?.state !== 'running') return;
     lastGrainTime = ctx.currentTime + 1.5;
     [146.83, 220, 329.63].forEach((freq,i) =>

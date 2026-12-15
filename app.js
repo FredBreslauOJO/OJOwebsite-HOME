@@ -3,7 +3,7 @@ import { createExperienceLoadingScreen } from './design-system/components.js';
 import { i18n } from './i18n/index.js';
 import { router } from './core/router.js';
 import { eventBus } from './core/eventBus.js';
-import { initUIAudio, playTransitionSound } from './ui/uiAudio.js';
+import { setExperienceAudio, initUIAudio, playTransitionSound } from './ui/uiAudio.js';
 import { initCursorController } from './ui/cursorController.js';
 import { createGlobalTopbar } from './ui/globalTopbar.js';
 import { UI_CHAPTERS } from './ui/uiConfig.js';
@@ -362,6 +362,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
   if (route.name === 'experience' && isMobileExperienceBypass()) {
     const fallbackRoute = { name: 'experience-fallback', path: '/experience', params: {} };
     globalTopbar.setActiveRoute('experience');
+    setExperienceAudio(null);
     document.body.classList.remove('is-experience-route');
     document.body.classList.add('is-institutional-route');
     experienceLayer.setAttribute('aria-hidden', 'true');
@@ -421,9 +422,11 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         }
         await manager.activate();
         syncExperienceTheme(manager);
+        setExperienceAudio(globalTopbar);
         loadingScreen.hide();
       } catch (err) {
         console.error('[OJO App] Falha ao iniciar HYPERBODY:', err);
+        setExperienceAudio(null);
         document.body.classList.remove('is-experience-route');
         document.body.classList.add('is-institutional-route');
         experienceLayer.setAttribute('aria-hidden', 'true');
@@ -432,6 +435,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         mountInstitutionalRouteDOM({ name: 'experience-fallback', path: '/experience', params: {} });
       }
     } else {
+      setExperienceAudio(null);
       document.body.classList.remove('is-experience-route');
       document.body.classList.add('is-institutional-route');
       experienceLayer.setAttribute('aria-hidden', 'true');
@@ -455,6 +459,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     const { captureElementToTexture } = snapMod;
 
     if (!checkWebGLSupport() || !opticalEngine.masterRenderer) {
+      setExperienceAudio(null);
       document.body.classList.remove('is-experience-route');
       document.body.classList.add('is-institutional-route');
       experienceLayer.setAttribute('aria-hidden', 'true');
@@ -541,6 +546,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
           experienceLayer.setAttribute('aria-hidden', 'false');
           unmountInstitutionalView();
           syncExperienceTheme(manager);
+          setExperienceAudio(globalTopbar);
 
           const isFooter = document.getElementById('ojoUiShell')?.classList.contains('is-footer-view');
           if (!isFooter) {
@@ -625,6 +631,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         toTex,
         -1,
         () => {
+          setExperienceAudio(null);
           document.body.classList.remove('is-experience-route');
           document.body.classList.add('is-institutional-route');
           experienceLayer.setAttribute('aria-hidden', 'true');
@@ -735,6 +742,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
   } catch (err) {
     console.error('[OJO Route Transition] Erro inesperado:', err);
     document.body.classList.remove('is-route-transitioning');
+    setExperienceAudio(null);
     document.body.classList.remove('is-experience-route');
     document.body.classList.add('is-institutional-route');
     if (goingToExp) {

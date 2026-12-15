@@ -1,3 +1,4 @@
+import { ensureAudioContext, experienceOutput } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
@@ -118,7 +119,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
         <div id="marPatienceBar" style="width:100%;height:100%;background:linear-gradient(90deg,#e11d48,#f59e0b,#f8fafc);transform-origin:left;"></div>
       </div>
       <div class="exp-actions">
-        <button id="btnMarAudio">Ativar Som</button>
+        <button id="btnMarAudio">Ouvir a corda</button>
         <button id="btnMarReset" style="display:none">Reiniciar 0/4</button>
         <button class="ghost-btn" id="btnMarForce">Forçar Ruptura ↓</button>
       </div>
@@ -150,8 +151,9 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   // Áudio Acústico Isolado
   let audioCtx = null, celloOsc1 = null, celloOsc2 = null, celloGain = null, celloFilter = null;
   function initAudio() {
-    if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx) return;
+    audioCtx = ensureAudioContext();
+    if (!audioCtx) return;
     celloOsc1 = audioCtx.createOscillator(); celloOsc2 = audioCtx.createOscillator();
     celloFilter = audioCtx.createBiquadFilter(); celloGain = audioCtx.createGain();
     celloOsc1.type = 'sawtooth'; celloOsc2.type = 'triangle';
@@ -159,7 +161,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     celloFilter.type = 'lowpass'; celloFilter.frequency.value = 260;
     celloGain.gain.value = 0;
     celloOsc1.connect(celloFilter); celloOsc2.connect(celloFilter);
-    celloFilter.connect(celloGain); celloGain.connect(audioCtx.destination);
+    celloFilter.connect(celloGain); celloGain.connect(experienceOutput());
     celloOsc1.start(); celloOsc2.start();
   }
 
@@ -185,7 +187,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     osc.frequency.exponentialRampToValueAtTime(72, now + 0.22);
     g.gain.setValueAtTime(0.08 + sev * 0.06, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-    osc.connect(g); g.connect(audioCtx.destination);
+    osc.connect(g); g.connect(experienceOutput());
     osc.start(now); osc.stop(now + 0.26);
   }
 
@@ -202,7 +204,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       osc.frequency.setValueAtTime(f, now + idx * 0.05);
       g.gain.setValueAtTime(0.075, now + idx * 0.05);
       g.gain.exponentialRampToValueAtTime(0.0006, now + (isFinal ? 4.2 : 1.3));
-      osc.connect(g); g.connect(audioCtx.destination);
+      osc.connect(g); g.connect(experienceOutput());
       osc.start(now + idx * 0.05); osc.stop(now + (isFinal ? 4.3 : 1.35));
     });
   }
@@ -220,7 +222,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       g.gain.setValueAtTime(0.06, now + idx * 0.04);
       g.gain.exponentialRampToValueAtTime(0.0008, now + 1.4);
       osc.connect(g);
-      g.connect(audioCtx.destination);
+      g.connect(experienceOutput());
       osc.start(now + idx * 0.04);
       osc.stop(now + 1.45);
     });
@@ -238,15 +240,15 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       g.gain.setValueAtTime(0.055, now + idx * 0.045);
       g.gain.exponentialRampToValueAtTime(0.0005, now + 2.8);
       osc.connect(g);
-      g.connect(audioCtx.destination);
+      g.connect(experienceOutput());
       osc.start(now + idx * 0.045);
       osc.stop(now + 2.9);
     });
   }
 
-  container.querySelector('#btnMarAudio').addEventListener('click', (e) => {
+  container.querySelector('#btnMarAudio').addEventListener('click', () => {
     initAudio();
-    e.currentTarget.textContent = isPt() ? 'Som Ativo' : 'Sound Active';
+    playYankSound(0.25);
   });
 
   // Cena Three.js
@@ -1727,6 +1729,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   return {
     resume() {
       if (!running) {
+        initAudio();
         running = true;
         if (state.mode === 'CURSOR_THEFT' && !state.cursorReleasedAfterTheft) {
           eventBus.emit('cursor:steal', worldToScreen(stolenOrbGroup.position));
@@ -1745,6 +1748,9 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       updateAudio(0, 1, 0, 0);
     },
     destroy() {
+      celloOsc1?.stop();
+      celloOsc2?.stop();
+      celloGain?.disconnect();
       releaseStage();
       destroyed = true;
       running = false;

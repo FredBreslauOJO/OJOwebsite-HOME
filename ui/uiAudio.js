@@ -1,19 +1,23 @@
 export const AUDIO_CONFIG = {
+  ambienceVolume: 0.12,
   transitionVolume: 0.10,
   sliderHoverVolume: 0.20,
 };
 
 const AUDIO_PATHS = {
+  ambience: './assets/audio/meditation.mp3',
   transition: './assets/audio/Transitions_Pages.mp3',
   sliderHover: './assets/audio/Digital_Hover.mp3',
 };
 
 let audioCtx = null;
 const decodedBuffers = {
+  ambience: null,
   transition: null,
   sliderHover: null,
 };
 const rawArrayBuffers = {
+  ambience: null,
   transition: null,
   sliderHover: null,
 };
@@ -23,10 +27,13 @@ let lastTransitionPlayMs = 0;
 let initialized = false;
 let busBound = false;
 
-function ensureAudioContext() {
+export function ensureAudioContext() {
   if (!audioCtx) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (Ctx) audioCtx = new Ctx();
+    if (Ctx) {
+      audioCtx = new Ctx();
+      audioCtx.addEventListener('statechange', syncExperienceSound);
+    }
   }
   return audioCtx;
 }
@@ -65,15 +72,17 @@ function playFallbackHtmlAudio(url, volume) {
 }
 
 async function triggerSound(key, volume, isDirectGesture = false) {
-  if (volume <= 0.001) return;
+  if (volume <= 0.001 || (experienceBar && muted)) return;
 
   const ctx = ensureAudioContext();
+  if (experienceBar && ctx?.state !== 'running') return;
   if (!ctx) {
     playFallbackHtmlAudio(AUDIO_PATHS[key], volume);
     return;
   }
 
   if (ctx.state === 'suspended') {
+    if (!isDirectGesture) return;
     try {
       await ctx.resume();
     } catch {
@@ -97,7 +106,7 @@ async function triggerSound(key, volume, isDirectGesture = false) {
   gainNode.gain.value = volume;
 
   source.connect(gainNode);
-  gainNode.connect(ctx.destination);
+  gainNode.connect(experienceBar ? experienceOutput() : ctx.destination);
   source.start(0);
 }
 
@@ -126,15 +135,19 @@ export function initUIAudio({ eventBus } = {}) {
     preloadSound('transition', AUDIO_PATHS.transition);
     preloadSound('sliderHover', AUDIO_PATHS.sliderHover);
 
-    const unlock = () => {
+    const unlock = (event) => {
+      if (experienceBar && event.target?.closest?.("#ojoGlobalAudioBtn")) return;
       const ctx = ensureAudioContext();
-      if (ctx && ctx.state === 'suspended') {
+      if (ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
         ctx.resume().catch(() => {});
       }
     };
 
+    document.addEventListener('visibilitychange', syncExperienceSound);
+    window.addEventListener('click', unlock, true);
     window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
     window.addEventListener('keydown', unlock, { capture: true, passive: true });
+    window.addEventListener('touchend', unlock, { capture: true, passive: true });
     window.addEventListener('touchstart', unlock, { capture: true, passive: true });
   }
 
@@ -144,4 +157,95 @@ export function initUIAudio({ eventBus } = {}) {
       playTransitionSound();
     });
   }
+}
+
+// One context survives the asynchronous loading of all eight chapters.
+let experienceBar = null;
+let master = null;
+let ambience = null;
+let loadingAmbience = false;
+let volume = 0.85;
+let muted = false;
+
+export function experienceOutput() {
+  const ctx = ensureAudioContext();
+  if (!ctx) return null;
+  if (!master) {
+    master = ctx.createGain();
+    master.gain.value = 0;
+    master.connect(ctx.destination);
+  }
+  return master;
+}
+
+function syncExperienceSound() {
+  const ctx = audioCtx;
+  if (!ctx || !master) return;
+  const enabled = experienceBar && !muted && !document.hidden;
+  const playing = enabled && ctx.state === 'running';
+  master.gain.setTargetAtTime(playing ? volume ** 2.2 : 0, ctx.currentTime, 0.035);
+  if (experienceBar) {
+    experienceBar.setAudioControl({
+      visible: true, volume, unmuted: !muted && ctx.state === 'running', playing: Boolean(playing),
+      onToggle() {
+        if (ctx.state !== 'running') {
+          muted = false;
+          ctx.resume().catch(() => {});
+        } else {
+          muted = !muted;
+        }
+        syncExperienceSound();
+      },
+      onVolumeChange(value) {
+        muted = value <= 0.005;
+        if (!muted) volume = value;
+        syncExperienceSound();
+      },
+    });
+  }
+  if (!playing || ambience || loadingAmbience) return;
+  if (!decodedBuffers.ambience) {
+    loadingAmbience = true;
+    preloadSound('ambience', AUDIO_PATHS.ambience).then(() => {
+      loadingAmbience = false;
+      if (decodedBuffers.ambience) syncExperienceSound();
+    });
+    return;
+  }
+  ambience = ctx.createBufferSource();
+  ambience.buffer = decodedBuffers.ambience;
+  ambience.loop = true;
+  const bed = ctx.createGain();
+  bed.gain.value = 0;
+  bed.gain.setTargetAtTime(AUDIO_CONFIG.ambienceVolume, ctx.currentTime, 0.7);
+  ambience.connect(bed).connect(master);
+  ambience.start();
+}
+
+export function setExperienceAudio(bar) {
+  if (bar) {
+    if (!experienceOutput()) return;
+    experienceBar = bar;
+  } else {
+    if (!experienceBar) return;
+    experienceBar.setAudioControl({ visible: false, onToggle: null });
+    experienceBar = null;
+    if (ambience) ambience.stop(audioCtx.currentTime + 0.15);
+    ambience = null;
+  }
+  syncExperienceSound();
+}
+
+export function playExperienceCue(frequency) {
+  const ctx = audioCtx;
+  if (!experienceBar || muted || document.hidden || ctx?.state !== 'running') return;
+  const osc = ctx.createOscillator(), env = ctx.createGain();
+  const now = ctx.currentTime;
+  osc.frequency.value = frequency;
+  env.gain.setValueAtTime(0, now);
+  env.gain.linearRampToValueAtTime(0.055, now + 0.05);
+  env.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
+  osc.connect(env).connect(master);
+  osc.start(now);
+  osc.stop(now + 1.7);
 }

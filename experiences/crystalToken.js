@@ -1,3 +1,4 @@
+import { playExperienceCue } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -895,6 +896,7 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   }
 
   function triggerVariationSimulation() {
+    playExperienceCue(659.25);
     readingEl?.classList.add('is-refreshing');
     setTimeout(() => readingEl?.classList.remove('is-refreshing'), 240);
 

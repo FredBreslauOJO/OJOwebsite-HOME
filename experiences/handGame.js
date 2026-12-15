@@ -1,3 +1,4 @@
+import { playExperienceCue } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 
@@ -302,6 +303,7 @@ export function createHandExperience({ container, telemetry, cameraManager, onCo
 
         pinchState.grabbedObject = null;
         stats.alignedCount++;
+        playExperienceCue([293.66, 369.99, 440][stats.alignedCount - 1] || 440);
         countEl.textContent = String(stats.alignedCount);
 
         if (stats.alignedCount === 3) {
