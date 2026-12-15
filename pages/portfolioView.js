@@ -462,6 +462,7 @@ export function renderPortfolioView({
       </button>
 
       <div class="pview-gallery-hud" id="pviewGalleryHud">
+        <button type="button" class="pview-story-btn" id="pviewStoryBtn"></button>
         <span class="pview-gallery-caption" id="pviewGalleryCaption"></span>
         <span class="pview-gallery-counter" id="pviewGalleryCounter">01 / 01</span>
       </div>
@@ -579,6 +580,7 @@ export function renderPortfolioView({
   const edResult = root.querySelector('#pviewEdResult');
 
   const tunnelStageEl = root.querySelector('#pviewTunnelStage');
+  const storyBtn = root.querySelector('#pviewStoryBtn');
   const galleryHudEl = root.querySelector('#pviewGalleryHud');
   const galleryCaptionEl = root.querySelector('#pviewGalleryCaption');
   const galleryCounterEl = root.querySelector('#pviewGalleryCounter');
@@ -1264,6 +1266,19 @@ export function renderPortfolioView({
     edChallenge.textContent = i18n.resolve(proj.challenge);
     edProcess.textContent = i18n.resolve(proj.process);
     edResult.textContent = i18n.resolve(proj.result);
+    storyBtn.textContent = i18n.lang === 'pt-BR' ? 'Ver ficha' : 'Project info';
+    const blocks = [edChallenge, edProcess, edResult];
+    for (const block of blocks) block.closest('article').hidden = !block.textContent.trim();
+    if (!blocks.some(block => block.textContent.trim())) {
+      const photos = proj.gallery.filter(m => m.type === 'image').length;
+      const videos = proj.gallery.filter(m => m.type === 'video').length;
+      edKicker.textContent = i18n.lang === 'pt-BR' ? 'Ficha do projeto' : 'Project info';
+      titleResult.textContent = i18n.lang === 'pt-BR' ? 'Galeria' : 'Gallery';
+      edResult.textContent = i18n.lang === 'pt-BR'
+        ? `${videos} vídeo${videos === 1 ? '' : 's'} · ${photos} ${photos === 1 ? 'imagem' : 'imagens'}`
+        : `${videos} video${videos === 1 ? '' : 's'} · ${photos} image${photos === 1 ? '' : 's'}`;
+      edResult.closest('article').hidden = false;
+    }
 
     const committedGalleryIdx = caseStepper.state.anchor - 1;
     const item = tunnelItemsDOM[committedGalleryIdx - 1];
@@ -1575,6 +1590,15 @@ export function renderPortfolioView({
     }
   });
 
+  storyBtn.addEventListener('click', () => {
+    if (mode !== 'case') return;
+    caseStepper.resetTo(1, caseStepper.state.maxIndex);
+    renderCaseFrame(1);
+    syncAllVideoEvidence();
+    whiteScreenEl.tabIndex = -1;
+    whiteScreenEl.focus({ preventScroll: true });
+  });
+
   function renderCaseFrame(p) {
     const M = Math.max(1, tunnelItemsDOM.length - 1);
 
@@ -1589,7 +1613,7 @@ export function renderPortfolioView({
       whiteScreenEl.style.opacity = '0';
     } else {
       whiteScreenEl.style.visibility = 'visible';
-      whiteScreenEl.style.opacity = '1';
+      whiteScreenEl.style.opacity = (1 - clamp((p - 1.15) / .8, 0, 1)).toFixed(3);
       const whiteY = (1 - tWhite) * 100;
       const whiteRecede = 1 - clamp(p - 1, 0, 1) * 0.048;
       whiteScreenEl.style.transform = `translate3d(0, ${whiteY.toFixed(2)}%, 0) scale(${whiteRecede.toFixed(4)})`;
@@ -1600,7 +1624,8 @@ export function renderPortfolioView({
     syncBackButtons(p);
 
     const g = p - 1.0;
-    const FRAME_SCALE = 0.625;
+    const FRAME_SCALE = window.innerWidth <= 760 ? .84 : .65;
+    tunnelStageEl.style.backgroundColor = 'rgba(6,7,10,' + (.64 * clamp(g,0,1)) + ')';
 
     const committedGalleryIdx = caseStepper.state.anchor - 1;
     if (g > 0.45 && g < M + 0.65 && committedGalleryIdx >= 1 && committedGalleryIdx <= M) {
@@ -1633,81 +1658,25 @@ export function renderPortfolioView({
         return;
       }
 
-      if (i === 0) {
-        if (g <= 0.002 || g >= 3.02) {
-          wrap.style.visibility = 'hidden';
-          wrap.style.opacity = '0';
-          return;
-        }
-        item.ensureLoaded?.();
-
-        let scale = 1;
-        let alpha = 1;
-        let dim = 0;
-        let radius = 0;
-
-        if (g <= 1.0) {
-          const u = clamp(g, 0, 1);
-          scale = Math.max(0.001, u);
-          alpha = clamp(u * 5.0, 0, 1);
-          radius = (1 - u) * 12;
-        } else if (g <= 2.0) {
-          const u = g - 1.0;
-          scale = 1.0 + u * 0.10;
-          dim = u * 0.56;
-        } else {
-          const u = clamp(g - 2.0, 0, 1);
-          scale = 1.10 + u * 0.14;
-          dim = 0.56 + u * 0.26;
-        }
-
-        wrap.style.visibility = 'visible';
-        wrap.style.opacity = alpha.toFixed(3);
-        wrap.style.transform = `scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, 1)`;
-        wrap.style.borderRadius = `${radius.toFixed(1)}px`;
-        if (dimEl) dimEl.style.opacity = dim.toFixed(3);
-        if (borderEl) borderEl.style.opacity = '0';
-        return;
-      }
-
-      if (g <= i + 0.002 || g >= i + 3.02) {
+      // Every slide, including the opening film, enters as a framed foreground card.
+      const phase = g - i;
+      if (phase <= 0 || phase >= 3) {
         wrap.style.visibility = 'hidden';
         wrap.style.opacity = '0';
         return;
       }
-      item.ensureLoaded?.();
-
-      let scale = FRAME_SCALE;
-      let alpha = 1;
-      let dim = 0;
-      let borderAlpha = 0;
-      let radius = 0;
-
-      if (g <= i + 1.0) {
-        const u = clamp(g - i, 0, 1);
-        scale = 0.20 + (FRAME_SCALE - 0.20) * u;
-        alpha = clamp(u * 3.2, 0, 1);
-        borderAlpha = u;
-        radius = 8;
-      } else if (g <= i + 2.0) {
-        const u = g - (i + 1.0);
-        const expandU = clamp(u * 1.25, 0, 1);
-        scale = FRAME_SCALE + (1.0 - FRAME_SCALE) * expandU + u * 0.09;
-        dim = u * 0.56;
-        borderAlpha = 1 - expandU;
-        radius = (1 - expandU) * 8;
-      } else {
-        const u = clamp(g - (i + 2.0), 0, 1);
-        scale = 1.09 + u * 0.15;
-        dim = 0.56 + u * 0.26;
-      }
-
+      item.ensureLoaded();
+      const enter = clamp(phase, 0, 1);
+      const back = clamp(phase - 1, 0, 1);
+      const fade = clamp(phase - 2, 0, 1);
+      const depth = -840 * (1 - enter) - 380 * back - 140 * fade;
+      const scale = FRAME_SCALE + (1.38 - FRAME_SCALE) * back + .18 * fade;
       wrap.style.visibility = 'visible';
-      wrap.style.opacity = alpha.toFixed(3);
-      wrap.style.transform = `scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, 1)`;
-      wrap.style.borderRadius = `${radius.toFixed(1)}px`;
-      if (dimEl) dimEl.style.opacity = dim.toFixed(3);
-      if (borderEl) borderEl.style.opacity = borderAlpha.toFixed(3);
+      wrap.style.opacity = (enter * (1 - fade)).toFixed(3);
+      wrap.style.transform = `perspective(1200px) translateZ(${depth}px) scale(${scale})`;
+      wrap.style.borderRadius = (8 * (1 - back)) + 'px';
+      dimEl.style.opacity = (.64 * back + .2 * fade).toFixed(3);
+      borderEl.style.opacity = (1 - back).toFixed(3);
     });
   }
 

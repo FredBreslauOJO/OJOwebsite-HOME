@@ -1,3 +1,4 @@
+import sampleFields from './caseTemplate.js';
 import caseMedia from './caseMedia.js';
 
 export const DEFAULT_PORTFOLIO_SLUG = 'bmw-brand-identity';
@@ -598,16 +599,13 @@ async function loadFolderCaseData(folderName, idx) {
   const parsed = parseCaseTxt(rawCaseTxt);
   const cfg = parsed?.CONFIG || {};
 
-  const isUneditedImTemplate =
-    folderName !== 'IM' &&
-    (cfg.SLUG || '').trim().toLowerCase() === 'im-motors' &&
-    (cfg.CLIENTE || '').trim().toUpperCase() === 'IM MOTORS' &&
-    (parsed?.TITULO?.PT || '').trim().toLowerCase() === 'im motors' &&
-    (parsed?.TITULO?.EN || '').trim().toLowerCase() === 'im motors';
-
-  if (isUneditedImTemplate) {
-    if (cfg.ATIVO !== undefined && !isTruthyFlag(cfg.ATIVO)) return { ...baseEntry, hasCase: false };
-    return baseEntry;
+  // Preserve edited fields even when the author left the sample title or slug.
+  if (folderName !== 'IM') {
+    for (const [section, fields] of Object.entries(sampleFields)) {
+      for (const [key, sample] of Object.entries(fields)) {
+        if (parsed[section]?.[key] === sample) delete parsed[section][key];
+      }
+    }
   }
 
   const title = parsed?.TITULO
@@ -655,6 +653,10 @@ async function loadFolderCaseData(folderName, idx) {
   const year = cfg.ANO || baseEntry.year;
   const fallbackGradient = cfg.GRADIENTE_FUNDO || baseEntry.hero.fallbackGradient;
 
+  if (!parsed.MIDIA && !parsed.MEDIA && !Object.keys(parsed.LEGENDAS_GALERIA || {}).length) {
+    return { ...baseEntry, slug, client, year, title, scope, selectorBrief,
+      coverShort, headline, challenge, process, result };
+  }
   const mediaSec = parsed?.MIDIA || parsed?.MEDIA || null;
   let heroVidUrl = '';
   let heroPosterUrl = '';

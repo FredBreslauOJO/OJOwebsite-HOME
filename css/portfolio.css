@@ -399,6 +399,22 @@
   transform: translateY(0);
 }
 
+.ojo-portfolio .pview-story-btn {
+  border: 1px solid var(--pview-border);
+  background: var(--pview-pill-bg);
+  color: inherit;
+  font: inherit;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.ojo-portfolio .pview-gallery-hud.is-visible .pview-story-btn {
+  pointer-events: auto;
+}
+
 .ojo-portfolio .pview-gallery-caption {
   opacity: 0.72;
   font-size: clamp(8px, calc(0.45 * var(--u)), 9.5px);
@@ -819,9 +835,8 @@
 .ojo-portfolio .pview-tunnel-item {
   position: absolute;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+  width: 100%;
+  height: 100%;
   transform-origin: 50% 50%;
   overflow: hidden;
   background: #0a0c11;
@@ -844,6 +859,7 @@
 }
 
 .ojo-portfolio .pview-tunnel-dim {
+  z-index: 1;
   position: absolute;
   inset: 0;
   background: #06070a;
@@ -853,6 +869,7 @@
 }
 
 .ojo-portfolio .pview-tunnel-border {
+  z-index: 2;
   position: absolute;
   inset: 0;
   border: 1px solid rgba(255, 255, 255, 0.22);
