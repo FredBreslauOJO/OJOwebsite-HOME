@@ -255,6 +255,8 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 
 .ojo-gnav__link {
   position: relative;
+  font-weight: 400;
+  line-height: 1.2;
   padding: 6px 0;
   font-family: var(--ds-font-mono);
   font-size: var(--ds-label-size);
@@ -266,20 +268,28 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 }
 
 .ojo-gnav__link--has-caret {
-  outline: 1px solid color-mix(in srgb, var(--ds-rule) 65%, transparent);
-  outline-offset: 3px;
-  border-radius: 1px;
-  padding-block: 1px;
+  appearance: none;
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--ds-rule);
+  border-radius: 4px;
+  padding: 0 .6em;
+  min-height: max(24px, var(--u));
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: .5em;
+}
+
+.ojo-gnav__link--has-caret:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 .ojo-gnav__caret {
   color: var(--ds-rule);
-  font-size: 8px;
+  font-size: 1em;
   line-height: 1;
-  opacity: 0.72;
+  opacity: 1;
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
 
@@ -288,14 +298,14 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   opacity: 1;
 }
 
-.ojo-gnav__link::after {
+.ojo-gnav__link:not(.ojo-gnav__link--has-caret)::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
+  left: -.6em;
+  right: -.6em;
   bottom: 0;
   height: 1px;
-  background: var(--topbar-ink);
+  background: var(--ds-rule);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.48s ease;
