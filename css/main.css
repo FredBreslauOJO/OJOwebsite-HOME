@@ -152,7 +152,7 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   border: 1px solid rgba(255, 255, 255, .15);
   border-radius: 12px;
   color: #f3f0ea;
-  font: 400 12px/1.4 system-ui, sans-serif;
+  font: 400 12px/1.4 var(--ds-font-sans);
   pointer-events: none;
 }
 

@@ -44,7 +44,7 @@
   /* 3. TIPOGRAFIA */
   --ds-font-display: 'Gloock', Georgia, serif;
   --ds-font-mono: 'azo-mono-web', 'azo-mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --ds-font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ds-font-sans: 'avenir-lt-pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   --ds-weight-regular: 400;
   --ds-weight-medium: 500;

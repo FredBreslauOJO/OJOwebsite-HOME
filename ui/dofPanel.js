@@ -28,7 +28,7 @@ export function mountDofPanel(stages, bus, settings, overlay, back) {
   root.innerHTML = `
     <style>
       :host { display:none; position:fixed; top:10vh; right:7vw; z-index:20000;
-        font:13px/1.4 system-ui; color:white; pointer-events:auto; cursor:auto!important }
+        font:13px/1.4 var(--ds-font-sans, system-ui); color:white; pointer-events:auto; cursor:auto!important }
       :host(.shown) {display:block}
       details {background:#151513f5; border:1px solid #fff3; border-radius:14px; box-shadow:0 12px 40px #0004}
       summary {cursor:pointer; padding:12px 16px; letter-spacing:1px; color:#ffda9d}

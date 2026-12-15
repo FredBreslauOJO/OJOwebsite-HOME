@@ -6,7 +6,7 @@
   --u: calc(100vw / 80);
   --plab-serif: 'Gloock', Georgia, serif;
   --plab-mono: 'azo-mono-web', 'azo-mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --plab-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --plab-sans: var(--ds-font-sans);
 }
 
 html, body {
