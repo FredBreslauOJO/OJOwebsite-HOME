@@ -323,6 +323,7 @@ export function initUI({ eventBus, i18n }) {
     }
 
     const fc = ch.featuredCase;
+    shell.classList.toggle('has-featured-case', Boolean(fc && !ch.hideEditorialHud));
     if (fc && !ch.hideEditorialHud) {
       caseCardEl.style.display = '';
       caseTitleEl.textContent = fc.title;

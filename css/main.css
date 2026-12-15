@@ -194,6 +194,7 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
 }
 
 .ojo-global-topbar[data-topbar-theme="light"] {
+  --ds-rule: #000;
   --topbar-ink: #161514;
   --topbar-muted: rgba(22, 21, 20, 0.64);
   --topbar-border: rgba(22, 21, 20, 0.30);

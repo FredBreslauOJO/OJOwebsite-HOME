@@ -134,13 +134,21 @@
    ========================================================================== */
 .ojo-editorial {
   position: fixed;
-  top: clamp(84px, min(9 * var(--u), 18dvh), 280px);
+  top: 50dvh;
+  translate: 0 -50%;
   left: var(--ds-page-margin-x);
   width: var(--ds-editorial-width);
   max-width: calc(100vw - var(--ds-page-margin-x) - 64px);
   pointer-events: none;
   transform-style: preserve-3d;
   --copy-gap: clamp(12px, min(var(--u), 2dvh), 28px);
+}
+
+/* Keep the centered copy clear of the project card when space is tight. */
+@media (min-width: 861px) and (min-height: 681px) and (aspect-ratio < 12/5) {
+  .ojo-ui.has-featured-case .ojo-editorial {
+    translate: 0 min(-50%, calc(50dvh - 11.5 * var(--u) - 100%));
+  }
 }
 
 .ojo-eyebrow {
@@ -179,11 +187,11 @@
   letter-spacing: var(--ds-label-spacing);
   text-transform: uppercase;
   color: var(--ojo-ink);
-  margin: 0 0 max(10px, calc(.65 * var(--copy-gap)));
+  margin: 0 0 calc(var(--u) + max(10px, .65 * var(--copy-gap)));
 }
 
 .ojo-concept {
-  font: 400 var(--ds-size-body-lg)/1.35 var(--ds-font-sans);
+  font: 400 clamp(14px, .57 * var(--u), 18px)/1.4 var(--ds-font-sans);
   letter-spacing: var(--ds-tracking-body);
   color: var(--ojo-ink);
   margin: 0 0 var(--copy-gap);
@@ -434,9 +442,11 @@
 }
 
 .ojo-case-body {
+  max-inline-size: min(11 * var(--u), 36ch, 100%);
+  text-wrap: balance;
   font-family: var(--font-mono);
   font-size: clamp(7.5px, calc(0.48 * var(--u)), 10px);
-  line-height: calc(1 * var(--u));
+  line-height: 1.4;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: rgba(243, 240, 234, 0.88);
@@ -898,7 +908,6 @@
 
 @media (max-height: 800px), (min-aspect-ratio: 2/1) {
   .ojo-editorial {
-    top: max(72px, calc(3.5 * var(--u)));
     --copy-gap: 12px;
   }
   .ojo-title { font-size: min(var(--ds-size-display-hero), 6dvh); }
@@ -910,7 +919,6 @@
 
 @media (max-width: 860px) {
   .ojo-case-card { display: none; }
-  .ojo-editorial { top: 80px; width: var(--ds-editorial-width); }
   .ojo-title { white-space: normal; line-height: 1.15; }
   .ojo-footer-wrap { padding: 88px 72px 28px calc(4 * var(--u)); }
   .ojo-ft-top { flex-direction: column; gap: 20px; }
