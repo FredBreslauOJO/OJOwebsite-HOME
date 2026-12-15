@@ -4,12 +4,9 @@ import { eventBus } from '../core/eventBus.js';
 const STORAGE_KEY = 'ojo_studio_lang';
 const SUPPORTED = ['pt-BR', 'en'];
 
-const PT_TIMEZONES = [
-  'America/Sao_Paulo', 'America/Bahia', 'America/Belem', 'America/Fortaleza',
-  'America/Manaus', 'America/Recife', 'America/Cuiaba', 'America/Campo_Grande',
-  'America/Porto_Velho', 'America/Boa_Vista', 'America/Maceio', 'America/Araguaina',
-  'Europe/Lisbon', 'Atlantic/Azores', 'Atlantic/Madeira',
-];
+function primaryLanguage(tag) {
+  return String(tag || '').trim().toLowerCase().split(/[-_]/, 1)[0];
+}
 
 class I18nService {
   constructor() {
@@ -19,39 +16,21 @@ class I18nService {
   }
 
   detectInitialLanguage() {
-    // 1. Parâmetro explícito na URL (?lang=pt ou ?lang=en)
-    try {
-      const urlLang = new URLSearchParams(window.location.search).get('lang');
-      if (urlLang) {
-        const norm = urlLang.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en';
-        localStorage.setItem(STORAGE_KEY, norm);
-        return norm;
-      }
-    } catch {}
-
-    // 2. Preferência salva pelo visitante
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && SUPPORTED.includes(saved)) return saved;
-    } catch {}
-
-    // 3. Idioma preferencial do navegador
-    const navLangs = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
-    for (const raw of navLangs) {
-      const lower = String(raw).toLowerCase();
-      if (lower.startsWith('pt')) return 'pt-BR';
-      if (lower.startsWith('en')) return 'en';
+    const requested = primaryLanguage(new URLSearchParams(window.location.search).get('lang'));
+    if (requested === 'pt' || requested === 'en') {
+      const lang = requested === 'pt' ? 'pt-BR' : 'en';
+      try { localStorage.setItem(STORAGE_KEY, lang); } catch {}
+      return lang;
     }
 
-    // 4. Critério regional complementar (Timezone)
     try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-      if (PT_TIMEZONES.includes(tz) || tz.startsWith('Brazil/')) {
-        return 'pt-BR';
-      }
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (SUPPORTED.includes(saved)) return saved;
     } catch {}
 
-    return 'en';
+    // Only the first browser preference sets the default, regardless of time zone.
+    const preferred = navigator.languages?.[0] || navigator.language;
+    return primaryLanguage(preferred) === 'pt' ? 'pt-BR' : 'en';
   }
 
   syncDocumentLang() {
