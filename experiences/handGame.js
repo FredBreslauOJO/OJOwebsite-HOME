@@ -85,6 +85,10 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
   rimLight.position.set(8, 10, -10);
   scene.add(rimLight);
+  // Low frontal strip, offset to keep the specular off the sensor caps.
+  const podiumKey = new THREE.PointLight(0xffdeb4, 185, 22, 2);
+  podiumKey.position.set(-3.8, -4.8, 10);
+  scene.add(podiumKey);
 
   // POV: a câmera ocupa o olhar da personagem.
   let destroyed = false;

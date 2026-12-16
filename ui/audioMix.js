@@ -39,9 +39,10 @@ export const channels = {
 };
 
 const storageKey = 'ojo.audioMix.v1';
-const defaults = Object.fromEntries(Object.values(channels).flatMap(group =>
+const reference = Object.fromEntries(Object.values(channels).flatMap(group =>
   Object.entries(group).map(([key, [, level]]) => [key, level])
 ));
+const defaults = { ...reference, ambience: 33, transition: 23, crystals: 52, hand: 83 };
 export const mix = { ...defaults };
 const limit = n => Math.max(0, Math.min(100, Math.round(n)));
 try {
@@ -53,7 +54,7 @@ try {
 
 // Native media elements have a maximum volume of 1.
 export function mixGain(key) {
-  return mix.master / 100 * mix[key] / defaults[key];
+  return mix.master / 100 * mix[key] / reference[key];
 }
 
 const listeners = new Set();

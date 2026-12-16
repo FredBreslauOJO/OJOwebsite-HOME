@@ -820,7 +820,17 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   display: flex;
   align-items: center;
 }
+.ojo-welcome__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .48;
+  pointer-events: none;
+}
 .ojo-welcome__content {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;

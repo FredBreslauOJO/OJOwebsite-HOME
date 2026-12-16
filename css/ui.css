@@ -1110,6 +1110,19 @@
   --ojo-line: #ffffff52;
   pointer-events: auto;
 }
+#ojoInterlude::before, .az-vignette::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, #ffffff16 1px, transparent 1px),
+    linear-gradient(to bottom, #ffffff16 1px, transparent 1px);
+  background-size: var(--u) var(--u);
+  mask-image: radial-gradient(ellipse 40% 40% at center, black 28%, transparent 100%);
+}
+#ojoInterlude::before { z-index: -1; }
+.az-vignette::before { opacity: var(--award-progress, 0); }
 #ojoInterlude[hidden], #ojoInterlude [hidden], #ojoActions[hidden],
 #ojoActions [hidden], #ojoActions .ojo-sub-actions:empty { display: none; }
 #ojoInterlude .ojo-editorial {

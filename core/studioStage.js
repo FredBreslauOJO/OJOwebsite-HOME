@@ -199,7 +199,13 @@ function atmosphere(root, time, pov) {
   const plane = new THREE.PlaneGeometry(1,1);
   const vert = `varying vec2 v;
     void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-  for (const [x,y,z,w,h,density] of banks) {
+  // The hand stage faces backwards. Positive local Z puts mist beyond the puzzle.
+  const handBanks = [
+    [-3.6, 1.42, 10, 12, 1.65, .32],
+    [2.4, 1.68, 13, 17, 2.15, .29],
+    [5.2, 1.41, 9, 9, 1.35, .24],
+  ];
+  for (const [x,y,z,w,h,density] of (pov ? handBanks : banks)) {
     const mist = new THREE.Mesh(plane,new THREE.ShaderMaterial({
       transparent:true, depthWrite:false, side:THREE.DoubleSide, forceSinglePass:true,
       uniforms:{ stageTime:time, grainMap:{ value:grain() }, opacity:{ value:density }, seed:{ value:x } },
@@ -221,7 +227,7 @@ function atmosphere(root, time, pov) {
     mist.scale.set(w,h,1);
     // Distant fog sits behind the translucent garden. Keep a light veil nearby.
     mist.renderOrder=z<0 ? -5 : -3;
-    if(z>=0) mist.material.uniforms.opacity.value*=x<0 ? .14 : .32;
+    if(!pov && z>=0) mist.material.uniforms.opacity.value*=x<0 ? .14 : .32;
     root.add(mist);
     cards.push(mist);
   }

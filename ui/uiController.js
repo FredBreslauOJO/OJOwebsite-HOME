@@ -1,3 +1,4 @@
+import { routeTransition } from '../core/routeTransition.js';
 import { gsap } from 'gsap';
 import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
@@ -180,6 +181,20 @@ export function initUI({ eventBus, i18n }) {
     }
   }
 
+  function cardLens(entering) {
+    if (prefersReducedMotion || routeTransition.shouldUseSimpleFade()) return {};
+    routeTransition.ensureOpticalSvgFilters();
+    return {
+      onUpdate() {
+        const t = this.progress();
+        const warp = entering ? (1 - t) ** 2 : t ** 2;
+        routeTransition.applyDomOpticalState(interlude, routeTransition.filters.interlude,
+          warp, warp * .65, warp * (entering ? -.03 : .12));
+      },
+      onInterrupt: () => routeTransition.clearDomOpticalState(interlude),
+    };
+  }
+
   function clearEntry() {
     clearTimeout(advanceTimer);
     entry = null;
@@ -202,7 +217,11 @@ export function initUI({ eventBus, i18n }) {
     if (!prefersReducedMotion) {
       interlude.hidden = false;
       interlude.inert = true;
-      gsap.to(interlude, { opacity: 0, duration: .52, onComplete: () => { interlude.hidden = true; } });
+      gsap.to(interlude, { opacity: 0, duration: .52, ease: 'power2.in',
+        ...cardLens(false), onComplete: () => {
+          interlude.hidden = true;
+          routeTransition.clearDomOpticalState(interlude);
+        } });
     }
   }
 
@@ -234,8 +253,10 @@ export function initUI({ eventBus, i18n }) {
     interlude.hidden = false;
     interlude.scrollTop = 0;
     gsap.fromTo(interlude, { opacity: 0 }, {
-      opacity: 1, duration: prefersReducedMotion ? 0 : .36,
+      opacity: 1, duration: prefersReducedMotion ? 0 : .65,
+      ...cardLens(true),
       onComplete: () => {
+        routeTransition.clearDomOpticalState(interlude);
         if (entry) document.body.classList.add('interlude-opaque');
       },
     });

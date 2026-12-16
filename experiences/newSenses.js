@@ -29,9 +29,9 @@ export async function loadSculptures() {
       const gold = name.startsWith('Podium_');
       mesh.material = new THREE.MeshStandardMaterial({
         map, normalMap, aoMap: orm, roughnessMap: orm, metalnessMap: orm,
-        metalness: 1, roughness: 1, envMapIntensity: gold ? .46 : .78, fog: false,
+        metalness: 1, roughness: 1, envMapIntensity: gold ? .88 : .78, fog: false,
       });
-      if (gold || !name.startsWith('Sensor_')) applyGoldReflections(mesh.material, gold);
+      if (gold || !name.startsWith('Sensor_')) applyGoldReflections(mesh.material);
     })());
   });
   await Promise.all(jobs);

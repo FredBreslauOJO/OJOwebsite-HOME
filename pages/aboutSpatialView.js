@@ -760,6 +760,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   container.appendChild(root);
 
   const canvas = root.querySelector('.az-spatial-canvas');
+  const vignette = root.querySelector('.az-vignette');
   const zStageEl = root.querySelector('.az-z-stage');
   const subtitleDockEl = root.querySelector('.az-subtitle-dock');
   const scrollbarHostEl = root.querySelector('.az-scrollbar-layer');
@@ -1445,7 +1446,11 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     const dynamicChroma = baseOptics * 0.007 + navState.warpPulse * 0.015 + tensionBoost * 0.03;
 
     postMaterial.uniforms.uTime.value = t;
-    postMaterial.uniforms.uAward.value = THREE.MathUtils.smoothstep(tunnelPos, 0, 1);
+    const awardProgress = THREE.MathUtils.smoothstep(tunnelPos, 0, 1);
+    if (postMaterial.uniforms.uAward.value !== awardProgress) {
+      vignette.style.setProperty('--award-progress', awardProgress);
+      postMaterial.uniforms.uAward.value = awardProgress;
+    }
     postMaterial.uniforms.uDistortion.value = dynamicWarp;
     postMaterial.uniforms.uChromatic.value = dynamicChroma;
     postMaterial.uniforms.uPointer.value.set(pointer.x, pointer.y);
