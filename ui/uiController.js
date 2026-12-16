@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
+import { mountInterludeGuide } from './interludeGuides.js';
 import { UI_DYNAMICS } from './uiDynamics.js';
 import { initUIAudio, playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
 import { HARPOON_ARROW_SVG } from '../design-system/components.js';
@@ -29,6 +30,11 @@ export function initUI({ eventBus, i18n }) {
           <h1 class="ojo-title" id="ojoTitle"></h1>
           <p class="ojo-body" id="ojoBody"></p>
           <p class="ojo-concept" id="ojoReflectionQuestion"></p>
+
+          <div class="interlude-guide" id="ojoInterludeGuide" hidden aria-hidden="true">
+            <div class="interlude-guide__icon" id="ojoInterludeGuideIcon"></div>
+            <span class="interlude-guide__label" id="ojoInterludeGuideLabel"></span>
+          </div>
 
           <div class="interlude-choices">
             <button type="button" class="ojo-pill-btn" id="ojoEnable"></button>
@@ -144,6 +150,9 @@ export function initUI({ eventBus, i18n }) {
   let becomingState = 'idle';
 
   const interlude = document.getElementById('ojoInterlude');
+  const interludeGuide = document.getElementById('ojoInterludeGuide');
+  const interludeGuideIcon = document.getElementById('ojoInterludeGuideIcon');
+  const interludeGuideLabel = document.getElementById('ojoInterludeGuideLabel');
   const enable = document.getElementById('ojoEnable');
   const enter = document.getElementById('ojoEnter');
   const stageUI = document.getElementById('ojoZStage');
@@ -162,6 +171,9 @@ export function initUI({ eventBus, i18n }) {
     const pt = String(i18n.lang || i18n.locale || 'pt').startsWith('pt');
     const camera = ['face', 'hand'].includes(ch.id) && !entry.cameraActive;
     setCopy(ch);
+    const hasGuide = Boolean(ch.guideType && mountInterludeGuide(interludeGuideIcon, ch.guideType));
+    interludeGuide.hidden = !hasGuide;
+    interludeGuideLabel.textContent = ch.guideLabel || '';
     enable.hidden = !camera && ch.id !== 'marionette';
     enable.textContent = ch.ctaLabel;
     enter.textContent = camera && ch.id === 'hand'
@@ -186,6 +198,8 @@ export function initUI({ eventBus, i18n }) {
     stageUI.inert = false;
     document.body.classList.remove('has-interlude');
     interlude.hidden = true;
+    interludeGuide.hidden = true;
+    interludeGuideIcon.innerHTML = '';
     gsap.killTweensOf(interlude);
   }
 

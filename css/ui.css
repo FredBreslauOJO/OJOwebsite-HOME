@@ -1152,13 +1152,219 @@
   text-wrap: balance;
 }
 #ojoInterlude .ojo-concept { line-height: 1.55; }
-.interlude-choices { flex-wrap: wrap; margin-top: clamp(24px, 4vh, 54px); }
+.interlude-guide {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: clamp(18px, 2.6vh, 30px);
+  --ig-ink: #f4f0e9;
+  --ig-gold: #e6c88a;
+}
+.interlude-guide__icon {
+  width: clamp(48px, 3.2 * var(--u), 62px);
+  height: clamp(48px, 3.2 * var(--u), 62px);
+  display: grid;
+  place-items: center;
+}
+.interlude-guide__label {
+  font-family: var(--ds-font-mono);
+  font-size: clamp(8.5px, .46 * var(--u), 10px);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: rgba(230, 200, 138, .84);
+}
+.ig-svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.ig-silhouette, .ig-hand-fill { fill: var(--ig-ink); }
+.ig-cutout { fill: #121110; }
+.ig-silhouette-ring { stroke: var(--ig-ink); stroke-width: 3.5; fill: none; }
+.ig-cam-bracket { stroke: var(--ig-ink); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.ig-gold-fill, .ig-arrow-head { fill: var(--ig-gold); }
+.ig-arrow-stem { stroke: var(--ig-gold); stroke-width: 30; stroke-linecap: round; }
+.ig-ripple {
+  fill: rgba(230, 200, 138, .38);
+  stroke: rgba(244, 240, 233, .72);
+  stroke-width: 1.4;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ig-svg--pinch .ig-ripple { stroke-width: 7; }
+
+/* Pinch Grab (estilo Gesture.json) */
+.ig-pinch-rig { transform-origin: -40px 434px; }
+.ig-touch--thumb { transform: translate(189px, -155px); }
+.ig-touch--index { transform: translate(-45px, -334px); }
+.ig-paint-trail {
+  stroke: var(--ig-gold);
+  stroke-width: 5;
+  stroke-linecap: round;
+  fill: none;
+  stroke-dasharray: 86;
+  stroke-dashoffset: 0;
+}
+.ig-drag-line {
+  stroke: var(--ig-gold);
+  stroke-width: 4.2;
+  stroke-linecap: round;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ig-pinch-rig { animation: ig-pinch-rig 2.5s ease-in-out infinite; }
+  .ig-touch--thumb { animation: ig-touch-thumb 2.5s ease-in-out infinite; }
+  .ig-touch--index { animation: ig-touch-index 2.5s ease-in-out infinite; }
+  .ig-svg--pinch .ig-ripple { animation: ig-ripple-burst 2.5s ease-out infinite; }
+  .ig-pinch-arrow { animation: ig-pinch-arrow 2.5s ease-out infinite; }
+
+  .ig-scroll-rig { animation: ig-scroll-rig 2.4s ease-in-out infinite; }
+  .ig-scroll-wheel { animation: ig-scroll-wheel 2.4s ease-in-out infinite; }
+  .ig-scroll-ripple { animation: ig-scroll-ripple 2.4s ease-out infinite; }
+  .ig-scroll-arrow { animation: ig-scroll-arrow 2.4s ease-in-out infinite; }
+
+  .ig-drag-rig { transform-box: fill-box; transform-origin: 48% 20%; animation: ig-drag-rig 2.5s ease-in-out infinite; }
+  .ig-drag-ripple { animation: ig-drag-ripple 2.5s ease-out infinite; }
+  .ig-drag-line { animation: ig-drag-line 2.5s ease-in-out infinite; }
+  .ig-drag-chevron { animation: ig-drag-chevron 2.5s ease-in-out infinite; }
+
+  .ig-paint-rig { animation: ig-paint-rig 2.8s ease-in-out infinite; }
+  .ig-paint-trail { animation: ig-paint-trail 2.8s ease-in-out infinite; }
+  .ig-paint-bloom-a { animation: ig-paint-bloom-a 2.8s ease-out infinite; }
+  .ig-paint-bloom-b { animation: ig-paint-bloom-b 2.8s ease-out infinite; }
+
+  .ig-cam-motion { animation: ig-cam-motion 2.8s ease-in-out infinite; }
+  .ig-cam-pulse { animation: ig-cam-pulse 2.8s ease-out infinite; }
+  .ig-cam-arrow-r { animation: ig-cam-arrow-r 2.8s ease-in-out infinite; }
+  .ig-cam-arrow-l { animation: ig-cam-arrow-l 2.8s ease-in-out infinite; }
+}
+
+@keyframes ig-pinch-rig {
+  0% { opacity: 0; transform: translateY(110px) rotate(-28deg) scale(1.06); }
+  22% { opacity: 1; transform: translateY(0) rotate(14deg) scale(.86); }
+  40% { opacity: 1; transform: translateY(0) rotate(14deg) scale(.86); }
+  58% { opacity: 1; transform: translateY(0) rotate(0deg) scale(.86); }
+  94%, 100% { opacity: 0; transform: translateY(120px) rotate(18deg) scale(.96); }
+}
+@keyframes ig-touch-thumb {
+  0%, 40% { transform: translate(189px, -155px); }
+  58%, 100% { transform: translate(302px, 50px); }
+}
+@keyframes ig-touch-index {
+  0%, 40% { transform: translate(-45px, -334px); }
+  58%, 100% { transform: translate(-115px, -329px); }
+}
+@keyframes ig-ripple-burst {
+  0%, 24% { opacity: 0; transform: scale(0); }
+  44% { opacity: .95; transform: scale(1.55); }
+  58% { opacity: .9; transform: scale(1.65); }
+  78%, 100% { opacity: 0; transform: scale(2.35); }
+}
+@keyframes ig-pinch-arrow {
+  0%, 44% { opacity: 0; transform: translateX(-28px); }
+  54% { opacity: 1; transform: translateX(18px); }
+  72% { opacity: 1; transform: translateX(52px); }
+  84%, 100% { opacity: 0; transform: translateX(62px); }
+}
+
+@keyframes ig-scroll-rig {
+  0%, 100% { opacity: .9; transform: translateY(0); }
+  45% { opacity: 1; transform: translateY(3px); }
+}
+@keyframes ig-scroll-wheel {
+  0%, 15% { transform: translateY(0); }
+  50% { transform: translateY(10px); }
+  78%, 100% { transform: translateY(0); }
+}
+@keyframes ig-scroll-ripple {
+  0%, 16% { opacity: 0; transform: scale(.4); }
+  42% { opacity: .9; transform: scale(1.25); }
+  72%, 100% { opacity: 0; transform: scale(1.65); }
+}
+@keyframes ig-scroll-arrow {
+  0%, 18% { opacity: 0; transform: translateY(-4px); }
+  42% { opacity: 1; transform: translateY(1px); }
+  68% { opacity: 1; transform: translateY(5px); }
+  86%, 100% { opacity: 0; transform: translateY(7px); }
+}
+
+@keyframes ig-drag-rig {
+  0% { opacity: 0; transform: translate(-16px, 8px) scale(1.06); }
+  18% { opacity: 1; transform: translate(-14px, 0) scale(1); }
+  30% { opacity: 1; transform: translate(-14px, 2px) scale(.92); }
+  62% { opacity: 1; transform: translate(18px, 2px) scale(.92); }
+  74% { opacity: 1; transform: translate(18px, 0) scale(1); }
+  94%, 100% { opacity: 0; transform: translate(22px, 8px) scale(1); }
+}
+@keyframes ig-drag-ripple {
+  0%, 24% { opacity: 0; transform: scale(.25); }
+  36% { opacity: .95; transform: scale(1.25); }
+  58%, 100% { opacity: 0; transform: scale(1.8); }
+}
+@keyframes ig-drag-line {
+  0%, 30% { opacity: 0; stroke-dashoffset: 48; }
+  40% { opacity: 1; stroke-dashoffset: 44; }
+  64% { opacity: 1; stroke-dashoffset: 0; }
+  82%, 100% { opacity: 0; stroke-dashoffset: 0; }
+}
+@keyframes ig-drag-chevron {
+  0%, 32% { opacity: 0; transform: translateX(-20px); }
+  45% { opacity: 1; transform: translateX(-6px); }
+  64% { opacity: 1; transform: translateX(0); }
+  82%, 100% { opacity: 0; transform: translateX(4px); }
+}
+
+@keyframes ig-paint-rig {
+  0% { opacity: 0; transform: translate(0, 6px); }
+  14% { opacity: 1; transform: translate(0, 0); }
+  34% { opacity: 1; transform: translate(18px, -12px); }
+  48% { opacity: 1; transform: translate(35px, -6px); }
+  62% { opacity: 1; transform: translate(52px, -3px); }
+  76% { opacity: 1; transform: translate(71px, -17px); }
+  92%, 100% { opacity: 0; transform: translate(74px, -15px); }
+}
+@keyframes ig-paint-trail {
+  0%, 12% { opacity: 0; stroke-dashoffset: 86; }
+  20% { opacity: .92; stroke-dashoffset: 82; }
+  74% { opacity: .95; stroke-dashoffset: 0; }
+  92%, 100% { opacity: 0; stroke-dashoffset: 0; }
+}
+@keyframes ig-paint-bloom-a {
+  0%, 24% { opacity: 0; transform: scale(.25); }
+  40% { opacity: .95; transform: scale(1.15); }
+  62%, 100% { opacity: 0; transform: scale(1.55); }
+}
+@keyframes ig-paint-bloom-b {
+  0%, 50% { opacity: 0; transform: scale(.25); }
+  66% { opacity: .95; transform: scale(1.15); }
+  88%, 100% { opacity: 0; transform: scale(1.55); }
+}
+
+@keyframes ig-cam-motion {
+  0%, 100% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+}
+@keyframes ig-cam-pulse {
+  0%, 10% { opacity: 0; transform: scale(.5); }
+  45% { opacity: .85; transform: scale(1.35); }
+  85%, 100% { opacity: 0; transform: scale(1.75); }
+}
+@keyframes ig-cam-arrow-r {
+  0%, 35%, 100% { opacity: .3; transform: translateX(0); }
+  55% { opacity: 1; transform: translateX(4px); }
+}
+@keyframes ig-cam-arrow-l {
+  0%, 50%, 85% { opacity: .3; transform: translateX(0); }
+  12%, 98% { opacity: 1; transform: translateX(-4px); }
+}
+
+.interlude-choices { flex-wrap: wrap; margin-top: clamp(18px, 2.8vh, 36px); }
 .interlude-choices button { min-height: 42px; padding-inline: 24px; }
 .interlude-choices button:first-child, .interlude-choices button:only-child,
 #ojoEnable[hidden] + button { background: #f4f0e9; color: #100f0e; }
 /* The first card doubles as the loading screen. Keep later acts unhurried. */
 #ojoInterlude.is-opening .ojo-editorial > * { animation-delay: 0s; animation-duration: .35s; }
 #ojoInterlude.is-opening .ojo-concept { animation-delay: .18s; }
+#ojoInterlude.is-opening .interlude-guide { animation-delay: .24s; }
 @keyframes chapter-in {
   from { visibility: hidden; opacity: 0; transform: translateY(12px); }
   to { visibility: visible; opacity: 1; transform: none; }
@@ -1167,6 +1373,7 @@
   #ojoInterlude .ojo-editorial > * { animation: chapter-in .72s .22s both; }
   #ojoInterlude .ojo-body { animation-delay: .44s; }
   #ojoInterlude .ojo-concept { animation-delay: 1s; }
+  #ojoInterlude .interlude-guide { animation-delay: 1.18s; }
   #ojoInterlude .interlude-choices { animation-delay: 1.35s; }
 }
 #ojoActions {

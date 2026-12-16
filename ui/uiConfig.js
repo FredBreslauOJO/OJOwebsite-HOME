@@ -9,6 +9,8 @@ export const UI_CHAPTERS = [
     theme: 'light',
     ctaAction: 'next',
     ringScale: 1.0,
+    guideType: 'scroll',
+    guideLabelKey: 'chapters.c01.guide',
     featuredCase: {
       slug: 'merkle-experience',
       thumbVideo: './assets/videos/thumbsHome/thumbDevenir.webm',
@@ -23,6 +25,8 @@ export const UI_CHAPTERS = [
     theme: 'dark',
     ctaAction: 'next',
     ringScale: 0.88,
+    guideType: 'paint',
+    guideLabelKey: 'chapters.c02.guide',
     featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
   },
   {
@@ -40,6 +44,8 @@ export const UI_CHAPTERS = [
     metricMax: 100,
     liveMetricKey: 'chapters.c03.metric',
     ringScale: 0.94,
+    guideType: 'camera',
+    guideLabelKey: 'chapters.c03.guide',
     featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
   },
   {
@@ -57,6 +63,8 @@ export const UI_CHAPTERS = [
     metricMax: 3,
     liveMetricKey: 'chapters.c04.metric',
     ringScale: 1.08,
+    guideType: 'pinch',
+    guideLabelKey: 'chapters.c04.guide',
     featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
   },
   {
@@ -74,6 +82,8 @@ export const UI_CHAPTERS = [
     metricMax: 4,
     liveMetricKey: 'chapters.c05.metric',
     ringScale: 1.04,
+    guideType: 'drag',
+    guideLabelKey: 'chapters.c05.guide',
     featuredCase: { slug: 'bmw-configurator', thumbVideo: null, thumbImage: null },
   },
   {
@@ -84,6 +94,8 @@ export const UI_CHAPTERS = [
     theme: 'dark',
     ctaAction: 'next',
     ringScale: 0.8,
+    guideType: 'drag',
+    guideLabelKey: 'chapters.c06.guide',
     featuredCase: { slug: 'siemens-experience-room', thumbVideo: null, thumbImage: null },
   },
   {
@@ -100,6 +112,8 @@ export const UI_CHAPTERS = [
     liveMetricSelector: '#uiTokenCode',
     liveMetricKey: 'chapters.c07.metric',
     ringScale: 0.96,
+    guideType: 'drag',
+    guideLabelKey: 'chapters.c07.guide',
     featuredCase: null,
   },
   {
@@ -134,6 +148,7 @@ export function resolveLocalizedChapter(rawCh) {
     })),
     metricHint: rawCh.metricMax ? i18n.t(p + '.metricHint') : '',
     liveMetricTemplate: rawCh.liveMetricKey ? i18n.t(rawCh.liveMetricKey) : '',
+    guideLabel: rawCh.guideLabelKey && !rawCh.hideEditorialHud ? i18n.t(rawCh.guideLabelKey) : '',
     featuredCase: rawCh.featuredCase
       ? {
           ...rawCh.featuredCase,
