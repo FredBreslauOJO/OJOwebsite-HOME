@@ -84,7 +84,7 @@ class HyperbodyExperienceManager {
     return this.scene01Ready;
   }
 
-  async prepareScene01({ forceRetry = false } = {}) {
+  async prepareScene01({ forceRetry = false, onIntro } = {}) {
     if (this.scene01Ready) return true;
     if (this.scene01Promise && !forceRetry) return this.scene01Promise;
 
@@ -137,10 +137,14 @@ class HyperbodyExperienceManager {
         this.uiMounted = true;
       }
 
+      if (onIntro) {
+        this.eventBus.emit('chapter:enter', { index: 0, loading: true });
+        onIntro();
+      }
       const hero = await this.ensureStageMounted(0, heroBundle);
       await hero.ready;
       hero.update?.();
-      this.opticalEngine.warmupStage('hero');
+      await this.opticalEngine.warmupStage('hero');
 
       this.scene01Ready = true;
       return true;
@@ -198,15 +202,15 @@ class HyperbodyExperienceManager {
     }
 
     this.priority2Started = true;
-    let cursor = 1;
+    this.preloadCursor ??= 1;
 
     const loadNextIdle = () => {
-      if (!this.isActive) {
+      if (!this.isActive || document.body.classList.contains('has-interlude')) {
         this.priority2Started = false;
         return;
       }
-      if (cursor >= STAGE_MANIFEST.length) return;
-      const idxToLoad = cursor++;
+      if (this.preloadCursor >= STAGE_MANIFEST.length) return;
+      const idxToLoad = this.preloadCursor++;
 
       const task = async () => {
         try {
@@ -293,7 +297,7 @@ class HyperbodyExperienceManager {
       const now = performance.now();
       const dt = Math.min((now - lastTick) / 1000, 0.1);
       lastTick = now;
-      if (this.isActive && this.activeStage && this.telemetry) {
+      if (this.isActive && this.activeStage && this.telemetry && !document.body.classList.contains('has-interlude')) {
         this.telemetry.addStageTime(this.activeStage.id, dt);
       }
       requestAnimationFrame(tickTelemetry);
@@ -305,7 +309,11 @@ class HyperbodyExperienceManager {
     const entry = {
       index: stage.index,
       cameraActive: Boolean(this.cameraManager?.stream),
-      resume: () => { if (this.isActive) instance?.resume?.(); },
+      resume: () => {
+        if (!this.isActive) return;
+        instance?.resume?.();
+        this.schedulePriority2Queue();
+      },
       deferred: false,
     };
     this.eventBus.emit('chapter:enter', entry);
@@ -377,7 +385,6 @@ class HyperbodyExperienceManager {
     this.enterChapter(this.activeStage, activeInst);
 
     this.eventBus.emit('stage:active', this.activeStage);
-    this.schedulePriority2Queue();
   }
 
   suspend() {

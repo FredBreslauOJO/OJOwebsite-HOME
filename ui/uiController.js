@@ -170,6 +170,11 @@ export function initUI({ eventBus, i18n }) {
       : camera ? (pt ? 'Entrar sem câmera' : 'Enter without camera')
       : (pt ? 'Entrar' : 'Enter');
     clearTimeout(advanceTimer);
+    enter.disabled = Boolean(entry.loading);
+    if (entry.loading) {
+      enter.textContent = pt ? 'Carregando cenário…' : 'Loading scene…';
+      return;
+    }
     if (!camera && !prefersReducedMotion) {
       const words = (ch.body + ' ' + ch.concept).trim().split(/\s+/).length;
       advanceTimer = setTimeout(() => finishEntry(), Math.max(7000, 1500 + words * 285));
@@ -180,17 +185,18 @@ export function initUI({ eventBus, i18n }) {
     clearTimeout(advanceTimer);
     entry = null;
     stageUI.inert = false;
-    document.body.classList.remove('has-interlude');
+    document.body.classList.remove('has-interlude', 'interlude-opaque');
     interlude.hidden = true;
     gsap.killTweensOf(interlude);
   }
 
   function finishEntry(activate = false) {
-    if (!entry) return;
+    if (!entry || entry.loading) return;
     const pending = entry;
     const ch = UI_CHAPTERS[pending.index];
     clearEntry();
     pending.resume();
+    if (currentChapter.featuredCase) updateCaseMedia(currentChapter.featuredCase, currentChapter.num);
     if (activate) document.querySelector(ch.ctaAction.slice(6))?.click();
     shell.dataset.theme = document.body.dataset.cursorTheme = ch.theme;
     eventBus.emit('topbar:theme', { theme: ch.theme });
@@ -206,6 +212,13 @@ export function initUI({ eventBus, i18n }) {
   interlude.addEventListener('focusin', () => clearTimeout(advanceTimer));
   eventBus.on('chapter:cancel', clearEntry);
   eventBus.on('chapter:enter', pending => {
+    if (entry?.loading && pending.index === entry.index && !pending.loading) {
+      pending.deferred = true;
+      entry = pending;
+      renderEntry();
+      return;
+    }
+    thumbVideoEl.pause();
     clearEntry();
     if (UI_CHAPTERS[pending.index].hideEditorialHud) return;
     entry = pending;
@@ -220,7 +233,12 @@ export function initUI({ eventBus, i18n }) {
     void interlude.offsetWidth;
     interlude.hidden = false;
     interlude.scrollTop = 0;
-    gsap.fromTo(interlude, { opacity: 0 }, { opacity: 1, duration: prefersReducedMotion ? 0 : .36 });
+    gsap.fromTo(interlude, { opacity: 0 }, {
+      opacity: 1, duration: prefersReducedMotion ? 0 : .36,
+      onComplete: () => {
+        if (entry) document.body.classList.add('interlude-opaque');
+      },
+    });
   });
 
   initUIAudio({ eventBus });
@@ -240,7 +258,7 @@ export function initUI({ eventBus, i18n }) {
   document.addEventListener('visibilitychange', () => {
     if (
       !document.hidden &&
-      loadedVideoSrc &&
+      !entry && loadedVideoSrc &&
       !currentChapter.hideEditorialHud &&
       document.body.classList.contains('is-experience-route')
     ) {
@@ -434,7 +452,7 @@ export function initUI({ eventBus, i18n }) {
       caseBodyEl.textContent = fc.body;
       caseCtaLabel.textContent = fc.cta;
       caseThumbEl.setAttribute('aria-label', fc.cta || fc.title);
-      updateCaseMedia(fc, ch.num);
+      if (!entry && document.body.classList.contains('is-experience-route')) updateCaseMedia(fc, ch.num);
     } else {
       caseCardEl.style.display = 'none';
       thumbVideoEl.pause();
@@ -455,7 +473,7 @@ export function initUI({ eventBus, i18n }) {
         const theme = entry ? 'dark' : UI_CHAPTERS[index]?.theme || 'dark';
         document.body.dataset.cursorTheme = theme;
         eventBus.emit('topbar:theme', { theme });
-        if (loadedVideoSrc && !currentChapter.hideEditorialHud) {
+        if (!entry && loadedVideoSrc && !currentChapter.hideEditorialHud) {
           thumbVideoEl.play().catch(() => {});
         }
       }

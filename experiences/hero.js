@@ -150,6 +150,7 @@ export function createHeroExperience(arg1, arg2) {
   window.addEventListener('touchmove', onTouchMove, { passive: true });
 
   function isStageVisible() {
+    if (!running && document.body.classList.contains('has-interlude')) return false;
     if (running) return true;
     if (!document.body.classList.contains('is-experience-route')) return false;
     return (

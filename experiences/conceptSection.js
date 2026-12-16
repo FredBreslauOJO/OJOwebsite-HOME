@@ -1784,6 +1784,7 @@ export function createConceptExperience(arg1, arg2) {
   });
 
   function isStageVisible() {
+    if (!running && document.body.classList.contains('has-interlude')) return false;
     if (running || transitioningIn) return true;
     if (
       !document.body.classList.contains('is-experience-route') &&

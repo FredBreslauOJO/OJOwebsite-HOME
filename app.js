@@ -418,7 +418,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         if (!manager.isScene01Ready() || forceRetry) {
           globalTopbar.setTheme('dark');
           loadingScreen.showLoading();
-          await manager.prepareScene01({ forceRetry });
+          await manager.prepareScene01({ forceRetry, onIntro: () => loadingScreen.hide() });
         }
         await manager.activate();
         syncExperienceTheme(manager);
@@ -426,6 +426,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         loadingScreen.hide();
       } catch (err) {
         console.error('[OJO App] Falha ao iniciar HYPERBODY:', err);
+        eventBus.emit('chapter:cancel');
         setExperienceAudio(null);
         document.body.classList.remove('is-experience-route');
         document.body.classList.add('is-institutional-route');

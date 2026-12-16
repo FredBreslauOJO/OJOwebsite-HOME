@@ -599,14 +599,41 @@ class OpticalPostFXEngine {
     return true;
   }
 
-  warmupStage(stageId) {
-    if (!this.masterRenderer) return;
-    this.quadMesh.material = this.rippleSimMat;
-    this.masterRenderer.compile(this.quadScene, this.quadCam);
-    this.quadMesh.material = this.compositeMat;
-    this.masterRenderer.compile(this.quadScene, this.quadCam);
-    this.renderStageToTarget(stageId, this.rtFrom);
-    this.masterRenderer.setRenderTarget(null);
+  async warmupStage(stageId) {
+    const renderer = this.masterRenderer;
+    if (!renderer) return;
+    const yieldTask = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
+    // End the asset-ready task before preparing GPU resources.
+    await yieldTask();
+    const compileQuad = material => {
+      const previous = this.quadMesh.material;
+      this.quadMesh.material = material;
+      try {
+        return renderer.compileAsync(this.quadScene, this.quadCam);
+      } finally {
+        this.quadMesh.material = previous;
+      }
+    };
+    await Promise.all([compileQuad(this.rippleSimMat), compileQuad(this.compositeMat)]);
+    const sub = this.stageSubmissions.get(stageId);
+    if (!sub) return;
+    await yieldTask();
+    const previous = renderer.getRenderTarget();
+    let compiled;
+    try {
+      renderer.shadowMap.enabled = Boolean(sub.virtualRenderer.shadowMap?.enabled);
+      renderer.setRenderTarget(this.rtFrom);
+      compiled = renderer.compileAsync(sub.scene, sub.camera);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+    await compiled;
+    await yieldTask();
+    try {
+      this.renderStageToTarget(stageId, this.rtFrom);
+    } finally {
+      renderer.setRenderTarget(null);
+    }
   }
 
   setActive(active) {
@@ -798,6 +825,11 @@ class OpticalPostFXEngine {
     this.frameRequest = requestAnimationFrame(() => this.renderLoop());
 
     const now = performance.now();
+    // GSAP still drives navigation while the opaque card covers the canvas.
+    if (document.body.classList.contains('interlude-opaque') && !this.customToTex) {
+      this.lastFrameTime = now;
+      return;
+    }
     const dtMs = now - this.lastFrameTime;
     this.lastFrameTime = now;
     if (dtMs > 62 && dtMs < 400 && !this.isTransitioning) {
@@ -854,7 +886,7 @@ class OpticalPostFXEngine {
     }
 
     let toTexObj = this.rtTo.texture;
-    let toMeta = fromMeta;
+    let toMeta = this.isTransitioning ? { toneMode: 0, exposure: 1.0 } : fromMeta;
 
     if (this.isTransitioning) {
       if (this.customToTex) {
@@ -866,6 +898,9 @@ class OpticalPostFXEngine {
     }
 
     const cu = this.compositeMat.uniforms;
+    // Do not upload stale depth images before the resized target has rendered.
+    cu.depthFrom.value = fromMeta.camera ? this.rtFrom.depthTexture : null;
+    cu.depthTo.value = this.isTransitioning && toMeta.camera ? this.rtTo.depthTexture : null;
     const setLens = (uniform, camera, id) => {
       if (!useDof || dofSettings.bypass || !camera?.isPerspectiveCamera) return uniform.value.set(0,0,0,0);
       const preset = dofSettings.stages[id] ?? dofDefaults[id];
@@ -879,7 +914,7 @@ class OpticalPostFXEngine {
     setLens(cu.lensFrom, fromMeta.camera, this.activeStageId);
     setLens(cu.lensTo, toMeta.camera, this.targetStageId);
     cu.tFrom.value = fromTexObj;
-    cu.tTo.value = toTexObj;
+    cu.tTo.value = this.isTransitioning && (this.customToTex || toMeta.camera) ? toTexObj : fromTexObj;
     cu.uMix.value = this.isTransitioning ? this.anim.mix : 0.0;
     const sceneWeight = (fromMeta.camera ? 1 - cu.uMix.value : 0) + (toMeta.camera ? cu.uMix.value : 0);
     cu.uContactStrength.value = OPTICAL_CONFIG.contactStrength;
