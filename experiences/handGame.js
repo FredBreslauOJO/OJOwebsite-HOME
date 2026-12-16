@@ -533,6 +533,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   }
 
   return {
+    preview() { resize(); renderer.render(scene, camera); },
     resume() {
       if (!running) {
         if (stats.completedOnce) {

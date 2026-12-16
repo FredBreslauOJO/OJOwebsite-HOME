@@ -150,7 +150,6 @@ class OpticalRouteTransitionController {
       };
     };
 
-    this.filters.interlude = buildFilterNode('ojo-interlude-warp');
     this.filters.from = buildFilterNode('ojo-route-warp-from');
     this.filters.to = buildFilterNode('ojo-route-warp-to');
 

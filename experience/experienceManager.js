@@ -286,9 +286,11 @@ class HyperbodyExperienceManager {
     tickTelemetry();
   }
 
-  enterChapter(stage, instance) {
+  enterChapter(stage, instance, waitForWarp = false) {
+    instance?.preview?.();
     const entry = {
       index: stage.index,
+      waitForWarp,
       cameraActive: Boolean(this.cameraManager?.stream),
       resume: () => {
         if (!this.isActive) return;
@@ -325,7 +327,7 @@ class HyperbodyExperienceManager {
     const direction = nextStage.index > prevStage.index ? 1 : -1;
 
     nextEl?.classList.add('is-transition-target', 'is-running');
-    this.enterChapter(nextStage, nextInst);
+    this.enterChapter(nextStage, nextInst, true);
 
     this.eventBus.emit('transition:start', {
       from: prevStage,

@@ -316,6 +316,7 @@ export function createHeroExperience(arg1, arg2) {
     onResize,
     update: () => stepScene(performance.now(), true),
     render: () => renderer.render(scene, camera),
+    preview() { this.update(); },
     resume() {
       running = true;
       onResize();

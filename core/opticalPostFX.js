@@ -850,11 +850,6 @@ class OpticalPostFXEngine {
     this.frameRequest = requestAnimationFrame(() => this.renderLoop());
 
     const now = performance.now();
-    // GSAP still drives navigation while the opaque card covers the canvas.
-    if (document.body.classList.contains('interlude-opaque') && !this.customToTex) {
-      this.lastFrameTime = now;
-      return;
-    }
     const dtMs = now - this.lastFrameTime;
     this.lastFrameTime = now;
     if (dtMs > 62 && dtMs < 400 && !this.isTransitioning) {

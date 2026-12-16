@@ -1103,7 +1103,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: max(78px, 4 * var(--u)) max(52px, 6 * var(--u));
-  background: radial-gradient(circle at center, #262524 0%, #191817 36%, #100f0e 75%);
+  background: radial-gradient(circle at center, rgba(38,37,36,.56) 0%, rgba(25,24,23,.60) 36%, rgba(16,15,14,.68) 75%);
   color: #fff;
   --ojo-ink: #fff;
   --ojo-muted: #f4f0e9;
@@ -1210,4 +1210,4 @@ body:has(#sharedCamBox.visible) #ojoActions:is([data-chapter="face"], [data-chap
 }
 
 /* Avoid compositing live glass panels behind an opaque chapter card. */
-body.interlude-opaque #ojoZStage { visibility: hidden; }
+body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interlude .stage-section.is-active { visibility: hidden; }

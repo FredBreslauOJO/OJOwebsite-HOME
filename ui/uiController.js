@@ -1,4 +1,3 @@
-import { routeTransition } from '../core/routeTransition.js';
 import { gsap } from 'gsap';
 import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
@@ -181,49 +180,50 @@ export function initUI({ eventBus, i18n }) {
     }
   }
 
-  function cardLens(entering) {
-    if (prefersReducedMotion || routeTransition.shouldUseSimpleFade()) return {};
-    routeTransition.ensureOpticalSvgFilters();
-    return {
-      onUpdate() {
-        const t = this.progress();
-        const warp = entering ? (1 - t) ** 2 : t ** 2;
-        routeTransition.applyDomOpticalState(interlude, routeTransition.filters.interlude,
-          warp, warp * .65, warp * (entering ? -.03 : .12));
-      },
-      onInterrupt: () => routeTransition.clearDomOpticalState(interlude),
-    };
-  }
-
   function clearEntry() {
     clearTimeout(advanceTimer);
     entry = null;
     stageUI.inert = false;
-    document.body.classList.remove('has-interlude', 'interlude-opaque');
+    document.body.classList.remove('has-interlude');
     interlude.hidden = true;
     gsap.killTweensOf(interlude);
   }
 
   function finishEntry(activate = false) {
-    if (!entry || entry.loading) return;
+    if (!entry || entry.loading || entry.waitForWarp || entry.leaving) return;
     const pending = entry;
-    const ch = UI_CHAPTERS[pending.index];
-    clearEntry();
-    pending.resume();
-    if (currentChapter.featuredCase) updateCaseMedia(currentChapter.featuredCase, currentChapter.num);
-    if (activate) document.querySelector(ch.ctaAction.slice(6))?.click();
-    shell.dataset.theme = document.body.dataset.cursorTheme = ch.theme;
-    eventBus.emit('topbar:theme', { theme: ch.theme });
-    if (!prefersReducedMotion) {
-      interlude.hidden = false;
-      interlude.inert = true;
-      gsap.to(interlude, { opacity: 0, duration: .52, ease: 'power2.in',
-        ...cardLens(false), onComplete: () => {
-          interlude.hidden = true;
-          routeTransition.clearDomOpticalState(interlude);
-        } });
-    }
+    pending.leaving = true;
+    clearTimeout(advanceTimer);
+    interlude.inert = true;
+    const start = () => {
+      if (entry !== pending) return;
+      const ch = UI_CHAPTERS[pending.index];
+      clearEntry();
+      pending.resume();
+      if (currentChapter.featuredCase) updateCaseMedia(currentChapter.featuredCase, currentChapter.num);
+      if (activate) document.querySelector(ch.ctaAction.slice(6))?.click();
+      shell.dataset.theme = document.body.dataset.cursorTheme = ch.theme;
+      eventBus.emit('topbar:theme', { theme: ch.theme });
+    };
+    gsap.killTweensOf(interlude);
+    if (prefersReducedMotion) start();
+    else gsap.to(interlude, { opacity: 0, duration: .52, ease: 'sine.inOut', onComplete: start });
   }
+
+  function revealEntry() {
+    renderEntry();
+    interlude.hidden = false;
+    interlude.scrollTop = 0;
+    gsap.fromTo(interlude, { opacity: 0 }, {
+      opacity: 1, duration: prefersReducedMotion ? 0 : .55, ease: 'sine.out',
+    });
+  }
+
+  eventBus.on('transition:end', ({ active }) => {
+    if (!entry?.waitForWarp || entry.index !== active.index) return;
+    entry.waitForWarp = false;
+    revealEntry();
+  });
 
   enter.onclick = () => finishEntry();
   enable.onclick = () => finishEntry(true);
@@ -247,19 +247,7 @@ export function initUI({ eventBus, i18n }) {
     document.body.classList.add('has-interlude');
     shell.dataset.theme = document.body.dataset.cursorTheme = 'dark';
     eventBus.emit('topbar:theme', { theme: 'dark' });
-    renderEntry();
-    // Restart the stagger even when jumping directly between two cards.
-    if (!pending.loading) void interlude.offsetWidth;
-    interlude.hidden = false;
-    interlude.scrollTop = 0;
-    gsap.fromTo(interlude, { opacity: 0 }, {
-      opacity: 1, duration: prefersReducedMotion ? 0 : .65,
-      ...cardLens(true),
-      onComplete: () => {
-        routeTransition.clearDomOpticalState(interlude);
-        if (entry) document.body.classList.add('interlude-opaque');
-      },
-    });
+    if (!pending.waitForWarp) revealEntry();
   });
 
   initUIAudio({ eventBus });
@@ -485,7 +473,7 @@ export function initUI({ eventBus, i18n }) {
 
   i18n.onChange(() => {
     populateChapterDOM(activeChapterIndex);
-    if (entry) renderEntry();
+    if (entry && !entry.waitForWarp && !entry.leaving) renderEntry();
     i18n.translateDOM(root);
   });
 

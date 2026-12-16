@@ -461,6 +461,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   }
 
   return {
+    preview() { resize(); renderer.render(scene, camera); },
     resume() {
       state.signature = readSessionSignature();
       state.phase = 'idle';
