@@ -147,6 +147,50 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     ctx.stroke();
   }
 
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const orbit = new THREE.Spherical();
+  const offset = new THREE.Vector3();
+  let cameraYaw = 0, cameraPitch = 0, lastFaceMs = 0;
+
+  function followPose(dt, t) {
+    const active = !reducedMotion.matches;
+    const tracking = active && performance.now() - lastFaceMs < 350 && lastFaceMs > 0;
+    const side = tracking ? THREE.MathUtils.clamp(targetHeadPose.yaw * .23 + targetHeadPose.roll * .045, -.145, .145) : 0;
+    const vertical = tracking ? THREE.MathUtils.clamp(targetHeadPose.pitch * .09, -.045, .045) : 0;
+    const alpha = 1 - Math.exp(-dt * 3.4);
+    const nextYaw = THREE.MathUtils.lerp(cameraYaw, active ? side + .009 * Math.sin(t * .81) + .003 * Math.sin(t * 1.73) : 0, alpha);
+    const nextPitch = THREE.MathUtils.lerp(cameraPitch, active ? vertical + .006 * Math.sin(t * 1.09) : 0, alpha);
+    // Apply only the change so manual orbit remains independent.
+    orbit.setFromVector3(offset.subVectors(camera.position, controls.target));
+    orbit.theta += nextYaw - cameraYaw;
+    orbit.phi += nextPitch - cameraPitch;
+    camera.position.setFromSpherical(orbit.makeSafe()).add(controls.target);
+    cameraYaw = nextYaw;
+    cameraPitch = nextPitch;
+  }
+
+  const filteredPose = new THREE.Vector3();
+  const sample = new THREE.Vector3();
+  const explored = new Float32Array(6);
+  function syncGain(yaw, pitch, roll, jaw, brow, dt) {
+    sample.set(yaw, pitch, roll);
+    const alpha = 1 - Math.exp(-dt * 8);
+    const speed = filteredPose.distanceTo(sample) * alpha / dt;
+    filteredPose.lerp(sample, alpha);
+    // Reward new angles in either direction, without requiring any specific pose.
+    let discovery = 0;
+    for (let axis = 0; axis < 3; axis++) {
+      const angle = filteredPose.getComponent(axis);
+      const index = axis * 2 + Number(angle < 0);
+      const extent = THREE.MathUtils.smoothstep(Math.abs(angle), .055, axis === 0 ? .5 : .34);
+      discovery += Math.max(0, extent - explored[index]);
+      explored[index] = Math.max(extent, explored[index]);
+    }
+    const motion = THREE.MathUtils.smoothstep(speed, .065, .65);
+    const expression = Math.min(1, jaw + brow);
+    return dt * (4 + 6 * motion + 2 * expression) + 5 * discovery;
+  }
+
   function updateAvatar(matData, shapes, dt) {
     const mat = new THREE.Matrix4().fromArray(matData);
     const rawQuat = new THREE.Quaternion().setFromRotationMatrix(mat);
@@ -173,9 +217,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     stats.maxPitch = Math.max(stats.maxPitch, Math.abs(pitch));
     stats.maxExpr  = Math.max(stats.maxExpr, jawOpen, browUp);
 
-    const activity = Math.abs(yaw) * 0.35 + Math.abs(pitch) * 0.35 + jawOpen * 0.6 + browUp * 0.5 + 0.08;
     if (!stats.completedOnce) {
-      stats.syncProgress = Math.min(100, stats.syncProgress + activity * dt * 22);
+      stats.syncProgress = Math.min(100, stats.syncProgress + syncGain(yaw, pitch, roll, jawOpen, browUp, dt));
       const pct = Math.floor(stats.syncProgress);
       syncPctEl.textContent = String(pct);
       syncBarEl.style.width = `${pct}%`;
@@ -312,7 +355,10 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       const lm2d = res.faceLandmarks?.[0];
       if (matData && lm2d) {
         drawFaceOverlay(lm2d);
-        updateAvatar(matData, shapes, dt);
+        // Use tracked frame time, independent of display refresh rate.
+        const faceDt = lastFaceMs ? Math.min(.1, (ts - lastFaceMs) / 1000) : 1 / 30;
+        lastFaceMs = ts;
+        updateAvatar(matData, shapes, faceDt);
       } else {
         drawFaceOverlay(null);
       }
@@ -332,6 +378,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
     if (flight) animatePOV();
     else {
+      followPose(dt, t);
       controls.update();
       releaseStage.limitOrbit(controls.target, controls);
     }
@@ -352,6 +399,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     },
     pause() {
       running = false;
+      lastFaceMs = 0;
       if (flight) {
         character.root.visible = true;
         camera.position.copy(flight.position);
@@ -364,6 +412,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       if (stats.completedOnce) {
         stats.completedOnce = false;
         stats.syncProgress = 0;
+        explored.fill(0);
+        filteredPose.setScalar(0);
         neutralInvQuat = null;
         syncPctEl.textContent = '0';
         syncBarEl.style.width = '0%';

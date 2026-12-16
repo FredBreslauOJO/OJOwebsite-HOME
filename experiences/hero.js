@@ -18,7 +18,7 @@ export const HERO_CONFIG = {
   defaultCamTarget: [0, 0.6194, 0.0],
   nearCamPos: [0.22, 1.59, 2.10],
   nearCamTarget: [0.08, 1.55, 0.0],
-  scrollDistance: 1280,
+  scrollDistance: 1720,
   lookDegrees: { side: 25, down: 20, up: 6 },
 };
 
@@ -133,7 +133,7 @@ export function createHeroExperience(arg1, arg2) {
   const offWheel = bus.on('stage:wheel', ({ stageId, deltaY, deltaMode }) => {
     if (stageId !== 'hero') return;
     const pixels = deltaY * (deltaMode === 1 ? 24 : deltaMode === 2 ? window.innerHeight : 1);
-    advance(clamp(pixels / HERO_CONFIG.scrollDistance, -0.18, 0.18));
+    advance(clamp(pixels / HERO_CONFIG.scrollDistance, -0.135, 0.135));
   });
   const onTouchStart = e => {
     touchY = canMove() && e.touches.length === 1 &&
@@ -143,7 +143,7 @@ export function createHeroExperience(arg1, arg2) {
   const onTouchMove = e => {
     if (touchY === null || e.touches.length !== 1) { touchY = null; return; }
     const y = e.touches[0].clientY;
-    advance((touchY - y) / Math.max(360, window.innerHeight * 1.1));
+    advance((touchY - y) / Math.max(480, window.innerHeight * 1.48));
     touchY = y;
   };
   window.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -235,7 +235,7 @@ export function createHeroExperience(arg1, arg2) {
     }
 
     // Movimento físico da câmera, com lente fixa para preservar a paralaxe do cenário.
-    travel += clamp((requested - travel) * (1 - Math.exp(-rawDt * 5)), -rawDt * 0.55, rawDt * 0.55);
+    travel += clamp((requested - travel) * (1 - Math.exp(-rawDt * 5)), -rawDt * 0.55, rawDt * 0.27);
     const u = travel * travel * (3 - 2 * travel);
     camera.position.lerpVectors(start, end, u);
     aim.lerpVectors(focus, nearFocus, u);
