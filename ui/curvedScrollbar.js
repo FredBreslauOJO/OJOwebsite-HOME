@@ -208,6 +208,8 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   }
 
   let lastTime = performance.now();
+  let settled = false;
+  let lastHoverY, lastLabel, lastWidth, lastHeight, lastTarget;
 
   function animateLoop(now) {
     if (!host.isConnected && now - lastTime > 500) {
@@ -223,6 +225,13 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     const isAboutZ = document.body.classList.contains('is-spatial-about-active');
     if (!isExp && !isAboutZ) return;
 
+    const showHoverIdx = hoveredIdx >= 0 ? hoveredIdx : trackHoverIdx;
+    if (settled && lastTarget === targetProgress && lastHoverY === hoverY &&
+        lastLabel === showHoverIdx && lastWidth === winW && lastHeight === winH) {
+      lastTime = now;
+      return;
+    }
+
     const dt = Math.min(Math.max((now - lastTime) / 1000, 1 / 240), 0.05);
     lastTime = now;
 
@@ -230,6 +239,22 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     [echoProg, echoVel] = stepSpring(echoProg, echoVel, targetProgress, SCROLLBAR_PARAMS.echoOmega, dt);
 
     hoverWeight += ((hoverY !== null ? 1 : 0) - hoverWeight) * (1 - Math.exp(-dt * 8));
+
+    // Stop rewriting both SVG paths and all labels once their motion is subpixel.
+    const goal = hoverY === null ? 0 : 1;
+    settled = Math.abs(mainProg - targetProgress) * winH < .01 &&
+      Math.abs(echoProg - targetProgress) * winH < .01 &&
+      Math.abs(mainVel) + Math.abs(echoVel) < .0001 && Math.abs(hoverWeight - goal) < .0005;
+    if (settled) {
+      mainProg = echoProg = targetProgress;
+      mainVel = echoVel = 0;
+      hoverWeight = goal;
+      lastTarget = targetProgress;
+      lastWidth = winW;
+      lastHeight = winH;
+      lastHoverY = hoverY;
+      lastLabel = showHoverIdx;
+    }
 
     const W = SCROLLBAR_PARAMS.svgWidth;
     const axisRightPx = 2 * (winW / 80);
@@ -278,8 +303,6 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
 
     activeDot.setAttribute('cx', baseX.toFixed(2));
     activeDot.setAttribute('cy', centerMainY.toFixed(2));
-
-    const showHoverIdx = hoveredIdx >= 0 ? hoveredIdx : trackHoverIdx;
 
     labelItems.forEach(({ btn, hoverTag }, idx) => {
       const yItem = topY + (idx / maxIdx) * trackLen;

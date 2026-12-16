@@ -107,6 +107,9 @@ class HyperbodyExperienceManager {
         ui,
       ]);
 
+      // Give the opening card a paint opportunity before synchronous GL setup.
+      const yieldStartup = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
+      await yieldStartup();
       if (!postFxMod.checkWebGLSupport()) {
         throw new Error('WEBGL_UNSUPPORTED');
       }
@@ -122,7 +125,9 @@ class HyperbodyExperienceManager {
 
       const canvasEl = document.getElementById('ojo-webgl-canvas');
       if (!this.opticalEngine.masterRenderer) {
+        await yieldStartup();
         this.opticalEngine.init(canvasEl, { startPaused: true });
+        await yieldStartup();
       }
 
       if (!this.eventsBound) {

@@ -230,7 +230,7 @@ export function initUI({ eventBus, i18n }) {
     eventBus.emit('topbar:theme', { theme: 'dark' });
     renderEntry();
     // Restart the stagger even when jumping directly between two cards.
-    void interlude.offsetWidth;
+    if (!pending.loading) void interlude.offsetWidth;
     interlude.hidden = false;
     interlude.scrollTop = 0;
     gsap.fromTo(interlude, { opacity: 0 }, {
@@ -452,7 +452,8 @@ export function initUI({ eventBus, i18n }) {
       caseBodyEl.textContent = fc.body;
       caseCtaLabel.textContent = fc.cta;
       caseThumbEl.setAttribute('aria-label', fc.cta || fc.title);
-      if (!entry && document.body.classList.contains('is-experience-route')) updateCaseMedia(fc, ch.num);
+      // finishEntry starts playback when the card becomes visible.
+      if (!entry && loadedVideoSrc) updateCaseMedia(fc, ch.num);
     } else {
       caseCardEl.style.display = 'none';
       thumbVideoEl.pause();
@@ -591,14 +592,14 @@ export function initUI({ eventBus, i18n }) {
     }
   }
   setInterval(() => {
-    if (document.body.classList.contains('is-experience-route') && currentChapter.liveMetricSelector) updateMetric();
+    if (!entry && document.body.classList.contains('is-experience-route') && currentChapter.liveMetricSelector) updateMetric();
   }, 100);
 
   window.addEventListener(
     'pointermove',
     (e) => {
       if (!document.body.classList.contains('is-experience-route')) return;
-      if (prefersReducedMotion) return;
+      if (entry || prefersReducedMotion) return;
       const pAmt = UI_DYNAMICS.ringParallaxAmount;
       const nx = (e.clientX / window.innerWidth - 0.5) * pAmt;
       const ny = (e.clientY / window.innerHeight - 0.5) * pAmt;

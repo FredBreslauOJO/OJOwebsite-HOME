@@ -38,7 +38,7 @@ try {
 }
 
 const warpCanvas = document.getElementById('plab-warp-canvas');
-const hasWebGL = typeof checkWebGLSupport === 'function' ? checkWebGLSupport() : false;
+const hasWebGL = typeof checkWebGLSupport === 'function' ? checkWebGLSupport(warpCanvas) : false;
 if (hasWebGL && opticalEngine) {
   try {
     opticalEngine.init(warpCanvas, { startPaused: true });

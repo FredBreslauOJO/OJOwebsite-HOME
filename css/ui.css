@@ -1195,3 +1195,6 @@ body:has(#btnFaceCam:disabled) #ojoActions[data-chapter="face"] .ojo-cta-group {
 body:has(#sharedCamBox.visible) #ojoActions:is([data-chapter="face"], [data-chapter="hand"]) {
   bottom: calc(100dvh - (var(--vh-rows, 45) - 8) * var(--u, 1.25vw) + 20px);
 }
+
+/* Avoid compositing live glass panels behind an opaque chapter card. */
+body.interlude-opaque #ojoZStage { visibility: hidden; }

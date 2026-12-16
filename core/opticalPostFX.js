@@ -7,15 +7,16 @@ export const editingDof = dofMode === 'edit';
 export const dofSettings = { stages: Object.create(null), bypass: false };
 const useDof = editingDof || dofMode === '1' || (dofMode !== '0' && !window.matchMedia?.('(pointer: coarse)').matches);
 
-let webGLAvailable;
-export function checkWebGLSupport() {
-  if (webGLAvailable !== undefined) return webGLAvailable;
+// Probe the actual rendering surface. WebGL context attributes are fixed on
+// the first getContext call, so use the same settings as the master renderer.
+const contextOptions = {
+  alpha: true, antialias: false, powerPreference: 'high-performance',
+  stencil: false, depth: false,
+};
+
+export function checkWebGLSupport(canvas = document.getElementById('ojo-webgl-canvas')) {
   try {
-    const testCanvas = document.createElement('canvas');
-    const gl = testCanvas.getContext('webgl2');
-    webGLAvailable = Boolean(gl);
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return webGLAvailable;
+    return Boolean(canvas?.getContext('webgl2', contextOptions));
   } catch {
     return false;
   }
@@ -402,7 +403,6 @@ class OpticalPostFXEngine {
       stencil: false,
       depth: false,
     });
-    this.masterRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.masterRenderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.masterRenderer.toneMapping = THREE.NoToneMapping;
     this.masterRenderer.shadowMap.enabled = true;
@@ -618,6 +618,25 @@ class OpticalPostFXEngine {
     const sub = this.stageSubmissions.get(stageId);
     if (!sub) return;
     await yieldTask();
+    // Upload each shared image once, outside the first draw. Never pre-upload
+    // reflection targets, which the renderer owns and resizes independently.
+    const textures = new Set([sub.scene.environment]);
+    sub.scene.traverseVisible(node => {
+      if (!node.material) return;
+      const mat = node.material;
+      for (const map of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap,
+        mat.aoMap, mat.uniforms?.garden?.value]) {
+        if (map?.isTexture && !map.isRenderTargetTexture) textures.add(map);
+      }
+    });
+    for (const texture of textures) {
+      if (!texture?.image || texture.isRenderTargetTexture) continue;
+      // A loaded HTML image may still require a synchronous decode on upload.
+      if (texture.image.decode) await texture.image.decode().catch(() => {});
+      renderer.initTexture(texture);
+      await yieldTask();
+    }
+
     const previous = renderer.getRenderTarget();
     let compiled;
     try {
@@ -656,8 +675,14 @@ class OpticalPostFXEngine {
     const h = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio, 2);
 
-    this.masterRenderer.setPixelRatio(dpr);
-    this.masterRenderer.setSize(w, h);
+    const canvas = this.masterRenderer.domElement;
+    if (this.viewportWidth === w && this.viewportHeight === h &&
+        this.masterRenderer.getPixelRatio() === dpr) return;
+    this.viewportWidth = w;
+    this.viewportHeight = h;
+    this.masterRenderer.setDrawingBufferSize(w, h, dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
 
     const rtW = Math.max(2, Math.floor(w * dpr));
     const rtH = Math.max(2, Math.floor(h * dpr));
