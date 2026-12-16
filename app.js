@@ -234,26 +234,8 @@ function mountInstitutionalRouteDOM(route) {
       i18n,
       eventBus,
       getPreloadState: () => scene01PreloadState,
-      onVideoSettled: () => schedulePriority1Scene01Warmup(),
-      onAttachAmbientRipple: (sourceConfig) => {
-        let detached = false;
-        getOpticalModules().then(({ opticalEngine, checkWebGLSupport }) => {
-          if (detached || !checkWebGLSupport() || !opticalEngine.masterRenderer) return;
-          if (router.current.name !== 'index') return;
-          opticalEngine.setAmbientSource(sourceConfig);
-          opticalEngine.onResize();
-          opticalEngine.setActive(true);
-          document.body.classList.add('has-ambient-webgl');
-        });
-        return () => {
-          detached = true;
-          document.body.classList.remove('has-ambient-webgl');
-          getOpticalModules().then(({ opticalEngine }) => {
-            opticalEngine.clearAmbientSource();
-          });
-        };
-      },
     });
+    schedulePriority1Scene01Warmup();
   } else if (isPortfolio && lazyModules.portfolio) {
     const initialSlug = route.name === 'case-detail' ? route.params.slug : null;
     document.title = initialSlug

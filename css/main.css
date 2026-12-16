@@ -809,125 +809,95 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
    WELCOME INDEX (Rota Principal /)
    ========================================================================== */
 .ojo-welcome {
-  --ds-text-primary: #fff;
-  --ds-text-secondary: rgb(255 255 255 / 86%);
+  --ds-text-secondary: #fff;
   position: relative;
-  width: 100vw;
+  box-sizing: border-box;
   min-height: 100vh;
-  min-height: 100dvh;
-  padding: clamp(88px, calc(4 * var(--u)), 128px) var(--ds-page-margin-x) clamp(110px, 10dvh, 160px);
+  min-height: 100svh;
+  padding: max(86px, 7svh) 5vw max(134px, 21svh);
+  background: #000;
+  color: #fff;
   display: flex;
   align-items: center;
-  overflow: hidden;
 }
-
-.ojo-welcome__media {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: var(--ds-palette-obsidian);
-  transition: opacity 0.35s ease;
-}
-
-.ojo-welcome__fallback {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  filter: saturate(0.85) brightness(0.65);
-}
-
-.ojo-welcome__video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.8s ease;
-}
-
-.ojo-welcome__video.is-ready { opacity: 1; }
-
-.ojo-welcome__overlay {
-  position: absolute;
-  inset: 0;
-  background: var(--ds-surface-overlay-video);
-}
-
 .ojo-welcome__content {
-  position: relative;
-  z-index: 2;
-  width: var(--ds-editorial-width);
-  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(16px, calc(1.25 * var(--u)), 40px);
-  transform-style: preserve-3d;
+  gap: clamp(24px, min(2vw, 4vh), 56px);
 }
-
-.ojo-welcome__content > * {
-  will-change: transform, opacity;
-  transform-style: preserve-3d;
+.ojo-welcome__headline {
+  margin: 0;
+  max-width: 8.8em;
+  font: 400 clamp(42px, 3vw, 100px)/.99 var(--ds-font-display);
+  letter-spacing: -.04em;
 }
-
-.ojo-welcome__headline { white-space: pre-line; }
-.ojo-welcome__subintro {
-  margin: calc(-.5 * var(--u)) 0 0;
-  color: var(--ds-text-secondary);
-  font: 400 var(--ds-size-body-lg)/1.35 var(--ds-font-sans);
+.ojo-welcome__content .ds-eyebrow { margin-bottom: -.65vw; }
+.ojo-welcome__intro {
+  margin: 0;
+  max-width: 49ch;
+  text-wrap: balance;
+  font: 400 clamp(15px, .76vw, 23px)/1.45 var(--ds-font-sans);
 }
-
-.ojo-welcome__actions .ds-btn-circle__label,
+.ojo-welcome__enter {
+  display: inline-flex;
+  align-items: center;
+  min-height: max(40px, 1.85vw);
+  min-width: max(154px, 7.5vw);
+  padding: 0 12px;
+  box-sizing: border-box;
+  color: inherit;
+  border: 1px solid var(--ds-rule);
+  border-radius: 4px;
+  text-decoration: none;
+  text-transform: uppercase;
+  font: 400 var(--ds-label-size)/1.3 var(--ds-font-mono);
+}
+.ojo-welcome__enter:is(:hover,:focus-visible) { background: var(--ds-accent-primary); color: #000; }
+.ojo-welcome__base {
+  position: absolute;
+  inset: auto 5vw clamp(28px, 17svh, 240px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font: 400 clamp(10px, .53vw, 16px)/1.4 var(--ds-font-mono);
+}
+.ojo-welcome__track {
+  position: absolute;
+  inset: -3.2em 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, var(--ds-rule) 1.2em, transparent 1.2em calc(100% - 1.2em), var(--ds-rule) 0);
+}
+.ojo-welcome__track::before {
+  content: '';
+  position: absolute;
+  inset: -.6em .6em;
+  border-inline: 1px solid var(--ds-rule);
+}
+.is-loading .ojo-welcome__track::after {
+  content: '';
+  display: block;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 30%, var(--ds-accent-primary), transparent 70%) 50% 0 / 160% 100%;
+  animation: welcome-sweep 2s ease-in-out infinite;
+}
+@keyframes welcome-sweep {
+  from { background-position: 160% 0; }
+  to { background-position: -60% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-loading .ojo-welcome__track::after { animation: none; }
+}
+@media (max-width: 760px), (max-height: 760px) {
+  .ojo-welcome__base { bottom: max(24px, 5svh); }
+  .ojo-welcome__headline { font-size: clamp(32px, 10vw, 46px); }
+  .ojo-welcome__content { min-width: 0; }
+}
 .ojo-global-topbar .ds-lang-switch {
   font-size: var(--ds-label-size);
   letter-spacing: var(--ds-label-spacing);
   word-spacing: normal;
-}
-
-.ojo-welcome__actions .ds-btn-circle__icon {
-  border-color: var(--ds-rule);
-}
-
-.ojo-welcome__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  margin-top: 8px;
-}
-
-.ojo-welcome__secondary-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.ojo-welcome__status {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  font-family: var(--ds-font-mono);
-  font-size: var(--ds-size-mono-xs);
-  letter-spacing: 0.18em;
-  color: var(--ds-text-muted);
-}
-
-.ojo-welcome__status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ds-accent-primary);
-  opacity: 0.65;
-  transition: background-color 0.35s ease, box-shadow 0.35s ease;
-}
-
-.ojo-welcome__status-dot.is-ready {
-  background: #a3e635;
-  box-shadow: 0 0 10px rgba(163, 230, 53, 0.7);
-  opacity: 1;
 }
 
 /* ==========================================================================

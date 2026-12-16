@@ -23,8 +23,7 @@ export const LOCALES = {
     welcome: {
       eyebrow: 'OJO STUDIO · DESIGN & DIREÇÃO CRIATIVA',
       headline: 'Algumas coisas não podem ser explicadas. Apenas vividas.',
-      intro:
-        'Convidamos você a entrar em HYPERBODY, um experimento sensorial da OJO Studio. Um corpo digital ganha vida com seus gestos. O som faz você sentir a textura da pele. A certa altura, você vê pelos olhos da máquina e percebe que ela também guia seus movimentos.',
+      intro: 'Somos um estúdio criativo premiado. Nossa missão é criar experiências de marca inesquecíveis.',
       subIntro:
         'Entre na experiência ou conheça o estúdio e nosso trabalho com marcas, filmes, sites e experiências imersivas.',
       enterExperience: 'Entrar em HYPERBODY',
@@ -368,8 +367,7 @@ export const LOCALES = {
     welcome: {
       eyebrow: 'OJO STUDIO · DESIGN & CREATIVE DIRECTION',
       headline: 'Some things can only be understood by experiencing them.',
-      intro:
-        'Step into HYPERBODY, a sensory experiment by OJO Studio. Your gestures bring a digital body to life. You touch her skin through sound, see through her eyes and slowly begin to feel her guiding you.',
+      intro: 'We’re an award-winning creative studio on a mission to create brand experiences people will never forget.',
       subIntro:
         'Enter the experience or meet the studio and explore our work in branding, film, web and immersive design.',
       enterExperience: 'Enter HYPERBODY',

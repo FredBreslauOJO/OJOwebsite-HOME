@@ -1103,7 +1103,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: max(78px, 4 * var(--u)) max(52px, 6 * var(--u));
-  background: #100f0e;
+  background: radial-gradient(circle at center, #262524 0%, #191817 36%, #100f0e 75%);
   color: #fff;
   --ojo-ink: #fff;
   --ojo-muted: #f4f0e9;
