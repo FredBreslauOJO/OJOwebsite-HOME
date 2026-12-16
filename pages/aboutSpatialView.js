@@ -8,8 +8,7 @@ import { LOCALES } from '../i18n/locales.js';
 import { playSliderHoverSound, playSliderClickSound, playTransitionSound } from '../ui/uiAudio.js';
 import { mountCurvedScrollbar } from '../ui/curvedScrollbar.js';
 import {
-  OJO_STUDIO_INFO,
-  renderClientCellsHTML,
+  renderStudioStory, revealStudioClients,
   renderInstitutionalFooterHTML,
   bindInstitutionalFooter,
 } from './institutionalPages.js';
@@ -72,8 +71,8 @@ const STATIONS = [
         en: 'OJO is a design and creative direction studio. We create experiences that respond to audiences, films that bring products to life, websites worth exploring, and brands that adapt from physical spaces to screens.',
       },
       credit: {
-        'pt-BR': 'Role ou use o arco à direita para avançar pelos prêmios e frentes.',
-        en: 'Scroll or use the right arc to step through awards and practices.',
+        'pt-BR': 'Role ou use o arco à direita para avançar pelos prêmios e conhecer a OJO.',
+        en: 'Scroll or use the right arc to step through the awards and meet OJO.',
       },
     },
   },
@@ -161,94 +160,7 @@ const STATIONS = [
       link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/siemens-experience-room' },
     },
   },
-  {
-    id: 'pillar-experiential',
-    num: '06',
-    awardSlot: null,
-    navLabel: { 'pt-BR': '06 · IMERSIVAS', en: '06 · IMMERSIVE' },
-    kicker: { 'pt-BR': 'FRENTE 01 · EXPERIÊNCIAS IMERSIVAS', en: 'PRACTICE 01 · IMMERSIVE EXPERIENCES' },
-    title: { 'pt-BR': 'O público participa e a experiência responde.', en: 'The audience takes part, and the experience responds.' },
-    meta: { 'pt-BR': 'ESPAÇOS FÍSICOS · INSTALAÇÕES · WEB INTERATIVA', en: 'PHYSICAL SPACES · INSTALLATIONS · INTERACTIVE WEB' },
-    subtitle: {
-      tag: { 'pt-BR': '01 · EXPERIÊNCIAS IMERSIVAS', en: '01 · IMMERSIVE EXPERIENCES' },
-      text: {
-        'pt-BR': 'Instalações, ativações e experiências digitais em que o público participa e o ambiente responde.',
-        en: 'Installations, activations, and digital experiences where the audience takes part and the environment responds.',
-      },
-      link: { label: { 'pt-BR': 'Ver Experiências Imersivas', en: 'See Immersive Experiences' }, href: '/experiential' },
-    },
-  },
-  {
-    id: 'pillar-cgi',
-    num: '07',
-    awardSlot: null,
-    navLabel: { 'pt-BR': '07 · MOTION & CGI', en: '07 · MOTION & CGI' },
-    kicker: { 'pt-BR': 'FRENTE 02 · MOTION & CGI', en: 'PRACTICE 02 · MOTION & CGI' },
-    title: { 'pt-BR': 'Damos movimento a produtos, histórias e marcas.', en: 'We bring products, stories, and brands into motion.' },
-    meta: { 'pt-BR': 'DIREÇÃO DE ARTE · ANIMAÇÃO 3D · FILMES', en: 'ART DIRECTION · 3D ANIMATION · FILMS' },
-    subtitle: {
-      tag: { 'pt-BR': '02 · MOTION & CGI', en: '02 · MOTION & CGI' },
-      text: {
-        'pt-BR': 'Direção de arte, animação e filmes para lançar produtos, explicar ideias e dar movimento a uma marca.',
-        en: 'Art direction, animation, and films that launch products, explain ideas, and bring brands into motion.',
-      },
-      link: { label: { 'pt-BR': 'Ver Motion & CGI', en: 'See Motion & CGI' }, href: '/cgi' },
-    },
-  },
-  {
-    id: 'pillar-web',
-    num: '08',
-    awardSlot: null,
-    navLabel: { 'pt-BR': '08 · WEB', en: '08 · WEB' },
-    kicker: { 'pt-BR': 'FRENTE 03 · WEB', en: 'PRACTICE 03 · WEB' },
-    title: { 'pt-BR': 'Criamos sites que convidam à exploração.', en: 'We create websites worth exploring.' },
-    meta: { 'pt-BR': 'SITES DE MARCA · LANDING PAGES · 3D NO NAVEGADOR', en: 'BRAND SITES · LANDING PAGES · IN-BROWSER 3D' },
-    subtitle: {
-      tag: { 'pt-BR': '03 · WEB', en: '03 · WEB' },
-      text: {
-        'pt-BR': 'Websites, landing pages e experiências 3D no navegador que combinam clareza de navegação com identidade própria.',
-        en: 'Websites, landing pages, and in-browser 3D experiences that pair clear navigation with a distinctive identity.',
-      },
-      link: { label: { 'pt-BR': 'Ver Web', en: 'See Web' }, href: '/digital-products' },
-    },
-  },
-  {
-    id: 'pillar-branding',
-    num: '09',
-    awardSlot: null,
-    navLabel: { 'pt-BR': '09 · BRANDING', en: '09 · BRANDING' },
-    kicker: { 'pt-BR': 'FRENTE 04 · BRANDING', en: 'PRACTICE 04 · BRANDING' },
-    title: { 'pt-BR': 'Criamos marcas que se adaptam e continuam reconhecíveis.', en: 'We create brands that adapt and stay recognizable.' },
-    meta: { 'pt-BR': 'ESTRATÉGIA · IDENTIDADES DINÂMICAS · SISTEMAS', en: 'STRATEGY · DYNAMIC IDENTITIES · SYSTEMS' },
-    subtitle: {
-      tag: { 'pt-BR': '04 · BRANDING', en: '04 · BRANDING' },
-      text: {
-        'pt-BR': 'Estratégia e identidades dinâmicas. Definimos o que torna a marca reconhecível e como ela muda de ritmo, comportamento e expressão em diferentes contextos.',
-        en: 'Strategy and dynamic identities. We define what makes a brand recognizable and how its rhythm, behavior, and expression adapt across contexts.',
-      },
-      link: { label: { 'pt-BR': 'Ver Branding', en: 'See Branding' }, href: '/branding' },
-    },
-  },
-  {
-    id: 'method',
-    num: '10',
-    awardSlot: null,
-    navLabel: { 'pt-BR': '10 · MÉTODO', en: '10 · METHOD' },
-    kicker: { 'pt-BR': 'COMO TRABALHAMOS', en: 'HOW WE WORK' },
-    title: { 'pt-BR': 'Testamos cedo a linguagem visual e o comportamento.', en: 'We test visual language and behavior early.' },
-    meta: { 'pt-BR': 'OBJETIVO · PROTÓTIPO · PRODUÇÃO · CONTEXTO REAL', en: 'GOAL · PROTOTYPE · PRODUCTION · REAL CONTEXT' },
-    subtitle: {
-      tag: { 'pt-BR': 'COMO TRABALHAMOS', en: 'HOW WE WORK' },
-      text: {
-        'pt-BR': 'Começamos pelo objetivo do projeto e pela percepção que a marca precisa construir. Testamos cedo a linguagem visual e, quando há interação, o comportamento da experiência. Depois produzimos e preparamos a entrega para o contexto em que ela vai funcionar.',
-        en: 'We start with the project’s goal and how the brand needs to be perceived. We test the visual language early, including how the experience behaves if it’s interactive. Then we produce and prepare the work for the context it will live in.',
-      },
-      credit: {
-        'pt-BR': 'Role mais uma vez para subir o painel de clientes e contato ↑',
-        en: 'Scroll once more to raise the clients & contact panel ↑',
-      },
-    },
-  },
+
 ];
 
 LOCALES['pt-BR'].aboutZ = {};
@@ -258,8 +170,8 @@ STATIONS.forEach((st, idx) => {
   LOCALES['pt-BR'].aboutZ[key] = { hoverLabel: st.navLabel['pt-BR'], title: st.title['pt-BR'] };
   LOCALES.en.aboutZ[key] = { hoverLabel: st.navLabel.en, title: st.title.en };
 });
-LOCALES['pt-BR'].aboutZ.s11 = { hoverLabel: '11 · CLIENTES', title: 'Clientes' };
-LOCALES.en.aboutZ.s11 = { hoverLabel: '11 · CLIENTS', title: 'Clients' };
+LOCALES['pt-BR'].aboutZ.s06 = { hoverLabel: '06 · QUEM SOMOS', title: 'Quem somos' };
+LOCALES.en.aboutZ.s06 = { hoverLabel: '06 · ABOUT OJO', title: 'About OJO' };
 
 const SCROLLBAR_CHAPTERS = [
   ...STATIONS.map((st, idx) => ({
@@ -270,9 +182,9 @@ const SCROLLBAR_CHAPTERS = [
   })),
   {
     index: STATIONS.length,
-    num: '11',
-    id: 'clients-sheet',
-    i18nPrefix: 'aboutZ.s11',
+    num: '06',
+    id: 'studio-sheet',
+    i18nPrefix: 'aboutZ.s06',
   },
 ];
 
@@ -406,11 +318,7 @@ function injectSpatialAboutStyles() {
       left: 0;
       bottom: 0;
       width: 100%;
-      padding: 20px 22px;
-      border-radius: 14px;
-      border: 1px solid var(--ds-border-subtle);
-      background: rgba(10, 13, 20, 0.72);
-      backdrop-filter: blur(14px);
+      padding: 0;
       opacity: 0;
       transform: translate3d(0, 18px, 0);
       transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
@@ -490,27 +398,6 @@ function injectSpatialAboutStyles() {
       white-space: nowrap;
     }
 
-    .az-warp-control {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--ds-border-subtle);
-      background: rgba(8, 10, 15, 0.62);
-      backdrop-filter: blur(8px);
-      font-family: var(--ds-font-mono);
-      font-size: 9px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: rgba(243, 240, 234, 0.72);
-    }
-
-    .az-warp-control input[type="range"] {
-      width: 64px;
-      accent-color: #d6b48c;
-      cursor: pointer;
-    }
 
     .az-sheet-overlay {
       position: fixed;
@@ -527,7 +414,8 @@ function injectSpatialAboutStyles() {
     }
 
     .az-sheet-page {
-      padding-top: calc(11 * var(--u));
+      padding-top: clamp(94px, 9vw, 180px);
+      transform-style: flat;
     }
 
     .az-sheet-top-bar {
@@ -862,13 +750,10 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
     <div class="az-bottom-hud">
       <span class="az-scroll-cue">ROLE PARA AVANÇAR ↓</span>
-      <label class="az-warp-control" title="Optical Distortion">
-        <span>OPTICS</span>
-        <input type="range" min="0" max="1" step="0.02" value="0.42" />
-      </label>
+
     </div>
 
-    <section class="az-sheet-overlay" aria-hidden="true">
+    <section class="az-sheet-overlay" tabindex="-1" inert aria-hidden="true">
       <div class="inst-page inst-page--about az-sheet-page"></div>
     </section>
   `;
@@ -881,7 +766,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   const sheetOverlayEl = root.querySelector('.az-sheet-overlay');
   const sheetInnerEl = root.querySelector('.az-sheet-page');
   const scrollCueEl = root.querySelector('.az-scroll-cue');
-  const opticsSlider = root.querySelector('.az-warp-control input');
+
 
   let destroyed = false;
   let rafId = null;
@@ -1038,6 +923,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     uniforms: {
       tDiffuse: { value: renderTarget.texture },
       uTime: { value: 0 },
+      uAward: { value: 0 },
       uDistortion: { value: 0.12 },
       uChromatic: { value: 0.004 },
       uPointer: { value: new THREE.Vector2(0, 0) },
@@ -1052,6 +938,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     fragmentShader: /* glsl */ `
       uniform sampler2D tDiffuse;
       uniform float uTime;
+      uniform float uAward;
       uniform float uDistortion;
       uniform float uChromatic;
       uniform vec2 uPointer;
@@ -1082,6 +969,8 @@ export function renderSpatialAboutView({ container, router, i18n }) {
         float b = texture2D(tDiffuse, clamp(uvB, 0.001, 0.999)).b;
 
         vec3 col = vec3(r, g, b);
+        float glow = exp(-6.5 * radial) * uAward;
+        col += vec3(0.127, 0.129, 0.137) * glow * (1.0 - smoothstep(0.01, 0.15, max(r, max(g, b))));
         float grain = (hash12(vUv * vec2(1280.0, 720.0) + fract(uTime * 17.0)) - 0.5) * 0.026;
         col += grain * (0.4 + radial);
 
@@ -1103,7 +992,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     return raw.startsWith('pt') ? 'pt-BR' : 'en';
   }
 
+  let stopReveal;
   function renderDOMLayers() {
+    stopReveal?.();
     const lang = resolveLangKey();
     const isPt = lang === 'pt-BR';
 
@@ -1135,17 +1026,11 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
     sheetInnerEl.innerHTML = `
       <div class="az-sheet-top-bar">
-        <span class="ds-body-mono inst-kicker">${i18n.t('about.clientsTitle')}</span>
         <button type="button" class="ds-btn-pill" id="btnBackToTunnel">
-          ${isPt ? '↑ Voltar ao espaço 3D' : '↑ Back to 3D space'}
+          ${isPt ? '↑ Voltar aos prêmios' : '↑ Back to awards'}
         </button>
       </div>
-
-      <section class="inst-block inst-clients-section" style="margin-top:0;">
-        <div class="inst-clients-grid">
-          ${renderClientCellsHTML(OJO_STUDIO_INFO.selectedClients)}
-        </div>
-      </section>
+      ${renderStudioStory(i18n, router)}
 
       <div class="inst-bottom-ctas" id="azSheetBottomCtas"></div>
 
@@ -1161,6 +1046,14 @@ export function renderSpatialAboutView({ container, router, i18n }) {
       });
     });
 
+    stopReveal = revealStudioClients(sheetInnerEl);
+    sheetInnerEl.querySelectorAll('[data-about-route]').forEach(link => {
+      link.addEventListener('click', e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        router.navigate(link.dataset.aboutRoute);
+      });
+    });
     const ctasHost = sheetInnerEl.querySelector('#azSheetBottomCtas');
     ctasHost?.append(
       createCircleCTA({
@@ -1177,7 +1070,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
     sheetInnerEl.querySelectorAll('[data-ft-top]').forEach((topBtn) => {
       topBtn.addEventListener('click', (e) => {
-        if (sheetOverlayEl.scrollTop <= 24) {
+        if (sheetOverlayEl.scrollTop > 24) {
+          sheetOverlayEl.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
           e.stopImmediatePropagation();
           goToStop(0);
         }
@@ -1277,6 +1172,10 @@ export function renderSpatialAboutView({ container, router, i18n }) {
       onComplete: () => {
         navState.pos = clamped;
         navState.isSnapping = false;
+        if (clamped === SHEET_STOP_INDEX) {
+          sheetOverlayEl.inert = false;
+          sheetOverlayEl.focus({ preventScroll: true });
+        }
         localBus.emit('stage:active', { index: clamped });
       },
     });
@@ -1367,10 +1266,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     },
   });
 
-  let baseOptics = parseFloat(opticsSlider.value);
-  opticsSlider.addEventListener('input', () => {
-    baseOptics = parseFloat(opticsSlider.value);
-  });
+  const baseOptics = 0.42;
 
   const onSheetScroll = () => {
     const topbarEl = document.querySelector('.ojo-global-topbar');
@@ -1425,8 +1321,8 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   const onKeyDown = (e) => {
     if (document.body.classList.contains('ojo-debug-open')) return;
     if (e.target?.closest?.('input, textarea')) return;
-    if (navState.anchor === SHEET_STOP_INDEX && sheetOverlayEl.scrollTop > 10 && e.key !== 'Escape') {
-      return;
+    if (navState.anchor === SHEET_STOP_INDEX && e.key !== 'Escape') {
+      if (sheetOverlayEl.scrollTop > 2 || !['ArrowUp', 'PageUp'].includes(e.key)) return;
     }
 
     if (e.key === 'ArrowDown' || e.key === 'PageDown') {
@@ -1492,6 +1388,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     const tunnelPos = Math.min(SHEET_STOP_INDEX - 1, navState.pos);
     const sheetProgress = Math.max(0, Math.min(1, navState.pos - (SHEET_STOP_INDEX - 1)));
 
+    if (sheetProgress === 1 && !navState.isSnapping && sheetOverlayEl.style.transform === 'none') return;
     const camZ = CAMERA_START_Z - tunnelPos * STATION_SPACING;
     camera.position.z = camZ;
     camera.position.x = pointer.x * 0.55;
@@ -1548,6 +1445,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     const dynamicChroma = baseOptics * 0.007 + navState.warpPulse * 0.015 + tensionBoost * 0.03;
 
     postMaterial.uniforms.uTime.value = t;
+    postMaterial.uniforms.uAward.value = THREE.MathUtils.smoothstep(tunnelPos, 0, 1);
     postMaterial.uniforms.uDistortion.value = dynamicWarp;
     postMaterial.uniforms.uChromatic.value = dynamicChroma;
     postMaterial.uniforms.uPointer.value.set(pointer.x, pointer.y);
@@ -1602,8 +1500,10 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     scrollCueEl.style.opacity = navState.pos < 0.15 ? '1' : '0';
 
     const sheetTranslatePct = (1 - sheetProgress) * 100;
-    sheetOverlayEl.style.transform = `translate3d(0, ${sheetTranslatePct.toFixed(2)}%, 0)`;
+    sheetOverlayEl.style.transform = sheetProgress === 1 ? 'none' : `translate3d(0, ${sheetTranslatePct.toFixed(2)}%, 0)`;
     sheetOverlayEl.setAttribute('aria-hidden', String(sheetProgress < 0.5));
+    sheetOverlayEl.inert = sheetProgress < .5;
+    scrollbarHostEl.inert = subtitleDockEl.inert = sheetProgress >= .5;
   }
 
   animate();
@@ -1613,6 +1513,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     if (rafId !== null) cancelAnimationFrame(rafId);
     clearTimeout(navState.reboundTimer);
     navState.tween?.kill();
+    stopReveal?.();
     offLang?.();
     localListeners.clear();
 

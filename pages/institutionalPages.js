@@ -337,6 +337,48 @@ installLegacyColophonUpgrader();
 /**
  * ROTA: /about — Experiência espacial no eixo Z no desktop + fallback editorial no mobile
  */
+export function renderStudioStory(i18n, router) {
+  const pt = i18n.lang.startsWith('pt');
+  const capabilities = i18n.t('about.capabilities');
+  const rows = ['/experiential', '/digital-products', '/cgi', '/branding'].map((route, i) => {
+    const item = capabilities.find(c => c.route === route);
+    return `<a class="studio-practice" href="${router.resolveHref(route)}" data-about-route="${route}">
+      <span class="studio-index">0${i + 1}</span>
+      <h3>${item.title}</h3><p>${item.desc}</p><span class="studio-arrow" aria-hidden="true">↗</span>
+    </a>`;
+  }).join('');
+  return `
+    <section class="studio-intro">
+      <h2>${pt ? 'Quem é a OJO?' : 'Who is OJO?'}</h2>
+      <p>${pt ? 'Somos um estúdio de design e direção criativa. Criamos identidades de marca, sites, filmes e experiências interativas. Trabalhamos com marcas e agências da primeira ideia à entrega, seja em uma tela ou em um espaço físico.' : 'We’re a design and creative direction studio. We create brand identities, websites, films and interactive experiences. We work with brands and agencies from the first idea through production, on screen and in physical spaces.'}</p>
+    </section>
+    <section class="studio-practices" id="services">
+      <h2 class="inst-kicker">${i18n.t('about.whatWeDoKicker')}</h2>
+      ${rows}
+    </section>
+    <section class="studio-clients">
+      <h2 class="inst-kicker">${i18n.t('about.clientsTitle')}</h2>
+      <ul class="studio-logos">${OJO_STUDIO_INFO.selectedClients.map(({name, logo}, i) =>
+        `<li style="--order:${i}"><img src="${logo}" alt="${name}" width="120" height="120" decoding="async"></li>`
+      ).join('')}</ul>
+    </section>
+    <p class="studio-location">${pt ? 'Estamos no Brasil e na Europa.' : 'Based in Brazil and Europe.'}</p>
+  `;
+}
+
+export function revealStudioClients(host) {
+  const list = host.querySelector('.studio-logos');
+  if (!list || !window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    list.classList.add('is-revealed');
+    observer.disconnect();
+  }, { threshold: .1 });
+  list.classList.add('will-reveal');
+  observer.observe(list);
+  return () => observer.disconnect();
+}
+
 export function renderAboutPage({ container, router, i18n }) {
   if (!isMobileExperienceBypass()) {
     try {
@@ -349,9 +391,10 @@ export function renderAboutPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
   wrap.className = 'inst-page inst-page--about';
 
+  let stopReveal;
   function buildContent() {
+    stopReveal?.();
     const isMobile = isMobileExperienceBypass();
-    const capabilities = i18n.t('about.capabilities');
     const awards = i18n.t('about.awardsList');
 
     const awardsHtml = Array.isArray(awards)
@@ -365,28 +408,6 @@ export function renderAboutPage({ container, router, i18n }) {
                 <p class="inst-cap-desc" style="margin-top:8px;">${aw.detail}</p>
               </div>
               <p class="ds-body-mono" style="font-size:11px;opacity:0.78;margin:0;">${aw.credit}</p>
-            </article>
-          `
-          )
-          .join('')
-      : '';
-
-    const capabilitiesHtml = Array.isArray(capabilities)
-      ? capabilities
-          .map(
-            (item) => `
-            <article class="inst-cap-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
-              <div>
-                <span class="inst-cap-num">${item.num}</span>
-                <h3 class="inst-cap-title">${item.title}</h3>
-                <p class="ds-body-mono" style="font-size:12px;margin:8px 0;opacity:0.85;">${item.promise}</p>
-                <p class="inst-cap-desc">${item.desc}</p>
-              </div>
-              <div>
-                <a href="${router.resolveHref(item.route)}" class="ds-btn-pill" data-about-route="${item.route}">
-                  ${item.cta} ↗
-                </a>
-              </div>
             </article>
           `
           )
@@ -423,35 +444,7 @@ export function renderAboutPage({ container, router, i18n }) {
         </div>
       </section>
 
-      <!-- AS QUATRO FRENTES -->
-      <section class="inst-clients-section" id="services">
-        <div class="inst-section-header">
-          <span class="ds-body-mono inst-kicker">${i18n.t('about.whatWeDoKicker')}</span>
-          <h2 class="inst-section-heading">${i18n.t('about.whatWeDoHeadline')}</h2>
-        </div>
-        <div class="inst-capabilities-grid">
-          ${capabilitiesHtml}
-        </div>
-      </section>
-
-      <!-- MARCAS & PARCEIROS SELECIONADOS -->
-      <section class="inst-block inst-clients-section">
-        <span class="ds-body-mono inst-kicker">${i18n.t('about.clientsTitle')}</span>
-        <div class="inst-clients-grid">
-          ${renderClientCellsHTML(OJO_STUDIO_INFO.selectedClients)}
-        </div>
-      </section>
-
-      <!-- MÉTODO CURTO -->
-      <section class="inst-grid-2col">
-        <div class="inst-block">
-          <span class="ds-body-mono inst-kicker">${i18n.t('about.methodKicker')}</span>
-          <h2 class="inst-section-heading">${i18n.t('about.methodHeadline')}</h2>
-        </div>
-        <div class="inst-block inst-editorial-stack">
-          <p class="ds-body-editorial">${i18n.t('about.methodSummary')}</p>
-        </div>
-      </section>
+      ${renderStudioStory(i18n, router)}
 
       <div class="inst-bottom-ctas" id="aboutBottomCtas"></div>
 
@@ -484,13 +477,14 @@ export function renderAboutPage({ container, router, i18n }) {
       })
     );
 
+    stopReveal = revealStudioClients(wrap);
     bindInstitutionalFooter(wrap, router);
   }
 
   buildContent();
   container.appendChild(wrap);
   const offLang = i18n.onChange(buildContent);
-  return () => offLang();
+  return () => { stopReveal?.(); offLang(); };
 }
 
 /**
