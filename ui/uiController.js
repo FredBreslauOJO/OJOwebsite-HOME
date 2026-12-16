@@ -31,10 +31,7 @@ export function initUI({ eventBus, i18n }) {
           <p class="ojo-body" id="ojoBody"></p>
           <p class="ojo-concept" id="ojoReflectionQuestion"></p>
 
-          <div class="interlude-guide" id="ojoInterludeGuide" hidden aria-hidden="true">
-            <div class="interlude-guide__icon" id="ojoInterludeGuideIcon"></div>
-            <span class="interlude-guide__label" id="ojoInterludeGuideLabel"></span>
-          </div>
+          <div class="interlude-guide" id="ojoInterludeGuide" hidden aria-hidden="true"></div>
 
           <div class="interlude-choices">
             <button type="button" class="ojo-pill-btn" id="ojoEnable"></button>
@@ -151,8 +148,6 @@ export function initUI({ eventBus, i18n }) {
 
   const interlude = document.getElementById('ojoInterlude');
   const interludeGuide = document.getElementById('ojoInterludeGuide');
-  const interludeGuideIcon = document.getElementById('ojoInterludeGuideIcon');
-  const interludeGuideLabel = document.getElementById('ojoInterludeGuideLabel');
   const enable = document.getElementById('ojoEnable');
   const enter = document.getElementById('ojoEnter');
   const stageUI = document.getElementById('ojoZStage');
@@ -171,9 +166,24 @@ export function initUI({ eventBus, i18n }) {
     const pt = String(i18n.lang || i18n.locale || 'pt').startsWith('pt');
     const camera = ['face', 'hand'].includes(ch.id) && !entry.cameraActive;
     setCopy(ch);
-    const hasGuide = Boolean(ch.guideType && mountInterludeGuide(interludeGuideIcon, ch.guideType));
-    interludeGuide.hidden = !hasGuide;
-    interludeGuideLabel.textContent = ch.guideLabel || '';
+    interludeGuide.innerHTML = '';
+    const guides = ch.guides || [];
+    interludeGuide.classList.toggle('interlude-guide--dual', guides.length > 1);
+    let mountedCount = 0;
+    guides.forEach((g) => {
+      const item = document.createElement('div');
+      item.className = 'interlude-guide__item';
+      const iconEl = document.createElement('div');
+      iconEl.className = 'interlude-guide__icon';
+      if (!mountInterludeGuide(iconEl, g.type)) return;
+      const labelEl = document.createElement('span');
+      labelEl.className = 'interlude-guide__label';
+      labelEl.textContent = g.label || '';
+      item.append(iconEl, labelEl);
+      interludeGuide.appendChild(item);
+      mountedCount += 1;
+    });
+    interludeGuide.hidden = mountedCount === 0;
     enable.hidden = !camera && ch.id !== 'marionette';
     enable.textContent = ch.ctaLabel;
     enter.textContent = camera && ch.id === 'hand'
@@ -199,7 +209,7 @@ export function initUI({ eventBus, i18n }) {
     document.body.classList.remove('has-interlude');
     interlude.hidden = true;
     interludeGuide.hidden = true;
-    interludeGuideIcon.innerHTML = '';
+    interludeGuide.innerHTML = '';
     gsap.killTweensOf(interlude);
   }
 

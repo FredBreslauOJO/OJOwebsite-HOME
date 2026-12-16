@@ -82,8 +82,10 @@ export const UI_CHAPTERS = [
     metricMax: 4,
     liveMetricKey: 'chapters.c05.metric',
     ringScale: 1.04,
-    guideType: 'drag',
-    guideLabelKey: 'chapters.c05.guide',
+    guideItems: [
+      { type: 'drag', labelKey: 'chapters.c05.guide' },
+      { type: 'orbit', labelKey: 'chapters.c05.guideOrbit' },
+    ],
     featuredCase: { slug: 'bmw-configurator', thumbVideo: null, thumbImage: null },
   },
   {
@@ -148,7 +150,10 @@ export function resolveLocalizedChapter(rawCh) {
     })),
     metricHint: rawCh.metricMax ? i18n.t(p + '.metricHint') : '',
     liveMetricTemplate: rawCh.liveMetricKey ? i18n.t(rawCh.liveMetricKey) : '',
-    guideLabel: rawCh.guideLabelKey && !rawCh.hideEditorialHud ? i18n.t(rawCh.guideLabelKey) : '',
+    guides: rawCh.hideEditorialHud
+      ? []
+      : (rawCh.guideItems || (rawCh.guideType ? [{ type: rawCh.guideType, labelKey: rawCh.guideLabelKey }] : []))
+          .map((g) => ({ type: g.type, label: g.labelKey ? i18n.t(g.labelKey) : '' })),
     featuredCase: rawCh.featuredCase
       ? {
           ...rawCh.featuredCase,

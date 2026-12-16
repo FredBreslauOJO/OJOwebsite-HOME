@@ -113,8 +113,26 @@ function buildDragSvg() {
         </g>
       </g>
       <g class="ig-drag-rig">
-        <circle cx="52" cy="42" r="14" class="ig-ripple ig-drag-ripple" />
+        <circle cx="51" cy="41" r="13" class="ig-ripple ig-drag-ripple" />
         <path class="ig-silhouette ig-drag-hand" d="M51 35C47.7 35 45 37.7 45 41V63.5L40.3 58.8C37.9 56.4 34 56.4 31.6 58.8C29.3 61.1 29.3 64.9 31.6 67.3L45.5 82.8C48.5 86.1 52.8 88 57.3 88H70C77.2 88 83 82.2 83 75V58.5C83 55.5 80.5 53 77.5 53C76.2 53 75 53.5 74 54.2C73.6 51.4 71.2 49.2 68.3 49.2C66.9 49.2 65.6 49.8 64.6 50.7C64 48.1 61.7 46.2 59 46.2C58.3 46.2 57.6 46.3 57 46.6V41C57 37.7 54.3 35 51 35Z" />
+      </g>
+    </svg>`;
+}
+
+function buildOrbitSvg() {
+  return `
+    <svg class="ig-svg ig-svg--orbit" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+      <g class="ig-orbit-mouse">
+        <path class="ig-silhouette" d="M60 18C45.5 18 36 28 36 42.5V67.5C36 82 45.5 92 60 92C74.5 92 84 82 84 67.5V42.5C84 28 74.5 18 60 18Z" />
+        <path class="ig-gold-fill ig-orbit-rmb" d="M61.5 18.2C74.8 18.9 84 28.6 84 42.5H61.5V18.2Z" />
+        <path class="ig-cutout-stroke" d="M60 18V43M36 43H84" />
+        <circle cx="72.5" cy="31.5" r="11" class="ig-ripple ig-orbit-ripple" />
+      </g>
+      <path class="ig-orbit-arc" d="M22 76C16 89 34 102 60 102C86 102 104 89 98 76" />
+      <g class="ig-orbit-arrow">
+        <g transform="translate(60 102) scale(0.11)">
+          <path d="${CHEVRON_HEAD_PATH}" class="ig-arrow-head" />
+        </g>
       </g>
     </svg>`;
 }
@@ -155,6 +173,7 @@ function buildCameraSvg() {
 const BUILDERS = {
   scroll: buildScrollSvg,
   drag: buildDragSvg,
+  orbit: buildOrbitSvg,
   pinch: buildPinchSvg,
   paint: buildPaintSvg,
   camera: buildCameraSvg,
