@@ -3,7 +3,6 @@ import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
 import { UI_DYNAMICS } from './uiDynamics.js';
 import { initUIAudio, playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
-import { OPTICAL_CONFIG } from '../core/opticalPostFX.js';
 import { HARPOON_ARROW_SVG } from '../design-system/components.js';
 import { syncMasterGridVars } from '../design-system/tokens.js';
 
@@ -222,6 +221,7 @@ export function initUI({ eventBus, i18n }) {
     clearEntry();
     if (UI_CHAPTERS[pending.index].hideEditorialHud) return;
     entry = pending;
+    interlude.classList.toggle('is-opening', Boolean(entry.loading));
     pending.deferred = true;
     stageUI.inert = true;
     interlude.inert = false;
@@ -480,7 +480,7 @@ export function initUI({ eventBus, i18n }) {
     }
   });
 
-  eventBus.on('transition:start', ({ from, to, durationMs, fallback }) => {
+  eventBus.on('transition:start', ({ from, to, durationMs, fallback, textDepthZ = 350 }) => {
 
     const fromCh = UI_CHAPTERS[from.index] || UI_CHAPTERS[0];
     const toCh = UI_CHAPTERS[to.index] || UI_CHAPTERS[0];
@@ -489,7 +489,7 @@ export function initUI({ eventBus, i18n }) {
 
     textTimeline?.kill();
     const durSec = useSimpleFade ? 0.32 : Math.max(0.28, durationMs / 1000);
-    const zDist = useSimpleFade ? 0 : OPTICAL_CONFIG.textDepthZ;
+    const zDist = useSimpleFade ? 0 : textDepthZ;
     const tSwap = durSec * 0.39;
     const entryDur = durSec * 0.78;
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { decodeAsset } from './assetDecoder.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 export const CHARACTER_ASSET_CONFIG = {
@@ -42,7 +42,9 @@ let cachedFbxPromise = null;
 let cachedTexturesPromise = null;
 const activeMaterials = new Set();
 
-function createSilentFBXLoader() {
+async function loadRigFallback(error) {
+  console.warn('[OJO] FBX decoder fallback', error);
+  const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
   const manager = new THREE.LoadingManager();
   const emptyPixel =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
@@ -54,7 +56,7 @@ function createSilentFBXLoader() {
     return url;
   });
 
-  return new FBXLoader(manager);
+  return new FBXLoader(manager).loadAsync(CHARACTER_ASSET_CONFIG.fbxUrl);
 }
 
 function loadOptionalTexture(url, { srgb = false, fallback } = {}) {
@@ -155,51 +157,69 @@ if (typeof window !== 'undefined') {
 function fetchCharacterTemplate() {
   if (cachedFbxPromise) return cachedFbxPromise;
 
-  const loader = createSilentFBXLoader();
-  cachedFbxPromise = new Promise((resolve, reject) => {
-    loader.load(
-      CHARACTER_ASSET_CONFIG.fbxUrl,
-      (fbxRoot) => {
-        const curvesToRemove = [];
-        const mappedUVs = new Set();
-        fbxRoot.traverse((node) => {
-          if (node.isLine || node.isLineSegments || node.type === 'Line') {
-            curvesToRemove.push(node);
-          } else if (node.isMesh) {
-            if (node.geometry && !node.geometry.attributes.normal) {
-              node.geometry.computeVertexNormals();
-            }
-            // Atlas 2x2 gerado por tools/prepare_character.py. Cada malha ocupa um UDIM.
-            const uv = node.geometry.attributes.uv;
-            if (uv && !mappedUVs.has(uv)) {
-              const tile = Math.floor(uv.getX(0));
-              for (let i = 0; i < uv.count; i++) {
-                uv.setXY(i, (uv.getX(i) - tile + tile % 2) / 2,
-                  (uv.getY(i) + Math.floor(tile / 2)) / 2);
-              }
-              mappedUVs.add(uv);
-            }
-            node.frustumCulled = false;
-            node.castShadow = true;
-            node.receiveShadow = true;
+  cachedFbxPromise = decodeAsset('rig', CHARACTER_ASSET_CONFIG.fbxUrl)
+    .then(model => new THREE.ObjectLoader().parse(model))
+    .catch(loadRigFallback)
+    .then(fbxRoot => {
+      const curvesToRemove = [];
+      const mappedUVs = new Set();
+      fbxRoot.traverse((node) => {
+        if (node.isLine || node.isLineSegments || node.type === 'Line') {
+          curvesToRemove.push(node);
+        } else if (node.isMesh) {
+          if (node.geometry && !node.geometry.attributes.normal) {
+            node.geometry.computeVertexNormals();
           }
-        });
-        curvesToRemove.forEach((c) => c.parent?.remove(c));
-        resolve(fbxRoot);
-      },
-      undefined,
-      (err) => {
-        cachedFbxPromise = null;
-        reject(err);
-      }
-    );
-  });
+          // Atlas 2x2 gerado por tools/prepare_character.py. Cada malha ocupa um UDIM.
+          const uv = node.geometry.attributes.uv;
+          if (uv && !mappedUVs.has(uv)) {
+            const tile = Math.floor(uv.getX(0));
+            for (let i = 0; i < uv.count; i++) {
+              uv.setXY(i, (uv.getX(i) - tile + tile % 2) / 2,
+                (uv.getY(i) + Math.floor(tile / 2)) / 2);
+            }
+            mappedUVs.add(uv);
+          }
+          node.frustumCulled = false;
+          node.castShadow = true;
+          node.receiveShadow = true;
+        }
+      });
+      curvesToRemove.forEach((c) => c.parent?.remove(c));
+      return fbxRoot;
+    }).catch(error => {
+      cachedFbxPromise = null;
+      throw error;
+    });
 
   return cachedFbxPromise;
 }
 
 export function preloadCharacterAssets() {
   return Promise.all([fetchCharacterTemplate(), loadCharacterTextures()]);
+}
+
+// Every instance starts from the same unscaled template.
+const boundsCache = new WeakMap();
+function restBounds(template, allMeshes) {
+  if (boundsCache.has(template)) return boundsCache.get(template);
+  const box = new THREE.Box3();
+  const tmpVert = new THREE.Vector3();
+
+  allMeshes.forEach((m) => {
+    const posAttr = m.geometry?.getAttribute('position');
+    if (!posAttr) return;
+    for (let i = 0; i < posAttr.count; i++) {
+      tmpVert.fromBufferAttribute(posAttr, i).applyMatrix4(m.matrixWorld);
+      box.expandByPoint(tmpVert);
+    }
+  });
+
+  if (box.isEmpty()) {
+    box.set(new THREE.Vector3(-0.3, 0, -0.2), new THREE.Vector3(0.3, 1.8, 0.2));
+  }
+  boundsCache.set(template, box);
+  return box;
 }
 
 function makeOrthonormalBasis(primaryY, hintPole) {
@@ -248,21 +268,7 @@ export async function createCharacterInstance({
 
   // Mede os limites reais da personagem diretamente pelos vértices brutos em repouso
   rigRoot.updateMatrixWorld(true);
-  const box = new THREE.Box3();
-  const tmpVert = new THREE.Vector3();
-
-  allMeshes.forEach((m) => {
-    const posAttr = m.geometry?.getAttribute('position');
-    if (!posAttr) return;
-    for (let i = 0; i < posAttr.count; i++) {
-      tmpVert.fromBufferAttribute(posAttr, i).applyMatrix4(m.matrixWorld);
-      box.expandByPoint(tmpVert);
-    }
-  });
-
-  if (box.isEmpty()) {
-    box.set(new THREE.Vector3(-0.3, 0, -0.2), new THREE.Vector3(0.3, 1.8, 0.2));
-  }
+  const box = restBounds(template, allMeshes);
 
   const size = new THREE.Vector3();
   const center = new THREE.Vector3();

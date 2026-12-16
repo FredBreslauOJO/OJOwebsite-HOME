@@ -1143,6 +1143,9 @@
 .interlude-choices button { min-height: 42px; padding-inline: 24px; }
 .interlude-choices button:first-child, .interlude-choices button:only-child,
 #ojoEnable[hidden] + button { background: #f4f0e9; color: #100f0e; }
+/* The first card doubles as the loading screen. Keep later acts unhurried. */
+#ojoInterlude.is-opening .ojo-editorial > * { animation-delay: 0s; animation-duration: .35s; }
+#ojoInterlude.is-opening .ojo-concept { animation-delay: .18s; }
 @keyframes chapter-in {
   from { visibility: hidden; opacity: 0; transform: translateY(12px); }
   to { visibility: visible; opacity: 1; transform: none; }

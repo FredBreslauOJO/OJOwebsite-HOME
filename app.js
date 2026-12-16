@@ -129,12 +129,11 @@ async function ensureSnapshotModule() {
 let expManagerPromise = null;
 function getExperienceManager() {
   if (!expManagerPromise) {
-    expManagerPromise = Promise.all([
-      import('./experience/experienceManager.js'),
-      loadDebugPanel().catch(error => console.warn('[OJO] Debug panel unavailable', error)),
-    ]).then(([m]) =>
-      m.getOrCreateExperienceManager({ router, i18n, eventBus })
-    );
+    expManagerPromise = import('./experience/experienceManager.js')
+      .then(m => m.getOrCreateExperienceManager({ router, i18n, eventBus }));
+    if (new URLSearchParams(location.search).get('dof') === 'edit') {
+      loadDebugPanel().catch(error => console.warn('[OJO] Debug panel unavailable', error));
+    }
   }
   return expManagerPromise;
 }

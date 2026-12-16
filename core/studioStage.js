@@ -1,7 +1,7 @@
 import { mountSplats } from './stageSplats.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { decodeAsset } from './assetDecoder.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
 // C4D in metres, Z reversed. Map the suspended feet to each chapter's existing rig.
@@ -72,9 +72,19 @@ function loadRockBorder() {
 
 function loadStage() {
   if (assets) return assets;
-  const exr = new EXRLoader();
-  const light = exr.loadAsync('./assets/optimized/studio.58997e80c224.exr')
-    .catch(() => exr.loadAsync('./assets/Environment_HDRI0000.exr')).then(tex => {
+  const path = './assets/optimized/studio.58997e80c224.exr';
+  const light = decodeAsset('light', path).then(image => {
+    const tex = new THREE.DataTexture(image.data, image.width, image.height, image.format, image.type);
+    tex.colorSpace = image.colorSpace;
+    tex.minFilter = tex.magFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }).catch(async error => {
+    console.warn('[OJO] HDRI decoder fallback', error);
+    const { EXRLoader } = await import('three/addons/loaders/EXRLoader.js');
+    const loader = new EXRLoader();
+    return loader.loadAsync(path).catch(() => loader.loadAsync('./assets/Environment_HDRI0000.exr'));
+  }).then(tex => {
     tex.mapping = THREE.EquirectangularReflectionMapping;
     return tex;
   });

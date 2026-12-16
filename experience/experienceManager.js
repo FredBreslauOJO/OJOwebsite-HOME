@@ -76,7 +76,6 @@ class HyperbodyExperienceManager {
     this.scene01Promise = null;
     this.uiMounted = false;
     this.isActive = false;
-    this.priority2Started = false;
     this.eventsBound = false;
   }
 
@@ -89,12 +88,23 @@ class HyperbodyExperienceManager {
     if (this.scene01Promise && !forceRetry) return this.scene01Promise;
 
     this.scene01Promise = (async () => {
-      const [postFxMod, telemetryMod, camMod, uiMod, heroBundle] = await Promise.all([
+      // Let the opening text paint independently of WebGL and the 3D loaders.
+      const ui = import('../ui/uiController.js').then(({ initUI }) => {
+        if (!this.uiMounted) {
+          initUI({ eventBus: this.eventBus, i18n: this.i18n });
+          this.uiMounted = true;
+        }
+        if (onIntro) {
+          this.eventBus.emit('chapter:enter', { index: 0, loading: true });
+          onIntro();
+        }
+      });
+      const [postFxMod, telemetryMod, camMod, heroBundle] = await Promise.all([
         import('../core/opticalPostFX.js'),
         import('../core/telemetry.js'),
         import('../core/cameraManager.js'),
-        import('../ui/uiController.js'),
         STAGE_MANIFEST[0].load(),
+        ui,
       ]);
 
       if (!postFxMod.checkWebGLSupport()) {
@@ -115,16 +125,7 @@ class HyperbodyExperienceManager {
         this.opticalEngine.init(canvasEl, { startPaused: true });
       }
 
-      if (!this.uiMounted) {
-        uiMod.initUI({
-          stages: STAGE_MANIFEST,
-          eventBus: this.eventBus,
-          telemetry: this.telemetry,
-          cameraManager: this.cameraManager,
-          router: this.router,
-          i18n: this.i18n,
-        });
-
+      if (!this.eventsBound) {
         this.cameraManager.bindDOM({
           videoEl: document.getElementById('sharedWebcam'),
           overlayEl: document.getElementById('sharedOverlay'),
@@ -134,13 +135,8 @@ class HyperbodyExperienceManager {
         });
 
         this.bindExperienceEvents();
-        this.uiMounted = true;
       }
 
-      if (onIntro) {
-        this.eventBus.emit('chapter:enter', { index: 0, loading: true });
-        onIntro();
-      }
       const hero = await this.ensureStageMounted(0, heroBundle);
       await hero.ready;
       hero.update?.();
@@ -192,8 +188,9 @@ class HyperbodyExperienceManager {
     }
   }
 
-  schedulePriority2Queue() {
-    if (this.priority2Started) return;
+  preloadNext(stage) {
+    const next = STAGE_MANIFEST[stage.index + 1];
+    if (!next || this.instances.has(next.id) || this.stageLoadPromises.has(next.id)) return;
 
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const lowMemory = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;
@@ -201,33 +198,12 @@ class HyperbodyExperienceManager {
       return;
     }
 
-    this.priority2Started = true;
-    this.preloadCursor ??= 1;
-
     const loadNextIdle = () => {
-      if (!this.isActive || document.body.classList.contains('has-interlude')) {
-        this.priority2Started = false;
-        return;
-      }
-      if (this.preloadCursor >= STAGE_MANIFEST.length) return;
-      const idxToLoad = this.preloadCursor++;
-
-      const task = async () => {
-        try {
-          await this.ensureStageMounted(idxToLoad);
-        } catch (err) {
-          console.warn(`[OJO Priority 2] Adiando cena ${idxToLoad}:`, err);
-        }
-        setTimeout(() => {
-          if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(loadNextIdle, { timeout: 2200 });
-          } else {
-            loadNextIdle();
-          }
-        }, 420);
-      };
-
-      task();
+      if (!this.isActive || stage.id !== this.activeStage.id ||
+          document.body.classList.contains('has-interlude')) return;
+      this.ensureStageMounted(next.index).catch(error => {
+        console.warn('[OJO] Preload deferred', next.id, error);
+      });
     };
 
     if ('requestIdleCallback' in window) {
@@ -312,7 +288,7 @@ class HyperbodyExperienceManager {
       resume: () => {
         if (!this.isActive) return;
         instance?.resume?.();
-        this.schedulePriority2Queue();
+        this.preloadNext(stage);
       },
       deferred: false,
     };
@@ -352,6 +328,7 @@ class HyperbodyExperienceManager {
       direction,
       durationMs: this.OPTICAL_CONFIG.fallbackFadeOnly ? 360 : this.OPTICAL_CONFIG.durationMs,
       fallback: this.OPTICAL_CONFIG.fallbackFadeOnly,
+      textDepthZ: this.OPTICAL_CONFIG.textDepthZ,
     });
 
     this.opticalEngine.transitionTo(
