@@ -46,6 +46,8 @@ def blur(a):
 w = blur(weight)
 height = (blur(h*weight)/np.maximum(w,.01)).ravel()-.055
 height[w.ravel()<.09] = -.18
+# Suppress the four peaks wrapped from the opposite shore by np.roll.
+height.reshape(size, size)[-1, 125:149] = -.18
 color = blur(color*weight[:,None])/np.maximum(w,.01)
 color = np.clip((color*.67)**2.2, .003, .23)
 i = np.arange(size*size).reshape(size,size)[:-1,:-1].ravel()

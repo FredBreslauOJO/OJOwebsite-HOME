@@ -867,6 +867,11 @@ class OpticalPostFXEngine {
     }
 
     const sample = this.frameMonitor;
+    if (this.activeStageId === 'hand' && !sample && !document.hidden && !this.isTransitioning && dtMs < 1000) {
+      const history = this.handHistory ??= [];
+      history.push([now, dtMs]);
+      while (history[0][0] < now - 2000) history.shift();
+    } else if (this.handHistory?.length) this.handHistory.length = 0;
     const info = this.masterRenderer.info;
     const autoReset = info.autoReset;
     const draw = this.masterRenderer.renderBufferDirect;
@@ -892,7 +897,7 @@ class OpticalPostFXEngine {
         info.autoReset = autoReset;
       }
     }
-    if (sample) sample(now, dtMs, info, this.activeStageId, totals);
+    if (sample) sample(now, dtMs, info, this.activeStageId, totals, performance.now() - now);
   }
 
   renderCompositeFrame() {

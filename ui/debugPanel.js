@@ -32,9 +32,7 @@ function injectDebugStyles() {
       display: none;
       place-items: center;
       padding: 24px;
-      background: rgba(6, 8, 12, 0.68);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(6, 8, 12, 0.82);
       pointer-events: auto;
       box-sizing: border-box;
     }
@@ -359,6 +357,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
           <span class="ojo-m-badge">DEV CONSOLE · PRESSIONE [F9] OU [ESC] PARA FECHAR</span>
           <h2 class="ojo-debug-title">System & Calibration</h2>
           <div id="ojoPerf" style="font:11px/1.6 monospace; font-variant-numeric:tabular-nums"></div>
+          <button hidden type="button" class="ojo-dbg-btn" id="handProbe">Pausar detecção</button>
         </div>
         <div class="ojo-debug-header-actions">
           <button type="button" class="ojo-dbg-btn ojo-btn-inline" id="btnOpenMix">Áudio</button>
@@ -545,14 +544,29 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   let isOpen = false;
   const perf = overlay.querySelector('#ojoPerf');
   let frameTimes = [], lastStage;
-  function monitorFrame(now, dt, info, stage, totals) {
+  const probe = overlay.querySelector('#handProbe');
+  let baseline = '', handTimes = [], renderTimes = [];
+  function resetSamples() {
+    frameTimes = [];
+    handTimes = [];
+    renderTimes = [];
+    lastReport = performance.now();
+  }
+  probe.onclick = () => {
+    opticalEngine.pauseHandProbe = !opticalEngine.pauseHandProbe;
+    probe.textContent = opticalEngine.pauseHandProbe ? 'Retomar detecção' : 'Pausar detecção';
+    resetSamples();
+  };
+  function monitorFrame(now, dt, info, stage, totals, renderTime) {
     if (lastStage !== stage || document.hidden || dt > 1000) {
-      frameTimes = [];
+      resetSamples();
       lastStage = stage;
       return;
     }
+    renderTimes.push(renderTime);
     frameTimes.push(dt);
     if (now - lastReport < 650) return;
+    const seconds = (now - lastReport) / 1000;
     lastReport = now;
     const mean = frameTimes.reduce((sum, v) => sum + v, 0) / frameTimes.length;
     frameTimes.sort((a, b) => a - b);
@@ -568,7 +582,17 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
     perf.style.whiteSpace = 'pre-line';
     perf.textContent += '\nSplats ' + format(totals.splats) + ' · Jardim ' + format(totals.garden)
       + ' · Skin ' + format(totals.skin) + ' · Outros ' + format(totals.other);
+    probe.style.display = stage === 'hand' ? 'inline-block' : 'none';
+    probe.hidden = stage !== 'hand';
+    if (stage === 'hand') {
+      const avg = values => (values.reduce((a,b) => a+b, 0) / values.length).toFixed(1);
+      const detection = opticalEngine.pauseHandProbe ? 'pausada' : handTimes.length
+        ? Math.round(handTimes.length / seconds) + '/s · ' + avg(handTimes) + ' ms' : 'sem amostras';
+      perf.textContent += '\n' + baseline + 'Mão ' + detection + ' · Render CPU ' + avg(renderTimes) + ' ms';
+    }
     frameTimes = [];
+    handTimes = [];
+    renderTimes = [];
   }
   let lastReport = 0;
   mountAudioMixPanel(overlay, () => setOpen(false));
@@ -604,8 +628,13 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
     overlay.classList.remove('is-dof', 'is-grain', 'is-mix');
     dof.classList.remove('shown');
     isOpen = Boolean(nextState);
-    frameTimes = [];
-    lastReport = performance.now();
+    resetSamples();
+    const prior = opticalEngine.handHistory?.filter(([t]) => lastReport - t < 2000) || [];
+    baseline = prior.length > 4 ? 'Antes do F9 ' + Math.round(1000 * prior.length / prior.reduce((s, v) => s + v[1], 0)) + ' FPS · ' : '';
+    opticalEngine.recordHandTime = isOpen ? ms => handTimes.push(ms) : null;
+    opticalEngine.pauseHandProbe = false;
+    probe.textContent = 'Pausar detecção';
+    probe.style.display = 'none';
     perf.textContent = opticalEngine.isRunning ? 'Medindo…' : 'WebGL em pausa';
     opticalEngine.frameMonitor = isOpen ? monitorFrame : null;
     overlay.hidden = !isOpen;

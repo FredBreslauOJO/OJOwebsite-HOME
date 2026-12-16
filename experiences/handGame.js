@@ -2,6 +2,7 @@ import { createPuzzle, loadSculptures } from './newSenses.js';
 import { playPlatformSound, preloadPlatformSound, startHoldPulse } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
+import { opticalEngine } from '../core/opticalPostFX.js';
 
 class OneEuroFilter {
   constructor(minCutoff = 1.5, beta = 0.05) {
@@ -425,6 +426,19 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   let running = false;
   let cameraReady = false;
   let lastVideoTime = -1;
+  let nextDetection = 0, frameId = 0;
+  let videoFrameId = null, freshFrame = false;
+  function onVideoFrame() {
+    freshFrame = true;
+    videoFrameId = cameraManager.videoEl.requestVideoFrameCallback(onVideoFrame);
+  }
+  function stopFrames() {
+    cancelAnimationFrame(frameId);
+    if (videoFrameId !== null) cameraManager.videoEl.cancelVideoFrameCallback(videoFrameId);
+    videoFrameId = null;
+    freshFrame = false;
+    nextDetection = 0;
+  }
 
   async function activateHandTracking() {
     btnCam.disabled = true;
@@ -471,13 +485,22 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   const clock = new THREE.Clock();
   function loop() {
     if (!running || destroyed) return;
-    requestAnimationFrame(loop);
+    frameId = requestAnimationFrame(loop);
 
     const vid = cameraManager.videoEl;
-    if (!document.hidden && dragPointer === null && cameraReady && handLandmarker && vid && vid.readyState >= 2 && vid.currentTime !== lastVideoTime) {
+    if (cameraReady && vid?.requestVideoFrameCallback && videoFrameId === null) {
+      videoFrameId = vid.requestVideoFrameCallback(onVideoFrame);
+    }
+    const newFrame = videoFrameId === null ? vid?.currentTime !== lastVideoTime : freshFrame;
+    const paused = opticalEngine.pauseHandProbe && opticalEngine.frameMonitor;
+    if (!paused && !document.hidden && dragPointer === null && cameraReady && handLandmarker &&
+        vid && vid.readyState >= 2 && newFrame && performance.now() >= nextDetection - 2) {
+      freshFrame = false;
       lastVideoTime = vid.currentTime;
       const now = performance.now();
+      nextDetection = Math.max(now - 6, nextDetection) + 1000 / 30;
       const res = handLandmarker.detectForVideo(vid, now);
+      opticalEngine.recordHandTime?.(performance.now() - now);
       const lm2d = res.landmarks?.[0];
       const lmWorld = res.worldLandmarks?.[0];
       const side = res.handednesses?.[0]?.[0]?.categoryName || 'Right';
@@ -491,7 +514,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     }
 
     // Tolerate a few missed frames, including a stalled camera stream.
-    if (dragPointer === null && pinchState.grabbedObject && performance.now() - lastHandSeen > 550) loseHand();
+    if (!paused && dragPointer === null && pinchState.grabbedObject && performance.now() - lastHandSeen > 550) loseHand();
     const dt = Math.min(clock.getDelta(), 0.05);
     const alpha = 1 - Math.exp(-dt * 18);
     puzzle.update(dt, pinchState.grabbedObject, pinchState.hoveredObject);
@@ -527,6 +550,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       }
     },
     pause() {
+      stopFrames();
       clearTimeout(completionTimer);
       loseHand();
       running = false;
@@ -537,6 +561,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       cameraManager.hidePreview();
     },
     destroy() {
+      stopFrames();
       clearTimeout(completionTimer);
       controls.abort();
       puzzle.dispose();
