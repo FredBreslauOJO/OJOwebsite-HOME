@@ -1173,3 +1173,22 @@ body:has(#btnHandCam:disabled) #ojoActions[data-chapter="hand"] .ojo-cta-group,
 body:has(#btnFaceCam:disabled) #ojoActions[data-chapter="face"] .ojo-cta-group {
   display: none;
 }
+
+/* Crystal reading occupies the right column. */
+#ojoActions[data-chapter="token"] {
+  left: var(--ds-page-margin-x);
+  right: auto;
+  justify-items: start;
+}
+#ojoActions[data-chapter="token"] .ojo-circle-cta {
+  flex-direction: row;
+  text-align: left;
+}
+#ojoActions[data-chapter="token"] .ojo-sub-actions {
+  justify-content: flex-start;
+}
+
+/* Reserve the eight grid rows used by the webcam and its bottom margin. */
+body:has(#sharedCamBox.visible) #ojoActions:is([data-chapter="face"], [data-chapter="hand"]) {
+  bottom: calc(100dvh - (var(--vh-rows, 45) - 8) * var(--u, 1.25vw) + 20px);
+}

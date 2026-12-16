@@ -32,7 +32,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
   const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 40);
   const releaseStage = mountStage(scene, camera, 'face');
-  camera.position.set(0.06, 1.56, 1.18);
+  camera.position.set(0.06, 1.52, 1.18);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -58,7 +58,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   controls.enableZoom = false;
   controls.enablePan = false;
   camera.userData.focusTarget = controls.target;
-  controls.target.set(0, 1.54, 0);
+  controls.target.set(0, 1.50, 0);
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 
   let character = null;
@@ -78,8 +78,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       scene.add(character.root);
 
       const headPos = character.getBoneWorldPos('Head', new THREE.Vector3(0, 1.52, 0));
-      controls.target.set(headPos.x, headPos.y + 0.05, headPos.z);
-      camera.position.set(headPos.x + 0.05, headPos.y + 0.07, headPos.z + 1.08);
+      controls.target.set(headPos.x, headPos.y + 0.01, headPos.z);
+      camera.position.set(headPos.x + 0.05, headPos.y + 0.03, headPos.z + 1.08);
       renderer.render(scene, camera);
     })
     .catch((err) => {
