@@ -810,7 +810,9 @@ export function renderPortfolioView({
     const vid = mediaObj.el;
 
     if (shouldBeInEvidence) {
-      if (vid.preload === 'none') vid.preload = 'auto';
+      clearTimeout(mediaObj.releaseTimer);
+      mediaObj.releaseTimer = null;
+      mediaObj.load('auto');
 
       const wasInEvidence = mediaObj.inEvidence;
       mediaObj.inEvidence = !silentVideoOnly;
@@ -862,7 +864,9 @@ export function renderPortfolioView({
             });
             syncTopbarAudioState();
           })
-          .catch(() => {
+          .catch(error => {
+            // Leaving a slide aborts play(). Only an autoplay block needs a muted retry.
+            if (destroyed || !mediaObj.inEvidence || error.name !== 'NotAllowedError') return;
             userMuted = true;
             vid.muted = true;
             vid.volume = 0;
@@ -874,6 +878,17 @@ export function renderPortfolioView({
       return;
     }
 
+    if (vid.hasAttribute('src') && !mediaObj.releaseTimer &&
+        vid.parentElement?.matches('.pview-hero-slide:not(.is-active)')) {
+      mediaObj.releaseTimer = setTimeout(() => {
+        mediaObj.releaseTimer = null;
+        if (!mediaObj.inEvidence && !vid.parentElement?.classList.contains('is-active')) {
+          vid.pause();
+          vid.removeAttribute('src');
+          vid.load();
+        }
+      }, 900);
+    }
     if (!mediaObj.inEvidence && vid.paused) return;
     mediaObj.inEvidence = false;
     mediaObj.fadeTween?.kill();
@@ -1006,63 +1021,81 @@ export function renderPortfolioView({
     if (!mediaObj?.isVideo) return;
     mediaObj.fadeTween?.kill();
     clearTimeout(mediaObj.pauseTimer);
+    clearTimeout(mediaObj.releaseTimer);
+    clearTimeout(mediaObj.retryTimer);
+    mediaObj.inEvidence = false;
     mediaObj.el.pause();
     mediaObj.el.removeAttribute('src');
     mediaObj.el.load();
     allVideoControllers.delete(mediaObj);
   }
 
-  function createMediaWrapper(mediaSpec, { preloadMode = 'auto', mixChannel = 'cover' } = {}) {
-    if (!mediaSpec || mediaSpec.type === 'none' || !mediaSpec.src) return null;
+  function createMediaWrapper(mediaSpec, { project, preloadMode = 'auto', mixChannel = 'cover' } = {}) {
+    if (!mediaSpec?.src || mediaSpec.type === 'none') return null;
 
-    if (mediaSpec.type === 'video') {
-      const vid = document.createElement('video');
-      vid.muted = true;
-      vid.defaultMuted = true;
-      vid.loop = true;
-      vid.playsInline = true;
-      vid.preload = preloadMode;
-      vid.volume = 0;
-      if (mediaSpec.poster && preloadMode !== 'none') {
-        vid.poster = mediaSpec.poster;
-      }
-      vid.src = mediaSpec.src;
-
-      vid.addEventListener(
-        'loadedmetadata',
-        () => {
-          if (vid.paused && vid.currentTime === 0) vid.currentTime = 0.01;
-        },
-        { once: true }
-      );
-      vid.addEventListener('error', () => {
-        vid.style.visibility = 'hidden';
-      });
-
-      const controller = {
-        el: vid,
-        mixChannel,
-        isVideo: true,
-        inEvidence: false,
-        gainProxy: { vol: 0 },
-        fadeTween: null,
-        pauseTimer: null,
+    // Stay within this project if a file is unavailable or the codec is unsupported.
+    function projectImage(primary) {
+      const candidates = [...new Set([primary, mediaSpec.poster, project.hero?.poster,
+        ...project.gallery.filter(item => item.type === 'image').map(item => item.src),
+      ].filter(Boolean))];
+      const img = document.createElement('img');
+      img.decoding = 'async';
+      img.alt = '';
+      img.onerror = () => {
+        if (destroyed || !img.parentNode) return;
+        const next = candidates.shift();
+        if (next) img.src = next;
+        else {
+          img.onerror = null;
+          img.alt = i18n.resolve(project.title);
+          img.removeAttribute('src');
+        }
       };
-      allVideoControllers.add(controller);
-      return controller;
+      if (candidates.length) img.src = candidates.shift();
+      else img.alt = i18n.resolve(project.title);
+      return img;
     }
 
-    const img = document.createElement('img');
-    img.decoding = 'async';
-    img.src = mediaSpec.src;
-    img.alt = '';
-    img.addEventListener('error', () => {
-      img.style.visibility = 'hidden';
-    });
-    if (typeof img.decode === 'function') {
-      img.decode().catch(() => {});
+    if (mediaSpec.type !== 'video') {
+      return { el: projectImage(mediaSpec.src), isVideo: false };
     }
-    return { el: img, isVideo: false };
+
+    const vid = document.createElement('video');
+    vid.muted = vid.defaultMuted = vid.loop = vid.playsInline = true;
+    vid.volume = 0;
+    const controller = {
+      el: vid, mixChannel, isVideo: true, inEvidence: false,
+      gainProxy: { vol: 0 }, fadeTween: null, pauseTimer: null,
+      releaseTimer: null, retryTimer: null,
+      load(mode) {
+        vid.preload = mode;
+        if (mode === 'none' || vid.hasAttribute('src')) return;
+        if (mediaSpec.poster) vid.poster = mediaSpec.poster;
+        vid.src = mediaSpec.src;
+      },
+    };
+    allVideoControllers.add(controller);
+    let retried = false;
+    vid.addEventListener('error', () => {
+      if (destroyed || !allVideoControllers.has(controller) || !vid.hasAttribute('src')) return;
+      if (!retried && vid.error?.code === MediaError.MEDIA_ERR_NETWORK) {
+        retried = true;
+        controller.retryTimer = setTimeout(() => {
+          if (!vid.hasAttribute('src')) return;
+          vid.load();
+          syncAllVideoEvidence();
+        }, 450);
+        return;
+      }
+      const image = projectImage(mediaSpec.poster);
+      disposeMediaController(controller);
+      vid.replaceWith(image);
+      controller.el = image;
+      controller.isVideo = false;
+      syncTopbarAudioState();
+    });
+    controller.load(preloadMode);
+    return controller;
   }
 
   function updateWheelLabels() {
@@ -1129,7 +1162,7 @@ export function renderPortfolioView({
       slide.className = 'pview-hero-slide';
       slide.style.background = proj.hero?.fallbackGradient || '#0c1017';
 
-      const mediaObj = createMediaWrapper(proj.hero, {
+      const mediaObj = createMediaWrapper(proj.hero, { project: proj,
         preloadMode: idx === activeIndex ? 'auto' : 'none',
       });
       if (mediaObj) slide.appendChild(mediaObj.el);
@@ -1192,7 +1225,7 @@ export function renderPortfolioView({
         if (entry.mediaSig !== nextSig) {
           disposeMediaController(entry.mediaObj);
           entry.slide.innerHTML = '';
-          entry.mediaObj = createMediaWrapper(proj.hero, {
+          entry.mediaObj = createMediaWrapper(proj.hero, { project: proj,
             preloadMode: idx === activeIndex ? 'auto' : 'none',
           });
           if (entry.mediaObj) entry.slide.appendChild(entry.mediaObj.el);
@@ -1236,7 +1269,7 @@ export function renderPortfolioView({
       const isCurrent = i === activeIndex;
       slide.classList.toggle('is-active', isCurrent);
       if (isCurrent && mediaObj?.isVideo && mediaObj.el.preload === 'none') {
-        mediaObj.el.preload = 'metadata';
+        mediaObj.load('metadata');
       }
     });
 
@@ -1248,7 +1281,7 @@ export function renderPortfolioView({
       const isTarget = i === exitIdx;
       slide.classList.toggle('is-active', isTarget);
       if (isTarget && mediaObj?.isVideo && mediaObj.el.preload === 'none') {
-        mediaObj.el.preload = 'auto';
+        mediaObj.load('auto');
       }
     });
     updateSelectorCopyAndButtons(exitIdx);
@@ -1316,14 +1349,7 @@ export function renderPortfolioView({
   }
 
   function cleanupTunnelVideos() {
-    tunnelItemsDOM.forEach(({ mediaObj }) => {
-      if (mediaObj?.isVideo) {
-        mediaObj.fadeTween?.kill();
-        clearTimeout(mediaObj.pauseTimer);
-        mediaObj.el.pause();
-        allVideoControllers.delete(mediaObj);
-      }
-    });
+    tunnelItemsDOM.forEach(({ mediaObj }) => disposeMediaController(mediaObj));
   }
 
   function populateCaseDOM(proj, exitProj, { deferOffscreenGallery = false } = {}) {
@@ -1355,7 +1381,7 @@ export function renderPortfolioView({
         ensureLoaded() {
           if (entry.loaded || destroyed) return;
           entry.loaded = true;
-          const mObj = createMediaWrapper(itemSpec, { preloadMode: 'metadata', mixChannel: 'gallery' });
+          const mObj = createMediaWrapper(itemSpec, { project: proj, preloadMode: 'metadata', mixChannel: 'gallery' });
           if (mObj) {
             entry.mediaObj = mObj;
             wrap.insertBefore(mObj.el, dimEl);
@@ -1390,7 +1416,7 @@ export function renderPortfolioView({
       ensureLoaded() {
         if (portalEntry.loaded || destroyed) return;
         portalEntry.loaded = true;
-        const mObj = createMediaWrapper(exitProj.hero, { preloadMode: 'metadata' });
+        const mObj = createMediaWrapper(exitProj.hero, { project: exitProj, preloadMode: 'metadata' });
         if (mObj) {
           portalEntry.mediaObj = mObj;
           returnWrap.insertBefore(mObj.el, returnVignette);
@@ -1885,14 +1911,7 @@ export function renderPortfolioView({
     window.removeEventListener('keydown', onKeyDown);
     document.removeEventListener('visibilitychange', syncAllVideoEvidence);
 
-    allVideoControllers.forEach((vc) => {
-      vc.fadeTween?.kill();
-      clearTimeout(vc?.pauseTimer ?? null);
-      vc.el.pause();
-      vc.el.removeAttribute('src');
-      vc.el.load();
-    });
-    allVideoControllers.clear();
+    allVideoControllers.forEach(disposeMediaController);
   };
 
   cleanup.isPortfolioController = true;

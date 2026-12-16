@@ -15,6 +15,42 @@ export default {
     ],
     "videos": [
       "BMW.webm"
+    ],
+    "heroes": [
+      "hero-bmw.webm"
+    ]
+  },
+  "BMWAPP": {
+    "images": [
+      "BMWAPP_00000.webp",
+      "BMWAPP_00001.webp",
+      "BMWAPP_00002.webp",
+      "BMWAPP_00003.webp",
+      "BMWAPP_00004.webp",
+      "BMWAPP_00005.webp",
+      "BMWAPP_00006.webp",
+      "BMWAPP_00007.webp",
+      "BMWAPP_00008.webp"
+    ],
+    "videos": [
+      "BMWAPP.webm"
+    ],
+    "heroes": [
+      "hero-bmwapp.webm"
+    ]
+  },
+  "BMWCONFIGURATOR": {
+    "images": [
+      "BMWCONFIGURATOR-00000.webp",
+      "BMWCONFIGURATOR-00001.webp",
+      "BMWCONFIGURATOR-00002.webp",
+      "BMWCONFIGURATOR-00003.webp"
+    ],
+    "videos": [
+      "BMWCONFIGURATOR.webm"
+    ],
+    "heroes": [
+      "hero-bmwconfigurator.webm"
     ]
   },
   "CANNYON": {
@@ -30,6 +66,9 @@ export default {
     ],
     "videos": [
       "canyon.webm"
+    ],
+    "heroes": [
+      "hero-canyon.webm"
     ]
   },
   "DEECEE": {
@@ -43,6 +82,9 @@ export default {
     "videos": [
       "deecee-1.webm",
       "deecee-2.webm"
+    ],
+    "heroes": [
+      "hero-deecee.webm"
     ]
   },
   "DEVENIR": {
@@ -57,6 +99,9 @@ export default {
       "devenir-0.webm",
       "devenir-1.webm",
       "devenir-2.webm"
+    ],
+    "heroes": [
+      "hero-devenir.webm"
     ]
   },
   "FERRERO": {
@@ -70,6 +115,25 @@ export default {
     ],
     "videos": [
       "ferrero.webm"
+    ],
+    "heroes": [
+      "hero-ferrero.webm"
+    ]
+  },
+  "HERE": {
+    "images": [
+      "HERE_00000.webp",
+      "HERE_00001.webp",
+      "HERE_00002.webp",
+      "HERE_00003.webp",
+      "HERE_00004.webp"
+    ],
+    "videos": [
+      "HERE_1.webm",
+      "HERE_2.webm"
+    ],
+    "heroes": [
+      "hero-here.webm"
     ]
   },
   "HUBLOT": {
@@ -83,6 +147,9 @@ export default {
     ],
     "videos": [
       "hublot.webm"
+    ],
+    "heroes": [
+      "hero-hublot.webm"
     ]
   },
   "IM": {
@@ -97,6 +164,23 @@ export default {
     ],
     "videos": [
       "immotors.webm"
+    ],
+    "heroes": [
+      "hero-IM.webm"
+    ]
+  },
+  "MERKLE-AR": {
+    "images": [
+      "MERKLEAR_000000.webp",
+      "MERKLEAR_00001.webp",
+      "MERKLEAR_00002.webp",
+      "MERKLEAR_00003.webp"
+    ],
+    "videos": [
+      "merke-ar.webm"
+    ],
+    "heroes": [
+      "hero-merklear.webm"
     ]
   },
   "MERKLEEXP": {
@@ -110,6 +194,9 @@ export default {
     ],
     "videos": [
       "merkle-exp.webm"
+    ],
+    "heroes": [
+      "hero-merke-exp.webm"
     ]
   },
   "MONTBLANC": {
@@ -124,6 +211,9 @@ export default {
     ],
     "videos": [
       "montblanc.webm"
+    ],
+    "heroes": [
+      "hero-montblanc.webm"
     ]
   },
   "NESPRESSO": {
@@ -141,6 +231,9 @@ export default {
     ],
     "videos": [
       "nespresso.webm"
+    ],
+    "heroes": [
+      "hero-nespresso.webm"
     ]
   },
   "PLANEAVIATION": {
@@ -155,6 +248,24 @@ export default {
     ],
     "videos": [
       "plane.webm"
+    ],
+    "heroes": [
+      "hero-plane.webm"
+    ]
+  },
+  "SCHOTT": {
+    "images": [
+      "SCHOTT_00000.webp",
+      "SCHOTT_00001.webp",
+      "SCHOTT_00002.webp",
+      "SCHOTT_00003.webp",
+      "SCHOTT_00004.webp"
+    ],
+    "videos": [
+      "SCHOTT.webm"
+    ],
+    "heroes": [
+      "hero-schott.webm"
     ]
   },
   "SIEMENS": {
@@ -170,6 +281,25 @@ export default {
     ],
     "videos": [
       "siemens.webm"
+    ],
+    "heroes": [
+      "hero-siemens.webm"
+    ]
+  },
+  "SUBWAY": {
+    "images": [
+      "SUBWAY_00000.webp",
+      "SUBWAY_00001.webp",
+      "SUBWAY_00002.webp",
+      "SUBWAY_00003.webp",
+      "SUBWAY_00004.webp",
+      "SUBWAY_00005.webp"
+    ],
+    "videos": [
+      "subway.webm"
+    ],
+    "heroes": [
+      "hero-subway.webm"
     ]
   }
 };

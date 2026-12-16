@@ -428,7 +428,7 @@ function createEditorialEntry(folderName, idx = 0) {
 function createBaselineEntry(folder, idx) {
   const entry = createEditorialEntry(folder, idx);
   const files = caseMedia[folder];
-  if (!files) return entry;
+  if (!files) return { ...entry, hasCase: false };
   const path = (dir, name) => './assets/Cases/' + folder + '/' + dir + '/' + encodeURIComponent(name);
   const poster = files.images.length ? path('images', files.images[0]) : '';
   const gallery = [
@@ -441,12 +441,14 @@ function createBaselineEntry(folder, idx) {
       en: entry.title.en + ' · ' + number,
     }};
   });
-  if (!gallery.length) return entry;
+  const cover = files.heroes?.[0];
+  const hero = cover ? { type: 'video', src: path('heroVideo', cover), poster } : gallery[0];
+  if (!hero) return { ...entry, hasCase: false };
   return {
     ...entry,
     hasCase: true,
     selectorBrief: entry.hasCase ? entry.selectorBrief : entry.scope,
-    hero: { ...gallery[0], fallbackGradient: entry.hero.fallbackGradient },
+    hero: { ...hero, fallbackGradient: entry.hero.fallbackGradient },
     gallery,
   };
 }
@@ -682,8 +684,10 @@ async function loadFolderCaseData(folderName, idx) {
 
   const explicitNoHeroVideo =
     mediaSec && /^(nenhum|none|-)$/i.test(String(mediaSec.HERO_VIDEO || '').trim());
-  const resolvedHeroVideo = explicitNoHeroVideo ? '' : heroVidUrl || caseVideos[0] || '';
-  const resolvedHeroPoster = heroPosterUrl || finalImages[0] || '';
+  // Keep editorial choices, but prefer a dedicated preview to the full film.
+  const indexedHero = baseEntry.hero.type === 'video' ? baseEntry.hero.src : '';
+  const resolvedHeroVideo = explicitNoHeroVideo ? '' : heroVidUrl || indexedHero || caseVideos[0] || '';
+  const resolvedHeroPoster = heroPosterUrl || finalImages[0] || baseEntry.hero.poster || '';
 
   let heroSpec;
   if (resolvedHeroVideo) {
