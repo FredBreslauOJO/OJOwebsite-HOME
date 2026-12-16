@@ -276,7 +276,7 @@ class HyperbodyExperienceManager {
       (e) => {
         if (!this.isActive) return;
         if (e.target.closest('.ojo-drawer') || e.target.closest('#ojoDebugModal')) return;
-        if (e.ctrlKey || this.opticalEngine.isTransitioning) return;
+        if (document.body.classList.contains('has-interlude') || e.ctrlKey || this.opticalEngine.isTransitioning) return;
         this.eventBus.emit('stage:wheel', {
           stageId: this.activeStage.id,
           index: this.activeStage.index,
@@ -299,6 +299,17 @@ class HyperbodyExperienceManager {
       requestAnimationFrame(tickTelemetry);
     };
     tickTelemetry();
+  }
+
+  enterChapter(stage, instance) {
+    const entry = {
+      index: stage.index,
+      cameraActive: Boolean(this.cameraManager?.stream),
+      resume: () => { if (this.isActive) instance?.resume?.(); },
+      deferred: false,
+    };
+    this.eventBus.emit('chapter:enter', entry);
+    if (!entry.deferred) entry.resume();
   }
 
   async navigateToIndex(rawIndex) {
@@ -325,7 +336,7 @@ class HyperbodyExperienceManager {
     const direction = nextStage.index > prevStage.index ? 1 : -1;
 
     nextEl?.classList.add('is-transition-target', 'is-running');
-    nextInst?.resume?.();
+    this.enterChapter(nextStage, nextInst);
 
     this.eventBus.emit('transition:start', {
       from: prevStage,
@@ -363,7 +374,7 @@ class HyperbodyExperienceManager {
     const activeInst = await this.ensureStageMounted(this.activeStage.index);
     this.opticalEngine.onResize();
     this.opticalEngine.setActive(true);
-    activeInst?.resume?.();
+    this.enterChapter(this.activeStage, activeInst);
 
     this.eventBus.emit('stage:active', this.activeStage);
     this.schedulePriority2Queue();
@@ -372,6 +383,7 @@ class HyperbodyExperienceManager {
   suspend() {
     if (!this.isActive) return;
     this.isActive = false;
+    this.eventBus.emit('chapter:cancel');
 
     const currentEl = document.getElementById(this.activeStage.domId);
     currentEl?.classList.remove('is-running');

@@ -1093,3 +1093,83 @@
   .ojo-ft-top { flex-direction: column; gap: 20px; }
   .ojo-ft-grid { grid-template-columns: 1fr 1fr; gap: 20px; }
 }
+/* Chapter interludes sit below the wave navigation and the global header. */
+#ojoInterlude {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(78px, 4 * var(--u)) max(52px, 6 * var(--u));
+  background: #100f0e;
+  color: #fff;
+  --ojo-ink: #fff;
+  --ojo-muted: #f4f0e9;
+  --ojo-line: #ffffff52;
+  pointer-events: auto;
+}
+#ojoInterlude[hidden], #ojoInterlude [hidden], #ojoActions[hidden],
+#ojoActions [hidden], #ojoActions .ojo-sub-actions:empty { display: none; }
+#ojoInterlude .ojo-editorial {
+  position: static;
+  translate: none;
+  margin: auto;
+  width: min(100%, 44rem);
+  max-width: none;
+  text-align: center;
+  pointer-events: auto;
+}
+#ojoInterlude .ojo-eyebrow, .interlude-choices {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: max(12px, .65 * var(--u));
+}
+#ojoInterlude .ojo-eyebrow::after {
+  content: '';
+  width: clamp(32px, calc(2.5 * var(--u)), 80px);
+  height: 1px;
+  background: var(--ds-rule);
+}
+#ojoInterlude p {
+  max-width: min(54ch, 100%);
+  margin-inline: auto;
+  text-wrap: balance;
+}
+#ojoInterlude .ojo-concept { line-height: 1.55; }
+.interlude-choices { flex-wrap: wrap; margin-top: clamp(24px, 4vh, 54px); }
+.interlude-choices button { min-height: 42px; padding-inline: 24px; }
+.interlude-choices button:first-child, .interlude-choices button:only-child,
+#ojoEnable[hidden] + button { background: #f4f0e9; color: #100f0e; }
+@keyframes chapter-in {
+  from { visibility: hidden; opacity: 0; transform: translateY(12px); }
+  to { visibility: visible; opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ojoInterlude .ojo-editorial > * { animation: chapter-in .72s .22s both; }
+  #ojoInterlude .ojo-body { animation-delay: .44s; }
+  #ojoInterlude .ojo-concept { animation-delay: 1s; }
+  #ojoInterlude .interlude-choices { animation-delay: 1.35s; }
+}
+#ojoActions {
+  position: fixed;
+  bottom: max(64px, 3 * var(--u));
+  right: max(162px, var(--ds-page-margin-x));
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+  max-width: 30vw;
+}
+#ojoActions .ojo-sub-actions { margin: 0; justify-content: flex-end; }
+#ojoActions .ojo-cta-group { height: auto; }
+#ojoActions .ojo-circle-cta { text-align: right; flex-direction: row-reverse; }
+@media (max-width: 860px) {
+  #ojoActions { max-width: 84vw; bottom: 98px; }
+}
+
+body:has(#btnHandCam:disabled) #ojoActions[data-chapter="hand"] .ojo-cta-group,
+body:has(#btnFaceCam:disabled) #ojoActions[data-chapter="face"] .ojo-cta-group {
+  display: none;
+}

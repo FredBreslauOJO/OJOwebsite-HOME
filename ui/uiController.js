@@ -20,22 +20,30 @@ export function initUI({ eventBus, i18n }) {
 
   root.innerHTML = `
     <div class="ojo-ui" id="ojoUiShell" data-theme="light">
+      <div id="ojoInterlude" hidden aria-labelledby="ojoTitle" role="region">
+        <section class="ojo-editorial" id="ojoEditorial">
+          <div class="ojo-eyebrow">
+            <span class="ojo-eyebrow-line"></span>
+            <span id="ojoEyebrowText"></span>
+          </div>
+
+          <h1 class="ojo-title" id="ojoTitle"></h1>
+          <p class="ojo-body" id="ojoBody"></p>
+          <p class="ojo-concept" id="ojoReflectionQuestion"></p>
+
+          <div class="interlude-choices">
+            <button type="button" class="ojo-pill-btn" id="ojoEnable"></button>
+            <button type="button" class="ojo-pill-btn" id="ojoEnter"></button>
+          </div>
+        </section>
+      </div>
       <div class="ojo-z-stage" id="ojoZStage">
         <div class="ojo-rings-wrap" id="ojoRings">
           <div class="ojo-ring ojo-ring-outer"></div>
           <div class="ojo-ring ojo-ring-inner"></div>
         </div>
 
-        <section class="ojo-editorial" id="ojoEditorial">
-          <div class="ojo-eyebrow ojo-z-item">
-            <span class="ojo-eyebrow-line"></span>
-            <span id="ojoEyebrowText"></span>
-          </div>
-
-          <h1 class="ojo-title ojo-z-item" id="ojoTitle"></h1>
-          <p class="ojo-body ojo-z-item" id="ojoBody"></p>
-          <p class="ojo-concept ojo-z-item" id="ojoReflectionQuestion"></p>
-
+        <section class="ojo-actions" id="ojoActions">
           <div class="ojo-cta-group ojo-z-item">
             <button type="button" class="ojo-circle-cta" id="ojoPrimaryCta">
               <span class="ojo-circle-icon">${HARPOON_ARROW_SVG}</span>
@@ -135,6 +143,85 @@ export function initUI({ eventBus, i18n }) {
 
   // Estado específico do Ato 4 (Devir): 'idle' -> 'following' -> 'released'
   let becomingState = 'idle';
+
+  const interlude = document.getElementById('ojoInterlude');
+  const enable = document.getElementById('ojoEnable');
+  const enter = document.getElementById('ojoEnter');
+  const stageUI = document.getElementById('ojoZStage');
+  let entry = null;
+  let advanceTimer;
+
+  function setCopy(ch) {
+    eyebrowEl.textContent = ch.eyebrow;
+    titleEl.textContent = ch.title;
+    bodyEl.textContent = ch.body;
+    reflectionEl.textContent = ch.concept;
+  }
+
+  function renderEntry() {
+    const ch = resolveLocalizedChapter(UI_CHAPTERS[entry.index]);
+    const pt = String(i18n.lang || i18n.locale || 'pt').startsWith('pt');
+    const camera = ['face', 'hand'].includes(ch.id) && !entry.cameraActive;
+    setCopy(ch);
+    enable.hidden = !camera && ch.id !== 'marionette';
+    enable.textContent = ch.ctaLabel;
+    enter.textContent = camera && ch.id === 'hand'
+      ? (pt ? 'Usar mouse' : 'Use mouse')
+      : camera ? (pt ? 'Entrar sem câmera' : 'Enter without camera')
+      : (pt ? 'Entrar' : 'Enter');
+    clearTimeout(advanceTimer);
+    if (!camera && !prefersReducedMotion) {
+      const words = (ch.body + ' ' + ch.concept).trim().split(/\s+/).length;
+      advanceTimer = setTimeout(() => finishEntry(), Math.max(7000, 1500 + words * 285));
+    }
+  }
+
+  function clearEntry() {
+    clearTimeout(advanceTimer);
+    entry = null;
+    stageUI.inert = false;
+    document.body.classList.remove('has-interlude');
+    interlude.hidden = true;
+    gsap.killTweensOf(interlude);
+  }
+
+  function finishEntry(activate = false) {
+    if (!entry) return;
+    const pending = entry;
+    const ch = UI_CHAPTERS[pending.index];
+    clearEntry();
+    pending.resume();
+    if (activate) document.querySelector(ch.ctaAction.slice(6))?.click();
+    shell.dataset.theme = document.body.dataset.cursorTheme = ch.theme;
+    eventBus.emit('topbar:theme', { theme: ch.theme });
+    if (!prefersReducedMotion) {
+      interlude.hidden = false;
+      interlude.inert = true;
+      gsap.to(interlude, { opacity: 0, duration: .52, onComplete: () => { interlude.hidden = true; } });
+    }
+  }
+
+  enter.onclick = () => finishEntry();
+  enable.onclick = () => finishEntry(true);
+  interlude.addEventListener('focusin', () => clearTimeout(advanceTimer));
+  eventBus.on('chapter:cancel', clearEntry);
+  eventBus.on('chapter:enter', pending => {
+    clearEntry();
+    if (UI_CHAPTERS[pending.index].hideEditorialHud) return;
+    entry = pending;
+    pending.deferred = true;
+    stageUI.inert = true;
+    interlude.inert = false;
+    document.body.classList.add('has-interlude');
+    shell.dataset.theme = document.body.dataset.cursorTheme = 'dark';
+    eventBus.emit('topbar:theme', { theme: 'dark' });
+    renderEntry();
+    // Restart the stagger even when jumping directly between two cards.
+    void interlude.offsetWidth;
+    interlude.hidden = false;
+    interlude.scrollTop = 0;
+    gsap.fromTo(interlude, { opacity: 0 }, { opacity: 1, duration: prefersReducedMotion ? 0 : .36 });
+  });
 
   initUIAudio({ eventBus });
 
@@ -288,7 +375,7 @@ export function initUI({ eventBus, i18n }) {
       becomingState = 'idle';
     }
 
-    const theme = ch.theme || 'dark';
+    const theme = entry ? 'dark' : ch.theme || 'dark';
     shell.dataset.theme = theme;
     shell.classList.toggle('is-footer-view', Boolean(ch.hideEditorialHud));
 
@@ -297,11 +384,11 @@ export function initUI({ eventBus, i18n }) {
       eventBus.emit('topbar:theme', { theme });
     }
 
-    eyebrowEl.textContent = ch.eyebrow;
-    titleEl.textContent = ch.title;
-
-    bodyEl.textContent = ch.body;
-    reflectionEl.textContent = ch.concept;
+    if (!entry) setCopy(ch);
+    const actions = document.getElementById('ojoActions');
+    actions.hidden = ['hero', 'concept', 'footer'].includes(ch.id);
+    ctaBtn.parentElement.hidden = ch.id === 'marionette';
+    actions.dataset.chapter = ch.id;
     ctaLabel.textContent = ch.ctaLabel;
 
     subActionsEl.innerHTML = '';
@@ -358,13 +445,14 @@ export function initUI({ eventBus, i18n }) {
 
   i18n.onChange(() => {
     populateChapterDOM(activeChapterIndex);
+    if (entry) renderEntry();
     i18n.translateDOM(root);
   });
 
   eventBus.on('stage:active', ({ index }) => {
     if (typeof index === 'number') {
       if (document.body.classList.contains('is-experience-route')) {
-        const theme = UI_CHAPTERS[index]?.theme || 'dark';
+        const theme = entry ? 'dark' : UI_CHAPTERS[index]?.theme || 'dark';
         document.body.dataset.cursorTheme = theme;
         eventBus.emit('topbar:theme', { theme });
         if (loadedVideoSrc && !currentChapter.hideEditorialHud) {

@@ -313,7 +313,7 @@ function getInstitutionalZTargets() {
 
 function syncExperienceTheme(manager) {
   const stageIdx = manager?.activeStage?.index ?? 0;
-  const chTheme = UI_CHAPTERS[stageIdx]?.theme || 'dark';
+  const chTheme = document.body.classList.contains('has-interlude') ? 'dark' : UI_CHAPTERS[stageIdx]?.theme || 'dark';
   globalTopbar.setTheme(chTheme);
   document.body.dataset.cursorTheme = chTheme;
 }
