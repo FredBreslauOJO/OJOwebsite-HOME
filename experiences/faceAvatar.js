@@ -172,23 +172,53 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   const filteredPose = new THREE.Vector3();
   const sample = new THREE.Vector3();
   const explored = new Float32Array(6);
-  function syncGain(yaw, pitch, roll, jaw, brow, dt) {
+  const AXIS_SPECS = [
+    { axis: 0, sign: 1, min: 0.11, max: 0.42, weight: 20 },
+    { axis: 0, sign: -1, min: 0.11, max: 0.42, weight: 20 },
+    { axis: 1, sign: 1, min: 0.08, max: 0.25, weight: 15 },
+    { axis: 1, sign: -1, min: 0.08, max: 0.25, weight: 15 },
+    { axis: 2, sign: 1, min: 0.08, max: 0.25, weight: 15 },
+    { axis: 2, sign: -1, min: 0.08, max: 0.25, weight: 15 },
+  ];
+
+  function getActiveHintKey() {
+    if (!cameraReady) return 'chapters.c03.metricHint';
+    const done = (idx) => explored[idx] >= 0.9;
+    const yaw0 = done(0), yaw1 = done(1);
+    if (!yaw0 && !yaw1) return 'chapters.c03.hintYawBoth';
+    if (!yaw0 || !yaw1) return 'chapters.c03.hintYawOther';
+
+    const pitch0 = done(2), pitch1 = done(3);
+    if (!pitch0 && !pitch1) return 'chapters.c03.hintPitchBoth';
+    if (!pitch0 || !pitch1) return 'chapters.c03.hintPitchOther';
+
+    const roll0 = done(4), roll1 = done(5);
+    if (!roll0 && !roll1) return 'chapters.c03.hintRollBoth';
+    if (!roll0 || !roll1) return 'chapters.c03.hintRollOther';
+
+    return 'chapters.c03.hintDone';
+  }
+
+  function updateDirectionalSync(yaw, pitch, roll, dt) {
     sample.set(yaw, pitch, roll);
     const alpha = 1 - Math.exp(-dt * 8);
-    const speed = filteredPose.distanceTo(sample) * alpha / dt;
+    const speed = filteredPose.distanceTo(sample) * alpha / Math.max(dt, 1e-4);
     filteredPose.lerp(sample, alpha);
-    // Reward new angles in either direction, without requiring any specific pose.
-    let discovery = 0;
-    for (let axis = 0; axis < 3; axis++) {
-      const angle = filteredPose.getComponent(axis);
-      const index = axis * 2 + Number(angle < 0);
-      const extent = THREE.MathUtils.smoothstep(Math.abs(angle), .055, axis === 0 ? .5 : .34);
-      discovery += Math.max(0, extent - explored[index]);
-      explored[index] = Math.max(extent, explored[index]);
+
+    // Exige movimento calmo e intencional em cada direção (sem ganho passivo por tempo).
+    const calm = 1 - 0.65 * THREE.MathUtils.smoothstep(speed, 0.85, 2.2);
+    let total = 0;
+    for (let k = 0; k < AXIS_SPECS.length; k++) {
+      const spec = AXIS_SPECS[k];
+      const val = filteredPose.getComponent(spec.axis) * spec.sign;
+      const targetReach = val > spec.min ? THREE.MathUtils.smoothstep(val, spec.min, spec.max) : 0;
+      if (targetReach > explored[k]) {
+        explored[k] = Math.min(targetReach, explored[k] + dt * 0.55 * calm);
+        if (explored[k] >= 0.96) explored[k] = 1;
+      }
+      total += explored[k] * spec.weight;
     }
-    const motion = THREE.MathUtils.smoothstep(speed, .065, .65);
-    const expression = Math.min(1, jaw + brow);
-    return dt * (4 + 6 * motion + 2 * expression) + 5 * discovery;
+    return Math.min(100, total);
   }
 
   function updateAvatar(matData, shapes, dt) {
@@ -218,9 +248,10 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     stats.maxExpr  = Math.max(stats.maxExpr, jawOpen, browUp);
 
     if (!stats.completedOnce) {
-      stats.syncProgress = Math.min(100, stats.syncProgress + syncGain(yaw, pitch, roll, jawOpen, browUp, dt));
+      stats.syncProgress = updateDirectionalSync(yaw, pitch, roll, dt);
       const pct = Math.floor(stats.syncProgress);
       syncPctEl.textContent = String(pct);
+      syncPctEl.dataset.hintKey = getActiveHintKey();
       syncBarEl.style.width = `${pct}%`;
 
       if (stats.syncProgress >= 100) {
@@ -301,6 +332,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       await cameraManager.startStream();
       if (!running) return;
       cameraReady = true;
+      syncPctEl.dataset.hintKey = getActiveHintKey();
       btnCam.textContent = 'Câmera Ativa';
       btnCalib.disabled = false;
       if (running) cameraManager.showPreview('Ato II · Rosto');
@@ -315,10 +347,16 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
   btnCam.addEventListener('click', activateFaceTracking);
   btnCalib.addEventListener('click', () => {
-    if (latestRawQuat) neutralInvQuat = latestRawQuat.clone().invert();
+    if (latestRawQuat) {
+      neutralInvQuat = latestRawQuat.clone().invert();
+      filteredPose.set(0, 0, 0);
+    }
   });
   window.addEventListener('keydown', (e) => {
-    if (running && e.code === 'Space' && latestRawQuat) neutralInvQuat = latestRawQuat.clone().invert();
+    if (running && e.code === 'Space' && latestRawQuat) {
+      neutralInvQuat = latestRawQuat.clone().invert();
+      filteredPose.set(0, 0, 0);
+    }
   });
 
   container.querySelector('#btnFaceSkip').addEventListener('click', () => {
@@ -416,6 +454,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
         filteredPose.setScalar(0);
         neutralInvQuat = null;
         syncPctEl.textContent = '0';
+        delete syncPctEl.dataset.hintKey;
         syncBarEl.style.width = '0%';
         statusText.textContent = 'Vire o rosto devagar para sincronizar.';
       }

@@ -602,10 +602,16 @@ export function initUI({ eventBus, i18n }) {
   });
 
   function updateMetric() {
-    const { liveMetricSelector, liveMetricTemplate, metricMax } = currentChapter;
+    const { liveMetricSelector, liveMetricTemplate, metricMax, metricHint } = currentChapter;
     const source = liveMetricSelector && document.querySelector(liveMetricSelector);
     metricEl.hidden = !source;
     if (!source) return;
+    const hintKey = source.dataset?.hintKey;
+    const nextHint = hintKey ? i18n.t(hintKey) : metricHint || '';
+    if (metricCaption.textContent !== nextHint) {
+      metricCaption.textContent = nextHint;
+      metricCaption.hidden = !nextHint;
+    }
     const raw = source.textContent.trim();
     const [label, value] = liveMetricTemplate.replace('{val}', raw).split(' · ');
     if (metricValue.textContent === value && metricLabel.textContent === label) return;
