@@ -4,8 +4,6 @@ import {
   DEFAULT_PORTFOLIO_SLUG,
   getEnabledCases,
   findCaseIndexBySlug,
-  hydrateCasesFromFolders,
-  onCasesHydrated,
 } from './casesCatalog.js';
 import { eventBus } from '../core/eventBus.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
@@ -430,9 +428,7 @@ export function renderPortfolioView({
     setTimeout(ensureSwooshLoaded, 1200);
   }
 
-  hydrateCasesFromFolders();
-
-  let projects = getPublishedProjects(getEnabledCases());
+  const projects = getPublishedProjects(getEnabledCases());
   const defaultIdx = Math.max(0, findCaseIndexBySlug(DEFAULT_PORTFOLIO_SLUG, projects));
   const requestedIdx = findCaseIndexBySlug(initialSlug, projects);
   const startIndex = requestedIdx >= 0 ? requestedIdx : defaultIdx;
@@ -1172,7 +1168,6 @@ export function renderPortfolioView({
         slide,
         mediaObj,
         idx,
-        mediaSig: `${proj.hero?.type || 'none'}:${proj.hero?.src || ''}:${proj.hero?.poster || ''}`,
       };
     });
 
@@ -1200,62 +1195,6 @@ export function renderPortfolioView({
     updateWheelLabels();
     applyActiveProjectHero(activeIndex, true);
     renderWheelGeometry(activeIndex, false);
-  }
-
-  function syncCatalogUpdates(nextProjects) {
-    if (destroyed) return;
-    const currentFolder = projects[activeIndex]?.folder;
-    projects = getPublishedProjects(nextProjects);
-
-    if (currentFolder) {
-      const sameFolderIdx = projects.findIndex((p) => p.folder === currentFolder);
-      if (sameFolderIdx >= 0) activeIndex = sameFolderIdx;
-    }
-    activeIndex = clamp(activeIndex, 0, Math.max(0, projects.length - 1));
-
-    if (heroSlides.length !== projects.length) {
-      wheelStepper.resetTo(activeIndex, Math.max(0, projects.length - 1));
-      buildSelectorAndHeroes();
-    } else {
-      projects.forEach((proj, idx) => {
-        const entry = heroSlides[idx];
-        if (!entry) return;
-        entry.slide.style.background = proj.hero?.fallbackGradient || '#0c1017';
-        const nextSig = `${proj.hero?.type || 'none'}:${proj.hero?.src || ''}:${proj.hero?.poster || ''}`;
-        if (entry.mediaSig !== nextSig) {
-          disposeMediaController(entry.mediaObj);
-          entry.slide.innerHTML = '';
-          entry.mediaObj = createMediaWrapper(proj.hero, { project: proj,
-            preloadMode: idx === activeIndex ? 'auto' : 'none',
-          });
-          if (entry.mediaObj) entry.slide.appendChild(entry.mediaObj.el);
-          entry.mediaSig = nextSig;
-        }
-      });
-
-      wheelStepper.state.maxIndex = Math.max(0, projects.length - 1);
-      updateWheelLabels();
-      updateSelectorCopyAndButtons(activeIndex);
-      renderWheelGeometry(wheelStepper.state.pos, wheelStepper.state.isSnapping);
-    }
-
-    const activeProj = projects[activeIndex];
-    if (mode === 'case' && activeProj?.hasCase) {
-      const exitProj = projects[nextExitProjectIndex] || activeProj;
-      if (caseStepper.state.anchor === 0) {
-        populateCaseDOM(activeProj, exitProj, { deferOffscreenGallery: false });
-        renderCaseFrame(0);
-      } else {
-        updateCaseCopyOnly(activeProj);
-      }
-    } else if (mode === 'selector' && initialSlug && activeProj?.hasCase) {
-      const requestedMatch = findCaseIndexBySlug(initialSlug, projects);
-      if (requestedMatch === activeIndex) {
-        enterCaseSeamless({ pushUrl: false, fromRoulette: false, immediate: true });
-      }
-    }
-
-    syncAllVideoEvidence();
   }
 
   function applyActiveProjectHero(nextIdx, force = false) {
@@ -1819,10 +1758,6 @@ export function renderPortfolioView({
   window.addEventListener('keydown', onKeyDown);
   document.addEventListener('visibilitychange', syncAllVideoEvidence);
 
-  const offCatalogHydrate = onCasesHydrated((updatedList) => {
-    syncCatalogUpdates(updatedList);
-  });
-
   const offLang = i18n.onChange(() => {
     updateWheelLabels();
     updateSelectorCopyAndButtons(activeIndex);
@@ -1896,7 +1831,6 @@ export function renderPortfolioView({
     destroyed = true;
     offMix();
     offMasterVolBus();
-    offCatalogHydrate();
     clearTransitionTimers();
     topbar?.setAudioControl({ visible: false, onToggle: null, onVolumeChange: null });
     offLang();

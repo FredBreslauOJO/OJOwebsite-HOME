@@ -1,9 +1,8 @@
 [CONFIG]
 SLUG: im-motors
 ATIVO: SIM
-CLIENTE: IM MOTORS
+CLIENTE: IM Motors
 ANO: 2024
-GRADIENTE_FUNDO: radial-gradient(circle at 70% 45%, #1d2633 0%, #090c12 100%)
 
 [MIDIA]
 # HERO_VIDEO busca na subpasta heroVideo/ (ex: hero.mp4). Vazio = usa o 1º vídeo do case.
@@ -19,32 +18,32 @@ PT: IM Motors
 EN: IM Motors
 
 [ESCOPO]
-PT: Naming e identidade visual
-EN: Naming and visual identity
+PT: Estratégia de marca, naming, identidade visual e interfaces
+EN: Brand strategy, naming, visual identity and interface design
 
 [RESUMO_ROLETA]
-PT: De “I AM” a IM Motors.
-EN: From “I AM” to IM Motors.
+PT: Da expressão “I AM” ao nome e às interfaces da IM Motors.
+EN: From “I AM” to the name and interfaces of IM Motors.
 
 [CAPA_INTRO]
-PT: Criamos o nome e a identidade de uma marca de veículos elétricos a partir da ideia de espaço pessoal.
-EN: We named and designed an electric vehicle brand around the idea of personal space.
+PT: Criamos o conceito, o nome e a identidade visual da IM Motors. Em parceria com a equipe na China, levamos essa identidade para as interfaces dos veículos.
+EN: We developed the concept, name and visual identity for IM Motors. Working with the team in China, we brought that identity into the vehicles’ interfaces.
 
 [HEADLINE_EDITORIAL]
 PT: Uma marca que começa na primeira pessoa.
 EN: A brand in the first person.
 
 [DESAFIO]
-PT: A identidade precisava fazer sentido tanto para quem dirige quanto para quem é levado.
-EN: The identity needed to speak to the person behind the wheel as well as the passenger.
+PT: Partimos da ideia do carro como espaço pessoal. Como traduzir essa relação em uma marca que fizesse sentido para quem dirige e para quem vai de passageiro?
+EN: We started with the idea of the car as a personal space. How could a brand express that relationship for both drivers and passengers?
 
 [PROCESSO]
-PT: Partimos da expressão “I AM” para chegar ao nome IM. A partir dele, criamos a identidade visual e desenhamos suas aplicações dentro e fora do carro.
-EN: We turned the phrase “I AM” into the name IM and built a visual identity for use inside and outside the car.
+PT: A expressão “I AM” deu origem ao nome IM. A partir dele, desenhamos a identidade visual e trabalhamos com a equipe na China no desenvolvimento das interfaces a bordo.
+EN: The phrase “I AM” gave us the name IM. We built the visual identity around it and worked with the team in China to design the in-car interfaces.
 
 [RESULTADO]
 PT: A mesma linguagem visual conecta o aplicativo, o painel e as informações projetadas no para-brisa.
-EN: One visual language connects the app, the dashboard and the head-up display.
+EN: One visual language connects the app, the dashboard and the information projected onto the windshield.
 
 [LEGENDAS_GALERIA]
 01_PT: Filme Principal · Direção & CGI

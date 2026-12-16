@@ -1,5 +1,4 @@
-import sampleFields from './caseTemplate.js';
-import caseMedia from './caseMedia.js';
+import caseMedia, { caseOrder } from './caseMedia.js';
 
 export const DEFAULT_PORTFOLIO_SLUG = 'bmw-brand-identity';
 
@@ -33,7 +32,7 @@ const FOLDER_DISPLAY_NAMES = {
   BMWCONFIGURATOR: 'BMW Configurator',
   SCHOTT: 'SCHOTT Pharma',
   MERKLEEXP: 'Merkle Experience',
-  BMWAPP: 'BMW App',
+  BMWAPP: 'BMW Motorrad',
   CANNYON: 'Canyon',
   DEECEE: 'DeeCee',
   DENTSU: 'Dentsu',
@@ -453,52 +452,6 @@ function createBaselineEntry(folder, idx) {
   };
 }
 
-let catalogEntries = DEFAULT_FOLDER_LIST.map((folder, idx) => createBaselineEntry(folder, idx));
-let hydrationPromise = null;
-const hydrationListeners = new Set();
-
-function notifyHydrated() {
-  hydrationListeners.forEach((cb) => {
-    try {
-      cb(catalogEntries);
-    } catch {}
-  });
-}
-
-function parseCaseTxt(rawText) {
-  const sections = {};
-  let currentSection = 'CONFIG';
-  sections[currentSection] = {};
-
-  const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
-  let lastKey = null;
-
-  for (const rawLine of lines) {
-    const trimmed = rawLine.trim();
-    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//')) continue;
-
-    const secMatch = trimmed.match(/^\[([A-Z0-9_ -]+)\]$/i);
-    if (secMatch) {
-      currentSection = secMatch[1].trim().toUpperCase();
-      sections[currentSection] ||= {};
-      lastKey = null;
-      continue;
-    }
-
-    const kvMatch = trimmed.match(/^([A-Z0-9_]+)\s*:\s*(.*)$/i);
-    if (kvMatch) {
-      const key = kvMatch[1].trim().toUpperCase();
-      const val = kvMatch[2].trim();
-      sections[currentSection][key] = val;
-      lastKey = key;
-    } else if (lastKey && sections[currentSection][lastKey] !== undefined) {
-      sections[currentSection][lastKey] += `\n${trimmed}`;
-    }
-  }
-
-  return sections;
-}
-
 function getBilingualField(secObj, fallbackPt, fallbackEn) {
   if (!secObj) return { 'pt-BR': fallbackPt, en: fallbackEn };
   const pt = secObj.PT || secObj['PT-BR'] || secObj.EN || fallbackPt;
@@ -577,39 +530,12 @@ function expandDeclarativeMediaList(rawSpec, baseDir, defaultExt = 'webp') {
   return results;
 }
 
-async function fetchCleanText(url) {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    if (ct.includes('text/html')) return null;
-    const txt = await res.text();
-    if (!txt || txt.trim().startsWith('<!DOCTYPE') || txt.trim().startsWith('<html')) return null;
-    return txt;
-  } catch {
-    return null;
-  }
-}
-
-async function loadFolderCaseData(folderName, idx) {
+function loadFolderCaseData(folderName, idx) {
   const baseEntry = createBaselineEntry(folderName, idx);
-  const rootDir = `./assets/Cases/${folderName}`;
-
-  const rawCaseTxt = await fetchCleanText(`${rootDir}/case.txt`);
-  if (!rawCaseTxt) return baseEntry;
-
-  const parsed = parseCaseTxt(rawCaseTxt);
-  const cfg = parsed?.CONFIG || {};
-
-  // Preserve edited fields even when the author left the sample title or slug.
-  if (folderName !== 'IM') {
-    for (const [section, fields] of Object.entries(sampleFields)) {
-      for (const [key, sample] of Object.entries(fields)) {
-        if (parsed[section]?.[key] === sample) delete parsed[section][key];
-      }
-    }
-  }
-
+  const rootDir = './assets/Cases/' + folderName;
+  const parsed = caseMedia[folderName]?.sheet;
+  if (!parsed) return baseEntry;
+  const cfg = parsed.CONFIG || {};
   const title = parsed?.TITULO
     ? getBilingualField(parsed.TITULO, baseEntry.title['pt-BR'], baseEntry.title.en)
     : baseEntry.title;
@@ -763,49 +689,13 @@ async function loadFolderCaseData(folderName, idx) {
   };
 }
 
-export function hydrateCasesFromFolders() {
-  if (hydrationPromise) return hydrationPromise;
-
-  hydrationPromise = (async () => {
-    const rawIndexTxt = await fetchCleanText('./assets/Cases/cases.txt');
-    let folderNames = DEFAULT_FOLDER_LIST;
-
-    if (rawIndexTxt) {
-      const parsedFolders = rawIndexTxt
-        .replace(/\r\n/g, '\n')
-        .split('\n')
-        .map((line) => line.split('#')[0].trim())
-        .filter((line) => line && !line.startsWith('//'));
-      if (parsedFolders.length > 0) {
-        const priorityOrder = ['BMW', 'DEVENIR', 'SIEMENS', 'IM', 'BMWCONFIGURATOR', 'SCHOTT', 'MERKLEEXP'];
-        const prioritySet = new Set(priorityOrder);
-        const prioritized = priorityOrder.filter((f) => parsedFolders.includes(f));
-        const rest = parsedFolders.filter((f) => !prioritySet.has(f));
-        folderNames = [...prioritized, ...rest];
-      }
-    }
-
-    catalogEntries = folderNames.map((f, idx) => {
-      const existing = catalogEntries.find((c) => c.folder === f);
-      return existing || createBaselineEntry(f, idx);
-    });
-    notifyHydrated();
-
-    const loadedList = await Promise.all(
-      folderNames.map((folder, idx) => loadFolderCaseData(folder, idx))
-    );
-    catalogEntries = loadedList;
-    notifyHydrated();
-    return catalogEntries;
-  })();
-
-  return hydrationPromise;
-}
-
-export function onCasesHydrated(listener) {
-  hydrationListeners.add(listener);
-  return () => hydrationListeners.delete(listener);
-}
+// Build the complete catalog before opening a direct link or starting the wheel.
+const listed = caseOrder.length ? caseOrder : DEFAULT_FOLDER_LIST;
+const priority = DEFAULT_FOLDER_LIST.slice(0, 7);
+const catalogEntries = [
+  ...priority.filter(folder => listed.includes(folder)),
+  ...listed.filter(folder => !priority.includes(folder)),
+].map(loadFolderCaseData);
 
 export function getEnabledCases() {
   return catalogEntries;

@@ -1,60 +1,36 @@
-# ==============================================================================
-# OJO STUDIO · FICHA DE CASE BILÍNGUE
-# Salve como "case.txt" dentro da pasta do cliente (ex: assets/Cases/BMW/case.txt)
-# ==============================================================================
-
 [CONFIG]
-SLUG: im-motors
+SLUG: deecee
 ATIVO: SIM
-CLIENTE: IM MOTORS
-ANO: 2026
-GRADIENTE_FUNDO: radial-gradient(circle at 70% 45%, #1d2633 0%, #090c12 100%)
+CLIENTE: DeeCee
 
 [TITULO]
-PT: IM Motors
-EN: IM Motors
+PT: DeeCee
+EN: DeeCee
 
 [ESCOPO]
-PT: Direção Criativa, CGI & Filme
-EN: Creative Direction, CGI & Film
+PT: Assistente de IA e streaming 3D
+EN: AI assistant and 3D streaming
 
 [RESUMO_ROLETA]
-PT: Nasce uma nova estrela elétrica — performance escultural e direção óptica em CGI.
-EN: A new electric star is born — sculptural performance and optical CGI direction.
+PT: Uma assistente virtual que conversa com o público pelo navegador.
+EN: A virtual assistant that talks to visitors through a browser.
 
 [CAPA_INTRO]
-PT: Filme de lançamento global explorando aerodinâmica fluida, luz arquitetônica e presença sensorial.
-EN: Global launch film exploring fluid aerodynamics, architectural light, and sensory presence.
+PT: Criamos a DeeCee, uma personagem de IA renderizada em Unreal Engine 5 e transmitida pela web para celulares, computadores e terminais interativos.
+EN: We created DeeCee, an AI character rendered in Unreal Engine 5 and streamed over the web to phones, computers and interactive kiosks.
 
 [HEADLINE_EDITORIAL]
-PT: Esculpindo a luz sobre superfícies elétricas de próxima geração.
-EN: Sculpting light across next-generation electric surfaces.
+PT: De uma tela de celular a um terminal de aeroporto.
+EN: From a phone screen to an airport kiosk.
 
 [DESAFIO]
-PT: Traduzir a engenharia silenciosa e a precisão óptica do novo veículo em uma linguagem cinematográfica tátil, fugindo dos clichês metálicos da indústria automotiva.
-EN: Translating the silent engineering and optical precision of the new vehicle into a tactile cinematic language, moving away from conventional automotive clichés.
+PT: A personagem precisava manter o mesmo nível de detalhe em telas e dispositivos com capacidades gráficas muito diferentes.
+EN: DeeCee needed to retain the same level of detail across screens and devices with very different graphics capabilities.
 
 [PROCESSO]
-PT: Combinamos simulação física de reflexos, direção de fotografia virtual em ambiente controlado e pós-produção óptica quadro a quadro.
-EN: We combined physical reflection simulation, virtual cinematography in controlled environments, and frame-by-frame optical post-production.
+PT: Separamos o processamento gráfico da tela onde a conversa acontece. A Unreal Engine 5 renderiza a personagem remotamente e o navegador recebe a transmissão em tempo real.
+EN: We moved the graphics processing off the visitor’s device. Unreal Engine 5 renders DeeCee remotely and streams her to the browser in real time.
 
 [RESULTADO]
-PT: Campanha global de lançamento apresentada em múltiplos formatos digitais, filmes de marca e instalações imersivas.
-EN: Global launch campaign deployed across digital flagships, brand films, and immersive spatial installations.
-
-[LEGENDAS_GALERIA]
-# Opcional: legenda para cada item na ordem em que entram no túnel (vídeos primeiro, depois imagens 001, 002...)
-01_PT: Filme Principal · Direção & CGI
-01_EN: Main Film · Direction & CGI
-02_PT: Estudo de Superfície & Óptica
-02_EN: Surface & Optical Study
-03_PT: Assinatura Luminosa Traseira
-03_EN: Rear Light Signature
-04_PT: Cabine Panorâmica & Cockpit Digital
-04_EN: Panoramic Cabin & Digital Cockpit
-05_PT: Interface Sensorial & Telemetria
-05_EN: Sensory Interface & Telemetry
-06_PT: Arquitetura Interna & Luz Natural
-06_EN: Interior Architecture & Natural Light
-07_PT: Vista Aérea Escultural
-07_EN: Sculptural Aerial View
+PT: Apresentamos a DeeCee no Festival de Cannes, na DMEXCO, em Colônia, e no OMR Festival, em Hamburgo. A experiência também chegou a terminais interativos em aeroportos.
+EN: We presented DeeCee at the festival in Cannes, DMEXCO in Cologne and OMR Festival in Hamburg. The experience also reached interactive kiosks in airports.

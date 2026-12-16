@@ -1,60 +1,36 @@
-# ==============================================================================
-# OJO STUDIO · FICHA DE CASE BILÍNGUE
-# Salve como "case.txt" dentro da pasta do cliente (ex: assets/Cases/BMW/case.txt)
-# ==============================================================================
-
 [CONFIG]
-SLUG: im-motors
+SLUG: canyon
 ATIVO: SIM
-CLIENTE: IM MOTORS
-ANO: 2026
-GRADIENTE_FUNDO: radial-gradient(circle at 70% 45%, #1d2633 0%, #090c12 100%)
+CLIENTE: Canyon
 
 [TITULO]
-PT: IM Motors
-EN: IM Motors
+PT: Canyon
+EN: Canyon
 
 [ESCOPO]
-PT: Direção Criativa, CGI & Filme
-EN: Creative Direction, CGI & Film
+PT: Configurador 3D em Unreal Engine
+EN: 3D configurator in Unreal Engine
 
 [RESUMO_ROLETA]
-PT: Nasce uma nova estrela elétrica — performance escultural e direção óptica em CGI.
-EN: A new electric star is born — sculptural performance and optical CGI direction.
+PT: Um catálogo interativo de bicicletas para lojas pop-up e páginas de produto.
+EN: An interactive bicycle catalog for pop-up stores and product pages.
 
 [CAPA_INTRO]
-PT: Filme de lançamento global explorando aerodinâmica fluida, luz arquitetônica e presença sensorial.
-EN: Global launch film exploring fluid aerodynamics, architectural light, and sensory presence.
+PT: Desenvolvemos um portfólio configurável em 3D para apresentar as bicicletas da Canyon em lojas temporárias e em landing pages especiais.
+EN: We built a configurable 3D catalog to showcase Canyon bikes in pop-up stores and on dedicated landing pages.
 
 [HEADLINE_EDITORIAL]
-PT: Esculpindo a luz sobre superfícies elétricas de próxima geração.
-EN: Sculpting light across next-generation electric surfaces.
+PT: Uma coleção inteira em uma loja temporária.
+EN: An entire collection in a pop-up store.
 
 [DESAFIO]
-PT: Traduzir a engenharia silenciosa e a precisão óptica do novo veículo em uma linguagem cinematográfica tátil, fugindo dos clichês metálicos da indústria automotiva.
-EN: Translating the silent engineering and optical precision of the new vehicle into a tactile cinematic language, moving away from conventional automotive clichés.
+PT: Como mostrar as opções de cada modelo quando o espaço de exposição é limitado?
+EN: How do you show the options for each bike when display space is limited?
 
 [PROCESSO]
-PT: Combinamos simulação física de reflexos, direção de fotografia virtual em ambiente controlado e pós-produção óptica quadro a quadro.
-EN: We combined physical reflection simulation, virtual cinematography in controlled environments, and frame-by-frame optical post-production.
+PT: Usamos Unreal Engine para criar um catálogo em que o visitante escolhe uma bicicleta, muda a configuração e vê o resultado em tempo real.
+EN: We used Unreal Engine to build a catalog where visitors could choose a bike, change its configuration and see the result in real time.
 
 [RESULTADO]
-PT: Campanha global de lançamento apresentada em múltiplos formatos digitais, filmes de marca e instalações imersivas.
-EN: Global launch campaign deployed across digital flagships, brand films, and immersive spatial installations.
-
-[LEGENDAS_GALERIA]
-# Opcional: legenda para cada item na ordem em que entram no túnel (vídeos primeiro, depois imagens 001, 002...)
-01_PT: Filme Principal · Direção & CGI
-01_EN: Main Film · Direction & CGI
-02_PT: Estudo de Superfície & Óptica
-02_EN: Surface & Optical Study
-03_PT: Assinatura Luminosa Traseira
-03_EN: Rear Light Signature
-04_PT: Cabine Panorâmica & Cockpit Digital
-04_EN: Panoramic Cabin & Digital Cockpit
-05_PT: Interface Sensorial & Telemetria
-05_EN: Sensory Interface & Telemetry
-06_PT: Arquitetura Interna & Luz Natural
-06_EN: Interior Architecture & Natural Light
-07_PT: Vista Aérea Escultural
-07_EN: Sculptural Aerial View
+PT: Nas lojas pop-up e nas páginas especiais da Canyon, o público pôde comparar diferentes versões de uma mesma bicicleta.
+EN: Visitors to Canyon’s pop-up stores and dedicated pages could compare different builds of the same bike.
