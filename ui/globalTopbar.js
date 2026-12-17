@@ -218,7 +218,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
             aria-haspopup="true"
             aria-expanded="false"
             aria-controls="ojoServicesDropdown"
-            aria-label="${i18n.t('nav.openServicesMenu')}"
+            aria-label="Menu"
           >
             <span class="ojo-gnav__link-text">${label}</span>
             <span class="ojo-gnav__caret" aria-hidden="true">▾</span>
@@ -350,9 +350,22 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   function setMobileDrawerOpen(open) {
     const isOpen = Boolean(open);
+    if (!isOpen && header.querySelector('#ojoMobileDrawer')?.contains(document.activeElement)) {
+      burgerBtn?.focus({ preventScroll: true });
+    }
     header.classList.toggle('is-drawer-open', isOpen);
     document.body.classList.toggle('ojo-mobile-menu-open', isOpen);
     burgerBtn?.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) {
+      const panel = header.querySelector('#ojoMobileDrawer');
+      panel.scrollTop = 0;
+      panel.querySelectorAll('[data-drawer-path]').forEach(link => {
+        const active = link.dataset.drawerPath === router.current?.path;
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+      });
+    }
     header.querySelector('#ojoMobileDrawer')?.setAttribute('aria-hidden', String(!isOpen));
   }
 
@@ -379,6 +392,10 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     });
   }
 
+  window.matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 540px)').addEventListener('change', e => {
+    if (!e.matches) setMobileDrawerOpen(false);
+  });
+
   burgerBtn?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -388,6 +405,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && header.classList.contains('is-drawer-open')) {
+      e.stopImmediatePropagation();
       setMobileDrawerOpen(false);
     }
   });

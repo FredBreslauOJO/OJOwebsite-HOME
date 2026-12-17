@@ -142,6 +142,12 @@ export function initUI({ eventBus, i18n }) {
   let currentChapter = resolveLocalizedChapter(UI_CHAPTERS[0]);
   let textTimeline = null;
   let loadedVideoSrc = '';
+  const compact = window.matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 540px)');
+  compact.addEventListener('change', () => {
+    if (compact.matches || (!entry && document.body.classList.contains('is-experience-route'))) {
+      updateCaseMedia(currentChapter.featuredCase, currentChapter.num);
+    }
+  });
 
   // Estado específico do Ato 4 (Devir): 'idle' -> 'following' -> 'released'
   let becomingState = 'idle';
@@ -165,6 +171,21 @@ export function initUI({ eventBus, i18n }) {
     const ch = resolveLocalizedChapter(UI_CHAPTERS[entry.index]);
     const pt = String(i18n.lang || i18n.locale || 'pt').startsWith('pt');
     const camera = ['face', 'hand'].includes(ch.id) && !entry.cameraActive;
+    if (compact.matches) {
+      const touchCopy = {
+        hero: pt ? ['Deslize para cima para se aproximar.', 'Deslize para cima'] : ['Swipe up to move closer.', 'Swipe up'],
+        concept: pt ? ['Deslize o dedo devagar sobre a pele e escute o que nasce.', 'Toque na pele'] : ['Glide your finger over her skin and listen to what grows.', 'Touch the skin'],
+        hand: pt ? ['Use a pinça com a câmera ou arraste as peças até os pódios com o dedo.', 'Faça a pinça ou arraste'] : ['Pinch on camera or drag each piece to its podium with your finger.', 'Pinch or drag'],
+        marionette: pt ? ['Arraste um ponto de luz. Quando ela o segurar, continue movendo o dedo.', 'Toque e arraste'] : ['Drag a point of light. When she catches it, keep moving your finger.', 'Touch and drag'],
+        archive: [ch.body, pt ? 'Toque e acompanhe' : 'Touch and follow'],
+        token: [ch.body, pt ? 'Arraste para girar' : 'Drag to rotate'],
+      }[ch.id];
+      if (touchCopy) {
+        ch.body = touchCopy[0];
+        if (ch.id === 'marionette') ch.guides = ch.guides.slice(0, 1);
+        if (ch.guides[0]) ch.guides[0].label = touchCopy[1];
+      }
+    }
     setCopy(ch);
     interludeGuide.innerHTML = '';
     const guides = ch.guides || [];
@@ -187,7 +208,7 @@ export function initUI({ eventBus, i18n }) {
     enable.hidden = !camera && ch.id !== 'marionette';
     enable.textContent = ch.ctaLabel;
     enter.textContent = camera && ch.id === 'hand'
-      ? (pt ? 'Usar mouse' : 'Use mouse')
+      ? (compact.matches ? (pt ? 'Usar toque' : 'Use touch') : (pt ? 'Usar mouse' : 'Use mouse'))
       : camera ? (pt ? 'Entrar sem câmera' : 'Enter without camera')
       : (pt ? 'Entrar' : 'Enter');
     clearTimeout(advanceTimer);
@@ -201,6 +222,10 @@ export function initUI({ eventBus, i18n }) {
       advanceTimer = setTimeout(() => finishEntry(), Math.max(7000, 1500 + words * 285));
     }
   }
+
+  compact.addEventListener('change', () => {
+    if (entry && !entry.waitForWarp && !entry.leaving) renderEntry();
+  });
 
   function clearEntry() {
     clearTimeout(advanceTimer);
@@ -382,6 +407,17 @@ export function initUI({ eventBus, i18n }) {
   });
 
   function updateCaseMedia(fc, chapterNum) {
+    if (compact.matches) {
+      thumbVideoEl.pause();
+      if (loadedVideoSrc) {
+        loadedVideoSrc = '';
+        thumbVideoEl.removeAttribute('src');
+        thumbVideoEl.load();
+      }
+      thumbArtEl.style.backgroundImage = '';
+      caseThumbEl.classList.remove('has-video');
+      return;
+    }
     thumbNumEl.textContent = chapterNum;
 
     if (fc?.thumbVideo) {

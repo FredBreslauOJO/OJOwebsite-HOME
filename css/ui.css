@@ -1478,3 +1478,36 @@ body:has(#sharedCamBox.visible) #ojoActions:is([data-chapter="face"], [data-chap
 
 /* Avoid compositing live glass panels behind an opaque chapter card. */
 body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interlude .stage-section.is-active { visibility: hidden; }
+/* Smaller screens keep the gesture guides and a single action area. */
+@media (max-width: 860px), (max-width: 1024px) and (max-height: 540px) {
+  #ojoUiShell .ojo-scrollbar, #ojoCaseCard { display: none; }
+  #ojoInterlude {
+    padding: calc(72px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  #ojoInterlude .ojo-title { font-size: clamp(28px, 8.2vw, 48px); text-wrap: balance; overflow-wrap: anywhere; white-space: normal; }
+  #ojoInterlude .ojo-concept { font-size: clamp(14px, 3.8vw, 17px); line-height: 1.45; margin-top: 18px; }
+  #ojoInterlude .ojo-eyebrow { font-size: 10px; gap: 8px; }
+  .interlude-choices { gap: 8px; margin-top: 18px; }
+  .interlude-choices button { padding-inline: 15px; min-height: 44px; }
+  #ojoActions, #ojoActions[data-chapter="token"],
+  body:has(#sharedCamBox.visible) #ojoActions:is([data-chapter="face"],[data-chapter="hand"]) {
+    left: auto; right: max(16px, env(safe-area-inset-right));
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 32px); gap: 8px; justify-items: end;
+  }
+  #ojoActions .ojo-sub-actions { flex-wrap: wrap; gap: 6px; }
+  #ojoActions .ojo-pill-btn { min-height: 42px; padding-inline: 12px; }
+  #sharedCamBox.shared-cam-pip {
+    top: calc(70px + env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
+    width: min(118px, 28vw); height: auto; aspect-ratio: 16/9;
+  }
+  #sec-hand, #sec-marionette, #sec-concept { touch-action: none; }
+}
+@media (max-height: 540px) and (max-width: 1024px) {
+  #ojoInterlude .ojo-title { font-size: 30px; margin-block: 6px; }
+  #ojoInterlude .ojo-concept { margin-top: 8px; font-size: 13px; }
+  #ojoInterlude .interlude-guide, .interlude-choices { margin-top: 10px; }
+  #ojoActions { bottom: 54px; }
+}

@@ -49,7 +49,7 @@ export function enableGrowthShadows(mesh) {
         if(any(lessThan(p,vec3(0.))) || any(greaterThan(p,vec3(1.)))) return;
         float visibility=0.;
         for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++){
-          float d=unpackRGBAToDepth(texture2D(gardenDepth,p.xy+vec2(float(x),float(y))*gardenTexel));
+          float d=unpackRGBAToDepth(textureLod(gardenDepth,p.xy+vec2(float(x),float(y))*gardenTexel,0.0));
           visibility+=step(p.z-.85*gardenTexel,d)/9.;
         }
         gl_FragColor.rgb*=mix(.44,1.,visibility);

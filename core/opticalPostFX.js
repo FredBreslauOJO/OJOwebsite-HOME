@@ -212,10 +212,10 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     for (int i=0;i<10;i++) {
       dir = mat2(-.73737,.67549,-.67549,-.73737) * dir;
       vec2 tap = uv + dir * sqrt((float(i)+.5)*.1) * radius / uResolution;
-      float other = focusError(texture2D(zTex,tap).r, lens);
+      float other = focusError(textureLod(zTex,tap,0.0).r, lens);
       // Keep foreground silhouettes from bleeding into the background.
       float w = 1.0 - smoothstep(.08,.45,abs(other-err));
-      sum += texture2D(imageTex,tap).rgb * w;
+      sum += textureLod(imageTex,tap,0.0).rgb * w;
       weight += w;
     }
     return sum / weight;
@@ -238,7 +238,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
       float rayZ = z-stepSize*lightRay.z;
       vec2 tap = uv + ray*(stepSize/rayZ);
       if (any(lessThan(tap,vec2(0.))) || any(greaterThan(tap,vec2(1.)))) break;
-      float hitZ = 1.0/mix(invZ.x,invZ.y,texture2D(zTex,tap).r);
+      float hitZ = 1.0/mix(invZ.x,invZ.y,textureLod(zTex,tap,0.0).r);
       float gap = (rayZ-hitZ)/reach;
       float hit = smoothstep(.045,.14,gap)*(1.0-smoothstep(.32,.88,gap));
       shadow = max(shadow,hit*(1.0-.65*t));

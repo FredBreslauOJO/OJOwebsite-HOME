@@ -1667,7 +1667,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const isPortrait = h > w;
     camera.aspect = w / h;
     camera.fov = isPortrait ? 44 : 36;
-    marionetteRadius = isPortrait ? 11.4 : 9.4;
+    marionetteRadius = isPortrait ? THREE.MathUtils.clamp(4.3 / camera.aspect, 8.8, 11.4) : 9.4;
     const spherical = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
     spherical.radius = marionetteRadius;
     camera.position.setFromSpherical(spherical).add(controls.target);

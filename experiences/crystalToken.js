@@ -929,14 +929,14 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     camera.aspect = w / h;
     camera.fov = isPortrait ? 40 : 34;
 
-    if (lastPortraitMode !== isPortrait) {
+    if (isPortrait || lastPortraitMode !== isPortrait) {
       lastPortraitMode = isPortrait;
       baseFloatY = isPortrait ? -0.14 : 0.04;
       const targetX = isPortrait ? 0 : 0.04;
       floatGroup.position.x = targetX;
       controls.target.set(targetX, isPortrait ? 0.02 : 0.04, 0);
       const radius = isPortrait
-        ? clamp((1 / Math.max(0.48, camera.aspect)) * 3.9, 6.2, 7.6)
+        ? clamp(4.2 / camera.aspect, 6.2, 10.6)
         : 5.15;
       const dir = camera.position.clone().sub(controls.target);
       if (dir.lengthSq() < 1e-4) dir.set(0, 0.08, 1);

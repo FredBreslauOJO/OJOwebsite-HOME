@@ -387,7 +387,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   }
   window.addEventListener('pointerdown', e => {
     if (!running || document.hidden || pinchState.grabbedObject || e.button !== 0 ||
-        e.target.closest('button, a, input, #ojoDebugModal, .ojo-scrollbar, .ojo-case-card')) return;
+        e.target.closest('button, a, input, #global-header-slot, #ojoDebugModal, .ojo-scrollbar, .ojo-case-card')) return;
     const point = pointerPoint(e);
     const obj = findTarget(pointerNDC);
     if (!obj || point.distanceTo(obj.position) > 2) return;
@@ -468,8 +468,10 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     const isPortrait = h > w;
     camera.aspect = w / h;
     const baseFov = THREE.MathUtils.radToDeg(2 * Math.atan(11 / (Math.max(0.55, camera.aspect) * 25)));
-    camera.fov = Math.max(isPortrait ? 48 : 40, baseFov);
-    camera.position.z = isPortrait ? 31 : 25;
+    camera.fov = isPortrait
+      ? Math.max(46, THREE.MathUtils.radToDeg(2 * Math.atan(8.9 / (camera.aspect * 29))))
+      : Math.max(40, baseFov);
+    camera.position.z = isPortrait ? 29 : 25;
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld(true);
     camera.updateProjectionMatrix();

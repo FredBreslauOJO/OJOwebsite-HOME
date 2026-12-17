@@ -1341,7 +1341,7 @@ export function createConceptExperience(arg1, arg2) {
       }
     }
     target.x += rigGroup.position.x;
-    const portraitDistMult = isPortrait ? 1.18 : 1.0;
+    const portraitDistMult = isPortrait ? [1.35, 1.18, 1.18][activeStageIdx] : 1.0;
     camRig.goalPos.copy(target).addScaledVector(direction, distance * 1.10 * portraitDistMult);
   }
 

@@ -15,6 +15,7 @@ export const SCROLLBAR_PARAMS = {
 };
 
 export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }) {
+  const compact = window.matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 540px)');
   const wrapper = document.createElement('div');
   wrapper.className = 'ojo-scrollbar';
   // Evita bloquear toques na cena 3D em ecrãs estreitos; apenas a faixa ativa e os números capturam eventos
@@ -268,6 +269,7 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     }
     requestAnimationFrame(animateLoop);
 
+    if (compact.matches && host.id === 'ojoUiShell') return;
     const isExp = document.body.classList.contains('is-experience-route');
     const isAboutZ = document.body.classList.contains('is-spatial-about-active');
     if (!isExp && !isAboutZ) return;

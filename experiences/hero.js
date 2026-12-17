@@ -127,7 +127,7 @@ export function createHeroExperience(arg1, arg2) {
   let portraitPullFactor = 1.0;
 
   const canMove = () => running && !completed && !destroyed &&
-    container.classList.contains('is-active') && !document.body.classList.contains('ojo-debug-open');
+    container.classList.contains('is-active') && !document.body.matches('.ojo-debug-open, .ojo-mobile-menu-open');
 
   function advance(amount) {
     if (canMove()) requested = clamp(requested + amount, 0, 1);
@@ -139,7 +139,7 @@ export function createHeroExperience(arg1, arg2) {
   });
   const onTouchStart = e => {
     touchY = canMove() && e.touches.length === 1 &&
-      !e.target.closest('button, a, .ojo-drawer, #ojoDebugModal')
+      !e.target.closest('button, a, .ojo-gnav__drawer, .ojo-drawer, #ojoDebugModal')
       ? e.touches[0].clientY : null;
   };
   const onTouchMove = e => {
@@ -176,7 +176,7 @@ export function createHeroExperience(arg1, arg2) {
     const w = Math.max(1, container.clientWidth || window.innerWidth);
     const h = Math.max(1, container.clientHeight || window.innerHeight);
     const isPortrait = h > w;
-    portraitPullFactor = isPortrait ? clamp(h / (w * 0.92), 1.15, 1.55) : 1.0;
+    portraitPullFactor = isPortrait ? clamp(.43 * h / w, .86, 1.08) : 1.0;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, isPortrait ? 1.25 : 1.5));
@@ -239,13 +239,13 @@ export function createHeroExperience(arg1, arg2) {
     travel += clamp((requested - travel) * (1 - Math.exp(-rawDt * 3.8)), -rawDt * 0.42, rawDt * 0.18);
     const u = travel * travel * (3 - 2 * travel);
     camera.position.lerpVectors(start, end, u);
-    if (portraitPullFactor > 1.001) {
-      camera.position.z *= THREE.MathUtils.lerp(portraitPullFactor, Math.min(1.22, portraitPullFactor), u);
+    if (camera.aspect < 1) {
+      camera.position.z *= THREE.MathUtils.lerp(portraitPullFactor, 1.08, u);
     }
     aim.lerpVectors(focus, nearFocus, u);
     const filmAspect = clamp(camera.aspect, .85, 1.5);
-    const fov = 2 * Math.atan(18 / (50 * filmAspect)) * 180 / Math.PI + (portraitPullFactor > 1.001 ? 5 : 0);
-    camera.fov = THREE.MathUtils.lerp(fov, HERO_CONFIG.cameraFov + (portraitPullFactor > 1.001 ? 5 : 0), u);
+    const fov = camera.aspect < 1 ? 35 : 2 * Math.atan(18 / (50 * filmAspect)) * 180 / Math.PI;
+    camera.fov = THREE.MathUtils.lerp(fov, HERO_CONFIG.cameraFov + (camera.aspect < 1 ? 5 : 0), u);
     camera.updateProjectionMatrix();
     camera.lookAt(aim);
     gaze.lerp(gazeTarget, 1 - Math.exp(-rawDt * 6));

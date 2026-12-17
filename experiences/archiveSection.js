@@ -337,7 +337,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
     camera.aspect = w / h;
     camera.fov = isPortrait ? 44 : 36;
     portraitPullFactor = isPortrait
-      ? THREE.MathUtils.clamp((1 / Math.max(0.48, camera.aspect)) * 0.72, 1.18, 1.52)
+      ? THREE.MathUtils.clamp(.56 / camera.aspect, 1, 1.48)
       : 1.0;
 
     if (!running) {
