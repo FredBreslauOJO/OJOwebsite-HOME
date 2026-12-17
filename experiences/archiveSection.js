@@ -17,6 +17,11 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       .toLowerCase()
       .startsWith('pt');
 
+  let running = false;
+  let destroyed = false;
+  let character = null;
+  let portraitPullFactor = 1.0;
+
   // Cena e Câmera
   const scene = new THREE.Scene();
 
@@ -88,9 +93,6 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   // Grupo principal da Personagem + Forma em Transformação
   const formGroup = new THREE.Group();
   scene.add(formGroup);
-
-  let character = null;
-  let destroyed = false;
 
   createCharacterInstance({
     targetHeight: 2.35,
@@ -235,8 +237,6 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
     signature: readSessionSignature(),
   };
 
-  let portraitPullFactor = 1.0;
-
   function syncHudCopyForPhase(phase) {
     const pt = isPt();
     const bodyEl = document.getElementById('ojoBody');
@@ -352,7 +352,6 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   window.addEventListener('resize', resize);
   resize();
 
-  let running = false;
   const clock = new THREE.Clock();
 
   function loop() {

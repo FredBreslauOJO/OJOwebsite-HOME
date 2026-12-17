@@ -10,6 +10,7 @@ const DEG = THREE.MathUtils.degToRad;
 const MAX_RUPTURES = 4;
 const GRIP_DURATION = 4.5;
 const THEFT_TOTAL_DURATION = 3.55;
+const CONTEMPLATION_DURATION = 4.5;
 
 function safeNormalize(vec, fallback = new THREE.Vector3(0, 1, 0)) {
   const lenSq = vec.lengthSq();
@@ -106,6 +107,10 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 export function createMarionetteExperience({ container, telemetry, i18n, onComplete }) {
   const isPt = () => String(i18n?.lang || i18n?.locale || document.documentElement.lang || 'pt-BR').toLowerCase().startsWith('pt');
+
+  let running = false;
+  let destroyed = false;
+  let character = null;
 
   container.innerHTML = `
     <div class="exp-hud">
@@ -265,7 +270,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   renderer.toneMappingExposure = 1.14;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;';
+  renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;';
   container.appendChild(renderer.domElement);
 
   scene.add(new THREE.HemisphereLight(0xdbe4f0, 0x18181b, 0.95));
@@ -318,8 +323,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   controls.target.set(0, 0, 0);
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 
-  let character = null;
-  let destroyed = false;
   let charPelvisRestLocalY = 1.65;
   const characterHolder = new THREE.Group();
   scene.add(characterHolder);
@@ -766,6 +769,33 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     completedSent: false,
   };
 
+  function resetExperienceState() {
+    state.mode = 'SERENE';
+    state.ruptureCount = 0;
+    state.patience = 1;
+    state.lingeringGuard = 0;
+    state.theftElapsed = 0;
+    state.liberationElapsed = 0;
+    state.gripWeight = 0;
+    state.handCloseL = 0;
+    state.handCloseR = 0;
+    state.auraStrength = 0;
+    state.completedSent = false;
+    state.grabbedId = null;
+    state.pullAggression = 0;
+    state.yankTimer = 0;
+    tetherLine.visible = false;
+    stolenOrbGroup.visible = false;
+    chestAuraGroup.visible = false;
+    shards.forEach((s) => { s.mesh.visible = false; s.mat.opacity = 0; });
+    eventBus.emit('cursor:release');
+    patienceBarEl.style.background = 'linear-gradient(90deg,#e11d48,#f59e0b,#f8fafc)';
+    syncPips();
+    statusText.textContent = isPt()
+      ? 'Puxe um ponto de luz. Se a forma resistir, experimente mudar de ritmo ou de direção.'
+      : 'Pull a point of light. If the form resists, try changing your pace or direction.';
+  }
+
   function syncPips() {
     const isFinal = state.ruptureCount >= MAX_RUPTURES;
     ruptureNumEl.textContent = String(state.ruptureCount);
@@ -874,27 +904,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     }
   }
 
-  btnReset.addEventListener('click', () => {
-    state.mode = 'SERENE';
-    state.ruptureCount = 0;
-    state.patience = 1;
-    state.lingeringGuard = 0;
-    state.theftElapsed = 0;
-    state.gripWeight = 0;
-    state.handCloseL = 0;
-    state.handCloseR = 0;
-    state.auraStrength = 0;
-    state.completedSent = false;
-    stolenOrbGroup.visible = false;
-    chestAuraGroup.visible = false;
-    shards.forEach((s) => { s.mesh.visible = false; s.mat.opacity = 0; });
-    eventBus.emit('cursor:release');
-    patienceBarEl.style.background = 'linear-gradient(90deg,#e11d48,#f59e0b,#f8fafc)';
-    syncPips();
-    statusText.textContent = isPt()
-      ? 'Puxe um ponto de luz. Se a forma resistir, experimente mudar de ritmo ou de direção.'
-      : 'Pull a point of light. If the form resists, try changing your pace or direction.';
-  });
+  btnReset.addEventListener('click', resetExperienceState);
   container.querySelector('#btnMarForce').addEventListener('click', registerRupture);
 
   const idealNodes = Array.from({ length: 9 }, () => new THREE.Vector3());
@@ -967,17 +977,18 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
         statusText.textContent = isPt()
           ? 'Livre e luminosa · Pronta para a transformação.'
           : 'Free and luminous · Ready for transformation.';
-
-        if (!state.completedSent) {
-          state.completedSent = true;
-          setTimeout(() => onComplete(), 2600);
-        }
       }
     } else if (state.mode === 'LIBERATED_FINAL') {
       state.liberationElapsed += dt;
       state.patience = 1;
       state.auraStrength = 1;
       windowSpot.intensity = THREE.MathUtils.lerp(windowSpot.intensity, 82, 1 - Math.exp(-dt * 1.5));
+
+      // Contemplação de ~4.5s antes da transição automática para a próxima seção
+      if (!state.completedSent && running && !destroyed && !document.hidden && state.liberationElapsed >= CONTEMPLATION_DURATION) {
+        state.completedSent = true;
+        onComplete?.();
+      }
     } else if (state.mode === 'RUPTURE_RECOIL') {
       state.recoilTimer -= dt;
       state.patience = THREE.MathUtils.clamp(1 - state.recoilTimer / state.recoilDuration, 0, 1);
@@ -1572,6 +1583,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
   function updatePtr(e) {
     const r = container.getBoundingClientRect();
+    if (!r.width || !r.height) return;
     pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
     pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
   }
@@ -1587,7 +1599,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
   const onPointerDown = (e) => {
     if (
-      !running || e.button !== 0 ||
+      !running || (e.pointerType !== 'touch' && e.button !== 0) ||
       state.mode === 'RUPTURE_RECOIL' ||
       state.mode === 'CURSOR_THEFT' ||
       state.mode === 'LIBERATED_FINAL'
@@ -1650,8 +1662,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
   let marionetteRadius = 9.4;
   function resize() {
-    const w = container.clientWidth || window.innerWidth;
-    const h = container.clientHeight || window.innerHeight;
+    const w = Math.max(1, container.clientWidth || window.innerWidth);
+    const h = Math.max(1, container.clientHeight || window.innerHeight);
     const isPortrait = h > w;
     camera.aspect = w / h;
     camera.fov = isPortrait ? 44 : 36;
@@ -1665,7 +1677,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   }
   window.addEventListener('resize', resize);
 
-  let running = false;
   const clock = new THREE.Clock();
   clock.start();
 
@@ -1693,8 +1704,17 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   }
 
   return {
+    resize,
+    onResize: resize,
+    preview() {
+      resize();
+      renderer.render(scene, camera);
+    },
     resume() {
       if (!running) {
+        if (state.completedSent) {
+          resetExperienceState();
+        }
         initAudio();
         running = true;
         if (state.mode === 'CURSOR_THEFT' && !state.cursorReleasedAfterTheft) {
