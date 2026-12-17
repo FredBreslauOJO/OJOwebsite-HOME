@@ -144,6 +144,7 @@ export function initUI({ eventBus, i18n }) {
   let loadedVideoSrc = '';
   const compact = window.matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 540px)');
   compact.addEventListener('change', () => {
+    if (currentChapter.id === 'token') populateChapterDOM(activeChapterIndex);
     if (compact.matches || (!entry && document.body.classList.contains('is-experience-route'))) {
       updateCaseMedia(currentChapter.featuredCase, currentChapter.num);
     }
@@ -476,7 +477,9 @@ export function initUI({ eventBus, i18n }) {
     actions.hidden = ['hero', 'concept', 'footer'].includes(ch.id);
     ctaBtn.parentElement.hidden = ch.id === 'marionette';
     actions.dataset.chapter = ch.id;
-    ctaLabel.textContent = ch.ctaLabel;
+    const compactToken = ch.id === 'token' && compact.matches;
+    const pt = i18n.lang.startsWith('pt');
+    ctaLabel.textContent = compactToken ? (pt ? 'Baixar STL' : 'Download STL') : ch.ctaLabel;
 
     subActionsEl.innerHTML = '';
     if (ch.id === 'archive') {
@@ -495,7 +498,10 @@ export function initUI({ eventBus, i18n }) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'ojo-pill-btn';
-        b.textContent = act.label;
+        b.dataset.action = act.proxy;
+        b.textContent = compactToken
+          ? (act.proxy === '#btnExportGLB' ? (pt ? 'Baixar GLB' : 'Download GLB') : (pt ? 'Outra variação' : 'New variation'))
+          : act.label;
         b.addEventListener('click', () => {
           playSliderClickSound();
           const targetEl = document.querySelector(act.proxy);

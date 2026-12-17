@@ -651,35 +651,14 @@ function injectCrystalReadingStyles() {
       }
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 860px), (max-width: 1024px) and (max-height: 540px) {
       #sec-token .ojo-crystal-reading {
-        top: 66px;
-        bottom: auto;
-        left: 20px;
-        right: 48px;
-        width: auto;
-        max-height: 29dvh;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        padding: 13px 15px;
+        top: calc(68px + env(safe-area-inset-top)); bottom: auto;
+        inset-inline: 0; margin-inline: auto; width: fit-content; max-width: 88vw;
+        padding: 7px 16px; text-align: center; border-radius: 20px; pointer-events: none;
       }
-      #sec-token .ojo-cr-title {
-        font-size: 18px;
-        margin-bottom: 6px;
-      }
-      #sec-token .ojo-cr-narrative {
-        font-size: 12px;
-        line-height: 1.44;
-        margin-bottom: 10px;
-      }
-      #sec-token .ojo-cr-traits {
-        gap: 6px 10px;
-        padding-top: 8px;
-      }
-      #sec-token .ojo-cr-footer {
-        margin-top: 10px;
-        padding-top: 8px;
-      }
+      #sec-token .ojo-crystal-reading > :not(.ojo-cr-title) { display: none; }
+      #sec-token .ojo-cr-title { font-size: 16px; margin: 0; line-height: 1.2; }
     }
   `;
   document.head.appendChild(st);

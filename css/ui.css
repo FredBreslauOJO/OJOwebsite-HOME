@@ -1491,14 +1491,24 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoInterlude .ojo-eyebrow { font-size: 10px; gap: 8px; }
   .interlude-choices { gap: 8px; margin-top: 18px; }
   .interlude-choices button { padding-inline: 15px; min-height: 44px; }
-  #ojoActions, #ojoActions[data-chapter="token"],
-  body:has(#sharedCamBox.visible) #ojoActions:is([data-chapter="face"],[data-chapter="hand"]) {
-    left: auto; right: max(16px, env(safe-area-inset-right));
-    bottom: calc(86px + env(safe-area-inset-bottom));
-    max-width: calc(100vw - 32px); gap: 8px; justify-items: end;
+  #ojoUiShell #ojoActions, body:has(#sharedCamBox.visible) #ojoUiShell #ojoActions:is([data-chapter="face"],[data-chapter="hand"]) {
+    left: 0; right: 0; width: min(94vw, 440px); max-width: none; margin-inline: auto;
+    bottom: calc(104px + env(safe-area-inset-bottom)); gap: 6px;
+    justify-items: center; text-align: center; grid-template-columns: minmax(0, 1fr);
   }
-  #ojoActions .ojo-sub-actions { flex-wrap: wrap; gap: 6px; }
-  #ojoActions .ojo-pill-btn { min-height: 42px; padding-inline: 12px; }
+  #ojoUiShell #ojoActions .ojo-sub-actions { justify-content: center; flex-wrap: wrap; gap: 6px; }
+  #ojoUiShell #ojoActions .ojo-circle-cta { flex-direction: row; text-align: center; min-height: 42px; gap: 8px; }
+  #ojoActions .ojo-pill-btn { min-height: 42px; padding-inline: 12px; text-align: center; }
+  #ojoUiShell #ojoActions[data-chapter="token"] { bottom: calc(20px + env(safe-area-inset-bottom)); }
+  #ojoUiShell #ojoActions[data-chapter="token"] ~ #ojoLiveMetric { display: none; }
+  #ojoUiShell #ojoActions[data-chapter="hand"] #ojoSubActions button[data-action="#btnHandCalib"] { display:none; }
+  #sec-concept .aug-hud-wrap, #ojoUiShell #ojoLiveMetric.aug-hud-wrap {
+    left: 50%; right: auto; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    align-items: center; text-align: center; max-width: 96vw; gap: 6px;
+  }
+  #ojoLiveMetric .metric-stack { align-items: center; }
+  #ojoLiveMetric .aug-hint-caption { text-align: center; }
+  #camOwnerBadge { display: none; }
   #sharedCamBox.shared-cam-pip {
     top: calc(70px + env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
     width: min(118px, 28vw); height: auto; aspect-ratio: 16/9;
@@ -1509,5 +1519,6 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoInterlude .ojo-title { font-size: 30px; margin-block: 6px; }
   #ojoInterlude .ojo-concept { margin-top: 8px; font-size: 13px; }
   #ojoInterlude .interlude-guide, .interlude-choices { margin-top: 10px; }
-  #ojoActions { bottom: 54px; }
+  #ojoUiShell #ojoActions:not([data-chapter="token"]) { bottom: 74px; }
+  #ojoLiveMetric .aug-hint-caption { display: none; }
 }

@@ -849,10 +849,15 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   .ojo-gnav__links {
     display: none;
   }
-  .ojo-gnav__brand {
-    position: static;
-    transform: none;
+  body.is-experience-route #ojoGlobalLangSlot { display: none; }
+  .ojo-gnav__right { gap: 6px; }
+  .ojo-site-footer .ojo-ft-top { align-items: center; }
+  .ojo-site-footer .ojo-ft-cta-block, .ojo-site-footer .ojo-ft-session-badge {
+    width: 100%; box-sizing: border-box; align-items: center; text-align: center;
   }
+  .ojo-site-footer .ojo-ft-mail { font-size: clamp(14px, 4.6vw, 20px); gap: 8px; }
+  .ojo-site-footer .ojo-ft-mail .ojo-circle-icon { flex: none; }
+  .inst-bottom-ctas { justify-content: center; flex-wrap: wrap; }
   .ojo-gnav__logo {
     width: 46px;
   }

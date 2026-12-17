@@ -122,6 +122,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   const cursorShadow = createShadow(0.55, 0x38bdf8, 0.35);
   cursorShadow.visible = false;
 
+  const mobileInput = window.matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 540px)');
   const filters = {
     ndcX: new OneEuroFilter(1.5, 0.05),
     ndcY: new OneEuroFilter(1.5, 0.05),
@@ -169,12 +170,14 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     const hits = raycaster.intersectObjects(free, false);
     if (hits.length > 0) return hits[0].object.userData.ownerMesh;
 
-    let best = null, bestD = 0.28;
+    // Distances in screen-width units keep the capture area circular in portrait.
+    const mobile = mobileInput.matches;
+    let best = null, bestD = mobile ? Math.min(.36, .24 / camera.aspect) : .28;
     const proj = new THREE.Vector3();
     for (const obj of grabbables) {
       if (obj.userData.lockedSlot) continue;
       proj.copy(obj.position).project(camera);
-      const d = Math.hypot(proj.x - ndc.x, proj.y - ndc.y);
+      const d = Math.hypot(proj.x - ndc.x, (proj.y - ndc.y) / (mobile ? camera.aspect : 1));
       if (d < bestD) { bestD = d; best = obj; }
     }
     return best;
@@ -254,7 +257,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       const data = obj.userData;
       const pos = data.targetPos;
       const dy = pos.y - data.restY;
-      if (Math.abs(pos.x - slot.position.x) < 1.85 && dy < 0.95 && dy > -2.5 && Math.abs(pos.z) < 3.1) {
+      if (Math.abs(pos.x - slot.position.x) < 1.85 && dy < (mobileInput.matches ? 1.45 : .95) && dy > -2.5 && Math.abs(pos.z) < 3.1) {
         releaseObject();
         dragPointer = null;
         if (slot.occupiedBy || slot.id !== data.id) {
@@ -294,8 +297,12 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   }
 
   function updateFromHand(lm2d, lmWorld, side, now) {
-    const lenP = Math.hypot(lm2d[9].x - lm2d[0].x, lm2d[9].y - lm2d[0].y);
-    const widP = Math.hypot(lm2d[5].x - lm2d[17].x, lm2d[5].y - lm2d[17].y) * 1.25;
+    const mobile = mobileInput.matches;
+    const video = cameraManager.videoEl;
+    const aspect = mobile && video?.videoHeight ? video.videoWidth / video.videoHeight : 1;
+    const distance = (a,b) => Math.hypot((lm2d[a].x - lm2d[b].x) * aspect, lm2d[a].y - lm2d[b].y);
+    const lenP = distance(9,0);
+    const widP = distance(5,17) * 1.25;
     const scale2D = filters.scale.filter(Math.max(lenP, widP, 0.06), now);
     latestPalmSize = scale2D;
     if (neutralPalmSize === null) neutralPalmSize = scale2D;
@@ -312,18 +319,18 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     stats.minX = Math.min(stats.minX, ndcX); stats.maxX = Math.max(stats.maxX, ndcX);
     stats.minY = Math.min(stats.minY, ndcY); stats.maxY = Math.max(stats.maxY, ndcY);
 
-    const handDeltaZ = THREE.MathUtils.clamp(-(scale2D - neutralPalmSize) * 65.0, -15, 10);
+    const handDeltaZ = mobile ? 0 : THREE.MathUtils.clamp(-(scale2D - neutralPalmSize) * 65.0, -15, 10);
     const handQuat = computePalmQuat(lmWorld, side);
 
-    const dist2D = Math.hypot(lm2d[4].x - lm2d[8].x, lm2d[4].y - lm2d[8].y) / scale2D;
+    const dist2D = distance(4,8) / (mobile ? Math.max(lenP, widP, .04) : scale2D);
     const ratio = filters.pinch.filter(dist2D, now);
 
     const wasPinching = pinchState.isPinching;
-    if (!wasPinching && ratio < 0.38) {
+    if (!wasPinching && ratio < (mobile ? .44 : .38)) {
       pinchState.isPinching = true;
       pinchState.lastPinchTime = now;
       stats.pinchCount++;
-    } else if (wasPinching && ratio > 0.62) {
+    } else if (wasPinching && ratio > (mobile ? .69 : .62)) {
       openingSince ??= now;
       if (now - openingSince >= 100) {
         pinchState.isPinching = false;
@@ -339,15 +346,16 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       const cursorZ = target ? target.position.z + 1.5 : handDeltaZ;
       pinchState.cursorTarget.copy(unprojectAtZ(ndcX, ndcY, cursorZ));
 
-      const buffered = pinchState.isPinching && (now - pinchState.lastPinchTime <= 250);
+      const buffered = pinchState.isPinching && openingSince === null && (mobile || now - pinchState.lastPinchTime <= 250);
       if (target && ((!wasPinching && pinchState.isPinching) || buffered)) {
         pinchState.grabbedObject = target;
+        if (mobile) target.userData.returnTime = null;
         stopPulse = startHoldPulse();
         pinchState.grabStartObjPos.copy(target.position);
         pinchState.grabStartObjQuat.copy(target.quaternion);
         pinchState.grabStartHandQuat.copy(handQuat);
         const anchor = unprojectAtZ(ndcX, ndcY, target.position.z);
-        pinchState.grabStartCursor.set(anchor.x, anchor.y, handDeltaZ);
+        pinchState.grabStartCursor.set(mobile ? target.position.x : anchor.x, mobile ? target.position.y : anchor.y, handDeltaZ);
       }
     }
 
@@ -374,7 +382,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
 
     pinchCursor.visible = true;
     cursorShadow.visible = true;
-    pinchCursor.material.color.setHex(pinchState.isPinching ? 0xb8ff57 : 0x38bdf8);
+    pinchCursor.material.color.setHex(mobile && pinchState.grabbedObject ? 0xffc16b : pinchState.isPinching ? 0xb8ff57 : 0x38bdf8);
     cursorRing.scale.setScalar(THREE.MathUtils.clamp(ratio * 1.6, 0.45, 2.1));
     cursorRing.lookAt(camera.position);
   }
@@ -511,7 +519,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       }
     }
 
-    if (!paused && dragPointer === null && pinchState.grabbedObject && performance.now() - lastHandSeen > 550) loseHand();
+    if (!paused && dragPointer === null && pinchCursor.visible && performance.now() - lastHandSeen > 550) loseHand();
     const dt = Math.min(clock.getDelta(), 0.05);
     const alpha = 1 - Math.exp(-dt * 18);
     puzzle.update(dt, pinchState.grabbedObject, pinchState.hoveredObject);
