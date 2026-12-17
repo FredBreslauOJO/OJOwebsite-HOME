@@ -5,13 +5,25 @@ import { dofDefaults } from './dofDefaults.js';
 const dofMode = new URLSearchParams(window.location.search).get('dof');
 export const editingDof = dofMode === 'edit';
 export const dofSettings = { stages: Object.create(null), bypass: false };
-const useDof = editingDof || dofMode === '1' || (dofMode !== '0' && !window.matchMedia?.('(pointer: coarse)').matches);
+const isCoarsePointer = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+const useDof = editingDof || dofMode === '1' || (dofMode !== '0' && !isCoarsePointer);
+
+function isMobileViewport() {
+  return isCoarsePointer || window.innerWidth <= 860;
+}
+
+function getEffectiveDpr() {
+  return Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.5 : 2);
+}
 
 // Probe the actual rendering surface. WebGL context attributes are fixed on
 // the first getContext call, so use the same settings as the master renderer.
 const contextOptions = {
-  alpha: true, antialias: false, powerPreference: 'high-performance',
-  stencil: false, depth: false,
+  alpha: true,
+  antialias: false,
+  powerPreference: 'high-performance',
+  stencil: false,
+  depth: false,
 };
 
 export function checkWebGLSupport(canvas = document.getElementById('ojo-webgl-canvas')) {
@@ -23,8 +35,8 @@ export function checkWebGLSupport(canvas = document.getElementById('ojo-webgl-ca
 }
 
 export const OPTICAL_CONFIG = {
-  contactStrength: .14,
-  grainStrength: new URLSearchParams(window.location.search).get('grain') === '0' ? 0 : .04,
+  contactStrength: 0.14,
+  grainStrength: new URLSearchParams(window.location.search).get('grain') === '0' ? 0 : 0.04,
   durationMs: 950,
   warpIntensity: 1.50,
   curvature: 2.00,
@@ -409,9 +421,9 @@ class OpticalPostFXEngine {
     this.masterRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.masterRenderer.autoClear = true;
 
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio, 2);
+    const w = Math.max(2, window.innerWidth);
+    const h = Math.max(2, window.innerHeight);
+    const dpr = getEffectiveDpr();
 
     const rtOpts = {
       type: THREE.HalfFloatType,
@@ -421,18 +433,18 @@ class OpticalPostFXEngine {
       magFilter: THREE.LinearFilter,
       depthBuffer: true,
       stencilBuffer: false,
-      samples: OPTICAL_CONFIG.fallbackFadeOnly ? 0 : 4,
+      samples: OPTICAL_CONFIG.fallbackFadeOnly || isMobileViewport() ? 0 : 4,
     };
 
     this.rtFrom = new THREE.WebGLRenderTarget(Math.floor(w * dpr), Math.floor(h * dpr), rtOpts);
     this.rtTo = new THREE.WebGLRenderTarget(Math.floor(w * dpr), Math.floor(h * dpr), rtOpts);
     if (useDof) {
-      for (const rt of [this.rtFrom,this.rtTo]) {
-        rt.depthTexture = new THREE.DepthTexture(rt.width,rt.height,THREE.UnsignedIntType);
+      for (const rt of [this.rtFrom, this.rtTo]) {
+        rt.depthTexture = new THREE.DepthTexture(rt.width, rt.height, THREE.UnsignedIntType);
       }
     }
 
-    const rippleSize = 256;
+    const rippleSize = isMobileViewport() ? 192 : 256;
     const rippleOpts = {
       type: THREE.HalfFloatType,
       format: THREE.RGBAFormat,
@@ -503,24 +515,33 @@ class OpticalPostFXEngine {
 
     this.onResize();
     window.addEventListener('resize', () => this.onResize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 90), { passive: true });
 
-    window.addEventListener(
-      'pointermove',
-      (e) => {
-        if (!this.isRunning) return;
-        const gx = e.clientX;
-        const gy = window.innerHeight - e.clientY;
-        if (!this.hasPointer) {
-          this.prevMousePx.set(gx, gy);
-          this.mousePx.set(gx, gy);
-          this.hasPointer = true;
-        } else {
-          this.mousePx.set(gx, gy);
-        }
-        this.pointerMovedFlag = 1.0;
-      },
-      { passive: true }
-    );
+    const updatePointer = (e) => {
+      if (!this.isRunning) return;
+      const gx = e.clientX;
+      const gy = window.innerHeight - e.clientY;
+      if (!this.hasPointer) {
+        this.prevMousePx.set(gx, gy);
+        this.mousePx.set(gx, gy);
+        this.hasPointer = true;
+      } else {
+        this.mousePx.set(gx, gy);
+      }
+      this.pointerMovedFlag = 1.0;
+    };
+
+    const resetTouchPointer = (e) => {
+      if (e.pointerType === 'touch') {
+        this.hasPointer = false;
+        this.pointerMovedFlag = 0;
+      }
+    };
+
+    window.addEventListener('pointerdown', updatePointer, { passive: true });
+    window.addEventListener('pointermove', updatePointer, { passive: true });
+    window.addEventListener('pointerup', resetTouchPointer, { passive: true });
+    window.addEventListener('pointercancel', resetTouchPointer, { passive: true });
 
     if (!startPaused) {
       this.setActive(true);
@@ -602,10 +623,9 @@ class OpticalPostFXEngine {
   async warmupStage(stageId) {
     const renderer = this.masterRenderer;
     if (!renderer) return;
-    const yieldTask = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
-    // End the asset-ready task before preparing GPU resources.
+    const yieldTask = () => globalThis.scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0));
     await yieldTask();
-    const compileQuad = material => {
+    const compileQuad = (material) => {
       const previous = this.quadMesh.material;
       this.quadMesh.material = material;
       try {
@@ -618,20 +638,23 @@ class OpticalPostFXEngine {
     const sub = this.stageSubmissions.get(stageId);
     if (!sub) return;
     await yieldTask();
-    // Upload each shared image once, outside the first draw. Never pre-upload
-    // reflection targets, which the renderer owns and resizes independently.
     const textures = new Set([sub.scene.environment]);
-    sub.scene.traverseVisible(node => {
+    sub.scene.traverseVisible((node) => {
       if (!node.material) return;
       const mat = node.material;
-      for (const map of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap,
-        mat.aoMap, mat.uniforms?.garden?.value]) {
+      for (const map of [
+        mat.map,
+        mat.normalMap,
+        mat.roughnessMap,
+        mat.metalnessMap,
+        mat.aoMap,
+        mat.uniforms?.garden?.value,
+      ]) {
         if (map?.isTexture && !map.isRenderTargetTexture) textures.add(map);
       }
     });
     for (const texture of textures) {
       if (!texture?.image || texture.isRenderTargetTexture) continue;
-      // A loaded HTML image may still require a synchronous decode on upload.
       if (texture.image.decode) await texture.image.decode().catch(() => {});
       renderer.initTexture(texture);
       await yieldTask();
@@ -671,15 +694,15 @@ class OpticalPostFXEngine {
 
   onResize() {
     if (!this.masterRenderer) return;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio, 2);
+    const w = Math.max(2, window.innerWidth);
+    const h = Math.max(2, window.innerHeight);
+    const dpr = getEffectiveDpr();
 
     const canvas = this.masterRenderer.domElement;
-    if (this.viewportWidth === w && this.viewportHeight === h &&
-        this.masterRenderer.getPixelRatio() === dpr) return;
+    if (this.viewportWidth === w && this.viewportHeight === h && this.viewportDpr === dpr) return;
     this.viewportWidth = w;
     this.viewportHeight = h;
+    this.viewportDpr = dpr;
     this.masterRenderer.setDrawingBufferSize(w, h, dpr);
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
@@ -863,7 +886,7 @@ class OpticalPostFXEngine {
 
     const sample = this.frameMonitor;
     if (this.activeStageId === 'hand' && !sample && !document.hidden && !this.isTransitioning && dtMs < 1000) {
-      const history = this.handHistory ??= [];
+      const history = (this.handHistory ??= []);
       history.push([now, dtMs]);
       while (history[0][0] < now - 2000) history.shift();
     } else if (this.handHistory?.length) this.handHistory.length = 0;
@@ -874,9 +897,8 @@ class OpticalPostFXEngine {
     if (sample) {
       info.autoReset = false;
       info.reset();
-      // Count actual submissions including shadow maps and the water reflection.
       totals = { splats: 0, garden: 0, skin: 0, other: 0 };
-      this.masterRenderer.renderBufferDirect = function(camera, scene, geometry, material, object, group) {
+      this.masterRenderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
         const before = info.render.triangles;
         draw.call(this, camera, scene, geometry, material, object, group);
         const attrs = geometry.attributes;
@@ -923,18 +945,20 @@ class OpticalPostFXEngine {
     }
 
     const cu = this.compositeMat.uniforms;
-    // Do not upload stale depth images before the resized target has rendered.
     cu.depthFrom.value = fromMeta.camera ? this.rtFrom.depthTexture : null;
     cu.depthTo.value = this.isTransitioning && toMeta.camera ? this.rtTo.depthTexture : null;
     const setLens = (uniform, camera, id) => {
-      if (!useDof || dofSettings.bypass || !camera?.isPerspectiveCamera) return uniform.value.set(0,0,0,0);
+      if (!useDof || dofSettings.bypass || !camera?.isPerspectiveCamera) return uniform.value.set(0, 0, 0, 0);
       const preset = dofSettings.stages[id] ?? dofDefaults[id];
       const target = camera.userData.focusTarget;
-      const distance = (target ? camera.position.distanceTo(target) : camera.position.length())
-        * (preset?.focus ?? 100) / 100;
-      uniform.value.set(distance/camera.near, distance/camera.far,
-        Math.min(4.2, window.innerHeight * .0034) * (preset?.blur ?? 100) / 100,
-        (preset?.band ?? 9.5) / 100);
+      const distance =
+        (target ? camera.position.distanceTo(target) : camera.position.length()) * ((preset?.focus ?? 100) / 100);
+      uniform.value.set(
+        distance / camera.near,
+        distance / camera.far,
+        Math.min(4.2, window.innerHeight * 0.0034) * ((preset?.blur ?? 100) / 100),
+        (preset?.band ?? 9.5) / 100
+      );
     };
     setLens(cu.lensFrom, fromMeta.camera, this.activeStageId);
     setLens(cu.lensTo, toMeta.camera, this.targetStageId);
@@ -945,30 +969,28 @@ class OpticalPostFXEngine {
     cu.uContactStrength.value = OPTICAL_CONFIG.contactStrength;
     const setContact = (camera, z, light) => {
       if (!useDof || !camera?.isPerspectiveCamera || !OPTICAL_CONFIG.contactStrength) {
-        z.value.set(0,0);
+        z.value.set(0, 0);
         return;
       }
-      z.value.set(1/camera.near,1/camera.far);
+      z.value.set(1 / camera.near, 1 / camera.far);
       const dir = light.value;
       if (camera.userData.contactLight) dir.copy(camera.userData.contactLight).transformDirection(camera.matrixWorldInverse);
-      else dir.set(-1,.67,.4).normalize();
+      else dir.set(-1, 0.67, 0.4).normalize();
       const p = camera.projectionMatrix.elements;
-      dir.x *= .5*p[0];
-      dir.y *= .5*p[5];
+      dir.x *= 0.5 * p[0];
+      dir.y *= 0.5 * p[5];
     };
-    setContact(fromMeta.camera,cu.zFrom,cu.lightFrom);
-    setContact(toMeta.camera,cu.zTo,cu.lightTo);
-    cu.uGrain.value.set(OPTICAL_CONFIG.grainStrength * sceneWeight,
-      OPTICAL_CONFIG.fallbackFadeOnly ? 0 : Math.floor(performance.now() * .024) % 1024);
+    setContact(fromMeta.camera, cu.zFrom, cu.lightFrom);
+    setContact(toMeta.camera, cu.zTo, cu.lightTo);
+    cu.uGrain.value.set(
+      OPTICAL_CONFIG.grainStrength * sceneWeight,
+      OPTICAL_CONFIG.fallbackFadeOnly ? 0 : Math.floor(performance.now() * 0.024) % 1024
+    );
     cu.uWarp.value = this.isTransitioning ? this.anim.warpNorm * OPTICAL_CONFIG.warpIntensity : 0.0;
     cu.uCurvature.value = OPTICAL_CONFIG.curvature;
     cu.uZoomFrom.value = this.isTransitioning ? this.anim.zoomFrom : 0.0;
-    cu.uZoomTo.value = this.isTransitioning
-      ? -OPTICAL_CONFIG.zoomAmount * 0.30 * this.anim.warpNorm
-      : 0.0;
-    cu.uChroma.value = this.isTransitioning
-      ? this.anim.chromaNorm * OPTICAL_CONFIG.chromaAmount
-      : 0.0;
+    cu.uZoomTo.value = this.isTransitioning ? -OPTICAL_CONFIG.zoomAmount * 0.30 * this.anim.warpNorm : 0.0;
+    cu.uChroma.value = this.isTransitioning ? this.anim.chromaNorm * OPTICAL_CONFIG.chromaAmount : 0.0;
     cu.uDir.value = this.anim.dir;
 
     cu.uFromToneMap.value = fromMeta.toneMode;

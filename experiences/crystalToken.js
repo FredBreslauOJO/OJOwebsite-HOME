@@ -21,7 +21,7 @@ function createSeededRandom(seedInt) {
 }
 
 // ============================================================================
-// GERADOR MINERALÓGICO WATERTIGHT (1, 3, 5, 7 ou 9 PONTAS FLUTUANTES SEM BASE)
+// GERADOR MINERALÓGICO WATERTIGHT (3, 5, 7, 9 ou 11 PONTAS FLUTUANTES SEM BASE)
 // ============================================================================
 function buildShardBuffers(spec, rand, mineralColors) {
   const N = spec.sides;
@@ -31,11 +31,9 @@ function buildShardBuffers(spec, rand, mineralColors) {
   const roundness = spec.roundness;
   const asym = spec.asymmetry;
 
-  // Proporção da raiz inferior vs. haste superior (biterminado sem base plana)
   const rootLen = L * (spec.isPrimary ? 0.27 : 0.20);
   const shaftLen = L - rootLen;
 
-  // Cortes angulares irregulares: faces largas alternadas com chanfros estreitos
   const cornerAngles = new Float32Array(N);
   const cornerRadii = new Float32Array(N);
   const cornerOblique = new Float32Array(N);
@@ -53,11 +51,9 @@ function buildShardBuffers(spec, rand, mineralColors) {
       (j % 2 === 0 ? 0.08 : -0.08) * (1.0 - roundness * 0.7);
     cornerRadii[j] = clamp(faceHarmonic, 0.66, 1.32);
 
-    // Obliquidade do corte da ponta (gera aquela face frontal chanfrada maior das referências)
     cornerOblique[j] = Math.cos(angle - chiselDir) * (0.13 * (1.15 - roundness * 0.75));
   }
 
-  // 6 anéis orgânicos entre o Ápice da Raiz Inferior e o Ápice da Coroa Superior
   const ringProfile = [
     { u: 0.09, r: clamp(0.36 + roundness * 0.22, 0.34, 0.60), kink: 0.0 },
     { u: 0.25, r: clamp(0.88 + roundness * 0.08, 0.84, 0.98), kink: 0.01 },
@@ -66,17 +62,16 @@ function buildShardBuffers(spec, rand, mineralColors) {
     { u: 0.81, r: clamp(0.74 + roundness * 0.08, 0.68, 0.84), obliqueMult: 1.0, kink: 0.0 },
     {
       u: 0.92,
-      // Cristais arredondados ganham domo convexo perto da ponta; pontudos afunilam em lança aguda
       r: clamp(0.30 + roundness * 0.25, 0.26, 0.56),
       obliqueMult: 0.42,
       kink: 0.0,
     },
   ];
 
-  ringProfile[4].r *= .65 + .35 * spec.cut;
+  ringProfile[4].r *= 0.65 + 0.35 * spec.cut;
   ringProfile[5].r *= spec.cut;
   const R = ringProfile.length;
-  const totalVerts = 2 + R * N; // 0 = rootApex, 1..R*N = rings, 1+R*N = topApex
+  const totalVerts = 2 + R * N;
   const vPos = new Array(totalVerts);
   const vSmoothNorm = new Array(totalVerts);
   const vNormHeight = new Float32Array(totalVerts);
@@ -84,7 +79,6 @@ function buildShardBuffers(spec, rand, mineralColors) {
   const bendX = (rand() - 0.5) * 0.06 * asym;
   const bendZ = (rand() - 0.5) * 0.06 * asym;
 
-  // Vértice 0: Terminação inferior natural (sem pedestal plano)
   vPos[0] = new THREE.Vector3(-bendX * 0.4, -rootLen, -bendZ * 0.4);
   vNormHeight[0] = 0.0;
 
@@ -110,31 +104,26 @@ function buildShardBuffers(spec, rand, mineralColors) {
     }
   }
 
-  // Último Vértice: Ápice da ponta superior
   const topApexIdx = 1 + R * N;
   const tipOffX = Math.cos(chiselDir + Math.PI) * rx * 0.16 * (1.0 - roundness * 0.6) + bendX;
   const tipOffZ = Math.sin(chiselDir + Math.PI) * rz * 0.16 * (1.0 - roundness * 0.6) + bendZ;
   vPos[topApexIdx] = new THREE.Vector3(tipOffX, shaftLen, tipOffZ);
   vNormHeight[topApexIdx] = 1.0;
 
-  // Transforma para o espaço do Cluster a partir da junção do Stem
   const normalMat = new THREE.Matrix3().setFromMatrix4(spec.matrix);
   for (let v = 0; v < totalVerts; v++) {
     vPos[v].applyMatrix4(spec.matrix);
     vSmoothNorm[v] = new THREE.Vector3();
   }
 
-  // Monta malha indexada temporária para acumular normais suaves perfeitas nas quinas
   const tris = [];
   const ringAt = (i, j) => 1 + i * N + (j % N);
 
-  // Calota da raiz inferior (orientada para fora)
   for (let j = 0; j < N; j++) {
     const jNext = (j + 1) % N;
     tris.push([0, ringAt(0, j), ringAt(0, jNext), 0.5, 0.0, 1.0]);
   }
 
-  // Faces prismáticas laterais e degraus da coroa
   for (let i = 0; i < R - 1; i++) {
     for (let j = 0; j < N; j++) {
       const jNext = (j + 1) % N;
@@ -142,13 +131,11 @@ function buildShardBuffers(spec, rand, mineralColors) {
       const b = ringAt(i + 1, j);
       const c = ringAt(i, jNext);
       const d = ringAt(i + 1, jNext);
-      // [v0, v1, v2, u0, u1, u2] -> uFace em 0.0 ou 1.0 marca exatamente as arestas entre faces!
       tris.push([a, b, c, 0.0, 0.0, 1.0]);
       tris.push([c, b, d, 1.0, 0.0, 1.0]);
     }
   }
 
-  // Terminação da ponta superior
   const lastR = R - 1;
   for (let j = 0; j < N; j++) {
     const jNext = (j + 1) % N;
@@ -178,12 +165,11 @@ function buildShardBuffers(spec, rand, mineralColors) {
     }
   }
 
-  // Emite buffers Non-Indexed (100% Watertight para STL + atributos ópticos para WebGL e GLB)
   const outPos = [];
   const outNorm = [];
   const outCol = [];
   const outUv = [];
-  const outOptics = []; // (edgeFactor, stemGlow, creviceFactor, shardSeed)
+  const outOptics = [];
 
   const cDeep = new THREE.Color(mineralColors.deepCol);
   const cBody = new THREE.Color(mineralColors.bodyCol);
@@ -206,15 +192,12 @@ function buildShardBuffers(spec, rand, mineralColors) {
 
       mixedN.copy(fn).lerp(vSmoothNorm[vi], smoothBlend).normalize();
 
-      // Proximidade real à raiz luminosa compartilhada (Stem em 0,0,0 antes da centralização)
       const distToStem = p.length();
       const stemGlow = Math.exp(-distToStem * 1.45) * (1.0 - smoothstepJS(0.55, 0.98, hNorm));
 
-      // Aresta cristalina: 1.0 nas quinas vivas entre faces, 0.0 no centro plano da face
       const edgeRaw = 1.0 - Math.min(uFace, 1.0 - uFace) * 2.0;
       const edgeFactor = edgeRaw * (1.0 - roundness * 0.55);
 
-      // Fenda entre cristais no cluster (onde pirita/ouro e luz interna se concentram)
       const crevice = spec.clusterCount > 1
         ? clamp((1.0 - hNorm * 1.45) * (spec.isPrimary ? 0.75 : 1.0), 0.0, 1.0)
         : clamp((1.0 - hNorm * 1.8) * 0.45, 0.0, 1.0);
@@ -224,7 +207,6 @@ function buildShardBuffers(spec, rand, mineralColors) {
       outUv.push(uFace, hNorm);
       outOptics.push(edgeFactor, stemGlow, crevice, spec.seed);
 
-      // Cor por vértice para exportação fiel em .GLB
       tmpCol.copy(cDeep).lerp(cBody, clamp(hNorm * 1.15, 0, 1));
       tmpCol.lerp(cCore, clamp(stemGlow * 0.85, 0, 1));
       outCol.push(tmpCol.r, tmpCol.g, tmpCol.b);
@@ -239,30 +221,25 @@ function smoothstepJS(e0, e1, x) {
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Constrói o monólito único ou cluster ímpar (1, 3, 5, 7 ou 9 pontas) brotando do mesmo Stem
- */
-// Each habit has its own crown cut and branching plan. Angles in degrees.
-// Branch tuple: azimuth, tilt from vertical, length, width, attachment height.
 function crystalHabit(count) {
   switch (count) {
-    case 3: return { name:'Trident', cut:.60, width:.83, branches:[
-      [0,31,.84,.63,.03], [175,40,.72,.55,.08],
+    case 3: return { name: 'Trident', cut: 0.60, width: 0.83, branches: [
+      [0, 31, 0.84, 0.63, 0.03], [175, 40, 0.72, 0.55, 0.08],
     ]};
-    case 5: return { name:'Fan', cut:1.17, width:.91, branches:[
-      [5,27,.92,.69,.01], [0,54,.81,.6,0], [12,81,.64,.51,-.02], [193,46,.47,.52,.04],
+    case 5: return { name: 'Fan', cut: 1.17, width: 0.91, branches: [
+      [5, 27, 0.92, 0.69, 0.01], [0, 54, 0.81, 0.6, 0], [12, 81, 0.64, 0.51, -0.02], [193, 46, 0.47, 0.52, 0.04],
     ]};
-    case 7: return { name:'Star', cut:.72, width:.84, branches:[
-      [0,48,.81,.55,.07], [178,57,.77,.52,.03], [8,103,.86,.57,.04],
-      [186,110,.81,.53,.06], [82,73,.67,.5,.12], [272,88,.71,.48,.02],
+    case 7: return { name: 'Star', cut: 0.72, width: 0.84, branches: [
+      [0, 48, 0.81, 0.55, 0.07], [178, 57, 0.77, 0.52, 0.03], [8, 103, 0.86, 0.57, 0.04],
+      [186, 110, 0.81, 0.53, 0.06], [82, 73, 0.67, 0.5, 0.12], [272, 88, 0.71, 0.48, 0.02],
     ]};
-    case 9: return { name:'Hourglass', cut:.92, width:.88, branches:[
-      [0,36,.72,.59,.13], [180,42,.69,.54,.15], [85,47,.55,.51,.12], [265,38,.65,.5,.10],
-      [16,140,.69,.55,.03], [195,145,.74,.56,.05], [100,156,.65,.49,.04], [280,133,.57,.49,.01],
+    case 9: return { name: 'Hourglass', cut: 0.92, width: 0.88, branches: [
+      [0, 36, 0.72, 0.59, 0.13], [180, 42, 0.69, 0.54, 0.15], [85, 47, 0.55, 0.51, 0.12], [265, 38, 0.65, 0.5, 0.10],
+      [16, 140, 0.69, 0.55, 0.03], [195, 145, 0.74, 0.56, 0.05], [100, 156, 0.65, 0.49, 0.04], [280, 133, 0.57, 0.49, 0.01],
     ]};
-    default: return { name:'Spiral', cut:.48, width:.72,
-      branches:Array.from({length:10},(_,i)=>[
-        137.508*i, 30+i*5.4, .52-i*.017, .46-i*.017, .44-i*.05,
+    default: return { name: 'Spiral', cut: 0.48, width: 0.72,
+      branches: Array.from({ length: 10 }, (_, i) => [
+        137.508 * i, 30 + i * 5.4, 0.52 - i * 0.017, 0.46 - i * 0.017, 0.44 - i * 0.05,
       ]) };
   }
 }
@@ -282,8 +259,7 @@ function buildFloatingClusterGeometry(dna) {
   const upAxis = new THREE.Vector3(0, 1, 0);
   const shardSpecs = [];
 
-  // Haste Soberana #0
-  const primaryTilt = .035 + rand() * .08 * dna.asymmetry;
+  const primaryTilt = 0.035 + rand() * 0.08 * dna.asymmetry;
   const primaryAzim = rand() * Math.PI * 2;
 
   const q0 = new THREE.Quaternion().setFromAxisAngle(
@@ -313,23 +289,19 @@ function buildFloatingClusterGeometry(dna) {
   });
 
   const rad = Math.PI / 180;
-  const phase = (rand()-.5)*.35;
+  const phase = (rand() - 0.5) * 0.35;
   for (let s = 1; s < K; s++) {
-    const [angle, tilt, length, width, joint] = habit.branches[s-1];
-    const lenRatio = length * (.95 + .1*rand());
-    const widthRatio = width * (.94 + .12*rand());
-    const azim = angle*rad + phase + (rand()-.5)*.13;
-    const splayAngle = tilt*rad + (rand()-.5)*.08 + (dna.splaySpread-.55)*.12;
-    const tiltAxis = new THREE.Vector3(Math.sin(azim),0,-Math.cos(azim));
-    const q = new THREE.Quaternion().setFromAxisAngle(tiltAxis,splayAngle);
-    q.multiply(new THREE.Quaternion().setFromAxisAngle(upAxis,rand()*Math.PI*2));
-    const stemOffset = new THREE.Vector3(0,joint*dna.height,0).applyQuaternion(q0);
+    const [angle, tilt, length, width, joint] = habit.branches[s - 1];
+    const lenRatio = length * (0.95 + 0.1 * rand());
+    const widthRatio = width * (0.94 + 0.12 * rand());
+    const azim = angle * rad + phase + (rand() - 0.5) * 0.13;
+    const splayAngle = tilt * rad + (rand() - 0.5) * 0.08 + (dna.splaySpread - 0.55) * 0.12;
+    const tiltAxis = new THREE.Vector3(Math.sin(azim), 0, -Math.cos(azim));
+    const q = new THREE.Quaternion().setFromAxisAngle(tiltAxis, splayAngle);
+    q.multiply(new THREE.Quaternion().setFromAxisAngle(upAxis, rand() * Math.PI * 2));
+    const stemOffset = new THREE.Vector3(0, joint * dna.height, 0).applyQuaternion(q0);
 
-    const shardSides = clamp(
-      dna.facets + (s % 2 === 0 ? 0 : -1),
-      5,
-      10
-    );
+    const shardSides = clamp(dna.facets + (s % 2 === 0 ? 0 : -1), 5, 10);
 
     shardSpecs.push({
       isPrimary: false,
@@ -365,14 +337,12 @@ function buildFloatingClusterGeometry(dna) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(allUv, 2));
   geo.setAttribute('aOptics', new THREE.Float32BufferAttribute(allOptics, 4));
 
-  // Centraliza o centro gravitacional da peça flutuante no palco e normaliza enquadramento máximo
   geo.computeBoundingBox();
   const box = geo.boundingBox;
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
   const maxDim = Math.max(size.x, size.y, size.z, 0.001);
 
-  // Mantém a diferença real de escala entre cristais compactos e longos sem cortar na tela
   const targetSpan = clamp(dna.height * 0.84, 1.85, 2.55);
   const fitScale = targetSpan / maxDim;
 
@@ -385,7 +355,7 @@ function buildFloatingClusterGeometry(dna) {
 }
 
 // ============================================================================
-// SHADER ÓPTICO DE JOALHERIA (SUBSURFACE NO STEM + QUINAS + ESTRIAS + PIRITA)
+// SHADER ÓPTICO DE JOALHERIA
 // ============================================================================
 function createMineralShaderMaterial() {
   return new THREE.ShaderMaterial({
@@ -403,7 +373,7 @@ function createMineralShaderMaterial() {
       uStriations: { value: 0.4 },
     },
     vertexShader: /* glsl */ `
-      attribute vec4 aOptics; // x: edgeFactor, y: stemGlow, z: crevice, w: shardSeed
+      attribute vec4 aOptics;
       varying vec3 vWorldPos;
       varying vec3 vObjPos;
       varying vec3 vWorldNorm;
@@ -468,7 +438,6 @@ function createMineralShaderMaterial() {
         float shardSeed = vOptics.w;
         float hNorm = vUv.y;
 
-        // 1. Micro-textura mineral: estrias longitudinais de quartzo + porosidade fosca no miolo da face
         vec3 pNoise = vObjPos * 7.5 + vec3(shardSeed * 13.0);
         float nCoarse = vnoise(pNoise);
         float nFine = vnoise(vObjPos * 26.0 + vec3(shardSeed * 5.0));
@@ -476,11 +445,9 @@ function createMineralShaderMaterial() {
         float faceCenterMask = 1.0 - smoothstep(0.15, 0.85, edgeFactor);
         float microFrost = (nFine - 0.5) * 0.12 * faceCenterMask;
 
-        // Perturbação sutil da normal para dar tato mineral real sob os reflexos
         vec3 tangentApprox = normalize(cross(N, vec3(0.0, 1.0, 0.08)));
         N = normalize(N + tangentApprox * ((striation - 0.5) * 0.075 * uStriations + microFrost));
 
-        // 2. Absorção interna de cor + Refração falsa em paralaxe (profundidade vítrea sem custo de 2º pass)
         vec3 refractOffset = refract(-V, N, 0.66);
         float innerCloud = vnoise(vObjPos * 3.6 + refractOffset * 0.75);
         float innerVeinNoise = 1.0 - abs(vnoise(vObjPos * 5.8 + refractOffset * 0.45) * 2.0 - 1.0);
@@ -488,7 +455,6 @@ function createMineralShaderMaterial() {
 
         vec3 baseMineral = mix(uDeepCol, uBodyCol, clamp(hNorm * 0.95 + innerCloud * 0.32, 0.0, 1.0));
 
-        // 3. Iluminação de Estúdio de Joalheria (Chave superior + Rim frio azulado/prateado + Backlight)
         vec3 L_key = normalize(vec3(0.62, 0.74, 0.58));
         vec3 L_coolRim = normalize(vec3(-0.82, 0.48, 0.32));
         vec3 L_back = normalize(vec3(0.10, -0.45, -0.88));
@@ -505,7 +471,6 @@ function createMineralShaderMaterial() {
         float specCool = pow(max(dot(N, H_cool), 0.0), 42.0) * 0.78;
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
 
-        // Reflexo de horizonte de estúdio (dá aspecto vítreo lapidado às faces planas)
         vec3 R = reflect(-V, N);
         float studioReflect = smoothstep(0.05, 0.65, R.y * 0.65 + R.x * 0.35) * 0.24;
 
@@ -513,20 +478,17 @@ function createMineralShaderMaterial() {
         col += uRimCol * (diffCool * 0.34 + specCool + studioReflect * 0.65);
         col += vec3(1.0, 0.98, 0.95) * specKey;
 
-        // 4. Coração Luminoso no Stem / Raiz (pulsa sutilmente como memória viva)
         float heartPulse = 0.90 + 0.10 * sin(uTime * 1.65);
         float coreEnergy = clamp(stemGlow * 1.25 + crevice * 0.32 + backScatter * 0.35, 0.0, 1.35) * heartPulse;
         col = mix(col, uCoreCol, clamp(coreEnergy * 0.68, 0.0, 0.86));
         col += uCoreCol * pow(coreEnergy, 2.0) * 0.42;
 
-        // 5. Filete Luminoso nas Quinas Lapidadas & Veios de Fratura Interna
         float chippedEdge = smoothstep(0.68, 0.99, edgeFactor + (nCoarse - 0.5) * 0.18);
         float ridgeGlow = chippedEdge * (0.42 + fresnel * 0.75 + diffKey * 0.45);
         col += uEdgeCol * ridgeGlow * mix(0.85, 0.38, uRoundness);
         col += uCoreCol * fractureVeins * (0.45 + stemGlow * 0.65);
         col += mix(uEdgeCol, uRimCol, 0.5) * fresnel * 0.38;
 
-        // 6. Inclusões Minerais / Flocos de Pirita Dourada nas Fendas (ref. Prasiolita + 6ª variável)
         float pyriteField = vnoise(vObjPos * 19.0 + vec3(4.2));
         float pyriteBand = smoothstep(0.76 - uInclusions * 0.22, 0.88, pyriteField)
                          * clamp(crevice * 1.25 + (1.0 - abs(hNorm - 0.42) * 2.4) * 0.55, 0.0, 1.0);
@@ -542,7 +504,7 @@ function createMineralShaderMaterial() {
 }
 
 // ============================================================================
-// ESTILOS ESCOPADOS DO PAINEL HUMANO "LEITURA DE VÍNCULO"
+// ESTILOS ESCOPADOS DO PAINEL HUMANO "LEITURA DE VÍNCULO" (COM SUPORTE PORTRAIT)
 // ============================================================================
 function injectCrystalReadingStyles() {
   if (document.getElementById('ojo-crystal-reading-style')) return;
@@ -680,12 +642,43 @@ function injectCrystalReadingStyles() {
       color: #ffffff;
     }
 
-    @media (max-width: 1100px) {
+    @media (max-width: 1100px) and (min-width: 861px) {
       #sec-token .ojo-crystal-reading {
         top: clamp(78px, 11vh, 108px);
         bottom: auto;
         right: clamp(72px, 8vw, 130px);
         width: 270px;
+      }
+    }
+
+    @media (max-width: 860px) {
+      #sec-token .ojo-crystal-reading {
+        top: 66px;
+        bottom: auto;
+        left: 20px;
+        right: 48px;
+        width: auto;
+        max-height: 29dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 13px 15px;
+      }
+      #sec-token .ojo-cr-title {
+        font-size: 18px;
+        margin-bottom: 6px;
+      }
+      #sec-token .ojo-cr-narrative {
+        font-size: 12px;
+        line-height: 1.44;
+        margin-bottom: 10px;
+      }
+      #sec-token .ojo-cr-traits {
+        gap: 6px 10px;
+        padding-top: 8px;
+      }
+      #sec-token .ojo-cr-footer {
+        margin-top: 10px;
+        padding-top: 8px;
       }
     }
   `;
@@ -698,7 +691,6 @@ function injectCrystalReadingStyles() {
 export function createCrystalTokenExperience({ container, telemetry }) {
   injectCrystalReadingStyles();
 
-  // Mantém .exp-hud com os IDs exatos que o uiController.js consome via proxy + adiciona o Card Humano visível
   container.innerHTML = `
     <div class="exp-hud" style="max-width:410px;">
       <span class="exp-step">Ato 07 · Cristal de memória</span>
@@ -728,10 +720,9 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
+  renderer.domElement.style.touchAction = 'none';
   container.appendChild(renderer.domElement);
 
-
-  // 2. Grupo de Levitação (Flutuando livremente, sem base/pedestal)
   const floatGroup = new THREE.Group();
   floatGroup.position.set(0.04, 0.04, 0);
   scene.add(floatGroup);
@@ -741,7 +732,6 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   crystalMesh.name = 'SessionCrystalToken';
   floatGroup.add(crystalMesh);
 
-  // 3. Poeira Mineral / Cáusticas Flutuantes em Gravidade Zero
   const dustCount = 64;
   const dustGeo = new THREE.BufferGeometry();
   const dustPos = new Float32Array(dustCount * 3);
@@ -794,7 +784,6 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   const dustPoints = new THREE.Points(dustGeo, dustMat);
   floatGroup.add(dustPoints);
 
-  // OrbitControls 360° para inspecionar o cristal flutuante (sem capturar o wheel de mudança de capítulo)
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
@@ -804,8 +793,9 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   controls.target.set(0.04, 0.04, 0);
 
   let currentDNA = telemetry.computeCrystalDNA();
+  let baseFloatY = 0.04;
+  let lastPortraitMode = null;
 
-  // Fábrica de clone PBR padrão para que o arquivo .GLB baixado abra colorido em qualquer app 3D externo
   crystalMesh.userData.buildPbrExportClone = () => {
     const mineral = currentDNA.mineral || MINERAL_FAMILIES['glacial-sapphire'];
     const pbrMat = new THREE.MeshPhysicalMaterial({
@@ -932,10 +922,30 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   container.querySelector('#btnRandomizeDNA').addEventListener('click', triggerVariationSimulation);
 
   function resize() {
-    const w = container.clientWidth || window.innerWidth;
-    const h = container.clientHeight || window.innerHeight;
-    camera.aspect = w / Math.max(1, h);
+    const w = Math.max(1, container.clientWidth || window.innerWidth);
+    const h = Math.max(1, container.clientHeight || window.innerHeight);
+    const isPortrait = h > w;
+
+    camera.aspect = w / h;
+    camera.fov = isPortrait ? 40 : 34;
+
+    if (lastPortraitMode !== isPortrait) {
+      lastPortraitMode = isPortrait;
+      baseFloatY = isPortrait ? -0.14 : 0.04;
+      const targetX = isPortrait ? 0 : 0.04;
+      floatGroup.position.x = targetX;
+      controls.target.set(targetX, isPortrait ? 0.02 : 0.04, 0);
+      const radius = isPortrait
+        ? clamp((1 / Math.max(0.48, camera.aspect)) * 3.9, 6.2, 7.6)
+        : 5.15;
+      const dir = camera.position.clone().sub(controls.target);
+      if (dir.lengthSq() < 1e-4) dir.set(0, 0.08, 1);
+      dir.setLength(radius);
+      camera.position.copy(controls.target).add(dir);
+    }
+
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isPortrait ? 1.5 : 1.75));
     renderer.setSize(w, h);
   }
   window.addEventListener('resize', resize);
@@ -950,8 +960,7 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     crystalMat.uniforms.uTime.value = elapsed;
     dustMat.uniforms.uTime.value = elapsed;
 
-    // Levitação magnética suave em gravidade zero + rotação escultural
-    floatGroup.position.y = 0.04 + Math.sin(elapsed * 1.15) * 0.055;
+    floatGroup.position.y = baseFloatY + Math.sin(elapsed * 1.15) * 0.055;
     crystalMesh.rotation.y += dt * 0.30;
     crystalMesh.rotation.z = Math.sin(elapsed * 0.72) * 0.035;
 
@@ -960,7 +969,6 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     renderer.render(scene, camera);
   }
 
-  // Pré-aquece 1 frame para o compositor óptico nunca encontrar buffer vazio na transição
   renderSingleFrame(0.016);
 
   function loop() {
@@ -975,6 +983,11 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     camera,
     renderer,
     resize,
+    onResize: resize,
+    preview() {
+      resize();
+      renderSingleFrame(0);
+    },
     resume() {
       const dna = telemetry.computeCrystalDNA();
       if (dna.seed !== currentDNA.seed) rebuildCrystal(dna);

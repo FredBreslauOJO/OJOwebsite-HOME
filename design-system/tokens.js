@@ -28,34 +28,34 @@ export const DS_TOKENS = {
 };
 
 /**
- * Sincroniza as variáveis mestras --u (1/80 da largura) e --vh-rows no :root
+ * Sincroniza as variáveis mestras --u (1/80 da largura), --vh-rows e orientação no :root
  */
 export function syncMasterGridVars() {
   const vw = document.documentElement.clientWidth || window.innerWidth;
   const vh = window.innerHeight;
   const u = vw / DS_TOKENS.grid.desktopColumns;
   const vhRows = Math.max(20, Math.floor(vh / u));
+  const isPortrait = vh > vw;
 
   const rootStyle = document.documentElement.style;
   rootStyle.setProperty('--u', `${u}px`);
   rootStyle.setProperty('--vh-rows', String(vhRows));
+  document.documentElement.dataset.orientation = isPortrait ? 'portrait' : 'landscape';
+}
+
+export function isPortraitViewport() {
+  return window.innerHeight > window.innerWidth;
 }
 
 /**
- * Regra Mobile OJO: dispositivos móveis pulam o Index/HYPERBODY e vão direto para /about.
- * Preserva notebooks com tela touch (que possuem trackpad/mouse any-pointer: fine e largura desktop).
+ * HYPERBODY liberada também no mobile (com ajustes de câmera portrait).
+ * Mantém ?forceMobile=1 apenas para teste explícito do modo fallback.
  */
 export function isMobileExperienceBypass() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('forceDesktop') === '1') return false;
   if (params.get('forceMobile') === '1') return true;
-
-  const vw = window.innerWidth;
-  if (vw <= DS_TOKENS.breakpoints.mobileMax) return true;
-
-  const hasFinePointer = window.matchMedia?.('(any-pointer: fine)').matches ?? true;
-  const isMobileUA = /Android|iPhone|iPod|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
-  return isMobileUA && !hasFinePointer;
+  return false;
 }
 
 export function prefersReducedMotion() {

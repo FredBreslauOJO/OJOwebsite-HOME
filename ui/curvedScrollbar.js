@@ -17,10 +17,13 @@ export const SCROLLBAR_PARAMS = {
 export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }) {
   const wrapper = document.createElement('div');
   wrapper.className = 'ojo-scrollbar';
+  // Evita bloquear toques na cena 3D em ecrãs estreitos; apenas a faixa ativa e os números capturam eventos
+  wrapper.style.pointerEvents = 'none';
 
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'ojo-scrollbar-svg');
+  svg.style.pointerEvents = 'none';
 
   const pathEcho = document.createElementNS(ns, 'path');
   pathEcho.setAttribute('class', 'ojo-scroll-path-echo');
@@ -32,7 +35,13 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   activeDot.setAttribute('class', 'ojo-scroll-dot');
   activeDot.setAttribute('r', '2.6');
 
-  svg.append(pathEcho, pathMain, activeDot);
+  // Faixa dedicada de toque/arrasto junto à margem direita (48px mobile / 84px desktop)
+  const hitStrip = document.createElementNS(ns, 'rect');
+  hitStrip.setAttribute('fill', 'transparent');
+  hitStrip.style.pointerEvents = 'auto';
+  hitStrip.style.touchAction = 'none';
+
+  svg.append(pathEcho, pathMain, activeDot, hitStrip);
   wrapper.appendChild(svg);
 
   const labelsLayer = document.createElement('div');
@@ -50,12 +59,14 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     btn.className = 'ojo-scroll-num';
     btn.textContent = rawCh.num;
     btn.setAttribute('aria-label', loc.hoverLabel || loc.title);
+    btn.style.touchAction = 'manipulation';
 
     const hoverTag = document.createElement('span');
     hoverTag.className = 'ojo-scroll-hover-label';
     hoverTag.textContent = loc.hoverLabel || loc.title;
 
-    btn.addEventListener('pointerenter', () => {
+    btn.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
       hoveredIdx = idx;
       if (lastSoundHoverIdx !== idx) {
         lastSoundHoverIdx = idx;
@@ -99,6 +110,19 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
   let trackHoverIdx = -1;
   let isDragging = false;
 
+  function getAxisRightPx() {
+    return Math.max(18, 2 * (winW / 80));
+  }
+
+  function syncHitStrip() {
+    const isNarrow = winW <= 860;
+    const hitWidth = isNarrow ? 52 : 86;
+    hitStrip.setAttribute('x', String(SCROLLBAR_PARAMS.svgWidth - hitWidth));
+    hitStrip.setAttribute('y', '0');
+    hitStrip.setAttribute('width', String(hitWidth));
+    hitStrip.setAttribute('height', String(winH));
+  }
+
   const offTrans = eventBus.on('transition:start', ({ to }) => {
     if (!host.isConnected) return;
     if (to && typeof to.index === 'number') {
@@ -118,9 +142,12 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     winW = document.documentElement.clientWidth || window.innerWidth;
     winH = window.innerHeight;
     svg.setAttribute('viewBox', `0 0 ${SCROLLBAR_PARAMS.svgWidth} ${winH}`);
+    syncHitStrip();
   };
   window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', () => setTimeout(onResize, 90), { passive: true });
   svg.setAttribute('viewBox', `0 0 ${SCROLLBAR_PARAMS.svgWidth} ${winH}`);
+  syncHitStrip();
 
   function indexFromClientY(clientY) {
     const topY = winH * SCROLLBAR_PARAMS.padTopRatio;
@@ -129,20 +156,23 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     return Math.round(p * maxIdx);
   }
 
-  wrapper.addEventListener('pointermove', (e) => {
-    hoverY = e.clientY;
+  hitStrip.addEventListener('pointermove', (e) => {
+    const isTouch = e.pointerType === 'touch';
+    if (!isTouch || isDragging) {
+      hoverY = e.clientY;
+    }
+
     const topY = winH * SCROLLBAR_PARAMS.padTopRatio;
     const botY = winH * SCROLLBAR_PARAMS.padBotRatio;
     const trackLen = botY - topY;
 
     const rect = wrapper.getBoundingClientRect();
     const localX = e.clientX - rect.left;
-    const axisRightPx = 2 * (winW / 80);
-    const baseX = SCROLLBAR_PARAMS.svgWidth - axisRightPx;
-    const isNearTrackX = localX >= baseX - 72;
+    const baseX = SCROLLBAR_PARAMS.svgWidth - getAxisRightPx();
+    const isNearTrackX = localX >= baseX - (winW <= 860 ? 48 : 72);
 
     let nearest = -1;
-    if (isNearTrackX) {
+    if (!isTouch && isNearTrackX) {
       let minD = 22;
       for (let i = 0; i < labelItems.length; i++) {
         const yItem = topY + (i / maxIdx) * trackLen;
@@ -156,7 +186,7 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     trackHoverIdx = nearest;
 
     const currentActiveHover = hoveredIdx >= 0 ? hoveredIdx : trackHoverIdx;
-    if (currentActiveHover !== lastSoundHoverIdx) {
+    if (!isTouch && currentActiveHover !== lastSoundHoverIdx) {
       if (currentActiveHover >= 0 && !isDragging) {
         playSliderHoverSound();
       }
@@ -175,15 +205,20 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     }
   });
 
-  wrapper.addEventListener('pointerleave', () => {
-    hoverY = null;
-    trackHoverIdx = -1;
-    lastSoundHoverIdx = -1;
+  hitStrip.addEventListener('pointerleave', () => {
+    if (!isDragging) {
+      hoverY = null;
+      trackHoverIdx = -1;
+      lastSoundHoverIdx = -1;
+    }
   });
 
-  svg.addEventListener('pointerdown', (e) => {
+  hitStrip.addEventListener('pointerdown', (e) => {
     isDragging = true;
-    svg.setPointerCapture(e.pointerId);
+    hoverY = e.clientY;
+    try {
+      hitStrip.setPointerCapture(e.pointerId);
+    } catch {}
     const chosenIdx = indexFromClientY(e.clientY);
     lastDragIdx = chosenIdx;
     targetProgress = chosenIdx / maxIdx;
@@ -191,14 +226,26 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     onSelectIndex(chosenIdx);
   });
 
-  svg.addEventListener('pointerup', (e) => {
+  function endDrag(e) {
+    if (!isDragging) return;
     isDragging = false;
     lastDragIdx = -1;
-    svg.releasePointerCapture(e.pointerId);
+    if (e?.pointerId !== undefined) {
+      try {
+        hitStrip.releasePointerCapture(e.pointerId);
+      } catch {}
+    }
+    if (e?.pointerType === 'touch') {
+      hoverY = null;
+      trackHoverIdx = -1;
+    }
     const snappedIdx = Math.round(targetProgress * maxIdx);
     targetProgress = snappedIdx / maxIdx;
     onSelectIndex(snappedIdx);
-  });
+  }
+
+  hitStrip.addEventListener('pointerup', endDrag);
+  hitStrip.addEventListener('pointercancel', endDrag);
 
   function stepSpring(val, vel, goal, omega, dt) {
     const exp = Math.exp(-omega * dt);
@@ -226,8 +273,14 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     if (!isExp && !isAboutZ) return;
 
     const showHoverIdx = hoveredIdx >= 0 ? hoveredIdx : trackHoverIdx;
-    if (settled && lastTarget === targetProgress && lastHoverY === hoverY &&
-        lastLabel === showHoverIdx && lastWidth === winW && lastHeight === winH) {
+    if (
+      settled &&
+      lastTarget === targetProgress &&
+      lastHoverY === hoverY &&
+      lastLabel === showHoverIdx &&
+      lastWidth === winW &&
+      lastHeight === winH
+    ) {
       lastTime = now;
       return;
     }
@@ -240,11 +293,12 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
 
     hoverWeight += ((hoverY !== null ? 1 : 0) - hoverWeight) * (1 - Math.exp(-dt * 8));
 
-    // Stop rewriting both SVG paths and all labels once their motion is subpixel.
     const goal = hoverY === null ? 0 : 1;
-    settled = Math.abs(mainProg - targetProgress) * winH < .01 &&
-      Math.abs(echoProg - targetProgress) * winH < .01 &&
-      Math.abs(mainVel) + Math.abs(echoVel) < .0001 && Math.abs(hoverWeight - goal) < .0005;
+    settled =
+      Math.abs(mainProg - targetProgress) * winH < 0.01 &&
+      Math.abs(echoProg - targetProgress) * winH < 0.01 &&
+      Math.abs(mainVel) + Math.abs(echoVel) < 0.0001 &&
+      Math.abs(hoverWeight - goal) < 0.0005;
     if (settled) {
       mainProg = echoProg = targetProgress;
       mainVel = echoVel = 0;
@@ -257,7 +311,8 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     }
 
     const W = SCROLLBAR_PARAMS.svgWidth;
-    const axisRightPx = 2 * (winW / 80);
+    const isNarrow = winW <= 860;
+    const axisRightPx = getAxisRightPx();
     const baseX = W - axisRightPx;
 
     const topY = winH * SCROLLBAR_PARAMS.padTopRatio;
@@ -267,10 +322,11 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     const centerMainY = topY + mainProg * trackLen;
     const centerEchoY = topY + echoProg * trackLen;
 
+    const pullScale = isNarrow ? 0.68 : 1.0;
     const speedFactor = Math.min(1.4, Math.abs(mainVel) * 0.9);
-    const ampMain = SCROLLBAR_PARAMS.basePullLeft + speedFactor * SCROLLBAR_PARAMS.velocityBoost;
+    const ampMain = (SCROLLBAR_PARAMS.basePullLeft + speedFactor * SCROLLBAR_PARAMS.velocityBoost) * pullScale;
     const ampEcho = ampMain * 0.56;
-    const sigma = SCROLLBAR_PARAMS.sigma;
+    const sigma = isNarrow ? SCROLLBAR_PARAMS.sigma * 0.84 : SCROLLBAR_PARAMS.sigma;
     const twoSigmaSq = 2 * sigma * sigma;
     const twoEchoSigmaSq = 2 * (sigma * 1.42) * (sigma * 1.42);
 
@@ -285,7 +341,11 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
       let gaussHover = 0;
       if (hoverWeight > 0.01 && hoverY !== null) {
         const dyH = y - hoverY;
-        gaussHover = SCROLLBAR_PARAMS.hoverPull * hoverWeight * Math.exp(-(dyH * dyH) / (twoSigmaSq * 0.55));
+        gaussHover =
+          SCROLLBAR_PARAMS.hoverPull *
+          pullScale *
+          hoverWeight *
+          Math.exp(-(dyH * dyH) / (twoSigmaSq * 0.55));
       }
 
       const dyE = y - centerEchoY;
@@ -294,8 +354,8 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
       const xM = (baseX - gaussM - gaussHover).toFixed(2);
       const xE = (baseX - gaussE).toFixed(2);
 
-      dMain += (y === 0 ? `M ${xM} ${y}` : ` L ${xM} ${y}`);
-      dEcho += (y === 0 ? `M ${xE} ${y}` : ` L ${xE} ${y}`);
+      dMain += y === 0 ? `M ${xM} ${y}` : ` L ${xM} ${y}`;
+      dEcho += y === 0 ? `M ${xE} ${y}` : ` L ${xE} ${y}`;
     }
 
     pathMain.setAttribute('d', dMain);
@@ -315,9 +375,10 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
         hoverInf = hoverWeight * Math.exp(-(dyH * dyH) / (twoSigmaSq * 0.55));
       }
 
-      const pullX = ampMain * Math.exp(-(dy * dy) / twoSigmaSq) + SCROLLBAR_PARAMS.hoverPull * hoverInf;
-      const xItem = baseX - pullX - 14;
-      const scale = 1.0 + influence * 0.62;
+      const pullX =
+        ampMain * Math.exp(-(dy * dy) / twoSigmaSq) + SCROLLBAR_PARAMS.hoverPull * pullScale * hoverInf;
+      const xItem = baseX - pullX - (isNarrow ? 11 : 14);
+      const scale = 1.0 + influence * (isNarrow ? 0.45 : 0.62);
       const opacity = 0.68 + influence * 0.32;
 
       btn.style.transform = `translate3d(${xItem.toFixed(1)}px, ${yItem.toFixed(1)}px, 0) translate(-50%, -50%) rotate(-90deg) scale(${scale.toFixed(3)})`;
@@ -325,7 +386,7 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
       btn.classList.toggle('is-peak', influence > 0.65);
 
       hoverTag.style.transform = `translate3d(${(xItem - 16).toFixed(1)}px, ${yItem.toFixed(1)}px, 0) translate(-100%, -50%)`;
-      hoverTag.classList.toggle('is-visible', idx === showHoverIdx);
+      hoverTag.classList.toggle('is-visible', !isNarrow && idx === showHoverIdx);
     });
   }
 

@@ -8,7 +8,7 @@ import { createCharacterInstance } from '../core/characterAsset.js';
 
 const DEG = THREE.MathUtils.degToRad;
 const MAX_RUPTURES = 4;
-const GRIP_DURATION = 4.5; // meio segundo para fechar, quatro para disputar
+const GRIP_DURATION = 4.5;
 const THEFT_TOTAL_DURATION = 3.55;
 
 function safeNormalize(vec, fallback = new THREE.Vector3(0, 1, 0)) {
@@ -84,13 +84,13 @@ const TOTAL_SPINE_MASS = SPINE_NODE_MASS.reduce((a, b) => a + b, 0);
 
 const SPINE_SEG_ROM = [
   { flex: DEG(52), ext: DEG(52), lat: DEG(52), twist: DEG(180) },
-  { flex: DEG(18), ext: DEG(13), lat: DEG(12), twist: DEG(6)   },
-  { flex: DEG(18), ext: DEG(13), lat: DEG(12), twist: DEG(8)   },
-  { flex: DEG(15), ext: DEG(12), lat: DEG(12), twist: DEG(16)  },
-  { flex: DEG(15), ext: DEG(12), lat: DEG(12), twist: DEG(16)  },
-  { flex: DEG(17), ext: DEG(18), lat: DEG(14), twist: DEG(22)  },
-  { flex: DEG(18), ext: DEG(20), lat: DEG(14), twist: DEG(25)  },
-  { flex: DEG(18), ext: DEG(22), lat: DEG(13), twist: DEG(25)  },
+  { flex: DEG(18), ext: DEG(13), lat: DEG(12), twist: DEG(6) },
+  { flex: DEG(18), ext: DEG(13), lat: DEG(12), twist: DEG(8) },
+  { flex: DEG(15), ext: DEG(12), lat: DEG(12), twist: DEG(16) },
+  { flex: DEG(15), ext: DEG(12), lat: DEG(12), twist: DEG(16) },
+  { flex: DEG(17), ext: DEG(18), lat: DEG(14), twist: DEG(22) },
+  { flex: DEG(18), ext: DEG(20), lat: DEG(14), twist: DEG(25) },
+  { flex: DEG(18), ext: DEG(22), lat: DEG(13), twist: DEG(25) },
 ];
 
 const ROM = {
@@ -148,7 +148,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const pipEls = Array.from(container.querySelectorAll('.m-pip'));
   const btnReset = container.querySelector('#btnMarReset');
 
-  // Áudio Acústico Isolado
   let audioCtx = null, celloOsc1 = null, celloOsc2 = null, celloGain = null, celloFilter = null;
   function initAudio() {
     if (audioCtx) return;
@@ -251,13 +250,11 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     playYankSound(0.25);
   });
 
-  // Cena Three.js
   const FLOOR_Y = -2.75, FLOAT_PELVIS_Y = 0.24;
   const scene = new THREE.Scene();
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
   const releaseStage = mountStage(scene, camera, 'marionette');
-  // Keep the existing framing distance, starting low on the left.
   camera.position.setFromSphericalCoords(9.4, THREE.MathUtils.degToRad(101), THREE.MathUtils.degToRad(-23));
   camera.lookAt(0, 0, 0);
 
@@ -311,7 +308,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   controls.enableDamping = true;
   controls.enableZoom = false;
   controls.enablePan = false;
-  const orbitAxis = new THREE.Vector3(0,1,0);
+  const orbitAxis = new THREE.Vector3(0, 1, 0);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const orbitSpeed = 2 * Math.PI / 60;
   let manualOrbit = false;
@@ -321,9 +318,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   controls.target.set(0, 0, 0);
   controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
 
-  // ==========================================================================
-  // PERSONAGEM OFICIAL (Character.fbx + CharacterTexture/) DIRIGIDA PELO SOLVER XPBD
-  // ==========================================================================
   let character = null;
   let destroyed = false;
   let charPelvisRestLocalY = 1.65;
@@ -342,17 +336,16 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       character = inst;
       releaseStage.lightCharacter(character, renderer);
       for (const side of ['R_', 'L_']) {
-        const axis = (a,b) => inst.getBoneWorldPos(side+b).sub(inst.getBoneWorldPos(side+a)).normalize();
+        const axis = (a, b) => inst.getBoneWorldPos(side + b).sub(inst.getBoneWorldPos(side + a)).normalize();
         bindAxes[side] = {
-          upper: axis('Shoulder_Ball','Elbow'), forearm: axis('Elbow','Wrist'),
-          hand: axis('Wrist','Hand_End'), shin: axis('Knee_Down','Ankle'),
-          foot: axis('Ankle','Ball'), toes: axis('Ball','Foot_End'),
+          upper: axis('Shoulder_Ball', 'Elbow'), forearm: axis('Elbow', 'Wrist'),
+          hand: axis('Wrist', 'Hand_End'), shin: axis('Knee_Down', 'Ankle'),
+          foot: axis('Ankle', 'Ball'), toes: axis('Ball', 'Foot_End'),
         };
       }
       character.material.emissive.setHex(0xfde68a);
       character.material.emissiveIntensity = 0;
 
-      // Calibra as medidas reais dos membros do Character.fbx
       const pSh = character.getBoneWorldPos('R_Shoulder_Ball');
       const pEl = character.getBoneWorldPos('R_Elbow');
       const pWr = character.getBoneWorldPos('R_Wrist');
@@ -369,7 +362,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       charPelvisRestLocalY = pelvisWorld.y;
       characterHolder.add(character.root);
 
-      // Inicializa cotovelos e joelhos antes da primeira imagem do FBX.
       stepSimulation(0, 1 / 60);
       syncVisuals(0, 1 / 60, false);
       renderer.render(scene, camera);
@@ -378,9 +370,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       console.error('[OJO Marionette 03] Erro ao carregar Character.fbx:', err);
     });
 
-  // ==========================================================================
-  // ORBE DO CURSOR ROUBADO, FRAGMENTOS CRISTALINOS E AURA NO PEITO
-  // ==========================================================================
   const stolenOrbGroup = new THREE.Group();
   stolenOrbGroup.visible = false;
   scene.add(stolenOrbGroup);
@@ -419,10 +408,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const phi = (i / SHARD_COUNT) * Math.PI * 2;
     const elev = ((i % 5) - 2) * 0.28;
     shards.push({
-      mesh,
-      mat,
-      angle: phi,
-      elev,
+      mesh, mat, angle: phi, elev,
       radius: 0.16 + (i % 4) * 0.045,
       spin: (i % 2 === 0 ? 1 : -1) * (4.5 + (i % 3) * 1.4),
     });
@@ -525,17 +511,15 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     };
   }
 
-  // Solvers Biomecânicos
   const distForFlex = (L1, L2, fl) => Math.sqrt(Math.max(0.001, L1 * L1 + L2 * L2 - 2 * L1 * L2 * Math.cos(Math.PI - fl)));
 
-  // Ângulo entre os dois segmentos. Alcance total corresponde a flexão zero.
   function flexForReach(a, b, d) {
-    return Math.acos(THREE.MathUtils.clamp((d*d - a*a - b*b) / (2*a*b), -1, 1));
+    return Math.acos(THREE.MathUtils.clamp((d * d - a * a - b * b) / (2 * a * b), -1, 1));
   }
 
   function clampHumerus(dL, side) {
-    let lat = smoothMax(dL.x * side, 0.22 - 0.46 * remapSmooth(dL.z, 0.45, 0.90), 0.04);
-    let up = smoothMin(dL.y, 0.985, 0.03);
+    const lat = smoothMax(dL.x * side, 0.22 - 0.46 * remapSmooth(dL.z, 0.45, 0.90), 0.04);
+    const up = smoothMin(dL.y, 0.985, 0.03);
     const backFloor = THREE.MathUtils.lerp(-0.81, -0.24, remapSmooth(up, -0.40, 0.55));
     const crossT = remapSmooth(lat, 0.08, -0.52) * (1 - remapSmooth(up, 0.42, 0.90));
     const reqFwd = Math.max(THREE.MathUtils.lerp(backFloor, 0.50, crossT), lat > 0.22 ? Math.max(backFloor, -0.76 * lat) : backFloor);
@@ -589,8 +573,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
     const curOlec = safeNormalize(neutralOlec.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(DOWN, curU)).applyAxisAngle(curU, -side * curRot), neutralOlec);
     st.lastOlec.copy(curOlec);
-    // Elipse de proteção do tronco no espaço torácico. Testa o segmento
-    // inteiro até a ponta da mão, reduzindo flexão sem alongar os ossos.
     const elbL = curU.clone().multiplyScalar(L1);
     const curF = new THREE.Vector3();
     function clearAt(angle) {
@@ -598,8 +580,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       const x = (side * 0.27 + elbL.x) / 0.345;
       const z = (elbL.z - 0.065) / 0.34;
       const dx = curF.x / 0.345, dz = curF.z / 0.34;
-      const u = THREE.MathUtils.clamp(-(x*dx + z*dz) / (dx*dx + dz*dz || 1), 0, L2 + 0.24);
-      return (x + u*dx)**2 + (z + u*dz)**2 >= 1;
+      const u = THREE.MathUtils.clamp(-(x * dx + z * dz) / (dx * dx + dz * dz || 1), 0, L2 + 0.24);
+      return (x + u * dx) ** 2 + (z + u * dz) ** 2 >= 1;
     }
     if (!clearAt(curFl)) {
       let lo = 0, hi = curFl;
@@ -673,17 +655,17 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     pelvis: new THREE.Vector3(0, FLOAT_PELVIS_Y, 0), chest: new THREE.Vector3(), head: new THREE.Vector3(), headCenter: new THREE.Vector3(),
     pelvisQuat: new THREE.Quaternion(), upperThoraxQuat: new THREE.Quaternion(), headQuat: new THREE.Quaternion(),
     shoulderL: new THREE.Vector3(), elbowL: new THREE.Vector3(), handL: new THREE.Vector3(-0.62, FLOAT_PELVIS_Y + 0.22, 0.16),
-    shoulderR: new THREE.Vector3(), elbowR: new THREE.Vector3(), handR: new THREE.Vector3( 0.62, FLOAT_PELVIS_Y + 0.25, 0.16),
+    shoulderR: new THREE.Vector3(), elbowR: new THREE.Vector3(), handR: new THREE.Vector3(0.62, FLOAT_PELVIS_Y + 0.25, 0.16),
     forearmDirL: new THREE.Vector3(0, -1, 0), palmNormL: new THREE.Vector3(0, 1, 0),
     forearmDirR: new THREE.Vector3(0, -1, 0), palmNormR: new THREE.Vector3(0, 1, 0),
     hipL: new THREE.Vector3(), kneeL: new THREE.Vector3(), footL: new THREE.Vector3(-0.18, FLOAT_PELVIS_Y - 1.66, 0.04),
-    hipR: new THREE.Vector3(), kneeR: new THREE.Vector3(), footR: new THREE.Vector3( 0.18, FLOAT_PELVIS_Y - 1.44, 0.12),
+    hipR: new THREE.Vector3(), kneeR: new THREE.Vector3(), footR: new THREE.Vector3(0.18, FLOAT_PELVIS_Y - 1.44, 0.12),
     trailHL: new SpringVec3(-0.62, FLOAT_PELVIS_Y + 0.22, 0.16), trailHR: new SpringVec3(0.62, FLOAT_PELVIS_Y + 0.25, 0.16),
     trailFL: new SpringVec3(-0.18, FLOAT_PELVIS_Y - 1.66, 0.04), trailFR: new SpringVec3(0.18, FLOAT_PELVIS_Y - 1.44, 0.12),
     armL: { uSpring: new SpringUnitDir(-0.42, -0.89, 0.12), twistSpring: new SpringScalar(DEG(24)), flexSpring: new SpringScalar(DEG(22)), lastOlec: new THREE.Vector3(-0.36, 0, -0.933) },
-    armR: { uSpring: new SpringUnitDir( 0.42, -0.89, 0.12), twistSpring: new SpringScalar(DEG(24)), flexSpring: new SpringScalar(DEG(22)), lastOlec: new THREE.Vector3( 0.36, 0, -0.933) },
+    armR: { uSpring: new SpringUnitDir(0.42, -0.89, 0.12), twistSpring: new SpringScalar(DEG(24)), flexSpring: new SpringScalar(DEG(22)), lastOlec: new THREE.Vector3(0.36, 0, -0.933) },
     legL: { uSpring: new SpringUnitDir(-0.04, -0.99, 0.06), flexSpring: new SpringScalar(DEG(14)) },
-    legR: { uSpring: new SpringUnitDir( 0.04, -0.92, 0.38), flexSpring: new SpringScalar(DEG(42)) },
+    legR: { uSpring: new SpringUnitDir(0.04, -0.92, 0.38), flexSpring: new SpringScalar(DEG(42)) },
   };
 
   function syncBones() {
@@ -692,17 +674,15 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     dancer.chest.set(0, 0.10, 0.05).applyQuaternion(spineBoneQuats[3]).add(spineNodes[3].pos);
     dancer.upperThoraxQuat.copy(spineBoneQuats[4]);
     dancer.shoulderL.set(-0.27, 0.02, -0.01).applyQuaternion(spineBoneQuats[4]).add(spineNodes[4].pos);
-    dancer.shoulderR.set( 0.27, 0.02, -0.01).applyQuaternion(spineBoneQuats[4]).add(spineNodes[4].pos);
+    dancer.shoulderR.set(0.27, 0.02, -0.01).applyQuaternion(spineBoneQuats[4]).add(spineNodes[4].pos);
     dancer.hipL.set(-0.155, -0.04, 0).applyQuaternion(spineBoneQuats[0]).add(spineNodes[0].pos);
-    dancer.hipR.set( 0.155, -0.04, 0).applyQuaternion(spineBoneQuats[0]).add(spineNodes[0].pos);
+    dancer.hipR.set(0.155, -0.04, 0).applyQuaternion(spineBoneQuats[0]).add(spineNodes[0].pos);
     dancer.head.copy(spineNodes[7].pos);
     dancer.headQuat.copy(spineBoneQuats[7]);
     dancer.headCenter.set(0, 0.08, 0.02).applyQuaternion(spineBoneQuats[7]).add(spineNodes[7].pos);
   }
   syncBones();
 
-  // O solver usa os lados da tela. A direita anatômica aparece à esquerda.
-  // Hotspots acoplados às juntas reais do Character.fbx (com fallback para o solver)
   const tmpSpotPos = new THREE.Vector3();
   function getCharacterJointOrFallback(boneName, fallbackVec, offsetY = 0) {
     if (character?.bones?.[boneName]) {
@@ -729,7 +709,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     hit.userData.hotspotId = def.id; hotspotMeshes.push(hit);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.125, 32), new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, transparent: true, opacity: 0.55 }));
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 16), new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85 }));
-    // Indicadores sobre a superfície, mantendo o volume de clique na junta.
     for (const marker of [ring, dot]) {
       marker.material.depthTest = false;
       marker.material.depthWrite = false;
@@ -831,8 +810,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       state.theftHand = distL < distR ? 'L' : 'R';
     }
 
-    state.pull.pos.set(0,0,0);
-    state.pull.vel.set(0,0,0);
+    state.pull.pos.set(0, 0, 0);
+    state.pull.vel.set(0, 0, 0);
     state.gripWeight = 0;
     state.grabbedId = null;
     state.pullAggression = 0;
@@ -1095,7 +1074,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       for (let i = 0; i < 8; i++) { postP[i] = THREE.MathUtils.lerp(postP[i], sovP[i], sovW); goalTw[i] *= (1 - sovW); }
     }
 
-    // Contrapeso em S: a bacia cede e o tórax responde na direção oposta.
     const heldLeft = state.lastActiveId?.endsWith('L') ?? false;
     const freeSide = /[LR]$/.test(state.lastActiveId) ? (heldLeft ? 1 : -1) : (pullDir.x > 0 ? -1 : 1);
     const resistance = state.mode === 'STRUGGLING' ? grabW * (0.60 + 0.4 * intensity) : 0;
@@ -1119,7 +1097,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const idealCOM = new THREE.Vector3();
     for (let i = 0; i <= 8; i++) idealCOM.addScaledVector(idealNodes[i], SPINE_NODE_MASS[i] / TOTAL_SPINE_MASS);
 
-    // Substeps XPBD da Coluna
     const subDt = Math.max(dt / 2, 0.001);
     const decay = Math.exp(-(6.8 / visc) * subDt);
     const rightOmega = (state.mode === 'LIBERATED_FINAL' || state.mode === 'RUPTURE_RECOIL' || state.mode === 'CURSOR_THEFT'
@@ -1202,7 +1179,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
             if (i === 0) {
               const w0 = invM[0], w1 = invM[1], ws = w0 + w1 || 1;
               spineNodes[0].pos.addScaledVector(corr, -w0 / ws * 0.6);
-              spineNodes[1].pos.addScaledVector(corr,  w1 / ws * 0.6);
+              spineNodes[1].pos.addScaledVector(corr, w1 / ws * 0.6);
             } else {
               const wA = invM[i - 1], wB = invM[i], wC = invM[i + 1];
               const lam = 0.45 / ((wC + 2 * wB) + (2 * wB + wA) * (SPINE_SEG_LENS[i] / SPINE_SEG_LENS[i - 1]) || 1);
@@ -1236,7 +1213,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     }
     syncBones();
 
-    // Alvos de Membros e Poses
     const tUp = new THREE.Vector3(0, 1, 0).applyQuaternion(dancer.upperThoraxQuat);
     const tRight = new THREE.Vector3(1, 0, 0).applyQuaternion(dancer.upperThoraxQuat);
     const tFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(dancer.upperThoraxQuat);
@@ -1244,8 +1220,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const pRight = new THREE.Vector3(1, 0, 0).applyQuaternion(dancer.pelvisQuat);
     const pFwd = new THREE.Vector3(0, 0, 1).applyQuaternion(dancer.pelvisQuat);
 
-    // Direções relativas ao tórax, adaptadas das referências Mixamo.
-    // Male Dance → Female Dynamic (3) → Female Dance na libertação.
     const phase = 0.5 + 0.5 * Math.sin(t * 0.48 - 0.45);
     const reach = ANATOMY.uArm + ANATOMY.fArm;
     const stride = ANATOMY.thigh + ANATOMY.calf;
@@ -1254,15 +1228,15 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       const extension = THREE.MathUtils.lerp(0.90, 0.96, phase);
       return direction.setLength(reach * extension).applyQuaternion(dancer.upperThoraxQuat).add(shoulder);
     }
-    const natHL = armPose(dancer.shoulderL, [-0.38,-0.86,0.24], [-0.85,0.40,0.28]);
-    const natHR = armPose(dancer.shoulderR, [0.52,-0.74,-0.36], [0.97,-0.10,-0.11]);
+    const natHL = armPose(dancer.shoulderL, [-0.38, -0.86, 0.24], [-0.85, 0.40, 0.28]);
+    const natHR = armPose(dancer.shoulderR, [0.52, -0.74, -0.36], [0.97, -0.10, -0.11]);
     const natFL = dancer.hipL.clone().addScaledVector(pUp, -stride * 0.975).addScaledVector(pRight, -0.16).addScaledVector(pFwd, -0.09);
     const natFR = dancer.hipR.clone().addScaledVector(pUp, -stride * (0.91 - phase * 0.19)).addScaledVector(pRight, 0.18 + phase * 0.26).addScaledVector(pFwd, 0.16);
 
     const gHL = dancer.chest.clone().addScaledVector(tFwd, 0.48).addScaledVector(tRight, -0.15).addScaledVector(tUp, 0.18);
     const gHR = dancer.chest.clone().addScaledVector(tFwd, 0.53).addScaledVector(tRight, 0.17).addScaledVector(tUp, -0.04);
     const gFL = dancer.hipL.clone().addScaledVector(pUp, -1.56).addScaledVector(pRight, -0.04).addScaledVector(pFwd, 0.10);
-    const gFR = dancer.hipR.clone().addScaledVector(pUp, -0.96).addScaledVector(pRight,  0.04).addScaledVector(pFwd, 0.38);
+    const gFR = dancer.hipR.clone().addScaledVector(pUp, -0.96).addScaledVector(pRight, 0.04).addScaledVector(pFwd, 0.38);
 
     const passShield = Math.max(recoilShield, (1 - grabW) * state.lingeringGuard * 0.85);
     if (passShield > 0.005) {
@@ -1297,7 +1271,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
         const contested = uPos.clone().lerp(capSh, baseTug).lerp(isL ? gHL : gHR, yankEnv * 0.94);
         if (isL) tgtHL.lerp(contested, actW); else tgtHR.lerp(contested, actW);
 
-        // O braço livre prolonga a diagonal em vez de agarrar o outro pulso.
         const sweep = Math.sin(state.holdDuration * 1.65);
         const freeShoulder = isL ? dancer.shoulderR : dancer.shoulderL;
         const extension = new THREE.Vector3(freeSide * (0.75 - 0.22 * sweep), 0.56 + 0.42 * sweep, 0.16)
@@ -1327,8 +1300,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     }
 
     if (state.mode === 'CURSOR_THEFT') {
-      // O mouse puxa o corpo com inércia. Na vitória, a personagem
-      // recupera o centro e recolhe a luz entre as mãos.
       const reclaim = remapSmooth(state.theftElapsed, GRIP_DURATION, GRIP_DURATION + 1.35);
       const depth = 0.73 - 0.22 * theftHandPhase;
       const center = dancer.shoulderL.clone().lerp(dancer.shoulderR, 0.5);
@@ -1356,7 +1327,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     stepLeg(dancer.legL, dancer.hipL, tgtFL, dancer.pelvisQuat, -1, limbOm * 0.9, maxW, dt, dancer.kneeL, dancer.footL);
     stepLeg(dancer.legR, dancer.hipR, tgtFR, dancer.pelvisQuat, +1, limbOm * 0.9, maxW, dt, dancer.kneeR, dancer.footR);
 
-    // Orbe do Cursor Roubado + Fragmentos + Aura no Peito
     syncCharacterRigToSolver(t);
     const palmOrbPos = state.grip.clone().add(state.pull.pos);
     if (state.mode === 'CURSOR_THEFT') {
@@ -1458,14 +1428,10 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     return burst > 0.15;
   }
 
-  // Sincroniza os ossos reais do Character.fbx usando vetores de polo para evitar torção
   const tmpDir = new THREE.Vector3();
-  // Transfere direções locais dos segmentos, sem mirar juntas de outro esqueleto.
   const tmpPoleL = new THREE.Vector3();
   const tmpPoleR = new THREE.Vector3();
   const bindAxes = {};
-  // Transporta a orientação do segmento pai pelo arco mais curto. Um polo
-  // fixo no mundo inverteria a palma ao passar pela direção desse polo.
   function followAxis(parentDelta, axis, target) {
     const from = axis.clone().applyQuaternion(parentDelta);
     return new THREE.Quaternion().setFromUnitVectors(from, target.normalize()).multiply(parentDelta);
@@ -1476,44 +1442,43 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const arm = elbow.clone().sub(shoulder).normalize();
     const line = wrist.clone().sub(elbow).normalize();
     if (close > 0) {
-      // IK até o centro da palma, compensando o comprimento da mão do FBX.
       const sign = side === 'R_' ? -1 : 1;
-      const origin = character.getBoneWorldPos(side+'Shoulder_Ball').sub(state.pull.pos);
-      const right = new THREE.Vector3(1,0,0).applyQuaternion(dancer.upperThoraxQuat);
+      const origin = character.getBoneWorldPos(side + 'Shoulder_Ball').sub(state.pull.pos);
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(dancer.upperThoraxQuat);
       const aim = state.grip.clone().addScaledVector(right, sign * 0.055).sub(origin);
       const a = ANATOMY.uArm, b = ANATOMY.fArm + 0.16;
-      const d = THREE.MathUtils.clamp(aim.length(), distForFlex(a,b,ROM.elbow.maxFlexion), a+b-0.003);
+      const d = THREE.MathUtils.clamp(aim.length(), distForFlex(a, b, ROM.elbow.maxFlexion), a + b - 0.003);
       aim.normalize();
-      const pole = new THREE.Vector3(sign * 0.86,-0.72,-0.18).applyQuaternion(dancer.upperThoraxQuat);
-      pole.addScaledVector(aim,-pole.dot(aim)).normalize();
-      const x = (a*a + d*d - b*b)/(2*d);
-      const elbowGoal = aim.clone().multiplyScalar(x).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-x*x)));
+      const pole = new THREE.Vector3(sign * 0.86, -0.72, -0.18).applyQuaternion(dancer.upperThoraxQuat);
+      pole.addScaledVector(aim, -pole.dot(aim)).normalize();
+      const x = (a * a + d * d - b * b) / (2 * d);
+      const elbowGoal = aim.clone().multiplyScalar(x).addScaledVector(pole, Math.sqrt(Math.max(0, a * a - x * x)));
       const forearmGoal = aim.multiplyScalar(d).sub(elbowGoal).normalize();
-      arm.lerp(elbowGoal.normalize(),close).normalize();
-      line.lerp(forearmGoal,close).normalize();
+      arm.lerp(elbowGoal.normalize(), close).normalize();
+      line.lerp(forearmGoal, close).normalize();
     }
     const upper = followAxis(dancer.upperThoraxQuat, axes.upper, arm);
-    character.applyWorldDeltaToBone(side+'Shoulder_Ball', upper);
+    character.applyWorldDeltaToBone(side + 'Shoulder_Ball', upper);
     const forearm = followAxis(upper, axes.forearm, line);
-    character.applyWorldDeltaToBone(side+'Elbow', forearm);
+    character.applyWorldDeltaToBone(side + 'Elbow', forearm);
     const neutral = followAxis(forearm, axes.hand, line);
     const bend = DEG(6 + 3 * Math.sin(t * 1.2 + (side === 'R_' ? 0 : 1.2))) * (1 - close);
-    const lateral = new THREE.Vector3(1,0,0).applyQuaternion(neutral);
+    const lateral = new THREE.Vector3(1, 0, 0).applyQuaternion(neutral);
     neutral.premultiply(new THREE.Quaternion().setFromAxisAngle(lateral, bend));
-    character.applyWorldDeltaToBone(side+'Wrist', neutral);
+    character.applyWorldDeltaToBone(side + 'Wrist', neutral);
   }
 
   function pointFoot(side, shin, t) {
     const axes = bindAxes[side];
-    const lower = character.bones[side+'Knee_Down'].getWorldQuaternion(new THREE.Quaternion())
-      .multiply(character.restWorldQuats[side+'Knee_Down'].clone().invert());
+    const lower = character.bones[side + 'Knee_Down'].getWorldQuaternion(new THREE.Quaternion())
+      .multiply(character.restWorldQuats[side + 'Knee_Down'].clone().invert());
     const pitch = DEG(16 + 3 * Math.sin(0.95 * t + (side === 'R_' ? 0 : 1.4)));
     const lateral = axes.foot.clone().cross(axes.shin).normalize().applyQuaternion(lower);
     const line = shin.clone().normalize().applyAxisAngle(lateral, -pitch);
     const ankle = followAxis(lower, axes.foot, line);
-    character.applyWorldDeltaToBone(side+'Ankle', ankle);
+    character.applyWorldDeltaToBone(side + 'Ankle', ankle);
     const toeLine = line.clone().applyAxisAngle(lateral, -DEG(6));
-    character.applyWorldDeltaToBone(side+'Ball', followAxis(ankle, axes.toes, toeLine));
+    character.applyWorldDeltaToBone(side + 'Ball', followAxis(ankle, axes.toes, toeLine));
   }
 
   function syncCharacterRigToSolver(t = 0) {
@@ -1527,7 +1492,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     if (state.mode === 'CURSOR_THEFT') characterHolder.position.add(state.pull.pos);
     characterHolder.updateMatrixWorld(true);
 
-    // 1. Pelve e Coluna
     character.applyWorldDeltaToBone('Pelvis', dancer.pelvisQuat);
     character.applyWorldDeltaToBone('Spine_1', spineBoneQuats[1]);
     character.applyWorldDeltaToBone('Spine_2', dancer.upperThoraxQuat);
@@ -1540,7 +1504,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     poseArm('R_', dancer.elbowL, dancer.shoulderL, dancer.handL, state.handCloseL, t);
     poseArm('L_', dancer.elbowR, dancer.shoulderR, dancer.handR, state.handCloseR, t);
 
-    // 4. Perna Esquerda (Quadril -> Joelho -> Tornozelo -> Pé) com polo de joelho para frente/fora
     tmpPoleL.copy(pFwd).addScaledVector(pRight, -0.24).normalize();
     tmpDir.subVectors(dancer.kneeL, dancer.hipL);
     character.aimBoneWithPole('R_Thigh_Ball', tmpDir, tmpPoleL);
@@ -1555,7 +1518,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     }
     pointFoot('R_', tmpDir, t);
 
-    // 5. Perna Direita (Quadril -> Joelho -> Tornozelo -> Pé) com polo de joelho para frente/fora
     tmpPoleR.copy(pFwd).addScaledVector(pRight, 0.24).normalize();
     tmpDir.subVectors(dancer.kneeR, dancer.hipR);
     character.aimBoneWithPole('L_Thigh_Ball', tmpDir, tmpPoleR);
@@ -1574,8 +1536,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   }
 
   function syncVisuals(t, dt, yankActive) {
-
-
     if (state.waveAlpha > 0.01) {
       state.waveScale += dt * (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT' ? 5.5 : 8.5);
       state.waveAlpha *= Math.exp(-dt * (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT' ? 2.2 : 4.2));
@@ -1618,12 +1578,11 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
   function pickHotspots() {
     const hits = raycaster.intersectObjects(hotspotMeshes, false);
-    // Em caso de sobreposição, prioriza o centro visível mais próximo.
     const distance = hit => {
       const p = hit.object.parent.position.clone().project(camera);
       return Math.hypot((p.x - pointer.x) * camera.aspect, p.y - pointer.y);
     };
-    return hits.sort((a,b) => distance(a) - distance(b));
+    return hits.sort((a, b) => distance(a) - distance(b));
   }
 
   const onPointerDown = (e) => {
@@ -1689,10 +1648,18 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('pointercancel', onPointerUp);
 
+  let marionetteRadius = 9.4;
   function resize() {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
+    const isPortrait = h > w;
     camera.aspect = w / h;
+    camera.fov = isPortrait ? 44 : 36;
+    marionetteRadius = isPortrait ? 11.4 : 9.4;
+    const spherical = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    spherical.radius = marionetteRadius;
+    camera.position.setFromSpherical(spherical).add(controls.target);
+    camera.lookAt(controls.target);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
   }
@@ -1713,9 +1680,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const dt = THREE.MathUtils.clamp(rawDt > 0 ? rawDt : 1 / 60, 1 / 240, 0.033);
     const t = clock.elapsedTime;
 
-    // Apply just the angular increment to preserve the user's chosen view.
     if (!reducedMotion.matches && !manualOrbit && !state.grabbedId && state.mode !== 'CURSOR_THEFT') {
-      const delta = orbitSpeed * Math.min(rawDt, .1);
+      const delta = orbitSpeed * Math.min(rawDt, 0.1);
       camera.position.sub(controls.target).applyAxisAngle(orbitAxis, delta).add(controls.target);
     }
     controls.update();

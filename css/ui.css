@@ -1445,7 +1445,11 @@
 #ojoActions .ojo-cta-group { height: auto; }
 #ojoActions .ojo-circle-cta { text-align: right; flex-direction: row-reverse; }
 @media (max-width: 860px) {
-  #ojoActions { max-width: 84vw; bottom: 98px; }
+  #ojoActions {
+    right: 52px;
+    max-width: calc(100vw - 76px);
+    bottom: 92px;
+  }
 }
 
 body:has(#btnHandCam:disabled) #ojoActions[data-chapter="hand"] .ojo-cta-group,

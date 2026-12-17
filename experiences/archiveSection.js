@@ -25,14 +25,15 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   camera.position.set(0, 0.25, 7.6);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
-  renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;';
+  renderer.domElement.style.cssText =
+    'position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;';
   container.appendChild(renderer.domElement);
 
-  // Iluminação (ecoa a luz incorporada no peito no Ato 03 e expande para o espaço)
+  // Iluminação (ecoa a luz incorporada no peito e expande para o espaço)
   const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x111318, 0.65);
   scene.add(hemiLight);
 
@@ -222,7 +223,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   const envParticles = new THREE.Points(envGeo, envMat);
   scene.add(envParticles);
 
-  // Estado narrativo do Ato 04: 'idle' -> 'following' -> 'released'
+  // Estado narrativo do Ato 06: 'idle' -> 'following' -> 'released'
   const state = {
     phase: 'idle',
     followBlend: 0,
@@ -233,6 +234,8 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
     smoothPtr: new THREE.Vector2(0, 0),
     signature: readSessionSignature(),
   };
+
+  let portraitPullFactor = 1.0;
 
   function syncHudCopyForPhase(phase) {
     const pt = isPt();
@@ -291,8 +294,9 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   };
   primaryCtaBtn?.addEventListener('click', onExternalCtaClick);
 
-  container.addEventListener('pointerdown', (e) => {
-    if (!running || e.button !== 0) return;
+  const onPointerDown = (e) => {
+    if (!running || (e.pointerType !== 'touch' && e.button !== 0)) return;
+    if (e.target?.closest?.('button, a, .ojo-scrollbar, #global-header-slot, #ojoDebugModal')) return;
     state.pointerDown = true;
     const r = container.getBoundingClientRect();
     if (r.width && r.height) {
@@ -303,33 +307,46 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       state.followHoldSec = 0;
       setPhase('following');
     }
-  });
+  };
 
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      if (!running) return;
-      const r = container.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      state.pointerNdc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-      state.pointerNdc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-    },
-    { passive: true }
-  );
+  const onPointerMove = (e) => {
+    if (!running) return;
+    const r = container.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    state.pointerNdc.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    state.pointerNdc.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  };
 
-  window.addEventListener('pointerup', () => {
+  const onPointerUp = () => {
     if (!state.pointerDown) return;
     state.pointerDown = false;
     if (state.phase === 'following' && state.followHoldSec >= 0.9) {
       setPhase('released');
     }
-  });
+  };
+
+  container.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
 
   function resize() {
-    const w = container.clientWidth || window.innerWidth;
-    const h = container.clientHeight || window.innerHeight;
+    const w = Math.max(1, container.clientWidth || window.innerWidth);
+    const h = Math.max(1, container.clientHeight || window.innerHeight);
+    const isPortrait = h > w;
     camera.aspect = w / h;
+    camera.fov = isPortrait ? 44 : 36;
+    portraitPullFactor = isPortrait
+      ? THREE.MathUtils.clamp((1 / Math.max(0.48, camera.aspect)) * 0.72, 1.18, 1.52)
+      : 1.0;
+
+    if (!running) {
+      camera.position.z = 7.6 * portraitPullFactor;
+      camera.lookAt(0, 0.1, 0);
+    }
+
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isPortrait ? 1.5 : 2));
     renderer.setSize(w, h);
   }
   window.addEventListener('resize', resize);
@@ -358,15 +375,15 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
 
     state.smoothPtr.lerp(state.pointerNdc, 1 - Math.exp(-dt * 5.0));
 
-    // Câmera recua suavemente no momento em que a forma se desprende
-    const targetCamZ = THREE.MathUtils.lerp(7.6, 9.4, state.releaseBlend);
+    // Câmera recua suavemente no momento em que a forma se desprende (respeitando a escala portrait)
+    const targetCamZ = THREE.MathUtils.lerp(7.6, 9.4, state.releaseBlend) * portraitPullFactor;
     const targetCamY = THREE.MathUtils.lerp(0.25, 0.14, state.releaseBlend);
     camera.position.z += (targetCamZ - camera.position.z) * (1 - Math.exp(-dt * 2.4));
     camera.position.y += (targetCamY - camera.position.y) * (1 - Math.exp(-dt * 2.4));
     camera.position.x += (state.smoothPtr.x * 0.45 * (1 - state.releaseBlend * 0.5) - camera.position.x) * 0.05;
     camera.lookAt(0, 0.1, 0);
 
-    const followOffsetX = state.smoothPtr.x * 1.05 * state.followBlend * motionScale;
+    const followOffsetX = state.smoothPtr.x * (portraitPullFactor > 1 ? 0.72 : 1.05) * state.followBlend * motionScale;
     const followOffsetY = state.smoothPtr.y * 0.65 * state.followBlend * motionScale;
     const autonomousFloatY = Math.sin(t * 0.85) * 0.18 * state.releaseBlend * motionScale;
 
@@ -389,7 +406,12 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       character.setBoneOffsetEuler('Spine_1', -0.04 * openAmt + breath * 0.012, 0, 0);
       character.setBoneOffsetEuler('Spine_2', -0.06 * openAmt + breath * 0.018, 0, 0);
       character.setBoneOffsetEuler('Neck', -0.06 * openAmt, state.smoothPtr.x * 0.14 * state.followBlend, 0);
-      character.setBoneOffsetEuler('Head', -0.08 * openAmt - state.smoothPtr.y * 0.16 * state.followBlend, state.smoothPtr.x * 0.22 * state.followBlend, 0);
+      character.setBoneOffsetEuler(
+        'Head',
+        -0.08 * openAmt - state.smoothPtr.y * 0.16 * state.followBlend,
+        state.smoothPtr.x * 0.22 * state.followBlend,
+        0
+      );
 
       character.setBoneOffsetEuler('R_Shoulder_Ball', -0.18 * openAmt, 0.15 * openAmt, -0.45 * openAmt - breath * 0.02);
       character.setBoneOffsetEuler('R_Elbow', -0.16 * (1 - openAmt * 0.5), 0, 0);
@@ -461,7 +483,12 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
   }
 
   return {
-    preview() { resize(); renderer.render(scene, camera); },
+    resize,
+    onResize: resize,
+    preview() {
+      resize();
+      renderer.render(scene, camera);
+    },
     resume() {
       state.signature = readSessionSignature();
       state.phase = 'idle';
@@ -474,6 +501,7 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       if (!running) {
         running = true;
         resize();
+        camera.position.z = 7.6 * portraitPullFactor;
         clock.getDelta();
         loop();
       }
@@ -492,6 +520,10 @@ export function createArchiveExperience({ container, telemetry, eventBus, i18n, 
       destroyed = true;
       running = false;
       primaryCtaBtn?.removeEventListener('click', onExternalCtaClick);
+      container.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', resize);
       releaseGarden(character);
       character?.dispose();

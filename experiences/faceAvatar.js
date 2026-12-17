@@ -63,6 +63,20 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
   let character = null;
   let destroyed = false;
+  let headAnchorPos = new THREE.Vector3(0, 1.52, 0);
+
+  function applyPortraitAwareFraming(aspect) {
+    const isPortrait = aspect < 1;
+    camera.fov = isPortrait ? 34 : 26;
+    const zDist = isPortrait ? 1.38 : 1.08;
+    camera.position.set(
+      headAnchorPos.x + 0.05,
+      headAnchorPos.y + 0.03,
+      headAnchorPos.z + zDist
+    );
+    controls.target.set(headAnchorPos.x, headAnchorPos.y + 0.01, headAnchorPos.z);
+    camera.updateProjectionMatrix();
+  }
 
   createCharacterInstance({
     targetHeight: 1.8,
@@ -77,9 +91,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       releaseStage.lightCharacter(character, renderer);
       scene.add(character.root);
 
-      const headPos = character.getBoneWorldPos('Head', new THREE.Vector3(0, 1.52, 0));
-      controls.target.set(headPos.x, headPos.y + 0.01, headPos.z);
-      camera.position.set(headPos.x + 0.05, headPos.y + 0.03, headPos.z + 1.08);
+      character.getBoneWorldPos('Head', headAnchorPos);
+      applyPortraitAwareFraming(camera.aspect);
       renderer.render(scene, camera);
     })
     .catch((err) => {
@@ -102,8 +115,6 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     browUp: 0,
   };
 
-  // MediaPipe fornece rotações no espaço da câmera. Os eixos locais do FBX
-  // incluem pré-rotações do Cinema 4D, portanto distribua ângulos absolutos.
   const poseEuler = new THREE.Euler();
   const poseTarget = new THREE.Quaternion();
   const smoothRotations = new Map();
@@ -155,12 +166,11 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   function followPose(dt, t) {
     const active = !reducedMotion.matches;
     const tracking = active && performance.now() - lastFaceMs < 350 && lastFaceMs > 0;
-    const side = tracking ? THREE.MathUtils.clamp(targetHeadPose.yaw * .23 + targetHeadPose.roll * .045, -.145, .145) : 0;
-    const vertical = tracking ? THREE.MathUtils.clamp(targetHeadPose.pitch * .09, -.045, .045) : 0;
+    const side = tracking ? THREE.MathUtils.clamp(targetHeadPose.yaw * 0.23 + targetHeadPose.roll * 0.045, -0.145, 0.145) : 0;
+    const vertical = tracking ? THREE.MathUtils.clamp(targetHeadPose.pitch * 0.09, -0.045, 0.045) : 0;
     const alpha = 1 - Math.exp(-dt * 3.4);
-    const nextYaw = THREE.MathUtils.lerp(cameraYaw, active ? side + .009 * Math.sin(t * .81) + .003 * Math.sin(t * 1.73) : 0, alpha);
-    const nextPitch = THREE.MathUtils.lerp(cameraPitch, active ? vertical + .006 * Math.sin(t * 1.09) : 0, alpha);
-    // Apply only the change so manual orbit remains independent.
+    const nextYaw = THREE.MathUtils.lerp(cameraYaw, active ? side + 0.009 * Math.sin(t * 0.81) + 0.003 * Math.sin(t * 1.73) : 0, alpha);
+    const nextPitch = THREE.MathUtils.lerp(cameraPitch, active ? vertical + 0.006 * Math.sin(t * 1.09) : 0, alpha);
     orbit.setFromVector3(offset.subVectors(camera.position, controls.target));
     orbit.theta += nextYaw - cameraYaw;
     orbit.phi += nextPitch - cameraPitch;
@@ -205,7 +215,6 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     const speed = filteredPose.distanceTo(sample) * alpha / Math.max(dt, 1e-4);
     filteredPose.lerp(sample, alpha);
 
-    // Exige movimento calmo e intencional em cada direção (sem ganho passivo por tempo).
     const calm = 1 - 0.65 * THREE.MathUtils.smoothstep(speed, 0.85, 2.2);
     let total = 0;
     for (let k = 0; k < AXIS_SPECS.length; k++) {
@@ -307,7 +316,6 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     camera.fov = lerp(f.fov, 40, enter);
     camera.updateProjectionMatrix();
 
-    // Inicie a mistura óptica antes de atravessar a nuca.
     if (enter > 0.36) character.root.visible = false;
     if (!f.sent && elapsed >= 0.75) {
       f.sent = true;
@@ -368,7 +376,11 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
     camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    if (character && !flight) {
+      applyPortraitAwareFraming(camera.aspect);
+    } else {
+      camera.updateProjectionMatrix();
+    }
     renderer.setSize(w, h);
     renderer.render(scene, camera);
   }
@@ -393,8 +405,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       const lm2d = res.faceLandmarks?.[0];
       if (matData && lm2d) {
         drawFaceOverlay(lm2d);
-        // Use tracked frame time, independent of display refresh rate.
-        const faceDt = lastFaceMs ? Math.min(.1, (ts - lastFaceMs) / 1000) : 1 / 30;
+        const faceDt = lastFaceMs ? Math.min(0.1, (ts - lastFaceMs) / 1000) : 1 / 30;
         lastFaceMs = ts;
         updateAvatar(matData, shapes, faceDt);
       } else {

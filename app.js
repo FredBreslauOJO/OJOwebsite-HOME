@@ -138,7 +138,6 @@ function getExperienceManager() {
   return expManagerPromise;
 }
 
-
 let opticalModsPromise = null;
 function getOpticalModules() {
   if (!opticalModsPromise) {
@@ -166,8 +165,8 @@ const loadingScreen = createExperienceLoadingScreen({
 });
 document.body.appendChild(loadingScreen.el);
 
-// Disable at the 1.0 launch.
-const showDevelopmentNotice = true;
+// Aviso de desenvolvimento desativado
+const showDevelopmentNotice = false;
 if (showDevelopmentNotice) {
   const key = 'ojo.developmentNotice.dismissed';
   let dismissed = false;
@@ -300,7 +299,6 @@ function syncExperienceTheme(manager) {
 }
 
 function schedulePriority1Scene01Warmup() {
-  if (isMobileExperienceBypass()) return;
   if (scene01PreloadState !== 'idle') return;
 
   const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -324,7 +322,6 @@ function schedulePriority1Scene01Warmup() {
       await manager.prepareScene01();
       scene01PreloadState = 'ready';
       eventBus.emit('preload:scene01-status', { status: 'ready' });
-      // Later chapters are mounted by activate() only after entering HYPERBODY.
     } catch (err) {
       scene01PreloadState = 'failed';
       eventBus.emit('preload:scene01-status', { status: 'failed', error: err });
@@ -339,19 +336,6 @@ function schedulePriority1Scene01Warmup() {
 }
 
 async function handleRoute(route, { isInitial = false, forceRetry = false } = {}) {
-  // No celular, exibe a entrada leve do HYPERBODY com prévia e links institucionais
-  if (route.name === 'experience' && isMobileExperienceBypass()) {
-    const fallbackRoute = { name: 'experience-fallback', path: '/experience', params: {} };
-    globalTopbar.setActiveRoute('experience');
-    setExperienceAudio(null);
-    document.body.classList.remove('is-experience-route');
-    document.body.classList.add('is-institutional-route');
-    experienceLayer.setAttribute('aria-hidden', 'true');
-    await ensureRouteModule('experience-fallback');
-    mountInstitutionalRouteDOM(fallbackRoute);
-    return;
-  }
-
   const goingToExp = route.name === 'experience';
   const wasInExp = document.body.classList.contains('is-experience-route');
   const isPortfolioTarget = route.name === 'work' || route.name === 'case-detail';

@@ -33,8 +33,8 @@ class OneEuroFilter {
 }
 
 const HAND_CONNECTIONS = [
-  [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
-  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
+  [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]
 ];
 
 export async function prepareHandGame() {
@@ -65,7 +65,6 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
 
   const FLOOR_Y = -6.5;
 
-
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
   const releaseStage = mountStage(scene, camera, 'hand');
   camera.position.set(0, 3.5, 25);
@@ -86,12 +85,10 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
   rimLight.position.set(8, 10, -10);
   scene.add(rimLight);
-  // Low frontal strip, offset to keep the specular off the sensor caps.
   const podiumKey = new THREE.PointLight(0xffdeb4, 185, 22, 2);
   podiumKey.position.set(-3.8, -4.8, 10);
   scene.add(podiumKey);
 
-  // POV: a câmera ocupa o olhar da personagem.
   let destroyed = false;
 
   function createShadow(radius, color = 0x000000, opacity = 0.45) {
@@ -110,7 +107,6 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   let completionTimer = null;
   let dragPointer = null;
 
-  // Cursor 3D da Pinça
   const pinchCursor = new THREE.Mesh(
     new THREE.SphereGeometry(0.42, 24, 24),
     new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, roughness: 0.2 })
@@ -126,7 +122,6 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   const cursorShadow = createShadow(0.55, 0x38bdf8, 0.35);
   cursorShadow.visible = false;
 
-  // Estado de Tracking e Telemetria
   const filters = {
     ndcX: new OneEuroFilter(1.5, 0.05),
     ndcY: new OneEuroFilter(1.5, 0.05),
@@ -258,13 +253,12 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     for (const slot of targetSlots) {
       const data = obj.userData;
       const pos = data.targetPos;
-      // Snap only near the pressure surface, allowing for depth jitter.
       const dy = pos.y - data.restY;
-      if (Math.abs(pos.x - slot.position.x) < 1.85 && dy < .95 && dy > -2.5 && Math.abs(pos.z) < 3.1) {
+      if (Math.abs(pos.x - slot.position.x) < 1.85 && dy < 0.95 && dy > -2.5 && Math.abs(pos.z) < 3.1) {
         releaseObject();
         dragPointer = null;
         if (slot.occupiedBy || slot.id !== data.id) {
-          if (!slot.occupiedBy) slot.reject = .56;
+          if (!slot.occupiedBy) slot.reject = 0.56;
           data.returnFrom.copy(pos);
           data.returnFrom.y = Math.max(pos.y, data.restY);
           return;
@@ -329,7 +323,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       pinchState.isPinching = true;
       pinchState.lastPinchTime = now;
       stats.pinchCount++;
-    } else if (wasPinching && ratio > .62) {
+    } else if (wasPinching && ratio > 0.62) {
       openingSince ??= now;
       if (now - openingSince >= 100) {
         pinchState.isPinching = false;
@@ -363,7 +357,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       } else if (openingSince === null) {
         const obj = pinchState.grabbedObject;
         const newZ = THREE.MathUtils.clamp(
-          pinchState.grabStartObjPos.z + (handDeltaZ - pinchState.grabStartCursor.z) * .32, -3.5, 3.5
+          pinchState.grabStartObjPos.z + (handDeltaZ - pinchState.grabStartCursor.z) * 0.32, -3.5, 3.5
         );
         const posAtZ = unprojectAtZ(ndcX, ndcY, newZ);
         obj.userData.targetPos.set(
@@ -383,10 +377,8 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     pinchCursor.material.color.setHex(pinchState.isPinching ? 0xb8ff57 : 0x38bdf8);
     cursorRing.scale.setScalar(THREE.MathUtils.clamp(ratio * 1.6, 0.45, 2.1));
     cursorRing.lookAt(camera.position);
-
   }
 
-  // Pointer input uses the same targets, audio and completion rules as hand tracking.
   const controls = new AbortController();
   const options = { signal: controls.signal };
   function pointerPoint(e) {
@@ -473,8 +465,12 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   function resize() {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
+    const isPortrait = h > w;
     camera.aspect = w / h;
-    camera.fov = Math.max(40, THREE.MathUtils.radToDeg(2 * Math.atan(11 / (camera.aspect * 25))));
+    const baseFov = THREE.MathUtils.radToDeg(2 * Math.atan(11 / (Math.max(0.55, camera.aspect) * 25)));
+    camera.fov = Math.max(isPortrait ? 48 : 40, baseFov);
+    camera.position.z = isPortrait ? 31 : 25;
+    camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld(true);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -513,7 +509,6 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       }
     }
 
-    // Tolerate a few missed frames, including a stalled camera stream.
     if (!paused && dragPointer === null && pinchState.grabbedObject && performance.now() - lastHandSeen > 550) loseHand();
     const dt = Math.min(clock.getDelta(), 0.05);
     const alpha = 1 - Math.exp(-dt * 18);
@@ -540,7 +535,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
           puzzle.reset();
           stats.alignedCount = 0;
           stats.completedOnce = false;
-          countEl.textContent = "0";
+          countEl.textContent = '0';
         }
         running = true;
         resize();

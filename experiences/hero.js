@@ -55,7 +55,7 @@ export function createHeroExperience(arg1, arg2) {
   const scene = new THREE.Scene();
   const lookEuler = new THREE.Euler();
   const lookDelta = new THREE.Quaternion();
-  const horizontal = new THREE.Vector3(1,0,0);
+  const horizontal = new THREE.Vector3(1, 0, 0);
   const shinRotation = new THREE.Quaternion();
   const shinRest = {};
 
@@ -124,6 +124,8 @@ export function createHeroExperience(arg1, arg2) {
   nearFocus.y += HERO_CONFIG.floatHeight;
   const aim = new THREE.Vector3();
   let requested = 0, travel = 0, completed = false, touchY = null;
+  let portraitPullFactor = 1.0;
+
   const canMove = () => running && !completed && !destroyed &&
     container.classList.contains('is-active') && !document.body.classList.contains('ojo-debug-open');
 
@@ -163,7 +165,6 @@ export function createHeroExperience(arg1, arg2) {
     if (!canMove() || e.pointerType === 'touch') return;
     pointerX = clamp(((e.clientX / Math.max(1, window.innerWidth)) * 2 - 1), -1, 1);
     pointerY = clamp(-((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1), -1, 1);
-    // A quiet center leaves the opening composition steady.
     const limits = HERO_CONFIG.lookDegrees;
     gazeTarget.set(
       -pointerX * Math.abs(pointerX) * limits.side,
@@ -174,9 +175,11 @@ export function createHeroExperience(arg1, arg2) {
   const onResize = () => {
     const w = Math.max(1, container.clientWidth || window.innerWidth);
     const h = Math.max(1, container.clientHeight || window.innerHeight);
+    const isPortrait = h > w;
+    portraitPullFactor = isPortrait ? clamp(h / (w * 0.92), 1.15, 1.55) : 1.0;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, isPortrait ? 1.25 : 1.5));
     renderer.setSize?.(w, h);
   };
 
@@ -215,7 +218,6 @@ export function createHeroExperience(arg1, arg2) {
       charInst.applyWorldDeltaToBone('L_Thigh_Ball', lookDelta);
       lookDelta.setFromEuler(lookEuler.set(0.18 + sway, 0, -0.045));
       charInst.applyWorldDeltaToBone('L_Knee_Down', lookDelta);
-      // Pés suspensos, acompanhando a canela e a respiração.
       for (const side of ['R_', 'L_']) {
         const shin = charInst.bones[side + 'Knee_Down'];
         shin.getWorldQuaternion(shinRotation).multiply(shinRest[side]);
@@ -234,18 +236,18 @@ export function createHeroExperience(arg1, arg2) {
       charInst.applyWorldDeltaToBone('Head', lookDelta);
     }
 
-    // Movimento físico da câmera, com lente fixa para preservar a paralaxe do cenário.
     travel += clamp((requested - travel) * (1 - Math.exp(-rawDt * 3.8)), -rawDt * 0.42, rawDt * 0.18);
     const u = travel * travel * (3 - 2 * travel);
     camera.position.lerpVectors(start, end, u);
+    if (portraitPullFactor > 1.001) {
+      camera.position.z *= THREE.MathUtils.lerp(portraitPullFactor, Math.min(1.22, portraitPullFactor), u);
+    }
     aim.lerpVectors(focus, nearFocus, u);
-    // Preserve the 36 x 24 mm gate vertically on wide displays.
     const filmAspect = clamp(camera.aspect, .85, 1.5);
-    const fov = 2 * Math.atan(18 / (50 * filmAspect)) * 180 / Math.PI;
-    camera.fov = THREE.MathUtils.lerp(fov, HERO_CONFIG.cameraFov, u);
+    const fov = 2 * Math.atan(18 / (50 * filmAspect)) * 180 / Math.PI + (portraitPullFactor > 1.001 ? 5 : 0);
+    camera.fov = THREE.MathUtils.lerp(fov, HERO_CONFIG.cameraFov + (portraitPullFactor > 1.001 ? 5 : 0), u);
     camera.updateProjectionMatrix();
     camera.lookAt(aim);
-    // Offset only the viewing direction. Return to the original shot for the cut.
     gaze.lerp(gazeTarget, 1 - Math.exp(-rawDt * 6));
     const freedom = 1 - THREE.MathUtils.smoothstep(travel, .76, .985);
     gazeRotation.setFromEuler(lookEuler.set(gaze.y * freedom, gaze.x * freedom, 0, 'YXZ'));
@@ -291,7 +293,7 @@ export function createHeroExperience(arg1, arg2) {
       charInst = inst;
       releaseStage.lightCharacter(charInst, renderer);
       for (const side of ['R_', 'L_']) {
-        shinRest[side] = inst.restWorldQuats[side+'Knee_Down'].clone().invert();
+        shinRest[side] = inst.restWorldQuats[side + 'Knee_Down'].clone().invert();
       }
       rigGroup.add(charInst.root);
       stepScene(performance.now(), true);

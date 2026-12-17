@@ -1,7 +1,7 @@
 /**
  * Gerenciador Isolado da Experiência HYPERBODY (/experience)
  * Implementa Prioridade 1 (Scene 01 + sceneReady) e Prioridade 2 (Fila progressiva das Cenas 02-08),
- * além de navegação acessível por teclado e mouse.
+ * além de navegação acessível por teclado, mouse e dispositivos móveis (portrait/landscape).
  */
 const STAGE_MANIFEST = [
   {
@@ -29,7 +29,7 @@ const STAGE_MANIFEST = [
     index: 3,
     id: 'hand',
     domId: 'sec-hand',
-    load: () => import('../experiences/handGame.js').then(m => m.prepareHandGame()),
+    load: () => import('../experiences/handGame.js').then((m) => m.prepareHandGame()),
   },
   {
     index: 4,
@@ -99,6 +99,7 @@ class HyperbodyExperienceManager {
           onIntro();
         }
       });
+
       const [postFxMod, telemetryMod, camMod, heroBundle] = await Promise.all([
         import('../core/opticalPostFX.js'),
         import('../core/telemetry.js'),
@@ -108,7 +109,7 @@ class HyperbodyExperienceManager {
       ]);
 
       // Give the opening card a paint opportunity before synchronous GL setup.
-      const yieldStartup = () => globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0));
+      const yieldStartup = () => globalThis.scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0));
       await yieldStartup();
       if (!postFxMod.checkWebGLSupport()) {
         throw new Error('WEBGL_UNSUPPORTED');
@@ -199,14 +200,20 @@ class HyperbodyExperienceManager {
 
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const lowMemory = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory < 4;
-    if (conn?.saveData || lowMemory || ['slow-2g', '2g', '3g'].includes(conn?.effectiveType)) {
+    const isCoarseMobile = window.matchMedia?.('(pointer: coarse)').matches && window.innerWidth <= 860;
+    if (isCoarseMobile || conn?.saveData || lowMemory || ['slow-2g', '2g', '3g'].includes(conn?.effectiveType)) {
       return;
     }
 
     const loadNextIdle = () => {
-      if (!this.isActive || stage.id !== this.activeStage.id ||
-          document.body.classList.contains('has-interlude')) return;
-      this.ensureStageMounted(next.index).catch(error => {
+      if (
+        !this.isActive ||
+        stage.id !== this.activeStage.id ||
+        document.body.classList.contains('has-interlude')
+      ) {
+        return;
+      }
+      this.ensureStageMounted(next.index).catch((error) => {
         console.warn('[OJO] Preload deferred', next.id, error);
       });
     };
@@ -235,10 +242,21 @@ class HyperbodyExperienceManager {
       }
     });
 
+    // Sincroniza orientação / redimensionamento no mobile e desktop
+    const syncViewportChange = () => {
+      if (!this.isActive) return;
+      this.opticalEngine?.onResize?.();
+      const activeInst = this.instances.get(this.activeStage?.id);
+      activeInst?.onResize?.();
+      activeInst?.resize?.();
+    };
+    window.addEventListener('orientationchange', () => setTimeout(syncViewportChange, 90), { passive: true });
+
     // Navegação acessível por teclado (Setas, PageUp/PageDown, Esc para sair)
     window.addEventListener('keydown', (e) => {
       if (!this.isActive) return;
       if (document.body.classList.contains('ojo-debug-open')) return;
+      if (document.body.classList.contains('ojo-mobile-menu-open')) return;
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) {
         return;
@@ -260,7 +278,7 @@ class HyperbodyExperienceManager {
       'wheel',
       (e) => {
         if (!this.isActive) return;
-        if (e.target.closest('.ojo-drawer') || e.target.closest('#ojoDebugModal')) return;
+        if (e.target.closest('.ojo-drawer') || e.target.closest('.ojo-gnav__drawer') || e.target.closest('#ojoDebugModal')) return;
         if (document.body.classList.contains('has-interlude') || e.ctrlKey || this.opticalEngine.isTransitioning) return;
         this.eventBus.emit('stage:wheel', {
           stageId: this.activeStage.id,

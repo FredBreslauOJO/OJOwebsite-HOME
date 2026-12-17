@@ -151,6 +151,60 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     `;
   };
 
+  const buildMobileDrawerHTML = () => {
+    const langKey = resolveLangKey(i18n);
+    const currentPath = router.current?.path || window.location.pathname || '';
+    const menuTitle = 'MENU';
+    const closeLabel = langKey === 'pt-BR' ? 'Fechar menu' : 'Close menu';
+
+    const primaryLinksHtml = NAV_ITEMS.map((item) => {
+      const label = resolveNavLabel(i18n, item);
+      const isCurrent = currentPath === item.path;
+      return `
+        <a
+          href="${router.resolveHref(item.path)}"
+          class="ojo-gnav__drawer-link ${isCurrent ? 'is-active' : ''}"
+          data-drawer-path="${item.path}"
+          ${isCurrent ? 'aria-current="page"' : ''}
+        >${label}</a>
+      `;
+    }).join('');
+
+    const practicesHtml = SERVICES_MENU_ITEMS.map((srv) => {
+      const isCurrent = currentPath === srv.path;
+      return `
+        <a
+          href="${router.resolveHref(srv.path)}"
+          class="ojo-gnav__drawer-sublink ${isCurrent ? 'is-active' : ''}"
+          data-drawer-path="${srv.path}"
+          ${isCurrent ? 'aria-current="page"' : ''}
+        >
+          <span>${srv.num} · ${srv.title[langKey]}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      `;
+    }).join('');
+
+    return `
+      <div class="ojo-gnav__drawer-backdrop" id="ojoDrawerBackdrop"></div>
+      <aside class="ojo-gnav__drawer" id="ojoMobileDrawer" aria-label="${menuTitle}" aria-hidden="true">
+        <div class="ojo-gnav__drawer-head">
+          <span class="ojo-gnav__drawer-kicker">${menuTitle}</span>
+          <button type="button" class="ojo-gnav__drawer-close" id="ojoDrawerClose" aria-label="${closeLabel}">×</button>
+        </div>
+        <nav class="ojo-gnav__drawer-nav">
+          ${primaryLinksHtml}
+        </nav>
+        <div class="ojo-gnav__drawer-services">
+          <span class="ojo-gnav__drawer-kicker">${resolveNavLabel(i18n, { name: 'services', i18nKey: 'nav.services' })}</span>
+          <div class="ojo-gnav__drawer-sublist">
+            ${practicesHtml}
+          </div>
+        </div>
+      </aside>
+    `;
+  };
+
   const linksHtml = NAV_ITEMS.map((item) => {
     const label = resolveNavLabel(i18n, item);
     if (item.hasServicesMenu) {
@@ -191,6 +245,17 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   header.innerHTML = `
     <div class="ojo-gnav__inner">
+      <button
+        type="button"
+        class="ojo-gnav__burger"
+        id="ojoMobileBurger"
+        aria-expanded="false"
+        aria-controls="ojoMobileDrawer"
+        aria-label="${i18n.t('nav.openServicesMenu')}"
+      >
+        <span class="ojo-gnav__burger-lines" aria-hidden="true"></span>
+      </button>
+
       <nav class="ojo-gnav__links" aria-label="OJO Main Navigation">
         ${linksHtml}
       </nav>
@@ -245,6 +310,8 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
         <div class="ojo-gnav__lang" id="ojoGlobalLangSlot"></div>
       </div>
     </div>
+
+    ${buildMobileDrawerHTML()}
   `;
 
   const langSlot = header.querySelector('#ojoGlobalLangSlot');
@@ -256,6 +323,8 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   const servicesTrigger = header.querySelector('#ojoServicesTrigger');
   const servicesDropdown = header.querySelector('#ojoServicesDropdown');
   const servicesDropdownList = header.querySelector('#ojoServicesDropdownList');
+
+  const burgerBtn = header.querySelector('#ojoMobileBurger');
 
   const audioGroup = header.querySelector('#ojoGlobalAudioGroup');
   const volumeDrawer = header.querySelector('#ojoGlobalVolumeDrawer');
@@ -278,6 +347,52 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     playing: false,
     volume: 0.85,
   };
+
+  function setMobileDrawerOpen(open) {
+    const isOpen = Boolean(open);
+    header.classList.toggle('is-drawer-open', isOpen);
+    document.body.classList.toggle('ojo-mobile-menu-open', isOpen);
+    burgerBtn?.setAttribute('aria-expanded', String(isOpen));
+    header.querySelector('#ojoMobileDrawer')?.setAttribute('aria-hidden', String(!isOpen));
+  }
+
+  function bindDrawerEvents() {
+    const backdrop = header.querySelector('#ojoDrawerBackdrop');
+    const drawer = header.querySelector('#ojoMobileDrawer');
+    header.querySelector('#ojoDrawerClose')?.addEventListener('click', () => {
+      playSliderClickSound();
+      setMobileDrawerOpen(false);
+    });
+    backdrop?.addEventListener('click', () => setMobileDrawerOpen(false));
+    drawer?.querySelectorAll('[data-drawer-path]').forEach((lnk) => {
+      lnk.addEventListener('click', (e) => {
+        e.preventDefault();
+        playSliderClickSound();
+        setMobileDrawerOpen(false);
+        const targetPath = lnk.dataset.drawerPath;
+        if (targetPath === '/experience' && router.current?.name === 'experience') {
+          eventBus?.emit('ui:navigate', { index: 0 });
+          return;
+        }
+        router.navigate(targetPath);
+      });
+    });
+  }
+
+  burgerBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    playSliderClickSound();
+    setMobileDrawerOpen(!header.classList.contains('is-drawer-open'));
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && header.classList.contains('is-drawer-open')) {
+      setMobileDrawerOpen(false);
+    }
+  });
+
+  bindDrawerEvents();
 
   function openServicesMenu() {
     if (!servicesGroup) return;
@@ -373,6 +488,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   brandEl.addEventListener('click', (e) => {
     e.preventDefault();
     closeServicesMenu(0);
+    setMobileDrawerOpen(false);
     brandEl.classList.add('is-clicked');
     clearTimeout(brandClickTimer);
     brandClickTimer = setTimeout(() => brandEl.classList.remove('is-clicked'), 850);
@@ -384,6 +500,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     link.addEventListener('click', (e) => {
       e.preventDefault();
       closeServicesMenu(0);
+      setMobileDrawerOpen(false);
       const targetPath = link.dataset.navPath;
       if (targetPath === '/experience' && router.current?.name === 'experience') {
         eventBus?.emit('ui:navigate', { index: 0 });
@@ -567,6 +684,17 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       servicesDropdownList.innerHTML = buildDropdownItemsHTML();
       bindDropdownLinks();
     }
+    const wasOpen = header.classList.contains('is-drawer-open');
+    const backdrop = header.querySelector('#ojoDrawerBackdrop');
+    const drawer = header.querySelector('#ojoMobileDrawer');
+    if (backdrop && drawer) {
+      const containerTmp = document.createElement('div');
+      containerTmp.innerHTML = buildMobileDrawerHTML();
+      backdrop.replaceWith(containerTmp.firstElementChild);
+      drawer.replaceWith(containerTmp.lastElementChild);
+      bindDrawerEvents();
+      setMobileDrawerOpen(wasOpen);
+    }
     renderAudioState();
   });
 
@@ -601,6 +729,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
         servicesDropdownList.innerHTML = buildDropdownItemsHTML();
         bindDropdownLinks();
       }
+      setMobileDrawerOpen(false);
     },
     setScrolled(scrolled) {
       header.classList.toggle('is-scrolled', Boolean(scrolled));

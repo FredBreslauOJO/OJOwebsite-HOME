@@ -13,6 +13,15 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
           grid-template-columns: repeat(4, minmax(135px, calc(13.5 * var(--u))));
         }
       }
+      @media (max-width: 860px) {
+        #sec-footer .ojo-footer-wrap {
+          height: auto;
+          min-height: 100dvh;
+          overflow-y: auto;
+          padding: 84px 20px 36px;
+          gap: 28px;
+        }
+      }
     `;
     document.head.appendChild(st);
   }
@@ -171,7 +180,11 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
   function resize() {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
+    const isPortrait = h > w;
     camera.aspect = w / h;
+    camera.fov = isPortrait ? 48 : 40;
+    camera.position.set(0, 1.8, isPortrait ? 9.2 : 7.5);
+    camera.lookAt(0, -0.4, 0);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
   }

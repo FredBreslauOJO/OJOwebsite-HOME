@@ -93,7 +93,6 @@ function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
-// Evita aviso WAI-ARIA do Chrome quando #ojoScrollGuide recebe aria-hidden="true" com botão focado
 let ariaFocusGuardInstalled = false;
 function installAriaHiddenFocusGuard() {
   if (ariaFocusGuardInstalled || typeof document === 'undefined') return;
@@ -129,9 +128,6 @@ function installAriaHiddenFocusGuard() {
 }
 installAriaHiddenFocusGuard();
 
-// ============================================================================
-// GEOMETRIAS: CRISTAL LAPIDADO, ROSETA FLORAL MULTIPÉTALAS & FILIGRANA
-// ============================================================================
 function buildChiseledShardGeometry() {
   const N = 6;
   const cornerAngles = [0.0, 0.92, 2.08, 3.12, 4.18, 5.32];
@@ -313,13 +309,8 @@ function buildFiligreeTendrilGeometry() {
   return geo;
 }
 
-// ============================================================================
-// ANÁLISE ANATÔMICA SOBRE CHARACTER.FBX + AMOSTRAGEM ESTRATIFICADA POR ZONA
-// ============================================================================
-// Todas as medidas, inclusive o pincel, usam metros no espaço de rigGroup.
 const focusParts = [
   ['Torso', 'Abdomen'], ['Hand_R', 'LowerArm_R'], ['Head_2'],
-  // Secondary colonies are revealed with the wide shot, outside the brush score.
   ['UpperArm_R'], ['UpperLeg_R', 'LowerLeg_R'], ['UpperLeg_L', 'LowerLeg_L'],
 ];
 
@@ -327,41 +318,40 @@ function floatingPose(character, rig) {
   const delta = new THREE.Quaternion(), angles = new THREE.Euler();
   const invRig = rig.getWorldQuaternion(new THREE.Quaternion()).invert();
   const channels = new Map();
-  function sway(name,x,y,z) {
+  function sway(name, x, y, z) {
     const bone = character.bones[name];
     let channel = channels.get(name);
     if (!channel) {
       const basis = bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(invRig);
       channel = { rest: bone.quaternion.clone(), basis, inverse: basis.clone().invert() };
-      channels.set(name,channel);
+      channels.set(name, channel);
     }
-    delta.setFromEuler(angles.set(x,y,z,'YXZ'));
+    delta.setFromEuler(angles.set(x, y, z, 'YXZ'));
     bone.quaternion.copy(channel.rest).multiply(channel.inverse).multiply(delta).multiply(channel.basis);
   }
-  return (t,wide) => {
-    const inhale = Math.sin(t*1.13), wave = Math.sin(t*.61);
-    sway('R_Thigh_Ball',-.055*wave,0,.024*Math.cos(t*.56));
-    sway('R_Knee_Down',.055+.045*Math.sin(t*.61-.8),0,0);
-    sway('L_Thigh_Ball',.065*Math.sin(t*.61+1.9),0,.032*wave);
-    sway('L_Knee_Down',.052*Math.sin(t*.61+1.2),0,0);
-    sway('R_Ankle',.04*Math.sin(t*.65-1.1),0,0);
-    sway('L_Ankle',.035*Math.cos(t*.65),0,0);
-    sway('L_Shoulder_Ball',.045*wave,0,.04*inhale);
-    sway('L_Elbow',.052*Math.sin(t*.61-.7),0,.025*wave);
-    // Keep the three painted surfaces aligned with their cached picking geometry.
-    sway('Spine_2',-.031*inhale*wide,.053*wave*wide,.026*Math.cos(t*.61)*wide);
-    sway('Neck',.028*Math.sin(t*.76-.6)*wide,-.043*wave*wide,0);
-    sway('R_Shoulder_Ball',.04*wave*wide,0,-.052*inhale*wide);
-    sway('R_Elbow',.065*Math.sin(t*.61-.85)*wide,0,0);
+  return (t, wide) => {
+    const inhale = Math.sin(t * 1.13), wave = Math.sin(t * 0.61);
+    sway('R_Thigh_Ball', -0.055 * wave, 0, 0.024 * Math.cos(t * 0.56));
+    sway('R_Knee_Down', 0.055 + 0.045 * Math.sin(t * 0.61 - 0.8), 0, 0);
+    sway('L_Thigh_Ball', 0.065 * Math.sin(t * 0.61 + 1.9), 0, 0.032 * wave);
+    sway('L_Knee_Down', 0.052 * Math.sin(t * 0.61 + 1.2), 0, 0);
+    sway('R_Ankle', 0.04 * Math.sin(t * 0.65 - 1.1), 0, 0);
+    sway('L_Ankle', 0.035 * Math.cos(t * 0.65), 0, 0);
+    sway('L_Shoulder_Ball', 0.045 * wave, 0, 0.04 * inhale);
+    sway('L_Elbow', 0.052 * Math.sin(t * 0.61 - 0.7), 0, 0.025 * wave);
+    sway('Spine_2', -0.031 * inhale * wide, 0.053 * wave * wide, 0.026 * Math.cos(t * 0.61) * wide);
+    sway('Neck', 0.028 * Math.sin(t * 0.76 - 0.6) * wide, -0.043 * wave * wide, 0);
+    sway('R_Shoulder_Ball', 0.04 * wave * wide, 0, -0.052 * inhale * wide);
+    sway('R_Elbow', 0.065 * Math.sin(t * 0.61 - 0.85) * wide, 0, 0);
   };
 }
+
 function analyzeCharacterRigAndSurface(charInst) {
   const { root, parts } = charInst;
   const rig = root.parent;
   rig.updateMatrixWorld(true);
-  // Silhueta assimétrica em suspensão. Amostrar apenas depois de posar.
   const tilt = (joint, x, y, z) => charInst.applyWorldDeltaToBone(joint,
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ')));
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')));
   tilt('Spine_2', -0.045, 0.12, -0.085);
   tilt('Neck', 0.02, -0.04, 0.035);
   tilt('Head', 0.11, -0.16, 0.13);
@@ -372,18 +362,17 @@ function analyzeCharacterRigAndSurface(charInst) {
   tilt('L_Thigh_Ball', -0.38, 0.1, 0.16);
   tilt('L_Knee_Down', 0.28, 0.05, 0.16);
   for (const side of ['R_', 'L_']) {
-    const shin = charInst.bones[side+'Knee_Down'].getWorldQuaternion(new THREE.Quaternion())
-      .multiply(charInst.restWorldQuats[side+'Knee_Down'].clone().invert());
-    const axis = new THREE.Vector3(1,0,0);
-    const pitch = side==='R_' ? .81 : .76;
-    for (const [joint,angle] of [['Ankle',pitch],['Ball',pitch+.30]]) {
-      charInst.applyWorldDeltaToBone(side+joint,new THREE.Quaternion().setFromAxisAngle(axis,angle).premultiply(shin));
+    const shin = charInst.bones[side + 'Knee_Down'].getWorldQuaternion(new THREE.Quaternion())
+      .multiply(charInst.restWorldQuats[side + 'Knee_Down'].clone().invert());
+    const axis = new THREE.Vector3(1, 0, 0);
+    const pitch = side === 'R_' ? 0.81 : 0.76;
+    for (const [joint, angle] of [['Ankle', pitch], ['Ball', pitch + 0.30]]) {
+      charInst.applyWorldDeltaToBone(side + joint, new THREE.Quaternion().setFromAxisAngle(axis, angle).premultiply(shin));
     }
   }
   rig.updateMatrixWorld(true);
   const rootInv = rig.matrixWorld.clone().invert();
   const zones = focusParts.map(names => names.map(name => parts[name]));
-  // Cache local dos vértices deformados, compartilhado pela câmera e pelo jardim.
   const posed = new Map();
   const vertex = new THREE.Vector3();
   const bounds = zones.map(meshes => {
@@ -424,11 +413,10 @@ function analyzeCharacterRigAndSurface(charInst) {
   const v2 = new THREE.Vector3();
   const cr = new THREE.Vector3();
 
-
   const faceFrontZ = bounds[2].max.z;
-  const zoneTris = zones.map(()=>[]);
-  const zoneCdfs = zones.map(()=>[]);
-  const zoneTotals = zones.map(()=>0);
+  const zoneTris = zones.map(() => []);
+  const zoneCdfs = zones.map(() => []);
+  const zoneTotals = zones.map(() => 0);
 
   zones.flat().forEach((mesh) => {
     const zone = zones.findIndex(group => group.includes(mesh));
@@ -437,7 +425,6 @@ function analyzeCharacterRigAndSurface(charInst) {
     if (!posAttr || posAttr.count < 3) return;
     const normAttr = g.getAttribute('normal');
     const idxAttr = g.getIndex();
-
 
     const triCount = idxAttr ? Math.floor(idxAttr.count / 3) : Math.floor(posAttr.count / 3);
     for (let t = 0; t < triCount; t++) {
@@ -467,11 +454,11 @@ function analyzeCharacterRigAndSurface(charInst) {
       const cz = (pA.z + pB.z + pC.z) / 3;
       v1.subVectors(pB, pA);
       v2.subVectors(pC, pA);
-      let weight = cr.crossVectors(v1, v2).length() * 0.5;
+      const weight = cr.crossVectors(v1, v2).length() * 0.5;
       if (weight < 1e-8) continue;
 
       const triIndex = rawPos.length / 9;
-      triangles.push({name: mesh.name, i0, i1, i2});
+      triangles.push({ name: mesh.name, i0, i1, i2 });
       rawPos.push(pA.x, pA.y, pA.z, pB.x, pB.y, pB.z, pC.x, pC.y, pC.z);
       rawNorm.push(nA.x, nA.y, nA.z, nB.x, nB.y, nB.z, nC.x, nC.y, nC.z);
 
@@ -485,13 +472,12 @@ function analyzeCharacterRigAndSurface(charInst) {
 
       if (zone !== 2 || fm > 0.18) {
         zoneTris[zone].push(triIndex);
-        // Faixas orgânicas com respiros entre as colônias.
         const ridge = Math.sin(24 * cx + 12 * cy + 1.8 * Math.sin(19 * cy + 11 * cz));
-        const density = zone >= 3 ? .012 + ((1+ridge)/2)**5
+        const density = zone >= 3 ? 0.012 + ((1 + ridge) / 2) ** 5
           : zone === 0 ? 0.12 + 0.88 * ((1 + ridge) / 2) ** 2
           : zone === 1 ? 0.4 + 0.6 * Math.abs(ridge)
-          : 0.08 + 0.92 * clamp(0.5 + (cy-headPos.y) * 8, 0, 1) ** 2;
-        zoneTotals[zone] += weight * density * (mesh.name === "Hand_R" ? 1.65 : 1);
+          : 0.08 + 0.92 * clamp(0.5 + (cy - headPos.y) * 8, 0, 1) ** 2;
+        zoneTotals[zone] += weight * density * (mesh.name === 'Hand_R' ? 1.65 : 1);
         zoneCdfs[zone].push(zoneTotals[zone]);
       }
     }
@@ -506,7 +492,7 @@ function analyzeCharacterRigAndSurface(charInst) {
     const total = zoneTotals[zoneIdx];
 
     if (!cdf.length || total <= 0) {
-      throw new Error("Empty surface zone " + zoneIdx);
+      throw new Error('Empty surface zone ' + zoneIdx);
     }
 
     const r = Math.random() * total;
@@ -560,9 +546,8 @@ function analyzeCharacterRigAndSurface(charInst) {
     return { anchor: gardenAnchor(triangles[triIdx], rawPos, base, u, v, outPos), mask: zoneIdx === 2 ? rawFaceMask[triIdx] : 1.0 };
   }
 
-  // O raio passa ao espaço local do jardim; evita recalcular skinning a cada pincelada.
   const surfaces = zones.map(group => group.map(mesh => new THREE.Mesh(posed.get(mesh), mesh.material)));
-  return { bounds, zones, posed, surfaces, sampleInZone, animate: floatingPose(charInst,rig) };
+  return { bounds, zones, posed, surfaces, sampleInZone, animate: floatingPose(charInst, rig) };
 }
 
 function buildTrackableInstancedMesh(baseGeo, specsList, material) {
@@ -622,7 +607,7 @@ function buildTrackableInstancedMesh(baseGeo, specsList, material) {
   enableGrowthShadows(mesh);
   mesh.frustumCulled = false;
   const restAttributes = {};
-  for (const name of ['aRootPos','aRootNorm','aRootTan']) {
+  for (const name of ['aRootPos', 'aRootNorm', 'aRootTan']) {
     restAttributes[name] = instGeo.attributes[name].clone();
     instGeo.attributes[name].setUsage(THREE.DynamicDrawUsage);
   }
@@ -671,15 +656,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
 
         crystalSpecs.push({
           anchor, zone: zoneIdx,
-          px,
-          py,
-          pz,
-          nx: nx / nl,
-          ny: ny / nl,
-          nz: nz / nl,
-          tx: tan.x,
-          ty: tan.y,
-          tz: tan.z,
+          px, py, pz,
+          nx: nx / nl, ny: ny / nl, nz: nz / nl,
+          tx: tan.x, ty: tan.y, tz: tan.z,
           seed: Math.random(),
           scale: sc,
           variant: zoneIdx >= 3 ? zoneIdx % 3 : zoneIdx,
@@ -689,9 +668,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
     }
   };
 
-  pushCrystalClusters(0, 52, 3, 0.017, 0.045, 0.10); // Torso: toques minerais entre flores
-  pushCrystalClusters(1, 205, 3, 0.012, 0.037, 0.72); // Mãos: topázio azul
-  pushCrystalClusters(2, 73, 3, 0.012, 0.042, 0.22); // Cabeça: coroa de ametista
+  pushCrystalClusters(0, 52, 3, 0.017, 0.045, 0.10);
+  pushCrystalClusters(1, 205, 3, 0.012, 0.037, 0.72);
+  pushCrystalClusters(2, 73, 3, 0.012, 0.042, 0.22);
 
   const flowerSpecs = [];
   const pushFlowers = (zoneIdx, count, minSc, maxSc) => {
@@ -699,15 +678,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
       const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan);
       flowerSpecs.push({
         anchor, zone: zoneIdx,
-        px: pos.x,
-        py: pos.y,
-        pz: pos.z,
-        nx: norm.x,
-        ny: norm.y,
-        nz: norm.z,
-        tx: tan.x,
-        ty: tan.y,
-        tz: tan.z,
+        px: pos.x, py: pos.y, pz: pos.z,
+        nx: norm.x, ny: norm.y, nz: norm.z,
+        tx: tan.x, ty: tan.y, tz: tan.z,
         seed: Math.random(),
         scale: (minSc + Math.pow(Math.random(), zoneIdx === 0 ? 1.55 : 1) * (maxSc - minSc)) * (0.5 + 0.5 * mask),
         variant: zoneIdx === 2 ? 0.72 + Math.random() * 0.26 : zoneIdx === 1 ? 0.18 : 0.28 + Math.random() * 0.38,
@@ -716,9 +689,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
     }
   };
 
-  pushFlowers(0, 430, 0.013, 0.086); // Torso: tema floral principal
+  pushFlowers(0, 430, 0.013, 0.086);
   pushFlowers(1, 115, 0.006, 0.014);
-  pushFlowers(2, 185, 0.009, 0.026); // Cabeça: microflores delicadas
+  pushFlowers(2, 185, 0.009, 0.026);
 
   const tendrilSpecs = [];
   const pushTendrils = (zoneIdx, count, minSc, maxSc, metallicFlag) => {
@@ -726,15 +699,9 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
       const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan);
       tendrilSpecs.push({
         anchor, zone: zoneIdx,
-        px: pos.x,
-        py: pos.y,
-        pz: pos.z,
-        nx: norm.x,
-        ny: norm.y,
-        nz: norm.z,
-        tx: tan.x,
-        ty: tan.y,
-        tz: tan.z,
+        px: pos.x, py: pos.y, pz: pos.z,
+        nx: norm.x, ny: norm.y, nz: norm.z,
+        tx: tan.x, ty: tan.y, tz: tan.z,
         seed: Math.random(),
         scale: (minSc + Math.random() * (maxSc - minSc)) * (0.6 + 0.4 * mask),
         variant: metallicFlag,
@@ -743,15 +710,15 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
     }
   };
 
-  pushTendrils(0, 235, 0.035, 0.092, 0.85); // Torso: caules botânicos
-  pushTendrils(1, 240, 0.016, 0.046, 0.15); // Mãos: filigrana cromada
-  pushTendrils(2, 118, 0.015, 0.048, 0.45); // Cabeça: ramos finos mistos
+  pushTendrils(0, 235, 0.035, 0.092, 0.85);
+  pushTendrils(1, 240, 0.016, 0.046, 0.15);
+  pushTendrils(2, 118, 0.015, 0.048, 0.45);
 
-  for (const zone of [3,4,5]) {
+  for (const zone of [3, 4, 5]) {
     const arm = zone === 3;
-    pushCrystalClusters(zone, arm ? 9 : 7, 2, .009, .028, .24);
-    pushFlowers(zone, arm ? 18 : 13, .009, .033);
-    pushTendrils(zone, arm ? 16 : 12, .022, .054, .85);
+    pushCrystalClusters(zone, arm ? 9 : 7, 2, 0.009, 0.028, 0.24);
+    pushFlowers(zone, arm ? 18 : 13, 0.009, 0.033);
+    pushTendrils(zone, arm ? 16 : 12, 0.022, 0.054, 0.85);
   }
 
   return {
@@ -784,14 +751,11 @@ const GLSL_NOISE = /* glsl */ `
   }
 `;
 
-// ============================================================================
-// SINTETIZADOR WEB AUDIO TÁTIL & ACORDE DE CONCLUSÃO DE ETAPA
-// ============================================================================
 function createSensoryAudio() {
   let ctx = null;
   let lastGrainTime = -10;
   let note = 0;
-  const scales = [[146.83,220,293.66,246.94], [220,329.63,293.66,369.99], [293.66,440,369.99,329.63]];
+  const scales = [[146.83, 220, 293.66, 246.94], [220, 329.63, 293.66, 369.99], [293.66, 440, 369.99, 329.63]];
 
   function unlock() {
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled) return;
@@ -824,10 +788,9 @@ function createSensoryAudio() {
     const now = ctx.currentTime;
     if (now - lastGrainTime < 1.1) return;
     lastGrainTime = now;
-    const freq = scales[zoneIdx][[0,2,1,3,2,0,3,1][note++ % 8]];
+    const freq = scales[zoneIdx][[0, 2, 1, 3, 2, 0, 3, 1][note++ % 8]];
     const gain = CONCEPT_SENSES_CONFIG.tactileAudioGain;
     if (mineralShare > 0.45) {
-      // Parciais inarmônicos e ataque curto de um sino suspenso.
       tone('crystals', freq * 2, now, gain * 0.52, 4.2, 0.024);
       tone('crystals', freq * 4.76, now, gain * 0.13, 1.9, 0.012);
       tone('crystals', freq * 2.009, now + 0.07, gain * 0.18, 3.3, 0.05);
@@ -842,16 +805,13 @@ function createSensoryAudio() {
     unlock();
     if (!CONCEPT_SENSES_CONFIG.tactileAudioEnabled || document.hidden || ctx?.state !== 'running') return;
     lastGrainTime = ctx.currentTime + 1.5;
-    [146.83, 220, 329.63].forEach((freq,i) =>
+    [146.83, 220, 329.63].forEach((freq, i) =>
       tone('bloom', freq, ctx.currentTime + i * 0.38, CONCEPT_SENSES_CONFIG.tactileAudioGain * 0.65, 4.2));
   }
 
   return { unlock, playBrushGrain, playStageCompleteChord };
 }
 
-// ============================================================================
-// MONTAGEM DA EXPERIÊNCIA CAPÍTULO 02 (AUGMENTED SENSES)
-// ============================================================================
 function resolveMountArgs(arg1, arg2) {
   if (typeof HTMLElement !== 'undefined' && arg1 instanceof HTMLElement) {
     return { container: arg1, ...(arg2 || {}) };
@@ -917,8 +877,6 @@ export function createConceptExperience(arg1, arg2) {
     uAccentCol: { value: new THREE.Color(FOCUS_STAGES[0].accentCol) },
   };
 
-
-  // Luzes para o Character.fbx (PBR) e as camadas crescidas
   const keyLight = new THREE.DirectionalLight(0xfff1de, 2.2);
   keyLight.position.set(2.4, 3.2, 3.5);
   scene.add(keyLight);
@@ -930,7 +888,6 @@ export function createConceptExperience(arg1, arg2) {
   const fillLight = new THREE.AmbientLight(0xcbd5e1, 0.65);
   scene.add(fillLight);
 
-  // Grupo central da escultura (cristais, flores e filigranas ficam no espaço local do char.root)
   const rigGroup = new THREE.Group();
   rigGroup.position.set(0.11, 0.0, 0.0);
   scene.add(rigGroup);
@@ -938,7 +895,6 @@ export function createConceptExperience(arg1, arg2) {
   const growthGroup = new THREE.Group();
   rigGroup.add(growthGroup);
 
-  // 2. Shader dos Cristais Lapidados
   const crystalMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
@@ -1081,7 +1037,6 @@ export function createConceptExperience(arg1, arg2) {
     `,
   });
 
-  // 3. Shader das Rosetas Florais Multipétalas
   const flowerMaterial = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {
@@ -1135,7 +1090,7 @@ export function createConceptExperience(arg1, arg2) {
         float sa = sin(tiltAngle);
 
         vec3 lp = position * (maxScale * (0.04 + 0.96 * g));
-        if (vVariant >= 0.36 && vVariant < 0.68) lp.y -= maxScale * g * 0.075 * smoothstep(0.8,1.0,aPetal.w) * exp(-100.0 * pow(abs(aPetal.z-0.5),2.0));
+        if (vVariant >= 0.36 && vVariant < 0.68) lp.y -= maxScale * g * 0.075 * smoothstep(0.8, 1.0, aPetal.w) * exp(-100.0 * pow(abs(aPetal.z - 0.5), 2.0));
         vec3 flowerVec = P_side * lp.x + (N * ca + P_dir * sa) * lp.y + (P_dir * ca - N * sa) * lp.z;
         vec3 flowerNorm = normalize(
           P_side * normal.x + (N * ca + P_dir * sa) * normal.y + (P_dir * ca - N * sa) * normal.z
@@ -1175,7 +1130,7 @@ export function createConceptExperience(arg1, arg2) {
         vec3 petalAlbedo = mix(warmNectar, mix(porcelainIvory, tipCol, 0.72), smoothstep(0.0, 0.58, vPetalUv.y));
 
         if (vVariant >= 0.36 && vVariant < 0.68) {
-          vec3 sakura = mix(vec3(0.84,0.07,0.21), vec3(1.0,0.66,0.74), smoothstep(0.06,0.92,vPetalUv.y));
+          vec3 sakura = mix(vec3(0.84, 0.07, 0.21), vec3(1.0, 0.66, 0.74), smoothstep(0.06, 0.92, vPetalUv.y));
           petalAlbedo = mix(petalAlbedo, sakura, 0.84);
         }
         vec3 L1 = gardenKey;
@@ -1194,7 +1149,6 @@ export function createConceptExperience(arg1, arg2) {
     `,
   });
 
-  // 4. Shader dos Ramos Botânicos & Filigrana de Cromo Líquido
   const tendrilMaterial = new THREE.ShaderMaterial({
     uniforms: {
       uTime: sharedUniforms.uTime,
@@ -1273,9 +1227,6 @@ export function createConceptExperience(arg1, arg2) {
     `,
   });
 
-  // ==========================================================================
-  // ESTADO DO PERSONAGEM (core/characterAsset.js), CÂMERAS E PROGRESSO
-  // ==========================================================================
   let charInst = null;
   let surfaceInfo = null;
   let instLayers = null;
@@ -1309,7 +1260,6 @@ export function createConceptExperience(arg1, arg2) {
     onPointerUp();
     pointerDirty = false;
     lastStroke = -Infinity;
-    // Mede a pose completa sem incluir poeira, luzes e ornamentos.
     const box = new THREE.Box3();
     const inv = rigGroup.matrixWorld.clone().invert();
     const p = new THREE.Vector3();
@@ -1322,7 +1272,7 @@ export function createConceptExperience(arg1, arg2) {
     }
     const center = box.getCenter(new THREE.Vector3());
     center.x += rigGroup.position.x;
-    center.y -= 0.055; // espaço para os controles inferiores
+    center.y -= 0.055;
     const start = new THREE.Spherical().setFromVector3(camera.position.clone().sub(camRig.target));
     finale = {
       time: 0, start, center, size: box.getSize(new THREE.Vector3()),
@@ -1346,11 +1296,14 @@ export function createConceptExperience(arg1, arg2) {
       advanceAfterGarden();
     }
     const ease = u * u * (3 - 2 * u);
-    const span = Math.max(f.size.y / 0.72, (f.size.x + f.size.z * 0.3) / (camera.aspect * 0.82));
-    const distance = span / (2 * Math.tan(THREE.MathUtils.degToRad(14))) + f.size.z / 2;
+    const isPortrait = camera.aspect < 1;
+    const span = Math.max(
+      f.size.y / (isPortrait ? 0.62 : 0.72),
+      (f.size.x + f.size.z * 0.3) / (camera.aspect * (isPortrait ? 0.92 : 0.82))
+    );
+    const distance = span / (2 * Math.tan(THREE.MathUtils.degToRad(isPortrait ? 17 : 14))) + f.size.z / 2;
     camRig.target.lerpVectors(f.from, f.center, ease);
-    camRig.fov = THREE.MathUtils.lerp(f.fov, 28, ease);
-    // Arco mais curto mesmo quando o último toque foi nas costas.
+    camRig.fov = THREE.MathUtils.lerp(f.fov, isPortrait ? 34 : 28, ease);
     const orbit = new THREE.Spherical(
       THREE.MathUtils.lerp(f.start.radius, distance, ease),
       THREE.MathUtils.lerp(f.start.phi, Math.PI / 2, ease),
@@ -1363,6 +1316,7 @@ export function createConceptExperience(arg1, arg2) {
   function frameStage() {
     if (finale) return;
     if (!surfaceInfo) return;
+    const isPortrait = camera.aspect < 1;
     const box = surfaceInfo.bounds[activeStageIdx];
     const target = box.getCenter(camRig.goalTarget);
     const margin = [0.07, 0.045, 0.045][activeStageIdx];
@@ -1370,9 +1324,8 @@ export function createConceptExperience(arg1, arg2) {
     const direction = new THREE.Vector3(Math.sin(yaw), 0.05, Math.cos(yaw)).normalize();
     const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
     const up = new THREE.Vector3().crossVectors(direction, right);
-    camRig.goalFov = [26, 24, 24][activeStageIdx];
+    camRig.goalFov = isPortrait ? [32, 30, 30][activeStageIdx] : [26, 24, 24][activeStageIdx];
     const halfTan = Math.tan(THREE.MathUtils.degToRad(camRig.goalFov / 2));
-    // Ajusta o plano aos vértices projetados, incluindo espaço para a floração.
     const p = new THREE.Vector3();
 
     let distance = 0;
@@ -1380,19 +1333,22 @@ export function createConceptExperience(arg1, arg2) {
       const vertices = surfaceInfo.posed.get(mesh).attributes.position;
       for (let i = 0; i < vertices.count; i++) {
         p.fromBufferAttribute(vertices, i).sub(target);
-        const radius = Math.max(Math.abs(p.dot(up)) + margin,
-          (Math.abs(p.dot(right)) + margin) / camera.aspect);
+        const radius = Math.max(
+          Math.abs(p.dot(up)) + margin,
+          (Math.abs(p.dot(right)) + margin) / camera.aspect
+        );
         distance = Math.max(distance, p.dot(direction) + radius / halfTan);
       }
     }
     target.x += rigGroup.position.x;
-    camRig.goalPos.copy(target).addScaledVector(direction, distance * 1.10);
+    const portraitDistMult = isPortrait ? 1.18 : 1.0;
+    camRig.goalPos.copy(target).addScaledVector(direction, distance * 1.10 * portraitDistMult);
   }
 
   function applyPoseAndCameraForStage(stageIdx) {
     if (finale) {
-      for (const {source,attrs} of animatedLayers) {
-        for (const [name,rest] of Object.entries(source.restAttributes)) {
+      for (const { source, attrs } of animatedLayers) {
+        for (const [name, rest] of Object.entries(source.restAttributes)) {
           attrs[name].array.set(rest.array);
           attrs[name].needsUpdate = true;
         }
@@ -1463,7 +1419,6 @@ export function createConceptExperience(arg1, arg2) {
     stepScene(performance.now(), true);
   }
 
-  // Poeira atmosférica sutil
   const dustCount = 72;
   const dustGeo = new THREE.BufferGeometry();
   const dustPos = new Float32Array(dustCount * 3);
@@ -1512,9 +1467,6 @@ export function createConceptExperience(arg1, arg2) {
   });
   rigGroup.add(new THREE.Points(dustGeo, dustMat));
 
-  // ==========================================================================
-  // HUD INTERATIVO COM 3 ETAPAS + CONTADOR DE PROGRESSO + AUTO-ADVANCE
-  // ==========================================================================
   const hudWrap = document.createElement('div');
   hudWrap.className = 'aug-hud-wrap';
   container.appendChild(hudWrap);
@@ -1596,7 +1548,7 @@ export function createConceptExperience(arg1, arg2) {
           ? '3/3 SENTIDOS DESPERTOS · ESCULTURA COMPLETA'
           : '3/3 SENSES AWAKENED · SCULPTURE COMPLETE'
         : zoneProgress[activeStageIdx] > 0.38
-          ? (pt ? "ARRASTE O FUNDO PARA PINTAR O OUTRO LADO" : "DRAG THE BACKGROUND TO PAINT THE OTHER SIDE")
+          ? (pt ? 'ARRASTE O FUNDO PARA PINTAR O OUTRO LADO' : 'DRAG THE BACKGROUND TO PAINT THE OTHER SIDE')
           : pt
           ? st.hintPt
           : st.hintEn;
@@ -1638,9 +1590,6 @@ export function createConceptExperience(arg1, arg2) {
   const langObserver = new MutationObserver(() => buildHudStructure());
   langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
-  // ==========================================================================
-  // RAYCAST NO CHARACTER.FBX + PINTURA PERSISTENTE DAS CAMADAS
-  // ==========================================================================
   const raycaster = new THREE.Raycaster();
   const ndcVec = new THREE.Vector2();
   const rootInvTmp = new THREE.Matrix4();
@@ -1689,9 +1638,8 @@ export function createConceptExperience(arg1, arg2) {
         const dSq = dx * dx + dy * dy + dz * dz;
         if (dSq > brushRSq) continue;
 
-        // Não atravessar a palma nem pintar a face oposta de uma superfície fina.
         const n = lay.normals, j = i * 3, view = raycaster.ray.direction;
-        if (n[j]*view.x + n[j+1]*view.y + n[j+2]*view.z >= 0) continue;
+        if (n[j] * view.x + n[j + 1] * view.y + n[j + 2] * view.z >= 0) continue;
         const falloff = 1.0 - Math.sqrt(dSq) / brushR;
         const ceiling = Math.min(1, falloff * 3);
         const nextVal = Math.min(ceiling, targets[i] + falloff * dose * 1.65);
@@ -1713,7 +1661,7 @@ export function createConceptExperience(arg1, arg2) {
     for (const layer of [instLayers.flowers, instLayers.crystals, instLayers.tendrils]) {
       for (let i = 0; i < layer.count; i++) {
         if (layer.instanceZone[i] !== activeStageIdx) continue;
-        visible += layer.aState[2*i];
+        visible += layer.aState[2 * i];
         total++;
       }
     }
@@ -1757,9 +1705,6 @@ export function createConceptExperience(arg1, arg2) {
     }
   }
 
-  // ==========================================================================
-  // EVENTOS DE MOUSE / ORBITA SUAVE & CICLO DE VIDA DO PALCO
-  // ==========================================================================
   let pointerNdcX = 0;
   let pointerNdcY = 0;
   let pointerDirty = false;
@@ -1868,10 +1813,11 @@ export function createConceptExperience(arg1, arg2) {
   const onResize = () => {
     const w = Math.max(1, container.clientWidth || window.innerWidth);
     const h = Math.max(1, container.clientHeight || window.innerHeight);
+    const isPortrait = h > w;
     camera.aspect = w / h;
     frameStage();
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, lowPowerTier ? 1.0 : 1.5));
+    renderer.setPixelRatio?.(Math.min(window.devicePixelRatio || 1, lowPowerTier || isPortrait ? 1.0 : 1.5));
     renderer.setSize?.(w, h);
   };
 
@@ -1881,9 +1827,6 @@ export function createConceptExperience(arg1, arg2) {
   window.addEventListener('pointercancel', onPointerUp, { passive: true });
   window.addEventListener('resize', onResize);
 
-  // ==========================================================================
-  // LOOP DE ANIMAÇÃO + CARREGAMENTO DO CHARACTER.FBX + AUTO-TIERING GPU
-  // ==========================================================================
   let destroyed = false;
   let rafScheduled = false;
   let lowPowerTier = false;
@@ -1917,7 +1860,6 @@ export function createConceptExperience(arg1, arg2) {
     const camDamp = finale ? 0 : 1.0 - Math.exp(-rawDt * 2.25);
     if (charInst) {
       surfaceInfo.animate(elapsed, drift);
-      // Respiração conjunta para manter as raízes sobre a pele.
       rigGroup.position.y = Math.sin(elapsed * 0.63) * (0.014 + drift * 0.042);
       rigGroup.rotation.y = Math.sin(elapsed * 0.37) * (0.06 + drift * 0.075);
       rigGroup.rotation.z = Math.sin(elapsed * 0.45) * (0.008 + drift * 0.024);
@@ -1963,7 +1905,6 @@ export function createConceptExperience(arg1, arg2) {
     sharedUniforms.uLiveCursor.value.w *= Math.exp(-rawDt * 7.5);
 
     if (instLayers) {
-
       const shimmerDecay = Math.exp(-rawDt * 5.5);
 
       for (const lay of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
@@ -1976,8 +1917,8 @@ export function createConceptExperience(arg1, arg2) {
 
         for (let i = 0; i < n; i++) {
           if (finale && lay.instanceZone[i] >= 3) {
-            const delay = .12 + .10*(lay.instanceZone[i]-3) + .26*(i%11)/10;
-            targets[i] = .82 * THREE.MathUtils.smoothstep(drift,delay,delay+.38);
+            const delay = 0.12 + 0.10 * (lay.instanceZone[i] - 3) + 0.26 * (i % 11) / 10;
+            targets[i] = 0.82 * THREE.MathUtils.smoothstep(drift, delay, delay + 0.38);
           }
           const tgt = targets[i];
           const cur = state[i * 2];
@@ -2120,9 +2061,6 @@ export function createConceptExperience(arg1, arg2) {
   };
 }
 
-// ============================================================================
-// CONTRATO COMPLETO DE EXPORTAÇÃO PARA O EXPERIENCE MANAGER
-// ============================================================================
 export const initConceptSection = createConceptExperience;
 export const factory = createConceptExperience;
 
