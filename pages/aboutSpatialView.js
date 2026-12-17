@@ -427,15 +427,32 @@ function injectSpatialAboutStyles() {
       margin-bottom: calc(2.4 * var(--u));
     }
 
-    @media (max-width: 820px) {
-      .az-subtitle-dock {
-        left: 20px;
-        bottom: 72px;
-        width: calc(100vw - 96px);
+    @media (max-width: 860px), (max-width: 1024px) and (max-height: 540px) {
+      .az-scrollbar-layer, .az-sub-tag, .az-sub-text,
+      .az-subtitle-card[data-sub-idx="0"] { display: none; }
+      .az-subtitle-dock, .az-bottom-hud {
+        bottom: calc(18px + env(safe-area-inset-bottom));
+        pointer-events: none;
       }
-      .az-bottom-hud {
-        bottom: 18px;
+      .az-subtitle-dock { left: 0; width: 100%; }
+      .az-subtitle-card {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        white-space: nowrap;
       }
+      .az-subtitle-card.is-visible { pointer-events: none; }
+      .az-subtitle-card.is-visible .az-sub-link { pointer-events: auto; }
+      .az-sub-credit, .az-sub-link {
+        margin: 0;
+        font-size: clamp(9px, 2.6vw, 11px);
+        letter-spacing: .035em;
+      }
+      .az-sub-credit { color: rgba(243,240,234,.72); }
+      .az-sub-link { min-height: 44px; padding: 0; border: 0; }
+      .az-scroll-cue { font-size: 0; }
+      .az-scroll-cue::after { content: attr(data-touch); font-size: 9px; letter-spacing: .15em; line-height: 44px; }
     }
   `;
   document.head.appendChild(st);
@@ -1089,6 +1106,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     zNodeEls = Array.from(zStageEl.querySelectorAll('.az-z-node'));
     subtitleCardEls = Array.from(subtitleDockEl.querySelectorAll('.az-subtitle-card'));
     scrollCueEl.textContent = isPt ? 'ROLE PARA AVANÇAR ↓' : 'SCROLL TO MOVE FORWARD ↓';
+    scrollCueEl.dataset.touch = isPt ? 'DESLIZE PARA AVANÇAR ↓' : 'SWIPE TO EXPLORE ↓';
   }
 
   renderDOMLayers();
