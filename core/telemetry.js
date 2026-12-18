@@ -336,7 +336,20 @@ class TelemetryStore {
     this.reset();
   }
 
+  // Independent streams keep the garden and the puzzle stable across lazy loading.
+  randomStream(scope) {
+    let x = this.sessionSeed;
+    for (const c of scope) x = Math.imul(x ^ c.charCodeAt(0), 16777619);
+    return () => {
+      x = (x + 0x6D2B79F5) | 0;
+      let n = Math.imul(x ^ (x >>> 15), x | 1);
+      n ^= n + Math.imul(n ^ (n >>> 7), n | 61);
+      return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
   reset() {
+    this.sessionSeed = crypto.getRandomValues(new Uint32Array(1))[0];
     this.previewPoints = null;
     this.sessionStart = performance.now();
     this.stageTimeSec = {
@@ -352,6 +365,11 @@ class TelemetryStore {
     this.metrics = {
       // Ato Sensorial (Cena 02)
       conceptTouches: 0,
+      gardenBalance: 0,
+      gardenTrace: 0,
+      placementOrder: '',
+      pullTrace: '',
+      pullBias: 0,
       conceptGentleRatio: 0.6,
 
       // Ato 1: Mão / Pinch
@@ -481,8 +499,8 @@ class TelemetryStore {
     const pointCount = this.previewPoints ?? (3 + 2 * ((signature >>> 0) % 5));
 
     // 6. Morfologia: Arredondamento vs. Agudeza, Comprimento, Largura e Achatamento Tabular
-    const roundness = clamp(1.0 - (forceScore * 0.82 + spontaneityScore * 0.14), 0.04, 0.92);
-    const slenderness = clamp(0.24 + empathyScore * 0.56 + (pointCount >= 7 ? 0.16 : 0), 0.16, 0.94);
+    const roundness = clamp(1.0 + (m.conceptGentleRatio - .6) * .34 - (forceScore * 0.82 + spontaneityScore * 0.14), 0.04, 0.92);
+    const slenderness = clamp(0.24 + .18 * m.gardenBalance + empathyScore * 0.56 + (pointCount >= 7 ? 0.16 : 0), 0.16, 0.94);
 
     const height = Number((2.05 + slenderness * 0.95).toFixed(3));
     const singleWidthBoost = pointCount === 3 ? 1.02 : 0.84;
@@ -494,7 +512,7 @@ class TelemetryStore {
 
     const baseFacets = roundness > 0.64 ? 9 : forceScore > 0.66 ? 5 : 6 + Math.round(spontaneityScore * 2);
     const facets = clamp(baseFacets, 5, 10);
-    const splaySpread = Number(clamp(0.32 + spontaneityScore * 0.48 + forceScore * 0.18, 0.26, 0.92).toFixed(3));
+    const splaySpread = Number(clamp(0.32 + .15 * Math.abs(m.pullBias) + spontaneityScore * 0.48 + forceScore * 0.18, 0.26, 0.92).toFixed(3));
     const asymmetry = Number(clamp(0.10 + spontaneityScore * 0.26 + forceScore * 0.10, 0.08, 0.42).toFixed(3));
 
     // 7. Seleção da Família Mineral pelo quadrante emocional
@@ -526,6 +544,8 @@ class TelemetryStore {
     const hue = Math.round(208 - forceScore * 178);
 
     const hashInput = [
+      this.sessionSeed, m.gardenTrace, m.placementOrder, m.pullTrace,
+      m.conceptGentleRatio.toFixed(3), m.gardenBalance.toFixed(3), m.pullBias.toFixed(3),
       pointCount,
       mineralKey,
       facets,

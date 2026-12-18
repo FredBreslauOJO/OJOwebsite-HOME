@@ -328,6 +328,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   }
 
   let faceLandmarker = null;
+  let faceSeed = telemetry.sessionSeed;
   let running = false;
   // Use the same directional progress as tracking. Sideways drags also tilt the head.
   let drag = null;
@@ -467,6 +468,16 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   return {
     resume() {
       if (!running) {
+        if (faceSeed !== telemetry.sessionSeed) {
+          faceSeed = telemetry.sessionSeed;
+          Object.assign(stats, { maxYaw: .1, maxPitch: .1, maxExpr: .1, completedOnce: false, syncProgress: 0 });
+          explored.fill(0);
+          filteredPose.setScalar(0);
+          neutralInvQuat = null;
+          syncPctEl.textContent = '0';
+          delete syncPctEl.dataset.hintKey;
+          syncBarEl.style.width = '0%';
+        }
         running = true;
         resize();
         clock.getDelta();

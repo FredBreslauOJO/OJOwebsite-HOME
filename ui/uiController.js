@@ -518,6 +518,18 @@ export function initUI({ eventBus, i18n }) {
         });
         subActionsEl.appendChild(b);
       });
+      if (ch.id === 'token') {
+        const replay = document.createElement('button');
+        replay.type = 'button';
+        replay.id = 'ojoReplay';
+        replay.className = 'ojo-pill-btn';
+        replay.textContent = pt ? 'Jogar de novo' : 'Play again';
+        replay.addEventListener('click', () => {
+          playSliderClickSound();
+          eventBus.emit('ui:navigate', { index: 0 });
+        });
+        subActionsEl.appendChild(replay);
+      }
     }
 
     metricCaption.textContent = ch.metricHint || '';

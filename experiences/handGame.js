@@ -102,7 +102,10 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     return m;
   }
 
-  const puzzle = createPuzzle(scene, meshes);
+  let puzzleSeed = telemetry.sessionSeed;
+  let round = 0;
+  let placementOrder = '';
+  const puzzle = createPuzzle(scene, meshes, telemetry.randomStream('slots:0'));
   const { targetSlots, grabbables, hitProxies } = puzzle;
   let completionTimer = null;
   let dragPointer = null;
@@ -286,6 +289,8 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
         data.targetPos.copy(slot.position);
         data.targetQuat.copy(data.homeQuat);
         lastProgress = performance.now();
+        placementOrder += data.id[0];
+        telemetry.updateMetrics({ placementOrder });
         stats.alignedCount++;
         playPlatformSound();
         countEl.textContent = String(stats.alignedCount);
@@ -555,15 +560,20 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   }
 
   return {
-    preview() { resize(); renderer.render(scene, camera); },
+    preview() {
+      if (puzzleSeed !== telemetry.sessionSeed || stats.completedOnce) {
+        round = puzzleSeed === telemetry.sessionSeed ? round + 1 : 0;
+        puzzleSeed = telemetry.sessionSeed;
+        puzzle.reset(telemetry.randomStream('slots:' + round));
+        placementOrder = '';
+        Object.assign(stats, { pinchCount: 0, minX: 1, maxX: -1, minY: 1, maxY: -1, alignedCount: 0, completedOnce: false });
+        countEl.textContent = '0';
+      }
+      resize();
+      renderer.render(scene, camera);
+    },
     resume() {
       if (!running) {
-        if (stats.completedOnce) {
-          puzzle.reset();
-          stats.alignedCount = 0;
-          stats.completedOnce = false;
-          countEl.textContent = '0';
-        }
         lastProgress = performance.now();
         running = true;
         resize();

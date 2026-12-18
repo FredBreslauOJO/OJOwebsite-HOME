@@ -486,7 +486,7 @@ function analyzeCharacterRigAndSurface(charInst) {
   const upVec = new THREE.Vector3(0, 1, 0);
   const altVec = new THREE.Vector3(1, 0, 0);
 
-  function sampleInZone(zoneIdx, outPos, outNorm, outTan) {
+  function sampleInZone(zoneIdx, outPos, outNorm, outTan, random) {
     const tris = zoneTris[zoneIdx];
     const cdf = zoneCdfs[zoneIdx];
     const total = zoneTotals[zoneIdx];
@@ -495,7 +495,7 @@ function analyzeCharacterRigAndSurface(charInst) {
       throw new Error('Empty surface zone ' + zoneIdx);
     }
 
-    const r = Math.random() * total;
+    const r = random() * total;
     let lo = 0;
     let hi = cdf.length - 1;
     while (lo < hi) {
@@ -506,8 +506,8 @@ function analyzeCharacterRigAndSurface(charInst) {
 
     const triIdx = tris[lo];
     const base = triIdx * 9;
-    let u = Math.random();
-    let v = Math.random();
+    let u = random();
+    let v = random();
     if (u + v > 1) {
       u = 1 - u;
       v = 1 - v;
@@ -536,7 +536,7 @@ function analyzeCharacterRigAndSurface(charInst) {
       const ref = Math.abs(outNorm.y) > 0.9 ? altVec : upVec;
       outTan.crossVectors(ref, outNorm).normalize();
       const bitan = new THREE.Vector3().crossVectors(outNorm, outTan).normalize();
-      const ang = Math.random() * Math.PI * 2;
+      const ang = random() * Math.PI * 2;
       outTan
         .multiplyScalar(Math.cos(ang) * 0.6)
         .addScaledVector(bitan, Math.sin(ang) * 0.8 + 0.3)
@@ -615,6 +615,7 @@ function buildTrackableInstancedMesh(baseGeo, specsList, material) {
   return {
     mesh,
     restAttributes,
+    originalMeta: aMeta.slice(),
     count,
     restCoords,
     anchors: specsList.map(spec => spec.anchor),
@@ -626,7 +627,7 @@ function buildTrackableInstancedMesh(baseGeo, specsList, material) {
   };
 }
 
-function buildZoneGrowthLayers(surfaceInfo, materials) {
+function buildZoneGrowthLayers(surfaceInfo, materials, random) {
   const { sampleInZone } = surfaceInfo;
   const pos = new THREE.Vector3();
   const norm = new THREE.Vector3();
@@ -636,22 +637,22 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
   const crystalSpecs = [];
   const pushCrystalClusters = (zoneIdx, clusters, perCluster, minScale, maxScale, sweepAmt) => {
     for (let c = 0; c < clusters; c++) {
-      const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan);
+      const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan, random);
       bitan.crossVectors(norm, tan).normalize();
       for (let s = 0; s < perCluster; s++) {
         const isMain = s === 0;
-        const ang = (s / perCluster) * Math.PI * 2 + Math.random() * 0.5;
-        const spreadR = isMain ? 0 : 0.005 + Math.random() * 0.011;
+        const ang = (s / perCluster) * Math.PI * 2 + random() * 0.5;
+        const spreadR = isMain ? 0 : 0.005 + random() * 0.011;
         const px = pos.x + (tan.x * Math.cos(ang) + bitan.x * Math.sin(ang)) * spreadR;
         const py = pos.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * spreadR;
         const pz = pos.z + (tan.z * Math.cos(ang) + bitan.z * Math.sin(ang)) * spreadR;
-        const splay = isMain ? 0.08 : 0.34 + Math.random() * 0.28;
+        const splay = isMain ? 0.08 : 0.34 + random() * 0.28;
         const nx = norm.x + (tan.x * Math.cos(ang) + bitan.x * Math.sin(ang)) * splay;
         const ny = norm.y + (tan.y * Math.cos(ang) + bitan.y * Math.sin(ang)) * splay;
         const nz = norm.z + (tan.z * Math.cos(ang) + bitan.z * Math.sin(ang)) * splay;
         const nl = Math.hypot(nx, ny, nz) || 1;
         const sc =
-          (isMain ? maxScale : minScale + Math.random() * (maxScale - minScale) * 0.72) *
+          (isMain ? maxScale : minScale + random() * (maxScale - minScale) * 0.72) *
           (0.55 + 0.45 * mask);
 
         crystalSpecs.push({
@@ -659,7 +660,7 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
           px, py, pz,
           nx: nx / nl, ny: ny / nl, nz: nz / nl,
           tx: tan.x, ty: tan.y, tz: tan.z,
-          seed: Math.random(),
+          seed: random(),
           scale: sc,
           variant: zoneIdx >= 3 ? zoneIdx % 3 : zoneIdx,
           sweep: sweepAmt,
@@ -675,15 +676,15 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
   const flowerSpecs = [];
   const pushFlowers = (zoneIdx, count, minSc, maxSc) => {
     for (let i = 0; i < count; i++) {
-      const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan);
+      const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan, random);
       flowerSpecs.push({
         anchor, zone: zoneIdx,
         px: pos.x, py: pos.y, pz: pos.z,
         nx: norm.x, ny: norm.y, nz: norm.z,
         tx: tan.x, ty: tan.y, tz: tan.z,
-        seed: Math.random(),
-        scale: (minSc + Math.pow(Math.random(), zoneIdx === 0 ? 1.55 : 1) * (maxSc - minSc)) * (0.5 + 0.5 * mask),
-        variant: zoneIdx === 2 ? 0.72 + Math.random() * 0.26 : zoneIdx === 1 ? 0.18 : 0.28 + Math.random() * 0.38,
+        seed: random(),
+        scale: (minSc + Math.pow(random(), zoneIdx === 0 ? 1.55 : 1) * (maxSc - minSc)) * (0.5 + 0.5 * mask),
+        variant: zoneIdx === 2 ? 0.72 + random() * 0.26 : zoneIdx === 1 ? 0.18 : 0.28 + random() * 0.38,
         sweep: 0,
       });
     }
@@ -696,14 +697,14 @@ function buildZoneGrowthLayers(surfaceInfo, materials) {
   const tendrilSpecs = [];
   const pushTendrils = (zoneIdx, count, minSc, maxSc, metallicFlag) => {
     for (let i = 0; i < count; i++) {
-      const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan);
+      const { mask, anchor } = sampleInZone(zoneIdx, pos, norm, tan, random);
       tendrilSpecs.push({
         anchor, zone: zoneIdx,
         px: pos.x, py: pos.y, pz: pos.z,
         nx: norm.x, ny: norm.y, nz: norm.z,
         tx: tan.x, ty: tan.y, tz: tan.z,
-        seed: Math.random(),
-        scale: (minSc + Math.random() * (maxSc - minSc)) * (0.6 + 0.4 * mask),
+        seed: random(),
+        scale: (minSc + random() * (maxSc - minSc)) * (0.6 + 0.4 * mask),
         variant: metallicFlag,
         sweep: 0,
       });
@@ -1239,6 +1240,8 @@ export function createConceptExperience(arg1, arg2) {
   let telemetryTouches = 0;
   let gentleStrokeAccum = 0;
   let strokeSamples = 0;
+  let gardenSeed, gardenTrace = 0, mineralMass = 0, flowerMass = 0;
+  let season, palette;
 
   const camRig = {
     pos: new THREE.Vector3(0.29, 1.18, 1.55),
@@ -1282,8 +1285,18 @@ export function createConceptExperience(arg1, arg2) {
     camRig.orbitOffsetTheta = camRig.orbitOffsetPhi = 0;
   }
 
+  function recordGarden() {
+    activeTelemetry.updateMetrics({
+      conceptTouches: telemetryTouches,
+      gardenTrace,
+      gardenBalance: (mineralMass - flowerMass) / Math.max(.001, mineralMass + flowerMass),
+      conceptGentleRatio: strokeSamples > 0 ? gentleStrokeAccum / strokeSamples : .6,
+    });
+  }
+
   function advanceAfterGarden() {
     if (finale?.advanced) return;
+    recordGarden();
     if (finale) finale.advanced = true;
     bus?.emit?.('ui:navigate', { index: 2 });
   }
@@ -1377,6 +1390,21 @@ export function createConceptExperience(arg1, arg2) {
     animatedLayers = [];
   }
 
+  function plantGarden() {
+    gardenSeed = activeTelemetry.sessionSeed;
+    const random = activeTelemetry.randomStream('garden');
+    season = random() * 2 - 1;
+    palette = Math.floor(random() * 3);
+    instLayers = buildZoneGrowthLayers(surfaceInfo, {
+      crystal: crystalMaterial, flower: flowerMaterial, tendril: tendrilMaterial,
+    }, random);
+    animatedLayers = Object.values(instLayers).map(source => ({
+      source, mesh: source.mesh, attrs: source.mesh.geometry.attributes,
+    }));
+    shareGarden(instLayers, charInst);
+    growthGroup.add(instLayers.tendrils.mesh, instLayers.flowers.mesh, instLayers.crystals.mesh);
+  }
+
   async function mountCharacterAsset() {
     const nextChar = await createCharacterInstance({
       targetHeight: CONCEPT_SENSES_CONFIG.targetHeightMeters,
@@ -1398,16 +1426,7 @@ export function createConceptExperience(arg1, arg2) {
     rigGroup.add(charInst.root);
 
     surfaceInfo = analyzeCharacterRigAndSurface(charInst);
-    instLayers = buildZoneGrowthLayers(surfaceInfo, {
-      crystal: crystalMaterial,
-      flower: flowerMaterial,
-      tendril: tendrilMaterial,
-    });
-    animatedLayers = Object.values(instLayers).map(source => ({
-      source, mesh: source.mesh, attrs: source.mesh.geometry.attributes,
-    }));
-    shareGarden(instLayers, charInst);
-    growthGroup.add(instLayers.tendrils.mesh, instLayers.flowers.mesh, instLayers.crystals.mesh);
+    plantGarden();
 
     applyPoseAndCameraForStage(activeStageIdx);
     camRig.pos.copy(camRig.goalPos);
@@ -1571,6 +1590,10 @@ export function createConceptExperience(arg1, arg2) {
   }
 
   function resetAllPaintedGrowth() {
+    telemetryTouches = gentleStrokeAccum = strokeSamples = 0;
+    gardenTrace = mineralMass = flowerMass = 0;
+    pointerSpeed = 0;
+    lastStroke = -Infinity;
     clearTimeout(autoAdvanceTimer);
     for (let z = 0; z < 3; z++) {
       zoneProgress[z] = 0;
@@ -1578,6 +1601,9 @@ export function createConceptExperience(arg1, arg2) {
     }
     if (instLayers) {
       for (const layer of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
+        const meta = layer.mesh.geometry.attributes.aMeta;
+        meta.array.set(layer.originalMeta);
+        meta.needsUpdate = true;
         layer.targetReveal.fill(0);
         layer.aState.fill(0);
         layer.stateAttr.needsUpdate = true;
@@ -1618,8 +1644,8 @@ export function createConceptExperience(arg1, arg2) {
     const brushRSq = brushR * brushR;
 
     telemetryTouches++;
-    strokeSamples++;
-    gentleStrokeAccum += 1.0 - clamp(velocityNorm, 0, 1);
+    const energy = clamp(velocityNorm, 0, 1);
+    const bias = (energy - .5) * 1.45 + season * .48;
 
     let mineral = 0, plant = 0;
     const layers = [instLayers.crystals, instLayers.flowers, instLayers.tendrils];
@@ -1629,6 +1655,8 @@ export function createConceptExperience(arg1, arg2) {
       const targets = lay.targetReveal;
       const state = lay.aState;
       const count = lay.count;
+      const meta = lay.mesh.geometry.attributes.aMeta;
+      let changed = false;
 
       for (let i = 0; i < count; i++) {
         if (lay.instanceZone[i] !== activeStageIdx) continue;
@@ -1642,15 +1670,34 @@ export function createConceptExperience(arg1, arg2) {
         if (n[j] * view.x + n[j + 1] * view.y + n[j + 2] * view.z >= 0) continue;
         const falloff = 1.0 - Math.sqrt(dSq) / brushR;
         const ceiling = Math.min(1, falloff * 3);
-        const nextVal = Math.min(ceiling, targets[i] + falloff * dose * 1.65);
+        // Faster sweeps favour shards. Slow passes open wider blooms.
+        const affinity = l === 0 ? bias : l === 1 ? -bias : 0;
+        const nextVal = Math.min(ceiling, targets[i] + falloff * dose * 1.65 * (1 + affinity * .42));
         const delta = nextVal - targets[i];
         if (delta <= 0.000001) continue;
+        if (l < 2) {
+          const k = i * 4;
+          const scale = lay.originalMeta[k + 1] * clamp(1 + affinity * .55 + (falloff - .5) * .32, .5, 1.65);
+          meta.array[k + 1] += (scale - meta.array[k + 1]) * delta / nextVal;
+          // Lock colour on first contact so revisiting a patch never flashes.
+          if (targets[i] === 0) {
+            const tone = (palette + activeStageIdx + Math.floor(energy * 2.4 + meta.array[k] * .8)) % 3;
+            meta.array[k + 2] = l === 0 ? tone : [.18, .52, .84][tone];
+            gardenTrace = Math.imul(gardenTrace ^ (i + 4096 * l + 8192 * tone), 16777619) >>> 0;
+          }
+          if (l === 0) mineralMass += delta * scale;
+          else flowerMass += delta * scale;
+          changed = true;
+        }
         if (lay === instLayers.crystals) mineral += delta;
         else plant += delta;
         targets[i] = nextVal;
         state[i * 2 + 1] = Math.max(state[i * 2 + 1], falloff * 0.22);
       }
+      if (changed) meta.needsUpdate = true;
     }
+    strokeSamples += mineral + plant;
+    gentleStrokeAccum += (mineral + plant) * (1 - energy);
 
     if (mineral + plant > 0.001) audio.playBrushGrain(activeStageIdx, mineral / (mineral + plant));
   }
@@ -1676,12 +1723,7 @@ export function createConceptExperience(arg1, arg2) {
       audio.playStageCompleteChord();
       updateHudDOM();
 
-      if (typeof activeTelemetry?.updateMetrics === 'function') {
-        activeTelemetry.updateMetrics({
-          conceptTouches: telemetryTouches,
-          conceptGentleRatio: strokeSamples > 0 ? gentleStrokeAccum / strokeSamples : 0.6,
-        });
-      }
+      recordGarden();
 
       let nextIncomplete = -1;
       for (let step = 1; step <= 3; step++) {
@@ -1991,7 +2033,14 @@ export function createConceptExperience(arg1, arg2) {
     onResize,
     update: () => stepScene(performance.now(), true),
     render: () => renderer.render(scene, camera),
-    preview() { this.update(); },
+    preview() {
+      if (instLayers && gardenSeed !== activeTelemetry.sessionSeed) {
+        resetAllPaintedGrowth();
+        clearGrowthLayers();
+        plantGarden();
+      }
+      this.update();
+    },
     resume() {
       running = true;
       onResize();

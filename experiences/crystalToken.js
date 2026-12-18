@@ -259,8 +259,8 @@ function buildFloatingClusterGeometry(dna) {
   const upAxis = new THREE.Vector3(0, 1, 0);
   const shardSpecs = [];
 
-  const primaryTilt = 0.035 + rand() * 0.08 * dna.asymmetry;
-  const primaryAzim = rand() * Math.PI * 2;
+  const primaryTilt = 0.035 + Math.abs(dna.raw.pullBias) * .14 + rand() * 0.08 * dna.asymmetry;
+  const primaryAzim = Math.abs(dna.raw.pullBias) > .12 ? Math.sign(dna.raw.pullBias) * Math.PI / 2 : rand() * Math.PI * 2;
 
   const q0 = new THREE.Quaternion().setFromAxisAngle(
     new THREE.Vector3(Math.cos(primaryAzim), 0, Math.sin(primaryAzim)).normalize(),
@@ -292,9 +292,11 @@ function buildFloatingClusterGeometry(dna) {
   const phase = (rand() - 0.5) * 0.35;
   for (let s = 1; s < K; s++) {
     const [angle, tilt, length, width, joint] = habit.branches[s - 1];
-    const lenRatio = length * (0.95 + 0.1 * rand());
+    // The first three branches echo the order in which the pieces were placed.
+    const rank = dna.raw.placementOrder.indexOf('SLT'[s - 1] ?? '-');
+    const lenRatio = length * (0.91 + 0.18 * rand()) * (rank < 0 ? 1 : 1.13 - rank * .13);
     const widthRatio = width * (0.94 + 0.12 * rand());
-    const azim = angle * rad + phase + (rand() - 0.5) * 0.13;
+    const azim = angle * rad + phase + (rand() - 0.5) * 0.38;
     const splayAngle = tilt * rad + (rand() - 0.5) * 0.08 + (dna.splaySpread - 0.55) * 0.12;
     const tiltAxis = new THREE.Vector3(Math.sin(azim), 0, -Math.cos(azim));
     const q = new THREE.Quaternion().setFromAxisAngle(tiltAxis, splayAngle);
@@ -964,6 +966,8 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     resize,
     onResize: resize,
     preview() {
+      const dna = telemetry.computeCrystalDNA();
+      if (dna.seed !== currentDNA.seed) rebuildCrystal(dna);
       resize();
       renderSingleFrame(0);
     },

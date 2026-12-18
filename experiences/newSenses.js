@@ -39,11 +39,11 @@ export async function loadSculptures() {
 }
 
 // A derangement prevents any piece from starting above its own answer.
-export function shufflePieces() {
-  return Math.random() < .5 ? [1, 2, 0] : [2, 0, 1];
+export function shufflePieces(random = Math.random) {
+  return random() < .5 ? [1, 2, 0] : [2, 0, 1];
 }
 
-export function createPuzzle(scene, meshes) {
+export function createPuzzle(scene, meshes, random = Math.random) {
   const targetSlots = [], grabbables = [], hitProxies = [];
   const top = -1.65, z = 0, travel = .27;
   const homes = [-5.2, 0, 5.2];
@@ -84,9 +84,20 @@ export function createPuzzle(scene, meshes) {
     grabbables.push(obj);
   }
 
-  function reset() {
-    const order = shufflePieces();
-    targetSlots.forEach(slot => {
+  let previousHomes;
+  function reset(random = Math.random) {
+    const homesById = [0, 1, 2];
+    for (let i = 2; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [homesById[i], homesById[j]] = [homesById[j], homesById[i]];
+    }
+    if (previousHomes && homesById.every((home, i) => home === previousHomes[i])) {
+      homesById.push(homesById.shift());
+    }
+    previousHomes = homesById;
+    const order = shufflePieces(random);
+    targetSlots.forEach((slot, i) => {
+      slot.position.x = slot.body.position.x = slot.plate.position.x = homes[homesById[i]];
       slot.occupiedBy = null;
       slot.reject = slot.pressure = 0;
       slot.plate.position.y = top + .13;
@@ -95,7 +106,7 @@ export function createPuzzle(scene, meshes) {
       const data = obj.userData;
       data.lockedSlot = null;
       data.returnTime = null;
-      data.spawnPos.set(homes[order[i]], 3.45, z);
+      data.spawnPos.set(homes[homesById[order[i]]], 3.1 + random() * .7, z);
       obj.position.copy(data.spawnPos);
       data.targetPos.copy(data.spawnPos);
       obj.quaternion.copy(data.homeQuat);
@@ -116,8 +127,11 @@ export function createPuzzle(scene, meshes) {
         mat.emissive.setHex(slot.tint);
         mat.emissiveIntensity = .48 + .45 * (1 - t);
       } else {
-        mat.emissive.setHex(0xfff5e5);
-        mat.emissiveIntensity = .04 + slot.reject * .45;
+        const focus = held || hovered;
+        const match = focus?.userData.id === slot.id;
+        const near = match && Math.abs(focus.userData.targetPos.x - slot.position.x) < 2;
+        mat.emissive.setHex(slot.reject > 0 ? 0xff5025 : match ? slot.tint : 0xfff5e5);
+        mat.emissiveIntensity = slot.reject > 0 ? slot.reject : match ? (near ? .92 : .36) : .04;
       }
     }
     for (const obj of grabbables) {
@@ -151,7 +165,7 @@ export function createPuzzle(scene, meshes) {
     }
     textures.forEach(t => t.dispose());
   }
-  reset();
+  reset(random);
   return { targetSlots, grabbables, hitProxies, reset, update, dispose };
 }
 

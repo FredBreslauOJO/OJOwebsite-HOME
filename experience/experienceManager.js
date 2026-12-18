@@ -377,6 +377,7 @@ class HyperbodyExperienceManager {
         prevEl?.classList.remove('is-active');
         nextEl?.classList.remove('is-transition-target');
         nextEl?.classList.add('is-active');
+        if (nextStage.id === 'hero') this.telemetry.reset();
         this.activeStage = nextStage;
         this.eventBus.emit('stage:active', nextStage);
       },

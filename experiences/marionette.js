@@ -728,6 +728,10 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   tetherLine.visible = false;
   scene.add(tetherLine);
 
+  let responseSeed = telemetry.sessionSeed;
+  let response = telemetry.randomStream('resistance');
+  let stiffness = 1, responseGain = 1, sway = 0;
+  let pullTrace = '', pullTime = 0, lateralPull = 0;
   const state = {
     mode: 'SERENE',
     ruptureCount: 0,
@@ -770,6 +774,11 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   };
 
   function resetExperienceState() {
+    pullTrace = '';
+    lateralPull = pullTime = 0;
+    state.peakAggression = state.totalYanks = 0;
+    stiffness = responseGain = 1;
+    sway = 0;
     state.mode = 'SERENE';
     state.ruptureCount = 0;
     state.patience = 1;
@@ -877,6 +886,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     syncPips();
 
     telemetry.updateMetrics({
+      pullTrace,
+      pullBias: lateralPull / Math.max(.001, pullTime),
       ruptureCount: state.ruptureCount,
       peakAggression: state.peakAggression,
       defensiveYanks: state.totalYanks,
@@ -910,7 +921,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const idealNodes = Array.from({ length: 9 }, () => new THREE.Vector3());
 
   function stepSimulation(t, dt) {
-    const visc = 1.15, rebel = 1.25;
+    const visc = 1.15 / stiffness, rebel = 1.25 * responseGain;
     const ruptureMem = (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT') ? 0 : (state.ruptureCount / 3);
 
     const mouseSpeed = state.grabbedId ? state.rawUserAnchor.distanceTo(state.prevRawAnchor) / Math.max(dt, 0.008) : 0;
@@ -1087,10 +1098,16 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
     const heldLeft = state.lastActiveId?.endsWith('L') ?? false;
     const freeSide = /[LR]$/.test(state.lastActiveId) ? (heldLeft ? 1 : -1) : (pullDir.x > 0 ? -1 : 1);
-    const resistance = state.mode === 'STRUGGLING' ? grabW * (0.60 + 0.4 * intensity) : 0;
+    if (state.mode === 'STRUGGLING') {
+      pullTime += dt;
+      lateralPull += dt * pullDir.x;
+    }
+    const pulse = Math.sin(state.holdDuration * (2.3 + intensity * 3) + sway);
+    const resistance = state.mode === 'STRUGGLING'
+      ? grabW * (.55 + .4 * intensity) * responseGain * (1 + .23 * pulse) : 0;
     const dragLean = state.mode === 'CURSOR_THEFT'
       ? Math.tanh(state.pull.vel.x * 0.24) * (1 - theftHandPhase) : 0;
-    const counter = opposition.step(freeSide * resistance + dragLean, 6.5, dt, -1, 1);
+    const counter = opposition.step(freeSide * resistance + dragLean, 6.5 * stiffness, dt, -1, 1);
     const arc = DEG(4.5) * counter + DEG(1.4) * Math.sin(t * 0.72) * (1 - sovW);
     restPelvis.x -= 0.15 * counter;
     goalTw[1] -= DEG(6) * counter;
@@ -1612,6 +1629,10 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const hits = pickHotspots();
     if (hits.length > 0) {
       const id = hits[0].object.userData.hotspotId;
+      stiffness = .8 + response() * .43;
+      responseGain = .76 + response() * .46;
+      sway = response() * Math.PI * 2;
+      pullTrace = (pullTrace + '/' + id).slice(-160);
       state.grabbedId = id; state.lastActiveId = id; state.holdDuration = 0;
       const startP = hotspotById[id].getPos();
       state.rawUserAnchor.copy(startP); state.prevRawAnchor.copy(startP);
@@ -1707,6 +1728,11 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     resize,
     onResize: resize,
     preview() {
+      if (responseSeed !== telemetry.sessionSeed) {
+        responseSeed = telemetry.sessionSeed;
+        response = telemetry.randomStream('resistance');
+        resetExperienceState();
+      }
       resize();
       renderer.render(scene, camera);
     },
