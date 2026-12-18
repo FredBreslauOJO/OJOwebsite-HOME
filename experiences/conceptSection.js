@@ -13,7 +13,7 @@ import { ensureAudioContext, experienceOutput, playSliderHoverSound, playSliderC
  */
 export const CONCEPT_SENSES_CONFIG = {
   targetHeightMeters: 1.8,
-  autoAdvanceDelayMs: 3200,
+  autoAdvanceDelayMs: 2300,
   completionThreshold: 0.68,
   tactileAudioEnabled: true,
   tactileAudioGain: 0.075,
@@ -61,7 +61,8 @@ const FOCUS_STAGES = [
     hintEn: 'BRUSH THE TORSO · FLORAL BLOOM',
     haloCol: '#1b2824',
     accentCol: '#a7d7b8',
-    brushRadius: 0.135,
+    brushRadius: 0.142,
+    completionThreshold: 0.59,
   },
   {
     index: 1,
@@ -73,7 +74,8 @@ const FOCUS_STAGES = [
     hintEn: 'PAINT THE HAND AND FOREARM',
     haloCol: '#112542',
     accentCol: '#4de8ff',
-    brushRadius: 0.067,
+    brushRadius: 0.074,
+    completionThreshold: 0.53,
   },
   {
     index: 2,
@@ -312,6 +314,7 @@ function buildFiligreeTendrilGeometry() {
 const focusParts = [
   ['Torso', 'Abdomen'], ['Hand_R', 'LowerArm_R'], ['Head_2'],
   ['UpperArm_R'], ['UpperLeg_R', 'LowerLeg_R'], ['UpperLeg_L', 'LowerLeg_L'],
+  ['Foot_R'], ['Foot_L'],
 ];
 
 function floatingPose(character, rig) {
@@ -715,11 +718,23 @@ function buildZoneGrowthLayers(surfaceInfo, materials, random) {
   pushTendrils(1, 240, 0.016, 0.046, 0.15);
   pushTendrils(2, 118, 0.015, 0.048, 0.45);
 
+  // Decorative zones only unfold at the full-body reveal. Give one leg
+  // a stronger silhouette, with smaller accents around each foot.
+  const count = (min, max) => min + Math.floor(random() * (max - min + 1));
+  const leadLeg = random() < .5 ? 4 : 5;
   for (const zone of [3, 4, 5]) {
     const arm = zone === 3;
-    pushCrystalClusters(zone, arm ? 9 : 7, 2, 0.009, 0.028, 0.24);
-    pushFlowers(zone, arm ? 18 : 13, 0.009, 0.033);
-    pushTendrils(zone, arm ? 16 : 12, 0.022, 0.054, 0.85);
+    const accent = zone === leadLeg;
+    const size = .9 + random() * .24;
+    const clusters = arm ? count(11, 13) : accent ? count(10, 12) : count(7, 9);
+    const flowers = arm ? count(21, 24) : accent ? count(17, 20) : count(13, 16);
+    pushCrystalClusters(zone, clusters, 2, .009, (accent ? .041 : .035) * size, .24);
+    pushFlowers(zone, flowers, .016, .042 * size);
+    pushTendrils(zone, arm ? 16 : 12, .022, .054, .85);
+  }
+  for (const zone of [6, 7]) {
+    pushCrystalClusters(zone, count(2, 3), 2, .007, .019 + random() * .009, .16);
+    pushFlowers(zone, count(3, 5), .014, .027);
   }
 
   return {
@@ -1713,7 +1728,8 @@ export function createConceptExperience(arg1, arg2) {
       }
     }
     const prev = zoneProgress[activeStageIdx];
-    const progress = Math.min(1, visible / Math.max(1, total * CONCEPT_SENSES_CONFIG.completionThreshold));
+    const threshold = FOCUS_STAGES[activeStageIdx].completionThreshold ?? CONCEPT_SENSES_CONFIG.completionThreshold;
+    const progress = Math.min(1, visible / Math.max(1, total * threshold));
     zoneProgress[activeStageIdx] = progress;
     if (Math.floor(progress * 100) !== Math.floor(prev * 100)) updateHudDOM();
 
@@ -1959,7 +1975,7 @@ export function createConceptExperience(arg1, arg2) {
 
         for (let i = 0; i < n; i++) {
           if (finale && lay.instanceZone[i] >= 3) {
-            const delay = 0.12 + 0.10 * (lay.instanceZone[i] - 3) + 0.26 * (i % 11) / 10;
+            const delay = 0.10 + 0.06 * (lay.instanceZone[i] - 3) + 0.19 * (i % 11) / 10;
             targets[i] = 0.82 * THREE.MathUtils.smoothstep(drift, delay, delay + 0.38);
           }
           const tgt = targets[i];
