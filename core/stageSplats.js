@@ -1,3 +1,4 @@
+import { mobileAssets } from './mobileProfile.js';
 import * as THREE from 'three';
 
 const vertexShader = `
@@ -122,7 +123,7 @@ function createGarden(){
       sorted();
     }
   };
-  worker.postMessage({url:new URL('../assets/3D_Objects/OJO_Garden.spz',import.meta.url).href});
+  worker.postMessage({url:new URL(mobileAssets ? '../assets/optimized/mobile-garden.spz' : '../assets/3D_Objects/OJO_Garden.spz',import.meta.url).href});
   return garden;
 }
 

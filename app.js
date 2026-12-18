@@ -234,7 +234,7 @@ function mountInstitutionalRouteDOM(route) {
       eventBus,
       getPreloadState: () => scene01PreloadState,
     });
-    schedulePriority1Scene01Warmup();
+    if (!window.matchMedia('(pointer: coarse), (max-width: 860px)').matches) schedulePriority1Scene01Warmup();
   } else if (isPortfolio && lazyModules.portfolio) {
     const initialSlug = route.name === 'case-detail' ? route.params.slug : null;
     document.title = initialSlug

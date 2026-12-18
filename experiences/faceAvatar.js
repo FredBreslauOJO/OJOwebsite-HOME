@@ -246,6 +246,10 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     const jawOpen = getShape(shapes, 'jawOpen');
     const browUp  = getShape(shapes, 'browInnerUp');
 
+    applyPose(pitch, yaw, roll, jawOpen, browUp, dt);
+  }
+
+  function applyPose(pitch, yaw, roll, jawOpen, browUp, dt) {
     targetHeadPose.pitch = pitch;
     targetHeadPose.yaw = yaw;
     targetHeadPose.roll = roll;
@@ -325,6 +329,29 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
 
   let faceLandmarker = null;
   let running = false;
+  // Use the same directional progress as tracking. Sideways drags also tilt the head.
+  let drag = null;
+  const touchEvents = new AbortController();
+  const options = { signal: touchEvents.signal, capture: true };
+  window.addEventListener('pointerdown', e => {
+    if (!running || flight || cameraReady || drag || e.pointerType !== 'touch' ||
+        e.target.closest('button,a,input,#global-header-slot,#ojoDebugModal,.ojo-interlude')) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: 0, pitch: 0 };
+    controls.enabled = false;
+  }, options);
+  window.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId) return;
+    const scale = Math.max(80, Math.min(innerWidth, innerHeight) * .32);
+    drag.yaw = THREE.MathUtils.clamp((e.clientX - drag.x) / scale, -.85, .85);
+    drag.pitch = THREE.MathUtils.clamp((e.clientY - drag.y) / scale, -.52, .52);
+  }, options);
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    drag = null;
+    controls.enabled = !flight;
+  }
+  window.addEventListener('pointerup', endDrag, options);
+  window.addEventListener('pointercancel', endDrag, options);
   let cameraReady = false;
   let activating = false;
   let lastVideoTime = -1;
@@ -395,6 +422,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
     const vid = cameraManager.videoEl;
+    if (cameraReady && drag) endDrag();
+    if (drag && !flight && character) applyPose(drag.pitch, drag.yaw, -drag.yaw * .55, 0, 0, dt);
     if (!flight && cameraReady && faceLandmarker && vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.currentTime !== lastVideoTime) {
       lastVideoTime = vid.currentTime;
       const ts = Math.max(performance.now(), lastTsMs + 1);
@@ -447,6 +476,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       }
     },
     pause() {
+      endDrag();
       running = false;
       lastFaceMs = 0;
       if (flight) {
@@ -476,6 +506,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       cameraManager.hidePreview();
     },
     destroy() {
+      touchEvents.abort();
       releaseStage();
       destroyed = true;
       running = false;

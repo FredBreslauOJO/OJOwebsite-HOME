@@ -42,7 +42,7 @@ export async function prepareHandGame() {
   return { factory: opts => createHandExperience({ ...opts, meshes }) };
 }
 
-export function createHandExperience({ meshes, container, telemetry, cameraManager, onComplete }) {
+export function createHandExperience({ meshes, container, telemetry, cameraManager, i18n, onComplete }) {
   container.innerHTML = `
     <div class="exp-hud">
       <span class="exp-step">Ato 04 · Novos sentidos</span>
@@ -225,6 +225,18 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   }
 
   let stopPulse = null;
+  let lastProgress = 0;
+  function updateHelp(now) {
+    const elapsed = now - lastProgress;
+    const pt = String(i18n?.lang || i18n?.locale || document.documentElement.lang).startsWith('pt');
+    let message = '';
+    if (mobileInput.matches && !stats.completedOnce && !pinchState.grabbedObject) {
+      if (elapsed >= 6000) message = pt ? 'Arraste a peça até a base com o dedo.' : 'Drag each piece onto its base.';
+      else if (elapsed >= 3000 && cameraReady && now - lastHandSeen > 1500)
+        message = pt ? 'Mostre a mão à câmera.' : 'Show your hand to the camera.';
+    }
+    if (countEl.dataset.help !== message) countEl.dataset.help = message;
+  }
   let lastHandSeen = 0;
   let openingSince = null;
   function releaseObject() {
@@ -253,11 +265,13 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   function checkSlotSnap(obj) {
+    const assist = mobileInput.matches && performance.now() - lastProgress >= 10000;
     for (const slot of targetSlots) {
       const data = obj.userData;
+      if (assist && slot.id !== data.id) continue;
       const pos = data.targetPos;
       const dy = pos.y - data.restY;
-      if (Math.abs(pos.x - slot.position.x) < 1.85 && dy < (mobileInput.matches ? 1.45 : .95) && dy > -2.5 && Math.abs(pos.z) < 3.1) {
+      if (Math.abs(pos.x - slot.position.x) < (assist ? 2.35 : 1.85) && dy < (assist ? 1.85 : mobileInput.matches ? 1.45 : .95) && dy > -2.5 && Math.abs(pos.z) < 3.1) {
         releaseObject();
         dragPointer = null;
         if (slot.occupiedBy || slot.id !== data.id) {
@@ -271,6 +285,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
         data.lockedSlot = slot;
         data.targetPos.copy(slot.position);
         data.targetQuat.copy(data.homeQuat);
+        lastProgress = performance.now();
         stats.alignedCount++;
         playPlatformSound();
         countEl.textContent = String(stats.alignedCount);
@@ -399,6 +414,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     const point = pointerPoint(e);
     const obj = findTarget(pointerNDC);
     if (!obj || point.distanceTo(obj.position) > 2) return;
+    obj.userData.returnTime = null;
     dragPointer = e.pointerId;
     pinchState.grabbedObject = obj;
     pinchState.grabStartCursor.copy(point);
@@ -522,6 +538,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     if (!paused && dragPointer === null && pinchCursor.visible && performance.now() - lastHandSeen > 550) loseHand();
     const dt = Math.min(clock.getDelta(), 0.05);
     const alpha = 1 - Math.exp(-dt * 18);
+    updateHelp(performance.now());
     puzzle.update(dt, pinchState.grabbedObject, pinchState.hoveredObject);
 
     if (pinchCursor.visible) {
@@ -547,6 +564,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
           stats.completedOnce = false;
           countEl.textContent = '0';
         }
+        lastProgress = performance.now();
         running = true;
         resize();
         clock.getDelta();
@@ -556,6 +574,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       }
     },
     pause() {
+      delete countEl.dataset.help;
       stopFrames();
       clearTimeout(completionTimer);
       loseHand();

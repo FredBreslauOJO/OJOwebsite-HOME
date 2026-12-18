@@ -12,8 +12,9 @@ function isMobileViewport() {
   return isCoarsePointer || window.innerWidth <= 860;
 }
 
+let mobileDpr = 1.5;
 function getEffectiveDpr() {
-  return Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.5 : 2);
+  return Math.min(window.devicePixelRatio || 1, isMobileViewport() ? mobileDpr : 2);
 }
 
 // Probe the actual rendering surface. WebGL context attributes are fixed on
@@ -620,7 +621,7 @@ class OpticalPostFXEngine {
     return true;
   }
 
-  async warmupStage(stageId) {
+  async warmupStage(stageId, { compileOnly = false } = {}) {
     const renderer = this.masterRenderer;
     if (!renderer) return;
     const yieldTask = () => globalThis.scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0));
@@ -670,6 +671,7 @@ class OpticalPostFXEngine {
       renderer.setRenderTarget(previous);
     }
     await compiled;
+    if (compileOnly) return;
     await yieldTask();
     try {
       this.renderStageToTarget(stageId, this.rtFrom);
@@ -868,13 +870,40 @@ class OpticalPostFXEngine {
     this.compositeMat.uniforms.uRippleStrength.value = OPTICAL_CONFIG.rippleStrength;
   }
 
+  adaptMobileResolution(dt) {
+    // Ignore loading stalls and warp. Recovery requires sustained headroom.
+    if (!isMobileViewport() || document.hidden || this.isTransitioning || this.frameMonitor ||
+        dt > 250 || document.body.classList.contains('has-interlude')) {
+      this.frameWindow = null;
+      return;
+    }
+    const sample = (this.frameWindow ??= { ms: 0, frames: 0 });
+    sample.ms += dt;
+    sample.frames++;
+    if (sample.ms < 2500) return;
+    const fps = sample.frames * 1000 / sample.ms;
+    this.frameWindow = null;
+    this.fastWindows = fps > 50 ? (this.fastWindows || 0) + 1 : 0;
+    const step = fps < 29 ? -.25 : this.fastWindows >= 3 ? .25 : 0;
+    const next = Math.max(.75, Math.min(1.5, mobileDpr + step));
+    if (next !== mobileDpr) {
+      this.fastWindows = 0;
+      mobileDpr = next;
+      this.onResize();
+    }
+  }
+
   renderLoop() {
     if (!this.isRunning || !this.masterRenderer) return;
     this.frameRequest = requestAnimationFrame(() => this.renderLoop());
 
     const now = performance.now();
+    // Keep the full warp cadence, but avoid redrawing a paused preview at 120 Hz.
+    if (isMobileViewport() && !this.isTransitioning && !this.frameMonitor &&
+        document.body.classList.contains('has-interlude') && now - this.lastFrameTime < 32) return;
     const dtMs = now - this.lastFrameTime;
     this.lastFrameTime = now;
+    this.adaptMobileResolution(dtMs);
     if (dtMs > 62 && dtMs < 400 && !this.isTransitioning) {
       this.slowFrameStreak++;
       if (this.slowFrameStreak > 55 && !OPTICAL_CONFIG.fallbackFadeOnly) {

@@ -1,3 +1,4 @@
+import { mobileAssets } from './mobileProfile.js';
 import * as THREE from 'three';
 import { decodeAsset } from './assetDecoder.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -8,8 +9,8 @@ export const CHARACTER_ASSET_CONFIG = {
   useExternalTextures: true,
   textures: {
     baseColor: 'character_BaseColor.webp',
-    normal: './assets/optimized/normal.2c8209d781a4.webp',
-    orm: './assets/optimized/orm.d17db0761971.webp',
+    normal: mobileAssets ? './assets/optimized/mobile-normal.webp' : './assets/optimized/normal.2c8209d781a4.webp',
+    orm: mobileAssets ? './assets/optimized/mobile-orm.webp' : './assets/optimized/orm.d17db0761971.webp',
   },
   defaultHeightMeters: 1.8,
 };

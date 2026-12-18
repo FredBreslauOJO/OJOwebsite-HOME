@@ -1,3 +1,4 @@
+import { mobileAssets } from '../core/mobileProfile.js';
 /**
  * Gerenciador Isolado da Experiência HYPERBODY (/experience)
  * Implementa Prioridade 1 (Scene 01 + sceneReady) e Prioridade 2 (Fila progressiva das Cenas 02-08),
@@ -329,12 +330,25 @@ class HyperbodyExperienceManager {
     if (!nextStage || nextStage.id === this.activeStage.id) return;
     if (this.opticalEngine.isTransitioning) return;
 
+    if (this.preparingTransition) return;
+    this.preparingTransition = true;
     let nextInst;
     try {
       nextInst = await this.ensureStageMounted(clampedIdx);
+      if (mobileAssets && this.isActive && nextStage.id !== 'footer') {
+        // Submit the destination without starting gameplay, then compile before the warp.
+        nextInst.preview?.();
+        try {
+          await this.opticalEngine.warmupStage(nextStage.id, { compileOnly: true });
+        } catch (error) {
+          console.warn('[OJO] Shader warmup failed', nextStage.id, error);
+        }
+      }
     } catch (error) {
       console.error('[OJO] Falha ao abrir ' + nextStage.id, error);
       return;
+    } finally {
+      this.preparingTransition = false;
     }
     if (!this.isActive || this.opticalEngine.isTransitioning || nextStage.id === this.activeStage.id) return;
     const prevStage = this.activeStage;

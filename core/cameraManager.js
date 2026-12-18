@@ -1,3 +1,4 @@
+import { mobileAssets } from './mobileProfile.js';
 // Camera tracking is optional. Don't block the first scene on its CDN.
 const loadVision = () => import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
 
@@ -88,8 +89,9 @@ class CameraManager {
     const videoConstraints = {
       width: { ideal: 1280 },
       height: { ideal: 720 },
-      frameRate: { ideal: 60, min: 30 },
+      frameRate: mobileAssets ? { ideal: 30, max: 30 } : { ideal: 60, min: 30 },
     };
+    if (mobileAssets && !deviceId) videoConstraints.facingMode = { ideal: 'user' };
     if (deviceId) videoConstraints.deviceId = { exact: deviceId };
 
     let nextStream;

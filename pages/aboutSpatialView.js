@@ -1,3 +1,4 @@
+import { mobileAssets } from '../core/mobileProfile.js';
 import * as THREE from 'three-raw';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -786,6 +787,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   const scrollCueEl = root.querySelector('.az-scroll-cue');
 
 
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let destroyed = false;
   let rafId = null;
 
@@ -798,7 +800,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     powerPreference: 'high-performance',
     preserveDrawingBuffer: true,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileAssets ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -875,6 +877,14 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   scene.add(new THREE.Points(pGeo, pMat));
 
   const awardMeshes = [];
+  const pendingAwards = new Map();
+  function loadNearbyAwards(index) {
+    for (const [station, load] of pendingAwards) {
+      if (Math.abs(index - station) > 1) continue;
+      pendingAwards.delete(station);
+      load();
+    }
+  }
 
   STATIONS.forEach((st, idx) => {
     if (!st.awardSlot) return;
@@ -903,7 +913,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     awardMeshes.push(entry);
 
     if (spec.modelUrl) {
-      fetchRawModel(spec.modelUrl)
+      const load = () => fetchRawModel(spec.modelUrl)
         .then((rawTemplate) => {
           if (destroyed) return;
           const { pivotGroup, material } = buildNormalizedAwardObject(
@@ -920,6 +930,8 @@ export function renderSpatialAboutView({ container, router, i18n }) {
           holder.add(pivotGroup);
           entry.material = material;
         });
+      if (mobileAssets && idx > 1) pendingAwards.set(idx, load);
+      else load();
     } else {
       const { pivotGroup, material } = createProceduralFallbackAward(spec);
       holder.add(pivotGroup);
@@ -927,7 +939,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     }
   });
 
-  const dprInit = Math.min(window.devicePixelRatio, 2);
+  const dprInit = Math.min(window.devicePixelRatio, mobileAssets ? 1.5 : 2);
   const renderTarget = new THREE.WebGLRenderTarget(
     Math.floor(window.innerWidth * dprInit),
     Math.floor(window.innerHeight * dprInit),
@@ -1152,6 +1164,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     navState.tween?.kill();
 
     const prevAnchor = navState.anchor;
+    loadNearbyAwards(clamped);
     navState.anchor = clamped;
     navState.rawAccum = 0;
     navState.smoothTension = 0;
@@ -1182,7 +1195,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     );
 
     const dist = Math.abs(clamped - navState.pos);
-    const dur = Math.max(0.48, Math.min(0.95, DETENT_CFG.snapDurationSec * (0.85 + Math.min(2, dist) * 0.14)));
+    const dur = reducedMotion.matches ? 0 : Math.max(0.48, Math.min(0.95, DETENT_CFG.snapDurationSec * (0.85 + Math.min(2, dist) * 0.14)));
 
     navState.tween = gsap.to(navState, {
       pos: clamped,
@@ -1359,7 +1372,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
   const onResize = () => {
     syncMasterGridVars();
-    const dpr = Math.min(window.devicePixelRatio, 2);
+    const dpr = Math.min(window.devicePixelRatio, mobileAssets ? 1.5 : 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderTarget.setSize(Math.floor(window.innerWidth * dpr), Math.floor(window.innerHeight * dpr));
@@ -1382,7 +1395,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   function animate() {
     if (destroyed) return;
     rafId = requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
+    const t = reducedMotion.matches ? 0 : clock.getElapsedTime();
 
     if (!navState.isSnapping && !navState.isRebounding) {
       const targetTension = Math.max(-1, Math.min(1, navState.rawAccum / DETENT_CFG.breakThresholdPx));
@@ -1401,8 +1414,8 @@ export function renderSpatialAboutView({ container, router, i18n }) {
       }
     }
 
-    pointer.x += (pointer.tx - pointer.x) * 0.06;
-    pointer.y += (pointer.ty - pointer.y) * 0.06;
+    pointer.x = reducedMotion.matches ? 0 : pointer.x + (pointer.tx - pointer.x) * 0.06;
+    pointer.y = reducedMotion.matches ? 0 : pointer.y + (pointer.ty - pointer.y) * 0.06;
 
     const tunnelPos = Math.min(SHEET_STOP_INDEX - 1, navState.pos);
     const sheetProgress = Math.max(0, Math.min(1, navState.pos - (SHEET_STOP_INDEX - 1)));
@@ -1460,8 +1473,8 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     w3AccentLight.intensity = maxGoldProximity * 8.0;
 
     const tensionBoost = Math.abs(navState.smoothTension) * 0.12;
-    const dynamicWarp = baseOptics * 0.24 + navState.warpPulse * 0.34 + tensionBoost;
-    const dynamicChroma = baseOptics * 0.007 + navState.warpPulse * 0.015 + tensionBoost * 0.03;
+    const dynamicWarp = reducedMotion.matches ? 0 : baseOptics * 0.24 + navState.warpPulse * 0.34 + tensionBoost;
+    const dynamicChroma = reducedMotion.matches ? 0 : baseOptics * 0.007 + navState.warpPulse * 0.015 + tensionBoost * 0.03;
 
     postMaterial.uniforms.uTime.value = t;
     const awardProgress = THREE.MathUtils.smoothstep(tunnelPos, 0, 1);

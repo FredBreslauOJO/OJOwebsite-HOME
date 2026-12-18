@@ -1,3 +1,4 @@
+import { mobileAssets } from './mobileProfile.js';
 import { mountSplats } from './stageSplats.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -72,7 +73,7 @@ function loadRockBorder() {
 
 function loadStage() {
   if (assets) return assets;
-  const path = './assets/optimized/studio.58997e80c224.exr';
+  const path = mobileAssets ? './assets/optimized/mobile-studio.exr' : './assets/optimized/studio.58997e80c224.exr';
   const light = decodeAsset('light', path).then(image => {
     const tex = new THREE.DataTexture(image.data, image.width, image.height, image.format, image.type);
     tex.colorSpace = image.colorSpace;
@@ -306,7 +307,7 @@ function portraitRig(scene, camera, chapter) {
     chapter==='hero' ? -.48 : 0);
   key.castShadow=true;
   const shadow=key.shadow;
-  const resolution = chapter==='concept' || chapter==='face' ? 2048 : 1024;
+  const resolution = !mobileAssets && (chapter==='concept' || chapter==='face') ? 2048 : 1024;
   shadow.mapSize.set(resolution,resolution);
   Object.assign(shadow.camera,{left:-size,right:size,bottom:-size,top:size,near:.1,far:6*size});
   shadow.camera.updateProjectionMatrix();

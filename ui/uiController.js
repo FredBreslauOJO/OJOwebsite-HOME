@@ -20,6 +20,7 @@ export function initUI({ eventBus, i18n }) {
 
   root.innerHTML = `
     <div class="ojo-ui" id="ojoUiShell" data-theme="light">
+      <span class="mobile-act" id="mobileAct" aria-live="polite"></span>
       <div id="ojoInterlude" hidden aria-labelledby="ojoTitle" role="region">
         <section class="ojo-editorial" id="ojoEditorial">
           <div class="ojo-eyebrow">
@@ -176,6 +177,7 @@ export function initUI({ eventBus, i18n }) {
       const touchCopy = {
         hero: pt ? ['Deslize para cima para se aproximar.', 'Deslize para cima'] : ['Swipe up to move closer.', 'Swipe up'],
         concept: pt ? ['Deslize o dedo devagar sobre a pele e escute o que nasce.', 'Toque na pele'] : ['Glide your finger over her skin and listen to what grows.', 'Touch the skin'],
+        face: pt ? ['Mova a cabeça com a câmera ou deslize o dedo em várias direções.', 'Vire ou deslize'] : ['Move your head on camera or swipe in different directions.', 'Turn or swipe'],
         hand: pt ? ['Use a pinça com a câmera ou arraste as peças até os pódios com o dedo.', 'Faça a pinça ou arraste'] : ['Pinch on camera or drag each piece to its podium with your finger.', 'Pinch or drag'],
         marionette: pt ? ['Arraste um ponto de luz. Quando ela o segurar, continue movendo o dedo.', 'Toque e arraste'] : ['Drag a point of light. When she catches it, keep moving your finger.', 'Touch and drag'],
         archive: [ch.body, pt ? 'Toque e acompanhe' : 'Touch and follow'],
@@ -208,7 +210,7 @@ export function initUI({ eventBus, i18n }) {
     interludeGuide.hidden = mountedCount === 0;
     enable.hidden = !camera && ch.id !== 'marionette';
     enable.textContent = ch.ctaLabel;
-    enter.textContent = camera && ch.id === 'hand'
+    enter.textContent = camera && (ch.id === 'hand' || compact.matches)
       ? (compact.matches ? (pt ? 'Usar toque' : 'Use touch') : (pt ? 'Usar mouse' : 'Use mouse'))
       : camera ? (pt ? 'Entrar sem câmera' : 'Enter without camera')
       : (pt ? 'Entrar' : 'Enter');
@@ -458,6 +460,9 @@ export function initUI({ eventBus, i18n }) {
     const rawCh = UI_CHAPTERS[index] || UI_CHAPTERS[0];
     const ch = resolveLocalizedChapter(rawCh);
     currentChapter = ch;
+    const total = UI_CHAPTERS.length - 1; // Footer is outside the narrative.
+    document.getElementById('mobileAct').textContent = index < total
+      ? String(index + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0') : '';
 
     if (ch.id === 'archive') {
       becomingState = 'idle';
@@ -649,7 +654,9 @@ export function initUI({ eventBus, i18n }) {
     metricEl.hidden = !source;
     if (!source) return;
     const hintKey = source.dataset?.hintKey;
-    const nextHint = hintKey ? i18n.t(hintKey) : metricHint || '';
+    const swipeHint = currentChapter.id === 'face' && compact.matches && !document.getElementById('btnFaceCam')?.disabled
+      ? (String(i18n.lang || i18n.locale || 'pt').startsWith('pt') ? 'Deslize em várias direções' : 'Swipe in different directions') : '';
+    const nextHint = swipeHint || source.dataset.help || (hintKey ? i18n.t(hintKey) : metricHint || '');
     if (metricCaption.textContent !== nextHint) {
       metricCaption.textContent = nextHint;
       metricCaption.hidden = !nextHint;
