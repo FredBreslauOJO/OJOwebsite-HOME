@@ -188,12 +188,15 @@ export function createArchiveExperience({ container, onComplete }) {
     const restY=-.59+follow.y*.24+.012*drift;
     const x=restX*(1-close)*(1-extension)+projected.x*.79*extension;
     const y=(restY*(1-close)-.07*close)*(1-extension)+projected.y*.72*extension;
-    const turn=final ? pull : 0;
+    // The hand points away from the eye. Increasing local Y rolls the
+    // right thumb up and clockwise, without taking the reverse short arc.
+    const turn=final ? ease(age,.82,1.98) : 0;
     if(palm) {
       const hand=palm.marker;
-      hand.rotation.set(-.66-.28*extension+.41*turn,
-        2.88*(1-turn)+.06*drift+.28*(variation-.5)*extension,
-        .26*(1-close)-x*.38+.12*extension*Math.sin(age*6+variation),'ZXY');
+      const inward=DEG(23-8*x+6*extension+2*drift);
+      const roll=DEG(183+166*turn)+(1-turn)*(.03*drift+.10*(variation-.5)*extension);
+      hand.rotation.set(-.66-.23*extension+.34*turn,roll,
+        inward*(1-close)+DEG(6)*close,'ZXY');
       hand.position.set(x*half*camera.aspect,y*half,-depth);
       hand.position.sub(projectedOffset.set(0,.06,0).applyQuaternion(hand.quaternion));
       palm.frameArm();
@@ -270,6 +273,7 @@ export function createArchiveExperience({ container, onComplete }) {
       for(const [name,fn] of Object.entries(events)) canvas.removeEventListener(name,fn);
       releaseStage();
       lights.dispose();
+      palm?.dispose();
       character?.dispose();
       renderer.dispose();
       canvas.remove();

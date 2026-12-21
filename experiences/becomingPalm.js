@@ -1,3 +1,4 @@
+import { handDetail } from './handDetail.js';
 import * as THREE from 'three';
 
 export function createPalm(character) {
@@ -5,6 +6,13 @@ export function createPalm(character) {
   const root=new THREE.Group(), marker=new THREE.Group();
   const {Hand_R:hand, LowerArm_R:arm, UpperArm_R:upper}=character.parts;
   for(const mesh of character.allMeshes) mesh.visible=[hand,arm,upper].includes(mesh);
+  const base=hand.geometry;
+  const detail=handDetail(base);
+  hand.geometry=detail;
+  function dispose() {
+    hand.geometry=base;
+    detail.dispose();
+  }
   const wrist=hand.skeleton.bones[0], elbow=arm.skeleton.bones[0], shoulder=upper.skeleton.bones[0];
   const position=b=>b.getWorldPosition(new V());
   const rotation=b=>b.getWorldQuaternion(new Q());
@@ -60,5 +68,5 @@ export function createPalm(character) {
     elbow.quaternion.copy(upQ).invert().multiply(lowQ);
     wrist.quaternion.copy(wristParentQ).multiply(twist.copy(lowQ).invert()).multiply(marker.quaternion).multiply(handRest);
   }
-  return {root,marker,curl:character.grip.R,frameArm};
+  return {root,marker,curl:character.grip.R,frameArm,dispose};
 }

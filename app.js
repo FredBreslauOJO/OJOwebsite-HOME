@@ -22,10 +22,7 @@ i18n.onChange(syncDocumentLang);
 let debugPromise;
 function loadDebugPanel() {
   return debugPromise ??= import('./ui/debugPanel.js')
-    .then(({ mountDebugPanel }) => mountDebugPanel({
-      eventBus,
-      getCameraManager: async () => (await getExperienceManager()).cameraManager,
-    }))
+    .then(({ mountDebugPanel }) => mountDebugPanel({ eventBus }))
     .catch(error => { debugPromise = null; throw error; });
 }
 

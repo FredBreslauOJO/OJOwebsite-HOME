@@ -137,7 +137,6 @@ class HyperbodyExperienceManager {
           videoEl: document.getElementById('sharedWebcam'),
           overlayEl: document.getElementById('sharedOverlay'),
           previewBox: document.getElementById('sharedCamBox'),
-          selectEl: document.getElementById('uiCameraSelect'),
           ownerBadge: document.getElementById('camOwnerBadge'),
         });
 

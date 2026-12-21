@@ -2,8 +2,9 @@ import { mobileAssets } from './mobileProfile.js';
 // Camera tracking is optional. Don't block the first scene on its CDN.
 const loadVision = () => import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
 
-class CameraManager {
+class CameraManager extends EventTarget {
   constructor() {
+    super();
     this.stream = null;
     this.streamVersion = 0;
     this.visionFileset = null;
@@ -12,20 +13,16 @@ class CameraManager {
     this.videoEl = null;
     this.overlayEl = null;
     this.previewBox = null;
-    this.selectEl = null;
     this.ownerBadge = null;
   }
 
-  bindDOM({ videoEl, overlayEl, previewBox, selectEl, ownerBadge }) {
+  bindDOM({ videoEl, overlayEl, previewBox, ownerBadge }) {
     this.videoEl = videoEl;
     this.overlayEl = overlayEl;
     this.previewBox = previewBox;
-    this.selectEl = selectEl;
     this.ownerBadge = ownerBadge;
 
-    this.selectEl?.addEventListener('change', (e) => {
-      if (e.target.value) this.startStream(e.target.value);
-    });
+    this.dispatchEvent(new Event('change'));
   }
 
   async ensureVisionWasm() {
@@ -83,7 +80,8 @@ class CameraManager {
   }
 
   async startStream(deviceId = null) {
-    if (this.stream && !deviceId) return this.videoEl;
+    const current = this.stream?.getVideoTracks()[0];
+    if (current?.readyState === 'live' && (!deviceId || deviceId === current.getSettings().deviceId)) return this.videoEl;
     const version = ++this.streamVersion;
 
     const videoConstraints = {
@@ -109,15 +107,18 @@ class CameraManager {
     }
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = nextStream;
+    nextStream.getVideoTracks()[0].addEventListener('ended', () => {
+      if (this.stream === nextStream) this.stopStream();
+    }, { once: true });
     this.videoEl.srcObject = nextStream;
     try {
       await this.videoEl.play();
-      await this.refreshDeviceList();
       if (this.stream !== nextStream) throw new DOMException('Camera closed', 'AbortError');
     } catch (error) {
       if (this.stream === nextStream) this.stopStream();
       throw error;
     }
+    this.dispatchEvent(new Event('change'));
     return this.videoEl;
   }
 
@@ -127,21 +128,7 @@ class CameraManager {
     this.stream = null;
     if (this.videoEl) this.videoEl.srcObject = null;
     this.previewBox?.classList.remove('visible');
-  }
-
-  async refreshDeviceList() {
-    if (!this.selectEl) return;
-    const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
-    const activeId = this.stream?.getVideoTracks()[0]?.getSettings().deviceId || '';
-    this.selectEl.innerHTML = '';
-    devices.forEach((d, idx) => {
-      const opt = document.createElement('option');
-      opt.value = d.deviceId;
-      opt.textContent = d.label || `Câmera ${idx + 1}`;
-      opt.selected = d.deviceId === activeId;
-      this.selectEl.appendChild(opt);
-    });
-    this.selectEl.style.display = devices.length > 0 ? 'inline-block' : 'none';
+    this.dispatchEvent(new Event('change'));
   }
 
   showPreview(label = 'Captura Ativa') {

@@ -1,3 +1,4 @@
+import { bindCameraControls } from './cameraControls.js';
 import { opticalEngine, OPTICAL_CONFIG, dofSettings, editingDof } from '../core/opticalPostFX.js';
 import { mountDofPanel } from './dofPanel.js';
 import { UI_CHAPTERS } from './uiConfig.js';
@@ -324,7 +325,7 @@ function renderCustomGroup(groupDef, parentEl) {
   parentEl.appendChild(block);
 }
 
-export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManager = null }) {
+export function mountDebugPanel({ eventBus }) {
   if (debugMounted) return;
   debugMounted = true;
 
@@ -628,6 +629,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
     overlay.classList.remove('is-dof', 'is-grain', 'is-mix');
     dof.classList.remove('shown');
     isOpen = Boolean(nextState);
+    cameraControls.setOpen(isOpen);
     resetSamples();
     const prior = opticalEngine.handHistory?.filter(([t]) => lastReport - t < 2000) || [];
     baseline = prior.length > 4 ? 'Antes do F9 ' + Math.round(1000 * prior.length / prior.reduce((s, v) => s + v[1], 0)) + ' FPS · ' : '';
@@ -681,21 +683,7 @@ export function mountDebugPanel({ eventBus, cameraManager = null, getCameraManag
   bindSlider('rngRippleStrength', 'valRippleStrength', OPTICAL_CONFIG, 'rippleStrength', (v) => v.toFixed(2));
   bindSlider('rngRippleReverb',   'valRippleReverb',   OPTICAL_CONFIG, 'rippleReverb',   (v) => v.toFixed(2));
 
-  const btnInitCam = overlay.querySelector('#btnInitCamDebug');
-  btnInitCam.addEventListener('click', async () => {
-    const cam = (await getCameraManager?.()) || cameraManager;
-    if (!cam) return;
-    btnInitCam.textContent = 'Abrindo...';
-    try {
-      await cam.startStream();
-      cam.showPreview('CALIBRAÇÃO · CAM');
-      btnInitCam.textContent = 'Ativa ✓';
-      btnInitCam.classList.add('is-active');
-    } catch (err) {
-      btnInitCam.textContent = 'Erro';
-      console.error('Erro ao iniciar câmera pelo painel [F9]:', err);
-    }
-  });
+  const cameraControls = bindCameraControls(overlay);
 
   let forcePipVisible = false;
   overlay.querySelector('#btnToggleCamPip').addEventListener('click', (e) => {
