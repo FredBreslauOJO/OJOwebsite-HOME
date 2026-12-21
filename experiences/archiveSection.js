@@ -23,7 +23,7 @@ export function createArchiveExperience({ container, onComplete }) {
 
   const camera = new THREE.PerspectiveCamera(52, 1, 0.025, 120);
   const releaseStage = mountStage(scene, camera, 'archive');
-  camera.position.set(0, 0.84, 1.6);
+  camera.position.set(1.45, 0.55, 1.85);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -35,10 +35,10 @@ export function createArchiveExperience({ container, onComplete }) {
   container.appendChild(renderer.domElement);
 
   // Iluminação (ecoa a luz incorporada no peito e expande para o espaço)
-  const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x111318, 0.65);
+  const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x111318, 0.24);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfff4e4, 1.35);
+  const keyLight = new THREE.DirectionalLight(0xfff4e4, .45);
   keyLight.position.set(3.2, 4.5, 4.0);
   scene.add(keyLight);
 
@@ -46,7 +46,7 @@ export function createArchiveExperience({ container, onComplete }) {
   corePointLight.position.set(0, 0.25, 0.45);
   scene.add(corePointLight);
 
-  const rimLight = new THREE.DirectionalLight(0xcbd5e1, 1.45);
+  const rimLight = new THREE.DirectionalLight(0xcbd5e1, .55);
   rimLight.position.set(-4.5, 4.0, -4.0);
   scene.add(rimLight);
 
@@ -82,7 +82,8 @@ export function createArchiveExperience({ container, onComplete }) {
   scene.add(camera);
   camera.add(corePointLight);
   camera.userData.focusTarget = new THREE.Vector3();
-  const lights = createLights(scene,camera,prefersReducedMotion);
+  const heading=DEG(126);
+  const lights = createLights(scene,camera,prefersReducedMotion,heading);
   const counter = document.createElement('span');
   counter.id = 'lightsCaught';
   counter.hidden = true;
@@ -90,7 +91,9 @@ export function createArchiveExperience({ container, onComplete }) {
   const canvas = renderer.domElement;
   const clamp = THREE.MathUtils.clamp;
   const ease = THREE.MathUtils.smoothstep;
-  const limit = DEG(25);
+  const limit=DEG(78), tilt=DEG(37);
+  const cursor=new THREE.Vector2(), follow=new THREE.Vector2();
+  let hovering=false;
   const aim = new THREE.Vector2();
   const travel = { point:new THREE.Vector3(), amount:0 };
   const projected = new THREE.Vector3();
@@ -98,6 +101,7 @@ export function createArchiveExperience({ container, onComplete }) {
   const ready = createCharacterInstance().then(instance => {
     if (destroyed) return instance.dispose();
     character=instance;
+    releaseStage.lightCharacter(instance,renderer);
     palm=createPalm(instance);
     camera.add(palm.root);
     if (!running) draw(0);
@@ -116,15 +120,21 @@ export function createArchiveExperience({ container, onComplete }) {
     if (!running || target || !palm || !e.isPrimary || e.button!==0 ||
         document.body.classList.contains('has-interlude')) return;
     canvas.setPointerCapture(e.pointerId);
+    hovering=false;
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,start:aim.clone(),drag:false};
   }
   function move(e) {
+    if (!running || target || !e.isPrimary) return;
+    const box=canvas.getBoundingClientRect();
+    cursor.set(clamp(2*(e.clientX-box.left)/box.width-1,-1,1),
+      clamp(1-2*(e.clientY-box.top)/box.height,-1,1));
+    hovering=e.pointerType==='mouse';
     if (pointer?.id!==e.pointerId) return;
     const dx=e.clientX-pointer.x, dy=e.clientY-pointer.y;
     if (Math.hypot(dx,dy)>8) pointer.drag=true;
     if (!pointer.drag) return;
-    aim.set(clamp(pointer.start.x+dx*2*limit/canvas.clientWidth,-limit,limit),
-      clamp(pointer.start.y+dy*2*limit/canvas.clientHeight,-limit,limit));
+    aim.set(clamp(pointer.start.x+dx*1.35*limit/canvas.clientWidth,-limit,limit),
+      clamp(pointer.start.y+dy*1.6*tilt/canvas.clientHeight,-tilt,tilt));
   }
   function up(e) {
     if (pointer?.id!==e.pointerId) return;
@@ -141,7 +151,7 @@ export function createArchiveExperience({ container, onComplete }) {
     try { ensureAudioContext(); } catch {}
   }
   function cancel() { pointer=null; }
-  const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,lostpointercapture:cancel};
+  const events={pointerleave:()=>{hovering=false;},pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,lostpointercapture:cancel};
   for(const [name,fn] of Object.entries(events)) canvas.addEventListener(name,fn);
 
   function draw(dt) {
@@ -160,27 +170,35 @@ export function createArchiveExperience({ container, onComplete }) {
     const drift=prefersReducedMotion ? 0 : Math.sin(elapsed*1.62);
     const damping=1-Math.exp(-dt*10);
     camera.rotation.order='YXZ';
-    camera.rotation.y+=((1-pull*Number(final))*aim.x-camera.rotation.y)*damping;
-    camera.rotation.x+=((1-pull*Number(final))*aim.y-camera.rotation.x)*damping;
+    if(hovering && !pointer && !target) {
+      const edge=v=>Math.sign(v)*ease(Math.abs(v),.12,.98);
+      aim.x=clamp(aim.x-edge(cursor.x)*dt*1.08,-limit,limit);
+      aim.y=clamp(aim.y+edge(cursor.y)*dt*.76,-tilt,tilt);
+    }
+    follow.lerp(cursor,1-Math.exp(-dt*8));
+    camera.rotation.y+=(heading+aim.x-camera.rotation.y)*damping;
+    camera.rotation.x+=(aim.y-camera.rotation.x)*damping;
     camera.updateMatrixWorld();
     if(target) projected.copy(target.origin).project(camera);
     const extension=reach*(1-pull);
     const close=final ? pull : 0;
-    const depth=(.47+.18*extension-.145*close)*Math.max(1,.48/camera.aspect);
+    const depth=(.397+.078*extension-.084*close)*Math.min(1.15,Math.max(1,.48/camera.aspect));
     const half=depth*Math.tan(DEG(camera.fov/2));
-    const x=(.26*(1-close)+drift*.015)*(1-extension)+projected.x*.86*extension;
-    const y=(-.68+.61*close+.018*drift)*(1-extension)+projected.y*.82*extension;
+    const restX=.17+follow.x*.41+drift*.011;
+    const restY=-.59+follow.y*.24+.012*drift;
+    const x=restX*(1-close)*(1-extension)+projected.x*.79*extension;
+    const y=(restY*(1-close)-.07*close)*(1-extension)+projected.y*.72*extension;
     const turn=final ? pull : 0;
     if(palm) {
-      const hand=palm.root;
-      hand.rotation.set(-.28-.25*extension-.18*open,
-        Math.PI*(1-turn)+.1*drift+.28*(variation-.5)*extension,
-        .30*(1-close)-x*.18+.12*extension*Math.sin(age*6+variation),'ZXY');
+      const hand=palm.marker;
+      hand.rotation.set(-.66-.28*extension+.41*turn,
+        2.88*(1-turn)+.06*drift+.28*(variation-.5)*extension,
+        .26*(1-close)-x*.38+.12*extension*Math.sin(age*6+variation),'ZXY');
       hand.position.set(x*half*camera.aspect,y*half,-depth);
       hand.position.sub(projectedOffset.set(0,.06,0).applyQuaternion(hand.quaternion));
-      palm.frameArm(half,depth);
-      palm.curl(.13*(1-reach)+curl*.98);
-      hand.updateMatrixWorld();
+      palm.frameArm();
+      palm.curl(.045*(1-reach)+curl*.92);
+      hand.updateWorldMatrix(true,false);
       travel.point.set(0,.065,.027).applyMatrix4(hand.matrixWorld);
       lights.heart.position.set(0,.068,.052).applyQuaternion(hand.quaternion).add(hand.position);
     }
@@ -190,13 +208,11 @@ export function createArchiveExperience({ container, onComplete }) {
     lights.heart.material.opacity=flash+reveal;
     corePointLight.position.copy(lights.heart.position);
     corePointLight.intensity=.008*flash+.016*reveal;
-    camera.userData.focusTarget.copy(camera.position);
-    camera.userData.focusTarget.z-=target ? depth : 1.05;
+    camera.userData.focusTarget.set(0,0,-depth).applyMatrix4(camera.matrixWorld);
     travel.amount=ease(age,0,.54);
     lights.update(elapsed,dt,target,travel,final ? ease(age,.65,1.8) : 0);
     renderer.render(scene,camera);
     if(target && !final && age>=1.16) {
-      target.y=-2;
       target.root.visible=false;
       target=null;
       age=0;
@@ -210,7 +226,10 @@ export function createArchiveExperience({ container, onComplete }) {
   const projectedOffset=new THREE.Vector3();
   function reset() {
     aim.set(0,0);
-    camera.rotation.set(0,0,0);
+    cursor.set(0,0);
+    follow.set(0,0);
+    hovering=false;
+    camera.rotation.set(0,heading,0);
     count=elapsed=age=0;
     variation=.5;
     done=false;

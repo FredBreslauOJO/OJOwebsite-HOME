@@ -37,7 +37,7 @@ function texture(wings) {
   return new THREE.CanvasTexture(canvas);
 }
 
-export function createLights(scene, camera, reduced) {
+export function createLights(scene, camera, reduced, heading) {
   const glow=texture(false), wings=texture(true);
   const materials=[];
   function sprite(map, parent, color=0xffffff) {
@@ -52,27 +52,37 @@ export function createLights(scene, camera, reduced) {
   }
   const heart=sprite(glow,camera);
   const rand=THREE.MathUtils.randFloat;
-  const swarm=Array.from({length:18},(_,i)=>{
+  const swarm=Array.from({length:29},(_,i)=>{
+    const rare=i<5;
     const root=new THREE.Group();
     scene.add(root);
-    const halo=sprite(glow,root);
-    const wing=sprite(wings,root,i%3===0 ? 0xffcf89 : 0xfff9df);
-    return {root,halo,wing,seed:rand(0,6.28),speed:rand(.09,.18),depth:rand(.85,1.55)};
+    const halo=sprite(glow,root,rare ? 0xffdc82 : 0xffdfb1);
+    const wing=rare ? sprite(wings,root,0xffebbd) : null;
+    return {root,halo,wing,rare};
   });
-  function spawn(b,i,initial=false) {
-    b.root.visible=true;
-    b.x=rand(-1,1)*(i%3===0 ? .18 : 1.18);
-    b.y=initial ? (i%3===0 ? .35-i/24 : rand(-.75,1.12)) : 1.25;
-    b.size=rand(.045,.076);
+  // Fixed world sectors. Only the five winged lights are collectible.
+  const sectors=[[0,4],[-39,26],[36,-12],[-68,-10],[67,30]];
+  function reset() {
+    swarm.forEach((b,i)=>{
+      const [yaw,pitch]=b.rare ? sectors[i] : [rand(-100,100),rand(-30,55)];
+      b.yaw=THREE.MathUtils.degToRad(yaw+rand(-6,6));
+      b.pitch=THREE.MathUtils.degToRad(pitch+rand(-5,5));
+      b.depth=rand(.95,1.65);
+      b.seed=rand(0,Math.PI*2);
+      b.speed=rand(.65,1.15);
+      b.size=b.rare ? rand(.055,.073) : rand(.022,.048);
+      b.root.visible=true;
+    });
   }
   const screen=new THREE.Vector3();
   function pick(x,y,w,h) {
     let best=null, distance=Infinity;
-    for (const b of swarm) {
+    for(const b of swarm) {
+      if(!b.rare || !b.root.visible) continue;
       screen.copy(b.root.position).project(camera);
-      if (!b.root.visible || screen.z>1 || screen.z<0) continue;
+      if(screen.z>1 || screen.z<0 || Math.abs(screen.x)>1 || Math.abs(screen.y)>1) continue;
       const d=Math.hypot((screen.x+1)*w/2-x,(1-screen.y)*h/2-y);
-      if (d<distance && d<Math.max(34,h*b.size*.86)) {
+      if(d<distance && d<Math.max(28,h*b.size*.65)) {
         best=b;
         distance=d;
       }
@@ -80,35 +90,29 @@ export function createLights(scene, camera, reduced) {
     return best;
   }
   function update(t,dt,target,travel,fade) {
-    // Feed the current view when the player looks away from the main drift.
-    let visible=0, spare;
-    for(const [i,b] of swarm.entries()) {
-      const phase=t*(reduced ? .55 : 1)+b.seed;
+    for(const b of swarm) {
+      if(!b.root.visible) continue;
+      const phase=t*b.speed*(reduced ? .5 : 1)+b.seed;
       if(b!==target) {
-        b.y-=dt*b.speed*(reduced ? .65 : 1);
-        if(b.y < -1.15) spawn(b,i);
-        b.root.position.set(b.x+.066*Math.sin(phase*1.7),
-          b.y+.031*Math.sin(phase*2.6),-1).multiplyScalar(b.depth).add(camera.position);
-        screen.copy(b.root.position).project(camera);
-        if (Math.abs(screen.x)<.84 && Math.abs(screen.y)<1.12) visible++;
-        else if (Math.abs(screen.x)>1.22 || screen.y < -1.2) spare=b;
+        const yaw=heading+b.yaw+.075*Math.sin(phase*1.4);
+        const pitch=b.rare ? b.pitch+.095*Math.cos(phase)+.018*Math.sin(phase*3)
+          : 1.15-((phase*.12+2+b.pitch)%2);
+        b.root.position.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),
+          -Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(b.depth).add(camera.position);
       } else {
         b.root.position.lerpVectors(b.origin,travel.point,travel.amount);
         b.root.visible=travel.amount<.99;
       }
-      const size=b.size*(b===target ? b.depth*(1-travel.amount*.68) : b.depth);
-      b.wing.scale.set(size*(.24+.76*Math.abs(Math.sin(phase*5))),size,1);
-      b.wing.material.rotation=.48*Math.sin(phase*2);
-      b.wing.material.opacity=1-fade;
-      b.halo.scale.setScalar(size*(2.6+.45*Math.sin(phase*3)));
-      b.halo.material.opacity=(.68+.15*Math.sin(phase*4))*(1-fade);
-    }
-    if (visible<3 && spare && !fade) {
-      screen.set(rand(-.63,.63),1.08,.5).unproject(camera).sub(camera.position);
-      spare.x=screen.x/-screen.z;
-      spare.y=screen.y/-screen.z;
+      const size=b.size*b.depth*(b===target ? 1-travel.amount*.7 : 1);
+      if(b.wing) {
+        b.wing.scale.set(size*(.32+.68*Math.abs(Math.sin(phase*5))),size,1);
+        b.wing.material.rotation=.48*Math.sin(phase*2);
+        b.wing.material.opacity=1-fade;
+      }
+      b.halo.scale.setScalar(size*((b.rare?2.15:1)+.19*Math.sin(phase*3)));
+      b.halo.material.opacity=(b.rare ? .49 : .32)*(1-fade);
     }
   }
-  return {heart, pick, update, reset(){swarm.forEach((b,i)=>spawn(b,i,true));},
+  return {heart,pick,update,reset,
     dispose(){ materials.forEach(m=>m.dispose()); glow.dispose(); wings.dispose(); }};
 }
