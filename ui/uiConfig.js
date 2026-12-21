@@ -12,8 +12,8 @@ export const UI_CHAPTERS = [
     guideType: 'scroll',
     guideLabelKey: 'chapters.c01.guide',
     featuredCase: {
-      slug: 'merkle-experience',
-      thumbVideo: './assets/videos/thumbsHome/thumbDevenir.webm',
+      slug: 'siemens-experience-room',
+      thumbVideo: './assets/videos/thumbsHome/thumbSIEMENS.webm',
       thumbImage: null,
     },
   },
@@ -27,7 +27,11 @@ export const UI_CHAPTERS = [
     ringScale: 0.88,
     guideType: 'paint',
     guideLabelKey: 'chapters.c02.guide',
-    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
+    featuredCase: {
+      slug: 'devenir',
+      thumbVideo: './assets/videos/thumbsHome/thumbDevenir.webm',
+      thumbImage: null,
+    },
   },
   {
     index: 2,
@@ -46,7 +50,11 @@ export const UI_CHAPTERS = [
     ringScale: 0.94,
     guideType: 'camera',
     guideLabelKey: 'chapters.c03.guide',
-    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
+    featuredCase: {
+      slug: 'im-motors',
+      thumbVideo: './assets/videos/thumbsHome/thumbIM.webm',
+      thumbImage: null,
+    },
   },
   {
     index: 3,
@@ -65,7 +73,11 @@ export const UI_CHAPTERS = [
     ringScale: 1.08,
     guideType: 'pinch',
     guideLabelKey: 'chapters.c04.guide',
-    featuredCase: { slug: 'devenir', thumbVideo: null, thumbImage: null },
+    featuredCase: {
+      slug: 'montblanc',
+      thumbVideo: './assets/videos/thumbsHome/thumbMB.webm',
+      thumbImage: null,
+    },
   },
   {
     index: 4,
@@ -86,19 +98,30 @@ export const UI_CHAPTERS = [
       { type: 'drag', labelKey: 'chapters.c05.guide' },
       { type: 'orbit', labelKey: 'chapters.c05.guideOrbit' },
     ],
-    featuredCase: { slug: 'bmw-configurator', thumbVideo: null, thumbImage: null },
+    featuredCase: {
+      slug: 'bmw-brand-identity',
+      thumbVideo: './assets/videos/thumbsHome/thumbBMW.webm',
+      thumbImage: null,
+    },
   },
   {
     index: 5,
     num: '06',
     id: 'archive',
+    liveMetricSelector: '#lightsCaught',
+    metricMax: 5,
+    liveMetricKey: 'chapters.c06.metric',
     i18nPrefix: 'chapters.c06',
     theme: 'dark',
     ctaAction: 'next',
     ringScale: 0.8,
     guideType: 'drag',
     guideLabelKey: 'chapters.c06.guide',
-    featuredCase: { slug: 'siemens-experience-room', thumbVideo: null, thumbImage: null },
+    featuredCase: {
+      slug: 'ferrero',
+      thumbVideo: './assets/videos/thumbsHome/thumbFERRERO.webm',
+      thumbImage: null,
+    },
   },
   {
     index: 6,

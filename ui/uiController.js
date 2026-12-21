@@ -152,7 +152,6 @@ export function initUI({ eventBus, i18n }) {
   });
 
   // Estado específico do Ato 4 (Devir): 'idle' -> 'following' -> 'released'
-  let becomingState = 'idle';
 
   const interlude = document.getElementById('ojoInterlude');
   const interludeGuide = document.getElementById('ojoInterludeGuide');
@@ -180,7 +179,7 @@ export function initUI({ eventBus, i18n }) {
         face: pt ? ['Mova a cabeça com a câmera ou deslize o dedo em várias direções.', 'Vire ou deslize'] : ['Move your head on camera or swipe in different directions.', 'Turn or swipe'],
         hand: pt ? ['Use a pinça com a câmera ou arraste as peças até os pódios com o dedo.', 'Faça a pinça ou arraste'] : ['Pinch on camera or drag each piece to its podium with your finger.', 'Pinch or drag'],
         marionette: pt ? ['Arraste um ponto de luz. Quando ela o segurar, continue movendo o dedo.', 'Toque e arraste'] : ['Drag a point of light. When she catches it, keep moving your finger.', 'Touch and drag'],
-        archive: [ch.body, pt ? 'Toque e acompanhe' : 'Touch and follow'],
+        archive: [ch.body, pt ? 'Arraste e toque' : 'Drag and tap'],
         token: [ch.body, pt ? 'Arraste para girar' : 'Drag to rotate'],
       }[ch.id];
       if (touchCopy) {
@@ -339,44 +338,8 @@ export function initUI({ eventBus, i18n }) {
     eventBus.emit('ui:navigate', { index: nextIdx });
   }
 
-  function handleBecomingStep(stepAction) {
-    const isPt = String(i18n.lang || i18n.locale || 'pt-BR').toLowerCase().startsWith('pt');
-    if (stepAction === 'follow') {
-      becomingState = 'following';
-      ringsEl.style.setProperty('--ring-scale', '1.16');
-      bodyEl.textContent = isPt
-        ? 'A forma acompanha o seu ritmo. Quando quiser, deixe que ela siga.'
-        : 'The form follows your pace. When you’re ready, let it go.';
-      ctaLabel.textContent = isPt ? 'Deixar seguir' : 'Let it go';
-    } else if (stepAction === 'release') {
-      becomingState = 'released';
-      ringsEl.style.setProperty('--ring-scale', '1.34');
-      bodyEl.textContent = isPt
-        ? 'A forma ganhou movimento próprio. O cristal guarda o vestígio deste encontro.'
-        : 'The form moves on its own. The crystal holds the trace of this encounter.';
-      ctaLabel.textContent = isPt ? 'Revelar o cristal' : 'Reveal the crystal';
-    } else {
-      advanceToNextStage();
-    }
-  }
-
   function executeAction(actionSpec) {
     if (!actionSpec) return;
-
-    // Fluxo dedicado do Ato 4 (Devir — index 5)
-    if (currentChapter.id === 'archive') {
-      if (becomingState === 'idle') {
-        handleBecomingStep('follow');
-        return;
-      }
-      if (becomingState === 'following') {
-        handleBecomingStep('release');
-        return;
-      }
-      advanceToNextStage();
-      return;
-    }
-
     if (actionSpec === 'next') {
       advanceToNextStage();
     } else if (actionSpec.startsWith('proxy:')) {
@@ -464,10 +427,6 @@ export function initUI({ eventBus, i18n }) {
     document.getElementById('mobileAct').textContent = index < total
       ? String(index + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0') : '';
 
-    if (ch.id === 'archive') {
-      becomingState = 'idle';
-    }
-
     const theme = entry ? 'dark' : ch.theme || 'dark';
     shell.dataset.theme = theme;
     shell.classList.toggle('is-footer-view', Boolean(ch.hideEditorialHud));
@@ -480,7 +439,7 @@ export function initUI({ eventBus, i18n }) {
     if (!entry) setCopy(ch);
     const actions = document.getElementById('ojoActions');
     actions.hidden = ['hero', 'concept', 'footer'].includes(ch.id);
-    ctaBtn.parentElement.hidden = ch.id === 'marionette';
+    ctaBtn.parentElement.hidden = ['marionette', 'archive'].includes(ch.id);
     actions.dataset.chapter = ch.id;
     const compactToken = ch.id === 'token' && compact.matches;
     const pt = i18n.lang.startsWith('pt');
@@ -492,7 +451,7 @@ export function initUI({ eventBus, i18n }) {
       const skipBtn = document.createElement('button');
       skipBtn.type = 'button';
       skipBtn.className = 'ojo-pill-btn';
-      skipBtn.textContent = isPt ? 'Revelar o cristal' : 'Reveal the crystal';
+      skipBtn.textContent = isPt ? 'Pular ato' : 'Skip this act';
       skipBtn.addEventListener('click', () => {
         playSliderClickSound();
         advanceToNextStage();
