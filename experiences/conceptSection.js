@@ -1918,6 +1918,7 @@ export function createConceptExperience(arg1, arg2) {
     const camDamp = finale ? 0 : 1.0 - Math.exp(-rawDt * 2.25);
     if (charInst) {
       surfaceInfo.animate(elapsed, drift);
+      charInst.relaxHands(elapsed);
       rigGroup.position.y = Math.sin(elapsed * 0.63) * (0.014 + drift * 0.042);
       rigGroup.rotation.y = Math.sin(elapsed * 0.37) * (0.06 + drift * 0.075);
       rigGroup.rotation.z = Math.sin(elapsed * 0.45) * (0.008 + drift * 0.024);

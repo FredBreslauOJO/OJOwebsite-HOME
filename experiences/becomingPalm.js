@@ -44,12 +44,13 @@ export function createPalm(character) {
     shoulder.quaternion.copy(shoulderParent).multiply(upQ);
 
     // Limit wrist deflection, and roll the forearm along with the hand.
-    finger.set(0,1,0).applyQuaternion(marker.quaternion);
-    const bend=finger.angleTo(lower);
-    if(bend>.86) {
-      correction.setFromUnitVectors(finger,lower).slerp(identity,.86/bend);
-      marker.quaternion.premultiply(correction);
-    }
+    // Forearm in palm coordinates. Bound radial and ulnar deviation
+    // separately from flexion, leaving twist to the forearm.
+    finger.copy(lower).applyQuaternion(correction.copy(marker.quaternion).invert());
+    const deviation=THREE.MathUtils.clamp(Math.atan2(finger.x,finger.y),-.33,.50);
+    const flexion=THREE.MathUtils.clamp(Math.atan2(finger.z,finger.y),-.61,.61);
+    desired.set(Math.tan(deviation),1,Math.tan(flexion)).normalize();
+    marker.quaternion.multiply(correction.setFromUnitVectors(desired,finger));
     lowQ.setFromUnitVectors(lowerDir,lower);
     transverse.copy(thumb).applyQuaternion(lowQ).projectOnPlane(lower).normalize();
     desired.set(1,0,0).applyQuaternion(marker.quaternion).projectOnPlane(lower).normalize();
@@ -59,53 +60,5 @@ export function createPalm(character) {
     elbow.quaternion.copy(upQ).invert().multiply(lowQ);
     wrist.quaternion.copy(wristParentQ).multiply(twist.copy(lowQ).invert()).multiply(marker.quaternion).multiply(handRest);
   }
-  const identity=new Q();
-
-  // The exported hand has no finger bones. Use joint rotations in bind
-  // space, distal first, preserving the curved resting shape of the FBX.
-  const geo=hand.geometry=hand.geometry.clone();
-  const toPalm=basis.clone().multiply(hand.matrixWorld);
-  const fromPalm=toPalm.clone().invert();
-  const normalBack=new THREE.Matrix3().getNormalMatrix(fromPalm);
-  const p=geo.attributes.position, normals=geo.attributes.normal;
-  const rest=p.clone().applyMatrix4(toPalm);
-  const restNormals=normals.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(toPalm));
-  const point=new V(), n=new V();
-  const smooth=THREE.MathUtils.smoothstep;
-  const X=new V(1,0,0), Y=new V(0,1,0);
-  const hinge=new V(), q=new Q();
-  function rotate(axis,angle,x,y,z) {
-    if(!angle) return;
-    hinge.set(x,y,z);
-    q.setFromAxisAngle(axis,angle);
-    point.sub(hinge).applyQuaternion(q).add(hinge);
-    n.applyQuaternion(q);
-  }
-  let last=-1;
-  function curl(amount) {
-    if(Math.abs(amount-last)<.001) return;
-    last=amount;
-    for(let i=0;i<p.count;i++) {
-      point.fromBufferAttribute(rest,i);
-      n.fromBufferAttribute(restNormals,i);
-      const {x,y}=point;
-      if(y<.034) continue;
-      const thumbWeight=smooth(x,.016+smooth(y,.042,.078)*.016,.041)*(1-smooth(y,.106,.11));
-      const short=smooth(-x,.018,.039);
-      const z=.008-.18*x;
-      const flex=amount*(1-thumbWeight);
-      rotate(X,.31*flex*smooth(y,.123-.018*short,.158-.018*short),0,.14-.018*short,z+.025);
-      rotate(X,.67*flex*smooth(y,.098-.01*short,.136-.01*short),0,.116-.01*short,z+.007);
-      rotate(X,.86*flex*smooth(y,.057,.108),0,.084,z);
-      const opposition=amount*thumbWeight*smooth(y,.035,.091);
-      rotate(X,.26*opposition,0,.074,.022);
-      rotate(Y,-.72*opposition,.023,.042,.006);
-      point.applyMatrix4(fromPalm);
-      n.applyNormalMatrix(normalBack);
-      p.setXYZ(i,point.x,point.y,point.z);
-      normals.setXYZ(i,n.x,n.y,n.z);
-    }
-    p.needsUpdate=normals.needsUpdate=true;
-  }
-  return {root,marker,curl,frameArm,dispose(){geo.dispose();}};
+  return {root,marker,curl:character.grip.R,frameArm};
 }

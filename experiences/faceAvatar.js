@@ -446,6 +446,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     if (!flight && character) {
       const alpha = 1 - Math.exp(-dt * 16);
       const breath = Math.sin(t * 1.4);
+      character.relaxHands(t);
       const { pitch, yaw, roll, jawOpen, browUp } = targetHeadPose;
 
       mirrorJoint('Spine_2', breath * 0.015 - browUp * 0.04, yaw * 0.12, roll * 0.10, alpha);

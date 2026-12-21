@@ -812,6 +812,7 @@ export function syncCharacterToDancer({ character, characterHolder, rigMeta, sol
   character.swingBoneToward(`${stageLeftPrefix}_Shoulder_Ball`, tmpMidTarget);
   character.swingBoneToward(`${stageLeftPrefix}_Elbow`, tmpEndTarget);
   character.setBoneOffsetEuler(`${stageLeftPrefix}_Wrist`, state.handCloseL * 0.4, 0, 0);
+  character.grip[stageLeftPrefix](.08 + .66 * (state.handCloseL || 0));
 
   // 4. Braço no lado direito da tela (+X -> stageRightPrefix)
   character.getBoneWorldPos(`${stageRightPrefix}_Shoulder_Ball`, tmpJointPos);
@@ -820,6 +821,7 @@ export function syncCharacterToDancer({ character, characterHolder, rigMeta, sol
   character.swingBoneToward(`${stageRightPrefix}_Shoulder_Ball`, tmpMidTarget);
   character.swingBoneToward(`${stageRightPrefix}_Elbow`, tmpEndTarget);
   character.setBoneOffsetEuler(`${stageRightPrefix}_Wrist`, state.handCloseR * 0.4, 0, 0);
+  character.grip[stageRightPrefix](.08 + .66 * (state.handCloseR || 0));
 
   // 5. Perna no lado esquerdo da tela (-X -> stageLeftPrefix)
   character.getBoneWorldPos(`${stageLeftPrefix}_Thigh_Ball`, tmpJointPos);

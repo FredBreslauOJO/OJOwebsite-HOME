@@ -270,7 +270,6 @@ export function createArchiveExperience({ container, onComplete }) {
       for(const [name,fn] of Object.entries(events)) canvas.removeEventListener(name,fn);
       releaseStage();
       lights.dispose();
-      palm?.dispose();
       character?.dispose();
       renderer.dispose();
       canvas.remove();

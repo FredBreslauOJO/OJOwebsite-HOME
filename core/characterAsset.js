@@ -1,3 +1,4 @@
+import { installFingerRig } from './fingerRig.js';
 import { mobileAssets } from './mobileProfile.js';
 import * as THREE from 'three';
 import { decodeAsset } from './assetDecoder.js';
@@ -314,6 +315,14 @@ export async function createCharacterInstance({
     mesh.boundingBox = mesh.boundingSphere = null;
   }
 
+  const grip = {
+    R: installFingerRig(parts.Hand_R,'R'),
+    L: installFingerRig(parts.Hand_L,'L'),
+  };
+  function relaxHands(t) {
+    grip.R(.105+.065*Math.sin(t*1.13));
+    grip.L(.095+.055*Math.sin(t*.94+1.2));
+  }
   const restBasisQuats = {};
   const defaultPole = new THREE.Vector3(0, 0, 1);
   const nextJoint = bone => bone.children.find(c => c.isBone && c.name !== bone.name);
@@ -448,6 +457,7 @@ export async function createCharacterInstance({
   }
 
   function applyNaturalBreath(elapsedSec, intensity = 1) {
+    relaxHands(elapsedSec);
     const breath = Math.sin(elapsedSec * 1.45) * intensity;
     const microSway = Math.cos(elapsedSec * 0.72) * intensity;
 
@@ -470,6 +480,8 @@ export async function createCharacterInstance({
   }
 
   function dispose() {
+    parts.Hand_R.skeleton.dispose();
+    parts.Hand_L.skeleton.dispose();
     activeMaterials.delete(sharedMaterial);
     sharedMaterial.dispose();
   }
@@ -492,6 +504,7 @@ export async function createCharacterInstance({
     getBoneWorldPos,
     getBoneMidpoint,
     resetPose,
+    grip, relaxHands,
     applyNaturalBreath,
     getGroupMeshes,
     reloadTextures: reloadCharacterTextures,
