@@ -39,13 +39,13 @@ export function createPalm(character) {
   const line=new V(), pole=new V(), joint=new V(), lower=new V(), finger=new V();
   const upQ=new Q(), lowQ=new Q(), correction=new Q(), twist=new Q();
   const transverse=new V(), desired=new V(), axis=new V();
-  function frameArm() {
+  function frameArm(reach=0) {
     line.subVectors(marker.position,anchor);
     const d=THREE.MathUtils.clamp(line.length(),.19,L+R-.007);
     line.normalize();
     marker.position.copy(anchor).addScaledVector(line,d);
     const along=(L*L-R*R+d*d)/(2*d);
-    pole.set(.56,-1,.12).projectOnPlane(line).normalize();
+    pole.set(.56-.48*reach,-1,.12).projectOnPlane(line).normalize();
     joint.copy(line).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,L*L-along*along)));
     lower.subVectors(marker.position,anchor).sub(joint).normalize();
     upQ.setFromUnitVectors(upperDir,joint.normalize()).multiply(shoulderRest);

@@ -50,10 +50,35 @@ export function installFingerRig(mesh,side) {
   }
   mesh.bind(new THREE.Skeleton([wrist,end,...joints.slice(1)]),mesh.matrixWorld);
   const delta=new THREE.Quaternion();
-  return amount=>{
+  // Palm normal in the source right hand's mesh coordinates (build_hand_rig.T).
+  const normal=new THREE.Vector3(6.84953,-7.49704,-1.437252).normalize();
+  const spread=new THREE.Quaternion();
+  const extraFlex=[0,3,22,27];
+  const fan=[-6,-1,4,10,-24];
+  const relaxed=[.04,.09,.20,.29,.06];
+  return (amount,reach,open,variation,turn)=>{
     const t=THREE.MathUtils.clamp(amount,0,1);
-    for(const c of channels) {
-      delta.setFromAxisAngle(c.axis,c.angle*t);
+    for(const [i,c] of channels.entries()) {
+      let angle=c.angle*t;
+      let lateral=0;
+      if(reach!==undefined && side==='R') {
+        const digit=i>>2, joint=i%4;
+        const thumb=digit===4;
+        const delay=thumb ? .54 : (3-digit)*(.035+.025*variation)+joint*.024;
+        const lag=open>0 ? (thumb?0:digit*.065+.12) : delay;
+        const grip=THREE.MathUtils.smoothstep(t,lag,1);
+        const wide=reach*(1-grip)+turn*open;
+        const idle=relaxed[digit]*(1-turn)*(1-reach);
+        angle=c.angle*(idle*(1-grip)+grip);
+        if(!thumb) {
+          const extend=(joint===1 || joint===2) ? (digit<2?13:6)*wide : 0;
+          angle+=THREE.MathUtils.degToRad(extraFlex[joint]*grip-extend);
+        }
+        if(joint===(thumb?0:1))
+          lateral=THREE.MathUtils.degToRad(fan[digit]*(.22+.78*wide)*(1-grip));
+      }
+      delta.setFromAxisAngle(c.axis,angle);
+      if(lateral) delta.premultiply(spread.setFromAxisAngle(normal,lateral));
       c.bone.quaternion.copy(c.rest).multiply(delta);
     }
   };

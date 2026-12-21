@@ -97,7 +97,7 @@ export function createArchiveExperience({ container, onComplete }) {
   const aim = new THREE.Vector2();
   const travel = { point:new THREE.Vector3(), amount:0 };
   const projected = new THREE.Vector3();
-  let palm, pointer, target, frame, previous, elapsed, age, count, variation, done;
+  let palm, pointer, target, frame, previous, elapsed, age, count, variation, hesitation=0, hold=0, done;
   const ready = createCharacterInstance().then(instance => {
     if (destroyed) return instance.dispose();
     character=instance;
@@ -148,6 +148,8 @@ export function createArchiveExperience({ container, onComplete }) {
     target.origin=target.root.position.clone();
     age=0;
     variation=Math.random();
+    hesitation=Math.random()**2*.23;
+    hold=Math.random()*.26;
     try { ensureAudioContext(); } catch {}
   }
   function cancel() { pointer=null; }
@@ -157,15 +159,20 @@ export function createArchiveExperience({ container, onComplete }) {
   function draw(dt) {
     elapsed+=dt;
     const before=age;
-    if(target) age+=dt*(.91+.18*variation);
+    if(target) {
+      // Slow on approach, linger after contact. Keep all cues on the same clock.
+      const brake=ease(age,.07,.15)*(1-ease(age,.15,.23));
+      const pause=ease(age,.59,.68)*(1-ease(age,.68,.77));
+      age+=dt*(.88+.25*variation)/(1+brake*hesitation/.08+pause*hold/.09);
+    }
     if(target && before<.53 && age>=.53) {
       counter.textContent=String(++count);
       playHarmonicShift();
     }
     const final=count===5;
-    const reach=target ? ease(age,0,.43) : 0;
+    const reach=target ? (.23*ease(age,0,.17)+.77*ease(age,.15,.46)) : 0;
     const pull=target ? ease(age,.61,final?1.72:1.12) : 0;
-    const open=final ? ease(age,2.25,3.04) : ease(age,.72,1.16);
+    const open=final ? ease(age,2.25,3.04) : ease(age,.84,1.36);
     const curl=target ? ease(age,.32,.65)*(1-open) : 0;
     const drift=prefersReducedMotion ? 0 : Math.sin(elapsed*1.62);
     const damping=1-Math.exp(-dt*10);
@@ -193,14 +200,14 @@ export function createArchiveExperience({ container, onComplete }) {
     const turn=final ? ease(age,.82,1.98) : 0;
     if(palm) {
       const hand=palm.marker;
-      const inward=DEG(23-8*x+6*extension+2*drift);
+      const inward=DEG(22-6*x+(39+6*variation)*extension+2*drift);
       const roll=DEG(183+166*turn)+(1-turn)*(.03*drift+.10*(variation-.5)*extension);
-      hand.rotation.set(-.66-.23*extension+.34*turn,roll,
-        inward*(1-close)+DEG(6)*close,'ZXY');
+      hand.rotation.set(-.55+.18*extension+.24*turn,roll,
+        inward*(1-close)+DEG(18)*close,'ZXY');
       hand.position.set(x*half*camera.aspect,y*half,-depth);
       hand.position.sub(projectedOffset.set(0,.06,0).applyQuaternion(hand.quaternion));
-      palm.frameArm();
-      palm.curl(.045*(1-reach)+curl*.92);
+      palm.frameArm(extension);
+      palm.curl(curl,extension,open,variation,turn);
       hand.updateWorldMatrix(true,false);
       travel.point.set(0,.065,.027).applyMatrix4(hand.matrixWorld);
       lights.heart.position.set(0,.068,.052).applyQuaternion(hand.quaternion).add(hand.position);
@@ -215,7 +222,7 @@ export function createArchiveExperience({ container, onComplete }) {
     travel.amount=ease(age,0,.54);
     lights.update(elapsed,dt,target,travel,final ? ease(age,.65,1.8) : 0);
     renderer.render(scene,camera);
-    if(target && !final && age>=1.16) {
+    if(target && !final && age>=1.36) {
       target.root.visible=false;
       target=null;
       age=0;

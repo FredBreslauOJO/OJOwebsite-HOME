@@ -32,7 +32,7 @@ def smooth(a,b,x):
  t=np.clip((x-a)/(b-a),0,1)
  return t*t*(3-2*t)
 
-def weights(xyz,mesh):
+def weights(xyz,mesh,side):
  # Label separate finger islands above the web. Propagate down edges,
  # never by nearest surface across a gap between two fingers.
  import heapq
@@ -95,6 +95,10 @@ def weights(xyz,mesh):
    if adj:
     ws=np.array([1/max(.25,l)**2 for _,l in edges[i]])
     alpha=.56*(1-smooth(98,125,y))
+    if side=="R":
+     # Preserve shared web weights. Limit smoothing near thumb IP and index PIP.
+     if labels.get(i)=="Thumb": alpha*=1-.22*smooth(76,94,y)
+     elif x>0: alpha*=1-.55*smooth(105,119,y)*smooth(0,15,x)
     nxt[i]=(1-alpha)*W[i]+alpha*(ws@W[adj])/ws.sum()
   W=nxt
  for i,row in enumerate(W):
@@ -148,7 +152,7 @@ for side in 'RL':
    ids[name].append(len(bones)+1)
    bones.append([b.name,ids[name][-2] if k else 0,list(rawPoint(p)),list(axis),angles[name][k]])
    parent=b
- w=weights(xyz,o.data)
+ w=weights(xyz,o.data,side)
  assert all(abs(sum(row.values())-1)<.00001 and len(row)<=4 for row in w)
  data[side]=(bones,w,raw)
 bpy.ops.object.mode_set(mode='OBJECT')
@@ -211,7 +215,7 @@ for t in np.linspace(0,1,51):
    peaks[name]=max(peaks.get(name,0),degrees)
   added=set(h)-baseline[side]
   assert not added,(side,t,len(added))
-  assert r.min()>.35 and r.max()<1.9
+  assert r.min()>.35 and r.max()<1.9,(side,t,r.min(),r.max())
   if t==1:
    print(side,len(h),'original intersections',len(baseline[side]))
    output[side]['samples']=[[*(np.rint(data[side][2][i]*10000).astype(int).tolist()),*v[i].tolist()] for i in range(0,len(v),21)]
