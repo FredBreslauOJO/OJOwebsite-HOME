@@ -64,7 +64,7 @@ export function preloadSnapshotImage(src = './assets/PlaceholderHero.webp') {
   imageCache.set(src, img);
 }
 
-export function captureElementToTexture(rootEl) {
+export function captureElementToTexture(rootEl, shore = null) {
   const w = Math.max(2, window.innerWidth);
   const h = Math.max(2, window.innerHeight);
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -85,6 +85,11 @@ export function captureElementToTexture(rootEl) {
   }
   ctx.fillRect(0, 0, w, h);
 
+  if (shore) {
+    ctx.drawImage(shore, 0, 0, w, h);
+    ctx.fillStyle = getComputedStyle(rootEl.querySelector('.ojo-welcome')).backgroundColor;
+    ctx.fillRect(0, 0, w, h);
+  }
   if (!rootEl) {
     const emptyTex = new THREE.CanvasTexture(canvas);
     emptyTex.colorSpace = THREE.SRGBColorSpace;

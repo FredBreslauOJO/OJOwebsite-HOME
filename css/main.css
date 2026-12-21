@@ -985,42 +985,55 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100svh;
-  padding: max(86px, 7svh) 5vw max(134px, 21svh);
-  background: #000;
+  padding: 100px 5vw;
+  background: radial-gradient(ellipse at 64% 22%, #766040, #201912 62%, #090908);
   color: #fff;
-  display: flex;
-  align-items: center;
+  display: grid;
+  place-items: center;
 }
-.ojo-welcome__video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: .48;
-  pointer-events: none;
+.has-ambient-webgl .ojo-welcome {
+  background: rgba(8,5,3,.60);
 }
 .ojo-welcome__content {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(24px, min(2vw, 4vh), 56px);
+  align-items: center;
+  text-align: center;
+  gap: clamp(16px, 1.1vw, 32px);
+  text-shadow: 0 1px 8px #0009;
 }
 .ojo-welcome__headline {
   margin: 0;
-  max-width: 8.8em;
-  font: 400 clamp(42px, 3vw, 100px)/.99 var(--ds-font-display);
-  letter-spacing: -.04em;
+  text-wrap: balance;
+  font: 400 clamp(26px, 1.47vw, 54px)/1.12 var(--ds-font-display);
+  letter-spacing: -.035em;
 }
-.ojo-welcome__content .ds-eyebrow { margin-bottom: -.65vw; }
+.ojo-welcome__content .ds-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.8vw, 48px);
+  font-size: clamp(10px, .53vw, 16px);
+  letter-spacing: .02em;
+}
+.ojo-welcome__content .ds-eyebrow::before,
+.ojo-welcome__content .ds-eyebrow::after {
+  content: "";
+  position: static;
+  width: 3.1vw;
+  height: 1px;
+  background: var(--ds-rule);
+}
 .ojo-welcome__intro {
   margin: 0;
-  max-width: 49ch;
+  white-space: pre-line;
   text-wrap: balance;
   font: 400 clamp(15px, .76vw, 23px)/1.45 var(--ds-font-sans);
 }
 .ojo-welcome__enter {
+  justify-content: center;
+  margin-top: clamp(10px, .75vw, 22px);
+
   display: inline-flex;
   align-items: center;
   min-height: max(40px, 1.85vw);
@@ -1072,8 +1085,14 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 @media (max-width: 760px), (max-height: 760px) {
   .ojo-welcome__base { bottom: max(24px, 5svh); }
-  .ojo-welcome__headline { font-size: clamp(32px, 10vw, 46px); }
+
   .ojo-welcome__content { min-width: 0; }
+  .ojo-welcome { padding-block: 88px 116px; }
+  .ojo-welcome__enter { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  .ojo-welcome__headline { font-size: clamp(26px, 7.2vw, 34px); }
+  .ojo-welcome__intro { white-space: normal; }
 }
 .ojo-global-topbar .ds-lang-switch {
   font-size: var(--ds-label-size);

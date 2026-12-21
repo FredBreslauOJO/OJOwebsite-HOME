@@ -6,8 +6,7 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   const section = document.createElement('section');
   section.className = 'ojo-welcome';
   section.innerHTML = `
-    <video class="ojo-welcome__video" muted loop playsinline aria-hidden="true"
-      src="./assets/videos/video_homepage.webm"></video>
+
     <div class="ojo-welcome__content" id="welcomeContentRoot">
       <span class="ds-eyebrow"></span>
       <h1 class="ojo-welcome__headline"></h1>
@@ -20,11 +19,6 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
       <span role="status"></span>
     </div>`;
   container.appendChild(section);
-  const video = section.querySelector('video');
-  video.muted = true;
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    video.play().catch(() => {});
-  }
   const link = section.querySelector('a');
   const path = mobile ? '/experiential' : '/experience';
   link.href = router.resolveHref(path);
@@ -54,7 +48,6 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   const offPreload = eventBus.on('preload:scene01-status', ({ status }) => updateLoader(status));
   const offLang = i18n.onChange(renderCopy);
   return () => {
-    video.pause();
     offPreload();
     offLang();
   };

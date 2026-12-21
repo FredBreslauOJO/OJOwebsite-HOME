@@ -561,7 +561,21 @@ class OpticalPostFXEngine {
     this._updateAmbientTexture();
   }
 
+  showShore(hero) {
+    this.ambientSource = { hero };
+    this.onResize();
+    this.renderCompositeFrame();
+    this.setActive(true);
+  }
+
+  captureShore() {
+    if (!this.ambientSource?.hero) return null;
+    this.renderCompositeFrame();
+    return this.masterRenderer.domElement;
+  }
+
   clearAmbientSource() {
+    this.ambientSource?.hero?.leaveShore();
     this.ambientSource = null;
   }
 
@@ -696,6 +710,7 @@ class OpticalPostFXEngine {
 
   onResize() {
     if (!this.masterRenderer) return;
+    this.ambientSource?.hero?.showShore();
     const w = Math.max(2, window.innerWidth);
     const h = Math.max(2, window.innerHeight);
     const dpr = getEffectiveDpr();
@@ -898,6 +913,7 @@ class OpticalPostFXEngine {
     this.frameRequest = requestAnimationFrame(() => this.renderLoop());
 
     const now = performance.now();
+    if (this.ambientSource?.hero && !this.isTransitioning && now - this.lastFrameTime < 32) return;
     // Keep the full warp cadence, but avoid redrawing a paused preview at 120 Hz.
     if (isMobileViewport() && !this.isTransitioning && !this.frameMonitor &&
         document.body.classList.contains('has-interlude') && now - this.lastFrameTime < 32) return;
@@ -954,6 +970,8 @@ class OpticalPostFXEngine {
 
     if (this.isTransitioning && this.customFromTex) {
       fromTexObj = this.customFromTex;
+    } else if (this.ambientSource?.hero) {
+      fromMeta = this.renderStageToTarget('hero', this.rtFrom);
     } else if (this.ambientSource) {
       this._updateAmbientTexture();
       fromTexObj = this.ambientTexture || this.rtFrom.texture;
@@ -989,7 +1007,7 @@ class OpticalPostFXEngine {
         (preset?.band ?? 9.5) / 100
       );
     };
-    setLens(cu.lensFrom, fromMeta.camera, this.activeStageId);
+    setLens(cu.lensFrom, fromMeta.camera, this.ambientSource?.hero ? 'hero' : this.activeStageId);
     setLens(cu.lensTo, toMeta.camera, this.targetStageId);
     cu.tFrom.value = fromTexObj;
     cu.tTo.value = this.isTransitioning && (this.customToTex || toMeta.camera) ? toTexObj : fromTexObj;

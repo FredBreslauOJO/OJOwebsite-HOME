@@ -231,7 +231,7 @@ function mountInstitutionalRouteDOM(route) {
       eventBus,
       getPreloadState: () => scene01PreloadState,
     });
-    if (!window.matchMedia('(pointer: coarse), (max-width: 860px)').matches) schedulePriority1Scene01Warmup();
+    schedulePriority1Scene01Warmup();
   } else if (isPortfolio && lazyModules.portfolio) {
     const initialSlug = route.name === 'case-detail' ? route.params.slug : null;
     document.title = initialSlug
@@ -296,7 +296,7 @@ function syncExperienceTheme(manager) {
 }
 
 function schedulePriority1Scene01Warmup() {
-  if (scene01PreloadState !== 'idle') return;
+  if (scene01PreloadState === 'warming') return;
 
   const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   if (conn?.saveData || ['slow-2g', '2g', '3g'].includes(conn?.effectiveType)) {
@@ -310,13 +310,20 @@ function schedulePriority1Scene01Warmup() {
 
   const runWarmup = async () => {
     try {
-      await getOpticalModules();
+      const { opticalEngine } = await getOpticalModules();
       if (router.current.name !== 'index' && router.current.name !== 'experience') {
         scene01PreloadState = 'idle';
         return;
       }
       const manager = await getExperienceManager();
       await manager.prepareScene01();
+      while (routeTransitionLock && router.current.name === 'index') {
+        await new Promise(requestAnimationFrame);
+      }
+      if (router.current.name === 'index' && document.body.classList.contains('is-welcome-route')) {
+        opticalEngine.showShore(manager.instances.get('hero'));
+        document.body.classList.add('has-ambient-webgl');
+      }
       scene01PreloadState = 'ready';
       eventBus.emit('preload:scene01-status', { status: 'ready' });
     } catch (err) {
@@ -472,7 +479,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
       loadingScreen.hide();
 
-      const fromTex = captureElementToTexture(viewSlot);
+      const fromTex = captureElementToTexture(viewSlot, opticalEngine.captureShore());
       const outTargets = getInstitutionalZTargets();
 
       playTransitionSound();
@@ -482,7 +489,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       opticalEngine.onResize();
       opticalEngine.setActive(true);
 
-      await manager.activate();
+      await manager.activate({ fromHome: document.body.classList.contains('is-welcome-route') });
 
       const expTextItems = Array.from(document.querySelectorAll('#ui-root .ojo-z-item'));
       const expCaseCard = document.getElementById('ojoCaseCard');
@@ -633,7 +640,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     }
 
     // CASO C: ENTRE INTRO, PORTFÓLIO (/work), INSTITUCIONAIS E LPs DE CAMPANHA
-    const fromTex = captureElementToTexture(viewSlot);
+    const fromTex = captureElementToTexture(viewSlot, opticalEngine.captureShore());
     const outTargets = getInstitutionalZTargets();
     const direction = route.name === 'index' ? -1 : 1;
 

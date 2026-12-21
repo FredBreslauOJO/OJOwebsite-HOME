@@ -388,8 +388,12 @@ class HyperbodyExperienceManager {
     );
   }
 
-  async activate() {
+  async activate({ fromHome = false } = {}) {
     await this.prepareScene01();
+    if (fromHome && this.activeStage.index !== 0) {
+      document.getElementById(this.activeStage.domId)?.classList.remove('is-active', 'is-running');
+      this.activeStage = STAGE_MANIFEST[0];
+    }
     this.isActive = true;
 
     const currentEl = document.getElementById(this.activeStage.domId);

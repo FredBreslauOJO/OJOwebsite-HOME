@@ -319,6 +319,22 @@ export function createHeroExperience(arg1, arg2) {
     update: () => stepScene(performance.now(), true),
     render: () => renderer.render(scene, camera),
     preview() { this.update(); },
+    // Keep the primary camera identity for splat sorting and planar reflections.
+    showShore() {
+      rigGroup.visible = false;
+      camera.aspect = innerWidth / Math.max(1, innerHeight);
+      camera.fov = camera.aspect < 1 ? 46 : 32;
+      camera.position.set(1.2, -.21, 2.35);
+      camera.lookAt(-1.34, -1.04, -2.1);
+      camera.userData.focusTarget = new THREE.Vector3(-1.34, -1.04, -2.1);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+    },
+    leaveShore() {
+      rigGroup.visible = true;
+      onResize();
+      this.update();
+    },
     resume() {
       running = true;
       onResize();
