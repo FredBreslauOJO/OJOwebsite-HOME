@@ -1809,12 +1809,24 @@ body:not(.show-legacy-hud) .exp-hud {
   visibility: hidden !important;
 }
 
+:root {
+  --hud-bottom: calc(100dvh - (var(--vh-rows, 45) - 2) * var(--u, 1.25vw));
+  --cam-width: calc(11 * var(--u, 1.25vw));
+  --cam-height: calc(6 * var(--u, 1.25vw));
+  --cam-right: calc(4 * var(--u, 1.25vw));
+}
+@media (max-width: 1679px) {
+  :root { --cam-width: calc(15 * var(--u)); --cam-height: calc(8 * var(--u)); }
+}
+@media (max-width: 1199px) {
+  :root { --cam-width: calc(19 * var(--u)); --cam-height: calc(11 * var(--u)); }
+}
 .shared-cam-pip {
   position: fixed;
-  left: calc(65 * var(--u, 1.25vw));
-  top: calc((var(--vh-rows, 45) - 8) * var(--u, 1.25vw));
-  width: calc(11 * var(--u, 1.25vw));
-  height: calc(6 * var(--u, 1.25vw));
+  right: var(--cam-right);
+  bottom: var(--hud-bottom);
+  width: var(--cam-width);
+  height: var(--cam-height);
   z-index: 95;
   opacity: 0;
   pointer-events: none;
@@ -1859,6 +1871,7 @@ body:not(.show-legacy-hud) .exp-hud {
 }
 
 .shared-cam-frame {
+  box-sizing: border-box;
   position: relative;
   z-index: 2;
   width: 100%;
@@ -1882,8 +1895,8 @@ body:not(.show-legacy-hud) .exp-hud {
 
 .cam-tag {
   position: absolute;
-  top: calc(0.35 * var(--u, 7px));
-  left: calc(0.35 * var(--u, 7px));
+  top: calc(.5 * var(--u, 7px));
+  left: calc(.5 * var(--u, 7px));
   height: calc(1 * var(--u, 18px));
   line-height: calc(1 * var(--u, 18px));
   padding: 0 calc(0.5 * var(--u, 9px));

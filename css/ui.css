@@ -203,7 +203,7 @@
 #sec-concept .aug-hud-wrap, #ojoLiveMetric.aug-hud-wrap {
   position: absolute;
   left: 50%;
-  bottom: clamp(18px, calc(2.1 * var(--u, 1.25vw)), 36px);
+  bottom: var(--hud-bottom);
   transform: translateX(-50%);
   z-index: 26;
   display: flex;
@@ -310,8 +310,7 @@
   letter-spacing: 0.12em;
   color: #f3f0ea;
 }
-:is(#sec-concept, #ojoLiveMetric) .aug-reset-btn,
-:is(#sec-concept, #ojoLiveMetric) .aug-next-act-btn {
+:is(#sec-concept, #ojoLiveMetric) .aug-reset-btn {
   height: 28px;
   border-radius: 999px;
   border: 1px solid rgba(243, 240, 234, 0.18);
@@ -328,28 +327,7 @@
   color: #ffffff;
   border-color: rgba(243, 240, 234, 0.5);
 }
-:is(#sec-concept, #ojoLiveMetric) .aug-next-act-btn {
-  border-color: rgba(229, 169, 112, 0.65);
-  background: rgba(229, 169, 112, 0.16);
-  color: #f5c99b;
-  display: none;
-}
-:is(#sec-concept, #ojoLiveMetric) .aug-next-act-btn.is-visible {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-:is(#sec-concept, #ojoLiveMetric) .aug-next-act-btn:hover {
-  background: #e5a970;
-  color: #090b10;
-}
 @media (max-width: 1220px) {
-  #sec-concept .aug-hud-wrap, #ojoLiveMetric.aug-hud-wrap {
-    left: auto;
-    right: calc(7 * var(--u, 1.25vw));
-    transform: none;
-    align-items: flex-end;
-  }
   :is(#sec-concept, #ojoLiveMetric) .aug-stage-name {
     display: none;
   }
@@ -1434,8 +1412,8 @@
 }
 #ojoActions {
   position: fixed;
-  bottom: max(64px, 3 * var(--u));
-  right: max(162px, var(--ds-page-margin-x));
+  bottom: var(--hud-bottom);
+  right: var(--cam-right);
   display: grid;
   justify-items: end;
   gap: 12px;
@@ -1473,7 +1451,38 @@ body:has(#btnFaceCam:disabled) #ojoActions[data-chapter="face"] .ojo-cta-group {
 
 /* Reserve the eight grid rows used by the webcam and its bottom margin. */
 body:has(#sharedCamBox.visible) #ojoActions:is([data-chapter="face"], [data-chapter="hand"]) {
-  bottom: calc(100dvh - (var(--vh-rows, 45) - 8) * var(--u, 1.25vw) + 20px);
+  bottom: calc(var(--hud-bottom) + var(--cam-height) + var(--u));
+}
+#ojoActions:is([data-chapter="face"], [data-chapter="hand"]) .ojo-sub-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--u);
+  width: var(--cam-width);
+}
+#ojoActions:is([data-chapter="face"], [data-chapter="hand"]) .ojo-pill-btn {
+  width: 100%;
+  min-width: 0;
+  padding-inline: calc(.4 * var(--u));
+  height: max(32px, 2 * var(--u));
+  background: rgba(8, 9, 12, .42);
+  letter-spacing: .06em;
+  text-align: center;
+  text-overflow: ellipsis;
+  color: white;
+  color-scheme: dark;
+}
+.ojo-camera-picker { min-width: 0; }
+.ojo-camera-picker small {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  color: white;
+  background: #121214;
+}
+.ojo-camera-picker option { background: #121214; color: white; }
+#ojoActions .ojo-pill-btn:is(:hover, :focus-visible) {
+  border-color: var(--ds-palette-amber);
 }
 
 /* Avoid compositing live glass panels behind an opaque chapter card. */
@@ -1501,7 +1510,6 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoActions .ojo-pill-btn { min-height: 42px; padding-inline: 12px; text-align: center; }
   #ojoUiShell #ojoActions[data-chapter="token"] { bottom: calc(20px + env(safe-area-inset-bottom)); }
   #ojoUiShell #ojoActions[data-chapter="token"] ~ #ojoLiveMetric { display: none; }
-  #ojoUiShell #ojoActions[data-chapter="hand"] #ojoSubActions button[data-action="#btnHandCalib"] { display:none; }
   #sec-concept .aug-hud-wrap, #ojoUiShell #ojoLiveMetric.aug-hud-wrap {
     left: 50%; right: auto; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     align-items: center; text-align: center; max-width: 96vw; gap: 6px;
@@ -1509,8 +1517,13 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoLiveMetric .metric-stack { align-items: center; }
   #ojoLiveMetric .aug-hint-caption { text-align: center; }
   #camOwnerBadge { display: none; }
+  #ojoUiShell #ojoActions:is([data-chapter="face"],[data-chapter="hand"]) .ojo-sub-actions {
+    width: min(calc(72 * var(--u)), 400px);
+    gap: calc(2 * var(--u));
+  }
   #sharedCamBox.shared-cam-pip {
-    top: calc(70px + env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
+    bottom: auto; right: auto;
+    top: calc(70px + env(safe-area-inset-top)); left: max(calc(4 * var(--u)), env(safe-area-inset-left));
     width: min(118px, 28vw); height: auto; aspect-ratio: 16/9;
   }
   #sec-face, #sec-hand, #sec-marionette, #sec-concept { touch-action: none; }

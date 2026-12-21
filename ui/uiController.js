@@ -1,3 +1,4 @@
+import { createCameraPicker } from './cameraControls.js';
 import { gsap } from 'gsap';
 import { UI_CHAPTERS, resolveLocalizedChapter } from './uiConfig.js';
 import { mountCurvedScrollbar } from './curvedScrollbar.js';
@@ -125,6 +126,7 @@ export function initUI({ eventBus, i18n }) {
   const metricFill = metricEl.querySelector('.aug-progress-fill');
   const metricValue = metricEl.querySelector('.aug-progress-pct');
   const ctaBtn = document.getElementById('ojoPrimaryCta');
+  const cameraPicker = createCameraPicker();
   const ctaLabel = document.getElementById('ojoCtaLabel');
   const subActionsEl = document.getElementById('ojoSubActions');
 
@@ -438,7 +440,7 @@ export function initUI({ eventBus, i18n }) {
 
     if (!entry) setCopy(ch);
     const actions = document.getElementById('ojoActions');
-    actions.hidden = ['hero', 'concept', 'footer'].includes(ch.id);
+    actions.hidden = ['hero', 'concept', 'archive', 'footer'].includes(ch.id);
     ctaBtn.parentElement.hidden = ['marionette', 'archive'].includes(ch.id);
     actions.dataset.chapter = ch.id;
     const compactToken = ch.id === 'token' && compact.matches;
@@ -446,49 +448,34 @@ export function initUI({ eventBus, i18n }) {
     ctaLabel.textContent = compactToken ? (pt ? 'Baixar STL' : 'Download STL') : ch.ctaLabel;
 
     subActionsEl.innerHTML = '';
-    if (ch.id === 'archive') {
-      const isPt = String(i18n.lang || i18n.locale || 'pt-BR').toLowerCase().startsWith('pt');
-      const skipBtn = document.createElement('button');
-      skipBtn.type = 'button';
-      skipBtn.className = 'ojo-pill-btn';
-      skipBtn.textContent = isPt ? 'Pular ato' : 'Skip this act';
-      skipBtn.addEventListener('click', () => {
+    const usesCamera = ch.id === 'face' || ch.id === 'hand';
+    cameraPicker.setActive(usesCamera, pt);
+    if (usesCamera) subActionsEl.appendChild(cameraPicker.element);
+    (ch.secondaryActions || []).forEach((act) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ojo-pill-btn';
+      b.dataset.action = act.proxy;
+      b.textContent = compactToken
+        ? (act.proxy === '#btnExportGLB' ? (pt ? 'Baixar GLB' : 'Download GLB') : (pt ? 'Outra variação' : 'New variation'))
+        : act.label;
+      b.addEventListener('click', () => {
         playSliderClickSound();
-        advanceToNextStage();
+        document.querySelector(act.proxy)?.click();
       });
-      subActionsEl.appendChild(skipBtn);
-    } else {
-      (ch.secondaryActions || []).forEach((act) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'ojo-pill-btn';
-        b.dataset.action = act.proxy;
-        b.textContent = compactToken
-          ? (act.proxy === '#btnExportGLB' ? (pt ? 'Baixar GLB' : 'Download GLB') : (pt ? 'Outra variação' : 'New variation'))
-          : act.label;
-        b.addEventListener('click', () => {
-          playSliderClickSound();
-          const targetEl = document.querySelector(act.proxy);
-          if (targetEl) {
-            targetEl.click();
-          } else {
-            advanceToNextStage();
-          }
-        });
-        subActionsEl.appendChild(b);
+      subActionsEl.appendChild(b);
+    });
+    if (ch.id === 'token') {
+      const replay = document.createElement('button');
+      replay.type = 'button';
+      replay.id = 'ojoReplay';
+      replay.className = 'ojo-pill-btn';
+      replay.textContent = pt ? 'Jogar de novo' : 'Play again';
+      replay.addEventListener('click', () => {
+        playSliderClickSound();
+        eventBus.emit('ui:navigate', { index: 0 });
       });
-      if (ch.id === 'token') {
-        const replay = document.createElement('button');
-        replay.type = 'button';
-        replay.id = 'ojoReplay';
-        replay.className = 'ojo-pill-btn';
-        replay.textContent = pt ? 'Jogar de novo' : 'Play again';
-        replay.addEventListener('click', () => {
-          playSliderClickSound();
-          eventBus.emit('ui:navigate', { index: 0 });
-        });
-        subActionsEl.appendChild(replay);
-      }
+      subActionsEl.appendChild(replay);
     }
 
     metricCaption.textContent = ch.metricHint || '';

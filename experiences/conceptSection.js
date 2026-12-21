@@ -1533,9 +1533,6 @@ export function createConceptExperience(arg1, arg2) {
           <span class="aug-progress-pct" id="augProgressPct">0%</span>
         </div>
         <button type="button" class="aug-reset-btn" id="augResetBtn" title="${pt ? 'Limpar crescimento' : 'Reset growth'}">↺</button>
-        <button type="button" class="aug-next-act-btn" id="augNextActBtn">
-          <span>${pt ? 'ATO 03 →' : 'ACT 03 →'}</span>
-        </button>
       </div>
     `;
 
@@ -1555,13 +1552,6 @@ export function createConceptExperience(arg1, arg2) {
       audio.unlock();
       playSliderClickSound();
       resetAllPaintedGrowth();
-    });
-
-    const nextActBtn = hudWrap.querySelector('#augNextActBtn');
-    nextActBtn?.addEventListener('pointerenter', () => playSliderHoverSound());
-    nextActBtn?.addEventListener('click', () => {
-      playSliderClickSound();
-      advanceAfterGarden();
     });
 
     updateHudDOM();
@@ -1600,8 +1590,6 @@ export function createConceptExperience(arg1, arg2) {
     if (fillEl) fillEl.style.width = `${pct}%`;
     if (pctEl) pctEl.textContent = `${pct}%`;
 
-    const nextBtn = hudWrap.querySelector('#augNextActBtn');
-    nextBtn?.classList.toggle('is-visible', allDone);
   }
 
   function resetAllPaintedGrowth() {

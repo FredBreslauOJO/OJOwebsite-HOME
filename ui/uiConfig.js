@@ -42,7 +42,6 @@ export const UI_CHAPTERS = [
     ctaAction: 'proxy:#btnFaceCam',
     secondaryActions: [
       { i18nKey: 'chapters.c03.secCalib', proxy: '#btnFaceCalib' },
-      { i18nKey: 'chapters.c03.secSkip', proxy: '#btnFaceSkip' },
     ],
     liveMetricSelector: '#faceSyncPct',
     metricMax: 100,
@@ -65,7 +64,6 @@ export const UI_CHAPTERS = [
     ctaAction: 'proxy:#btnHandCam',
     secondaryActions: [
       { i18nKey: 'chapters.c04.secCalib', proxy: '#btnHandCalib' },
-      { i18nKey: 'chapters.c04.secSkip', proxy: '#btnHandSkip' },
     ],
     liveMetricSelector: '#handAlignedCount',
     metricMax: 3,
@@ -87,7 +85,6 @@ export const UI_CHAPTERS = [
     theme: 'dark',
     ctaAction: 'proxy:#btnMarAudio',
     secondaryActions: [
-      { i18nKey: 'chapters.c05.secForce', proxy: '#btnMarForce' },
       { i18nKey: 'chapters.c05.secReset', proxy: '#btnMarReset' },
     ],
     liveMetricSelector: '#marRuptureNum',

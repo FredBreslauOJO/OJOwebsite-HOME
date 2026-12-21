@@ -17,7 +17,6 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       <div class="exp-actions">
         <button class="primary-btn" id="btnFaceCam">Ativar Câmera</button>
         <button id="btnFaceCalib" disabled>Calibrar Olhar (Espaço)</button>
-        <button class="ghost-btn" id="btnFaceSkip">Avançar ↓</button>
       </div>
     </div>
   `;
@@ -371,7 +370,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       syncPctEl.dataset.hintKey = getActiveHintKey();
       btnCam.textContent = 'Câmera Ativa';
       btnCalib.disabled = false;
-      if (running) cameraManager.showPreview('Ato II · Rosto');
+      if (running) cameraManager.showPreview('Ato 03 · Sincronicidade');
       statusText.textContent = 'Mova o pescoço, olhe para os lados e abra a boca para chegar a 100%.';
     } catch (err) {
       statusText.textContent = `Erro na câmera: ${err.message}`;
@@ -395,10 +394,6 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     }
   });
 
-  container.querySelector('#btnFaceSkip').addEventListener('click', () => {
-    telemetry.updateMetrics({ faceCompleted: true });
-    onComplete();
-  });
 
   function resize() {
     const w = container.clientWidth || window.innerWidth;
@@ -483,7 +478,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
         resize();
         clock.getDelta();
         if (cameraManager.stream && !cameraReady) activateFaceTracking();
-        else if (cameraReady) cameraManager.showPreview('Ato II · Rosto');
+        else if (cameraReady) cameraManager.showPreview('Ato 03 · Sincronicidade');
         loop();
       }
     },

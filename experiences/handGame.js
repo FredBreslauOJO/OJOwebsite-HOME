@@ -51,7 +51,6 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       <div class="exp-actions">
         <button class="primary-btn" id="btnHandCam">Ativar Câmera</button>
         <button id="btnHandCalib" disabled>Calibrar Z (Espaço)</button>
-        <button class="ghost-btn" id="btnHandSkip" title="Avançar sem webcam">Pular ↓</button>
       </div>
     </div>
   `;
@@ -486,10 +485,6 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     if (running && e.code === 'Space') neutralPalmSize = latestPalmSize;
   }, options);
 
-  container.querySelector('#btnHandSkip').addEventListener('click', () => {
-    telemetry.updateMetrics({ handCompleted: true });
-    onComplete();
-  });
 
   function resize() {
     const w = container.clientWidth || window.innerWidth;

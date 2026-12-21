@@ -126,7 +126,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       <div class="exp-actions">
         <button id="btnMarAudio">Ouvir a corda</button>
         <button id="btnMarReset" style="display:none">Reiniciar 0/4</button>
-        <button class="ghost-btn" id="btnMarForce">Forçar Ruptura ↓</button>
       </div>
     </div>
   `;
@@ -916,7 +915,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   }
 
   btnReset.addEventListener('click', resetExperienceState);
-  container.querySelector('#btnMarForce').addEventListener('click', registerRupture);
 
   const idealNodes = Array.from({ length: 9 }, () => new THREE.Vector3());
 
