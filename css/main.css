@@ -651,9 +651,8 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   width: 38px;
   height: 38px;
   padding: 0;
-  border: 1px solid var(--topbar-border);
-  border-radius: 50%;
-  background: var(--topbar-pill-bg);
+  border: 0;
+  background: transparent;
   color: var(--topbar-ink);
   align-items: center;
   justify-content: center;

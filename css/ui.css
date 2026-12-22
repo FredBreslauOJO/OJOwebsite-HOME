@@ -1538,7 +1538,8 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
 .mobile-act { display: none; }
 @media (max-width: 860px), (max-width: 1024px) and (max-height: 540px) {
   #ojoGlobalLangSlot .ds-lang-switch { gap: 0; }
-  #ojoGlobalLangSlot .ds-lang-switch__btn { min-width: 44px; min-height: 44px; }
+  #ojoGlobalLangSlot .ds-lang-switch__btn { min-width: 24px; min-height: 44px; padding-inline: 2px; }
+  #ojoGlobalLangSlot .ds-lang-switch__sep { margin: 0; padding: 0; }
   #ojoInterlude .ojo-body { font-size: 13px; letter-spacing: .04em; text-wrap: balance; }
   #ojoInterlude .interlude-guide__label { font-size: 11px; }
   #ojoActions .ojo-pill-btn, #ojoUiShell #ojoActions .ojo-circle-cta,
@@ -1553,5 +1554,7 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoActions[data-chapter="hand"] ~ #ojoLiveMetric .aug-hint-caption {
     font-size: 11px; letter-spacing: .03em; white-space: normal;
   }
-  #ojoUiShell:has(#ojoActions[data-chapter="token"]) .mobile-act { display: none; }
+  body.is-experience-route #ojoUiShell:has(#ojoActions[data-chapter="token"]) .mobile-act { display: none; }
 }
+
+#ojoUiShell #ojoActions[hidden], #ojoActions .ojo-sub-actions:not(:has(> :not([hidden]))) { display: none !important; }

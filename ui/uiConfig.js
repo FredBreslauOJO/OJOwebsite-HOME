@@ -40,9 +40,6 @@ export const UI_CHAPTERS = [
     i18nPrefix: 'chapters.c03',
     theme: 'dark',
     ctaAction: 'proxy:#btnFaceCam',
-    secondaryActions: [
-      { i18nKey: 'chapters.c03.secCalib', proxy: '#btnFaceCalib' },
-    ],
     liveMetricSelector: '#faceSyncPct',
     metricMax: 100,
     liveMetricKey: 'chapters.c03.metric',
@@ -62,9 +59,6 @@ export const UI_CHAPTERS = [
     i18nPrefix: 'chapters.c04',
     theme: 'dark',
     ctaAction: 'proxy:#btnHandCam',
-    secondaryActions: [
-      { i18nKey: 'chapters.c04.secCalib', proxy: '#btnHandCalib' },
-    ],
     liveMetricSelector: '#handAlignedCount',
     metricMax: 3,
     liveMetricKey: 'chapters.c04.metric',
@@ -93,7 +87,6 @@ export const UI_CHAPTERS = [
     ringScale: 1.04,
     guideItems: [
       { type: 'drag', labelKey: 'chapters.c05.guide' },
-      { type: 'orbit', labelKey: 'chapters.c05.guideOrbit' },
     ],
     featuredCase: {
       slug: 'bmw-brand-identity',
@@ -168,7 +161,7 @@ export function resolveLocalizedChapter(rawCh) {
       ...a,
       label: i18n.t(a.i18nKey),
     })),
-    metricHint: rawCh.metricMax ? i18n.t(p + '.metricHint') : '',
+    metricHint: rawCh.metricMax && rawCh.id !== 'hand' ? i18n.t(p + '.metricHint') : '',
     liveMetricTemplate: rawCh.liveMetricKey ? i18n.t(rawCh.liveMetricKey) : '',
     guides: rawCh.hideEditorialHud
       ? []

@@ -107,6 +107,7 @@ export function createPuzzle(scene, meshes, random = Math.random) {
       data.lockedSlot = null;
       data.returnTime = null;
       data.spawnPos.set(homes[homesById[order[i]]], 3.1 + random() * .7, z);
+      data.baseHeight = data.spawnPos.y;
       obj.position.copy(data.spawnPos);
       data.targetPos.copy(data.spawnPos);
       obj.quaternion.copy(data.homeQuat);

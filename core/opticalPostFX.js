@@ -135,6 +135,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   uniform float uCurvature;
   uniform float uZoomFrom;
   uniform float uZoomTo;
+  uniform bool uEdgeAA;
   uniform float uChroma;
   uniform float uDir;
 
@@ -247,6 +248,26 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     return shadow*focus;
   }
 
+  // Smooth along high-contrast edges in the existing composite pass.
+  vec3 filterEdge(sampler2D tex, vec2 uv) {
+    vec2 px = 1.0 / vec2(textureSize(tex, 0));
+    vec3 center = texture2D(tex, uv).rgb;
+    const vec3 weights = vec3(.299, .587, .114);
+    float mid = dot(center, weights);
+    float nw = dot(texture2D(tex, uv - px).rgb, weights);
+    float ne = dot(texture2D(tex, uv + vec2(px.x, -px.y)).rgb, weights);
+    float sw = dot(texture2D(tex, uv + vec2(-px.x, px.y)).rgb, weights);
+    float se = dot(texture2D(tex, uv + px).rgb, weights);
+    float lo = min(mid, min(min(nw,ne), min(sw,se)));
+    float hi = max(mid, max(max(nw,ne), max(sw,se)));
+    if (hi - lo < max(.025, hi * .14)) return center;
+    vec2 dir = vec2(sw + se - nw - ne, nw + sw - ne - se);
+    dir /= max(abs(dir.x), abs(dir.y)) + .001;
+    vec2 delta = dir * px * .85;
+    vec3 along = .5 * (texture2D(tex, uv - delta).rgb + texture2D(tex, uv + delta).rgb);
+    return mix(center, along, .55);
+  }
+
   vec3 sampleScene(
     sampler2D tex,
     sampler2D zTex,
@@ -269,13 +290,18 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     float disp = chroma * (0.0035 + 0.026 * r2);
     vec2 shift = c * disp;
 
-    float r = 0.65 * texture2D(tex, clamp(lUv - shift, 0.001, 0.999)).r
-            + 0.35 * texture2D(tex, clamp(lUv - shift * 0.5, 0.001, 0.999)).r;
-    float g = texture2D(tex, lUv).g;
-    float b = 0.65 * texture2D(tex, clamp(lUv + shift, 0.001, 0.999)).b
-            + 0.35 * texture2D(tex, clamp(lUv + shift * 0.5, 0.001, 0.999)).b;
-
-    vec3 col = max(vec3(0.0), lensBlur(tex,zTex,lUv,lens,vec3(r,g,b))) * exposure;
+    vec3 base;
+    if (uEdgeAA && abs(disp) < .0001) {
+      base = filterEdge(tex, lUv);
+    } else {
+      float r = 0.65 * texture2D(tex, clamp(lUv - shift, 0.001, 0.999)).r
+              + 0.35 * texture2D(tex, clamp(lUv - shift * 0.5, 0.001, 0.999)).r;
+      float g = texture2D(tex, lUv).g;
+      float b = 0.65 * texture2D(tex, clamp(lUv + shift, 0.001, 0.999)).b
+              + 0.35 * texture2D(tex, clamp(lUv + shift * 0.5, 0.001, 0.999)).b;
+      base = vec3(r,g,b);
+    }
+    vec3 col = max(vec3(0.0), lensBlur(tex,zTex,lUv,lens,base)) * exposure;
     if (toneMode == 1) {
       col *= 1.0 - uContactStrength*contactOcclusion(zTex,lUv,invZ,lightRay,lens);
       col = applyACESToneMapping(col);
@@ -495,6 +521,7 @@ class OpticalPostFXEngine {
         uCurvature: { value: OPTICAL_CONFIG.curvature },
         uZoomFrom: { value: 0 },
         uZoomTo: { value: 0 },
+        uEdgeAA: { value: isMobileViewport() },
         uChroma: { value: 0 },
         uDir: { value: 1 },
         uFromToneMap: { value: 0 },
@@ -911,7 +938,7 @@ class OpticalPostFXEngine {
     this.frameWindow = null;
     this.fastWindows = fps > (shore ? 27 : 45) ? (this.fastWindows || 0) + 1 : 0;
     const step = fps < (shore ? 21 : 27) ? -.125 : this.fastWindows >= 2 ? .125 : 0;
-    const next = Math.max(1, Math.min(1.5, mobileDpr + step));
+    const next = Math.max(1.25, Math.min(1.5, mobileDpr + step));
     if (next !== mobileDpr) {
       this.fastWindows = 0;
       mobileDpr = next;
@@ -1049,6 +1076,7 @@ class OpticalPostFXEngine {
     cu.uCurvature.value = OPTICAL_CONFIG.curvature;
     cu.uZoomFrom.value = this.isTransitioning ? this.anim.zoomFrom : 0.0;
     cu.uZoomTo.value = this.isTransitioning ? -OPTICAL_CONFIG.zoomAmount * 0.30 * this.anim.warpNorm : 0.0;
+    cu.uEdgeAA.value = isMobileViewport() && !this.isTransitioning;
     cu.uChroma.value = this.isTransitioning ? this.anim.chromaNorm * OPTICAL_CONFIG.chromaAmount : 0.0;
     cu.uDir.value = this.anim.dir;
 

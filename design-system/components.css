@@ -145,7 +145,7 @@
   gap: 8px;
   min-height: var(--ds-control-height);
   padding: 0 clamp(12px, var(--ds-space-xs), 20px);
-  border-radius: 3px;
+  border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--ds-rule) 72%, transparent);
   background: transparent;
   color: var(--ds-text-primary);
@@ -502,3 +502,4 @@
     letter-spacing: 0.12em;
   }
 }
+button, [role="button"]:not(.ojo-case-thumb), input:is([type="submit"], [type="button"]), a.ds-btn-pill, a.ojo-welcome__enter { border-radius: 999px !important; }

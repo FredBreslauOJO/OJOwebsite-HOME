@@ -548,6 +548,8 @@ export function initUI({ eventBus, i18n }) {
 
   eventBus.on('stage:active', ({ index }) => {
     if (typeof index === 'number') {
+      // Direct route re-entry has no transition timeline to swap the HUD.
+      if (index !== activeChapterIndex) populateChapterDOM(index);
       if (document.body.classList.contains('is-experience-route')) {
         const theme = entry ? 'dark' : UI_CHAPTERS[index]?.theme || 'dark';
         document.body.dataset.cursorTheme = theme;

@@ -513,154 +513,18 @@ function injectCrystalReadingStyles() {
   const st = document.createElement('style');
   st.id = 'ojo-crystal-reading-style';
   st.textContent = `
+
     #sec-token .ojo-crystal-reading {
-      position: absolute;
-      right: clamp(92px, calc(8.8 * var(--u, 1.25vw)), 190px);
-      bottom: clamp(28px, calc(3.8 * var(--u, 1.25vw)), 76px);
-      width: clamp(268px, calc(19.5 * var(--u, 1.25vw)), 356px);
-      z-index: 24;
-      padding: clamp(18px, calc(1.35 * var(--u, 1.25vw)), 24px);
-      border-radius: 12px;
-      background: linear-gradient(160deg, rgba(12, 15, 22, 0.76) 0%, rgba(8, 10, 15, 0.88) 100%);
-      border: 1px solid rgba(243, 240, 234, 0.16);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
-      color: #f3f0ea;
-      pointer-events: auto;
-      transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      position: absolute; z-index: 24; pointer-events: none;
+      top: max(calc(68px + env(safe-area-inset-top)), 10svh);
+      inset-inline: 0; text-align: center; color: white;
+      text-shadow: 0 1px 6px #000b; transition: opacity .3s;
     }
-
-    #sec-token .ojo-crystal-reading.is-refreshing {
-      opacity: 0.55;
-      transform: translateY(4px);
-    }
-
-    #sec-token .ojo-cr-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-
-    #sec-token .ojo-cr-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: var(--ds-font-mono, monospace);
-      font-size: 9px;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--cr-accent, #e5a970);
-    }
-
-    #sec-token .ojo-cr-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--cr-accent, #e5a970);
-      box-shadow: 0 0 10px var(--cr-accent, #e5a970);
-    }
-
-    #sec-token .ojo-cr-hash {
-      font-family: var(--ds-font-mono, monospace);
-      font-size: 9px;
-      letter-spacing: 0.16em;
-      color: rgba(243, 240, 234, 0.45);
-    }
-
-    #sec-token .ojo-cr-title {
-      margin: 0 0 10px;
-      font-family: var(--ds-font-display, serif);
-      font-weight: 400;
-      font-size: clamp(20px, calc(1.42 * var(--u, 1.25vw)), 26px);
-      line-height: 1.15;
-      letter-spacing: 0.015em;
-      color: #ffffff;
-    }
-
+    #sec-token .ojo-crystal-reading.is-refreshing { opacity: .55; }
+    #sec-token .ojo-cr-title { margin: 0; font: 400 clamp(20px, 2vw, 38px)/1.15 var(--ds-font-display); }
     #sec-token .ojo-cr-narrative {
-      margin: 0 0 16px;
-      font-family: var(--ds-font-sans, sans-serif);
-      font-size: clamp(12px, calc(0.72 * var(--u, 1.25vw)), 13.5px);
-      line-height: 1.58;
-      color: rgba(243, 240, 234, 0.78);
-    }
-
-    #sec-token .ojo-cr-traits {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px 12px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(243, 240, 234, 0.11);
-    }
-
-    #sec-token .ojo-cr-trait {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    #sec-token .ojo-cr-trait small {
-      font-family: var(--ds-font-mono, monospace);
-      font-size: 8px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: rgba(243, 240, 234, 0.44);
-    }
-
-    #sec-token .ojo-cr-trait strong {
-      font-family: var(--ds-font-sans, sans-serif);
-      font-weight: 500;
-      font-size: 11.5px;
-      line-height: 1.3;
-      color: rgba(243, 240, 234, 0.94);
-    }
-
-    #sec-token .ojo-cr-footer {
-      margin-top: 14px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(243, 240, 234, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    #sec-token .ojo-cr-resim {
-      padding: 0;
-      background: none;
-      border: none;
-      font-family: var(--ds-font-mono, monospace);
-      font-size: 8.5px;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: rgba(243, 240, 234, 0.62);
-      transition: color 0.22s ease;
-    }
-
-    #sec-token .ojo-cr-resim:hover {
-      color: #ffffff;
-    }
-
-    @media (max-width: 1100px) and (min-width: 861px) {
-      #sec-token .ojo-crystal-reading {
-        top: clamp(78px, 11vh, 108px);
-        bottom: auto;
-        right: clamp(72px, 8vw, 130px);
-        width: 270px;
-      }
-    }
-
-    @media (max-width: 860px), (max-width: 1024px) and (max-height: 540px) {
-      #sec-token .ojo-crystal-reading {
-        top: calc(68px + env(safe-area-inset-top)); bottom: auto;
-        inset-inline: 0; margin-inline: auto; width: fit-content; max-width: 88vw;
-        padding: 7px 16px; text-align: center; border-radius: 20px; pointer-events: none;
-      }
-      #sec-token .ojo-crystal-reading > :not(.ojo-cr-title) { display: none; }
-      #sec-token .ojo-cr-title { font-size: 16px; margin: 0; line-height: 1.2; }
+      margin: 6px 0 0; font: 400 clamp(10px, .75vw, 14px)/1.4 var(--ds-font-mono);
+      text-transform: uppercase; letter-spacing: .07em;
     }
   `;
   document.head.appendChild(st);
@@ -806,38 +670,12 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     const copy = isPortuguese() ? dna.reading.pt : dna.reading.en;
     const mineral = dna.mineral || MINERAL_FAMILIES['glacial-sapphire'];
 
-    readingEl.style.setProperty('--cr-accent', mineral.coreCol);
-
-    const traitsHtml = copy.traits
-      .map(
-        (tr) => `
-          <div class="ojo-cr-trait">
-            <small>${tr.label}</small>
-            <strong>${tr.value}</strong>
-          </div>
-        `
-      )
-      .join('');
-
+    const mineralName = isPortuguese() ? mineral.namePt : mineral.nameEn;
+    const points = isPortuguese() ? 'pontas' : 'spires';
     readingEl.innerHTML = `
-      <div class="ojo-cr-header">
-        <span class="ojo-cr-kicker">
-          <span class="ojo-cr-dot" aria-hidden="true"></span>
-          <span>${copy.kicker}</span>
-        </span>
-        <span class="ojo-cr-hash">#${dna.tokenCode}</span>
-      </div>
       <h3 class="ojo-cr-title">${copy.title}</h3>
-      <p class="ojo-cr-narrative">${copy.narrative}</p>
-      <div class="ojo-cr-traits">
-        ${traitsHtml}
-      </div>
-      <div class="ojo-cr-footer">
-        <button type="button" class="ojo-cr-resim" id="btnReadingResim">${copy.reSimLabel}</button>
-      </div>
+      <p class="ojo-cr-narrative">${mineralName} &middot; ${dna.pointCount} ${points}</p>
     `;
-
-    readingEl.querySelector('#btnReadingResim')?.addEventListener('click', triggerVariationSimulation);
   }
 
   function rebuildCrystal(dna) {

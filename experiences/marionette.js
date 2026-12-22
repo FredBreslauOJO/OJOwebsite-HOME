@@ -320,7 +320,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   controls.addEventListener('end', () => { manualOrbit = false; });
   camera.userData.focusTarget = controls.target;
   controls.target.set(0, 0, 0);
-  controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
+  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: null, RIGHT: null };
 
   let charPelvisRestLocalY = 1.65;
   const characterHolder = new THREE.Group();
@@ -1626,6 +1626,9 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     raycaster.setFromCamera(pointer, camera);
     const hits = pickHotspots();
     if (hits.length > 0) {
+      // Claim the light before OrbitControls sees the press on the canvas.
+      e.stopPropagation();
+      container.setPointerCapture(e.pointerId);
       const id = hits[0].object.userData.hotspotId;
       stiffness = .8 + response() * .43;
       responseGain = .76 + response() * .46;
@@ -1674,7 +1677,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     }
   };
 
-  container.addEventListener('pointerdown', onPointerDown);
+  container.addEventListener('pointerdown', onPointerDown, true);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('pointercancel', onPointerUp);
@@ -1764,7 +1767,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       releaseStage();
       destroyed = true;
       running = false;
-      container.removeEventListener('pointerdown', onPointerDown);
+      container.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);

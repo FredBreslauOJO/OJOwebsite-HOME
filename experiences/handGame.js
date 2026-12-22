@@ -498,6 +498,16 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     const h = container.clientHeight || window.innerHeight;
     const isPortrait = h > w;
     camera.aspect = w / h;
+    // Keep the same random layout through rotation without moving held or solved pieces.
+    const lift = isPortrait && w <= 860 ? Math.min(2.5, (h / w - 1) * 3) : 0;
+    for (const obj of grabbables) {
+      const data = obj.userData;
+      data.spawnPos.y = data.baseHeight + lift;
+      if (!data.lockedSlot && pinchState.grabbedObject !== obj && data.returnTime == null) {
+        data.targetPos.y = data.spawnPos.y;
+        if (!running) obj.position.y = data.spawnPos.y;
+      }
+    }
     const baseFov = THREE.MathUtils.radToDeg(2 * Math.atan(11 / (Math.max(0.55, camera.aspect) * 25)));
     camera.fov = isPortrait
       ? Math.max(46, THREE.MathUtils.radToDeg(2 * Math.atan(8.9 / (camera.aspect * 29))))
