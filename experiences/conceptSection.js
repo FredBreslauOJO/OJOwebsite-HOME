@@ -314,7 +314,7 @@ function buildFiligreeTendrilGeometry() {
 const focusParts = [
   ['Torso', 'Abdomen'], ['Hand_R', 'LowerArm_R'], ['Head_2'],
   ['UpperArm_R'], ['UpperLeg_R', 'LowerLeg_R'], ['UpperLeg_L', 'LowerLeg_L'],
-  ['Foot_R'], ['Foot_L'],
+  ['Foot_R'], ['Foot_L'], ['LowerArm_L'], ['UpperArm_L'],
 ];
 
 function floatingPose(character, rig) {
@@ -718,7 +718,7 @@ function buildZoneGrowthLayers(surfaceInfo, materials, random) {
   pushTendrils(1, 240, 0.016, 0.046, 0.15);
   pushTendrils(2, 118, 0.015, 0.048, 0.45);
 
-  // Decorative zones only unfold at the full-body reveal. Give one leg
+  // Give one leg
   // a stronger silhouette, with smaller accents around each foot.
   const count = (min, max) => min + Math.floor(random() * (max - min + 1));
   const leadLeg = random() < .5 ? 4 : 5;
@@ -735,6 +735,17 @@ function buildZoneGrowthLayers(surfaceInfo, materials, random) {
   for (const zone of [6, 7]) {
     pushCrystalClusters(zone, count(2, 3), 2, .007, .019 + random() * .009, .16);
     pushFlowers(zone, count(3, 5), .014, .027);
+  }
+
+  // Sample both arms, keeping the extra buds out of the hand painting score.
+  for (const zone of [8, 9, 1]) {
+    const firstShard = crystalSpecs.length, firstBloom = flowerSpecs.length;
+    pushCrystalClusters(zone, count(3, 5), 2, .006, .022, .18);
+    pushFlowers(zone, count(7, 10), .009, .021);
+    if (zone === 1) {
+      for (let i = firstShard; i < crystalSpecs.length; i++) crystalSpecs[i].zone = 10;
+      for (let i = firstBloom; i < flowerSpecs.length; i++) flowerSpecs[i].zone = 10;
+    }
   }
 
   return {
@@ -1953,6 +1964,7 @@ export function createConceptExperience(arg1, arg2) {
 
     if (instLayers) {
       const shimmerDecay = Math.exp(-rawDt * 5.5);
+      const painted = zoneProgress[0] + zoneProgress[1] + zoneProgress[2];
 
       for (const lay of [instLayers.crystals, instLayers.flowers, instLayers.tendrils]) {
         const targets = lay.targetReveal;
@@ -1963,9 +1975,15 @@ export function createConceptExperience(arg1, arg2) {
         let dirty = false;
 
         for (let i = 0; i < n; i++) {
-          if (finale && lay.instanceZone[i] >= 3) {
-            const delay = 0.10 + 0.06 * (lay.instanceZone[i] - 3) + 0.19 * (i % 11) / 10;
-            targets[i] = 0.82 * THREE.MathUtils.smoothstep(drift, delay, delay + 0.38);
+          const zone = lay.instanceZone[i];
+          if (zone >= 3 && lay !== instLayers.tendrils) {
+            const seed = lay.originalMeta[i * 4];
+            const start = .015 + seed * (zone >= 8 ? 1.25 : 3.9);
+            targets[i] = Math.max(targets[i], .68 * THREE.MathUtils.smoothstep(painted, start, start + .15));
+          }
+          if (finale && zone >= 3) {
+            const delay = 0.10 + 0.06 * (Math.min(zone, 7) - 3) + 0.19 * (i % 11) / 10;
+            targets[i] = Math.max(targets[i], 0.82 * THREE.MathUtils.smoothstep(drift, delay, delay + 0.38));
           }
           const tgt = targets[i];
           const cur = state[i * 2];
