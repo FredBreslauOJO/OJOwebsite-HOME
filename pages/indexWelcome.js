@@ -76,6 +76,44 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
     content.inert = true;
     frame = requestAnimationFrame(animate);
   }
+  // Wait for the fade and for any wheel momentum from loading to stop.
+  let touch, wheelDistance = 0, lastWheel = -Infinity, blockedWheel = false;
+  const canEnter = e => !content.inert && !e.defaultPrevented &&
+    (!loader.isConnected || getComputedStyle(loader).visibility === 'hidden') &&
+    !e.target.closest('a,button,input,select,textarea,[contenteditable]') &&
+    !document.body.matches('.is-route-transitioning,.ojo-debug-open') &&
+    !document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])') &&
+    (window.visualViewport?.scale ?? 1) === 1 &&
+    section.getBoundingClientRect().bottom <= innerHeight + 2;
+  function wheel(e) {
+    const fresh = e.timeStamp - lastWheel > 180;
+    lastWheel = e.timeStamp;
+    if (fresh) { wheelDistance = 0; blockedWheel = false; }
+    if (!canEnter(e) || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey ||
+        Math.abs(e.deltaX) >= Math.abs(e.deltaY)) blockedWheel = true;
+    if (blockedWheel) return;
+    wheelDistance = Math.max(0, wheelDistance + e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1));
+    if (wheelDistance >= 40) {
+      blockedWheel = true;
+      links[0].click();
+    }
+  }
+  function begin(e) {
+    touch = e.touches.length === 1 && canEnter(e) ? e.touches[0] : null;
+  }
+  function cancel() { touch = null; }
+  function end(e) {
+    const from = touch;
+    cancel();
+    if (!from || e.touches.length || !canEnter(e)) return;
+    const to = e.changedTouches[0];
+    const up = from.clientY - to.clientY;
+    if (up >= 46 && up > 1.4 * Math.abs(to.clientX - from.clientX)) links[0].click();
+  }
+  const gestures = { wheel, touchstart: begin, touchend: end, touchcancel: cancel };
+  for (const [type, handler] of Object.entries(gestures))
+    section.addEventListener(type, handler, { passive: true });
+
   function renderCopy() {
     section.querySelector('.welcome-studio').textContent = i18n.t('welcome.eyebrow');
     section.querySelector('img').alt = i18n.t('welcome.headline');
@@ -86,6 +124,7 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   renderCopy();
   const offLang = i18n.onChange(renderCopy);
   return () => {
+    for (const [type, handler] of Object.entries(gestures)) section.removeEventListener(type, handler);
     cancelAnimationFrame(frame);
     offPhase();
     offPreload();

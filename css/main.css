@@ -1034,7 +1034,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   inset: auto 5vw 10svh;
   font: 400 clamp(10px,.53vw,16px)/1.4 var(--ds-font-mono);
 }
-.ojo-welcome__base::before, .welcome-wave::before {
+.ojo-welcome__base::before {
   content: '';
   position: absolute;
   inset: auto 0 3em;
@@ -1053,8 +1053,10 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 .welcome-loader.is-done { visibility: hidden; opacity: 0; pointer-events: none; }
 .welcome-wave { top: 50%; bottom: auto; text-transform: uppercase; }
-.welcome-wave::before { bottom: -.6em; }
 .welcome-wave svg {
+  --wave-fade: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: var(--wave-fade);
+  mask-image: var(--wave-fade);
   position: absolute;
   bottom: -11.54%;
   left: 2.5vw;

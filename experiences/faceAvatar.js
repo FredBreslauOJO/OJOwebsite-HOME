@@ -330,12 +330,13 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   let faceSeed = telemetry.sessionSeed;
   let running = false;
   // Use the same directional progress as tracking. Sideways drags also tilt the head.
-  let drag = null;
+  let drag = null, heldPose = null;
   const touchEvents = new AbortController();
   const options = { signal: touchEvents.signal, capture: true };
   window.addEventListener('pointerdown', e => {
-    if (!running || flight || cameraReady || drag || e.pointerType !== 'touch' ||
+    if (!running || flight || cameraReady || drag || e.button !== 0 || !e.isPrimary ||
         e.target.closest('button,a,input,#global-header-slot,#ojoDebugModal,.ojo-interlude')) return;
+    heldPose = null;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: 0, pitch: 0 };
     controls.enabled = false;
   }, options);
@@ -347,9 +348,12 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   }, options);
   function endDrag(e) {
     if (!drag || (e && e.pointerId !== drag.id)) return;
+    // The avatar keeps the released pose. Credit it until the next gesture.
+    heldPose = e?.type === 'pointerup' ? drag : null;
     drag = null;
     controls.enabled = !flight;
   }
+  window.addEventListener('blur', () => endDrag(), options);
   window.addEventListener('pointerup', endDrag, options);
   window.addEventListener('pointercancel', endDrag, options);
   let cameraReady = false;
@@ -366,6 +370,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
       if (!running) return;
       await cameraManager.startStream();
       if (!running) return;
+      heldPose = null;
       cameraReady = true;
       syncPctEl.dataset.hintKey = getActiveHintKey();
       btnCam.textContent = 'Câmera Ativa';
@@ -419,7 +424,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     const t = clock.elapsedTime;
     const vid = cameraManager.videoEl;
     if (cameraReady && drag) endDrag();
-    if (drag && !flight && character) applyPose(drag.pitch, drag.yaw, -drag.yaw * .55, 0, 0, dt);
+    const pose = drag || heldPose;
+    if (pose && !cameraReady && !flight && character) applyPose(pose.pitch, pose.yaw, -pose.yaw * .55, 0, 0, dt);
     if (!flight && cameraReady && faceLandmarker && vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.currentTime !== lastVideoTime) {
       lastVideoTime = vid.currentTime;
       const ts = Math.max(performance.now(), lastTsMs + 1);
@@ -506,6 +512,8 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
         syncBarEl.style.width = '0%';
         statusText.textContent = 'Vire o rosto devagar para sincronizar.';
       }
+      endDrag();
+      heldPose = null;
       cameraReady = false;
       btnCam.disabled = false;
       btnCam.textContent = 'Ativar Câmera';

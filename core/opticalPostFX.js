@@ -892,15 +892,22 @@ class OpticalPostFXEngine {
       this.frameWindow = null;
       return;
     }
+    // The shore is deliberately capped at 30 fps. Never compare it to a 60 Hz budget.
+    const shore = Boolean(this.ambientSource?.hero);
+    if (this.samplingShore !== shore) {
+      this.samplingShore = shore;
+      this.frameWindow = null;
+      this.fastWindows = 0;
+    }
     const sample = (this.frameWindow ??= { ms: 0, frames: 0 });
     sample.ms += dt;
     sample.frames++;
     if (sample.ms < 2500) return;
     const fps = sample.frames * 1000 / sample.ms;
     this.frameWindow = null;
-    this.fastWindows = fps > 50 ? (this.fastWindows || 0) + 1 : 0;
-    const step = fps < 29 ? -.25 : this.fastWindows >= 3 ? .25 : 0;
-    const next = Math.max(.75, Math.min(1.5, mobileDpr + step));
+    this.fastWindows = fps > (shore ? 27 : 45) ? (this.fastWindows || 0) + 1 : 0;
+    const step = fps < (shore ? 21 : 27) ? -.125 : this.fastWindows >= 2 ? .125 : 0;
+    const next = Math.max(1, Math.min(1.5, mobileDpr + step));
     if (next !== mobileDpr) {
       this.fastWindows = 0;
       mobileDpr = next;

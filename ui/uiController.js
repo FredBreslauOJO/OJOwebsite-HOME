@@ -211,7 +211,7 @@ export function initUI({ eventBus, i18n }) {
     interludeGuide.hidden = mountedCount === 0;
     enable.hidden = !camera && ch.id !== 'marionette';
     enable.textContent = ch.ctaLabel;
-    enter.textContent = camera && (ch.id === 'hand' || compact.matches)
+    enter.textContent = camera && (ch.id === 'hand' || ch.id === 'face' || compact.matches)
       ? (compact.matches ? (pt ? 'Usar toque' : 'Use touch') : (pt ? 'Usar mouse' : 'Use mouse'))
       : camera ? (pt ? 'Entrar sem câmera' : 'Enter without camera')
       : (pt ? 'Entrar' : 'Enter');
@@ -612,8 +612,8 @@ export function initUI({ eventBus, i18n }) {
     metricEl.hidden = !source;
     if (!source) return;
     const hintKey = source.dataset?.hintKey;
-    const swipeHint = currentChapter.id === 'face' && compact.matches && !document.getElementById('btnFaceCam')?.disabled
-      ? (String(i18n.lang || i18n.locale || 'pt').startsWith('pt') ? 'Deslize em várias direções' : 'Swipe in different directions') : '';
+    const swipeHint = currentChapter.id === 'face' && !document.getElementById('btnFaceCam')?.disabled
+      ? (String(i18n.lang || i18n.locale || 'pt').startsWith('pt') ? 'Arraste em v\u00e1rias dire\u00e7\u00f5es' : 'Drag in different directions') : '';
     const nextHint = swipeHint || source.dataset.help || (hintKey ? i18n.t(hintKey) : metricHint || '');
     if (metricCaption.textContent !== nextHint) {
       metricCaption.textContent = nextHint;
