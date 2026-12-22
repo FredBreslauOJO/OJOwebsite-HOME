@@ -280,6 +280,46 @@ export function initUI({ eventBus, i18n }) {
 
   enter.onclick = () => finishEntry();
   enable.onclick = () => finishEntry(true);
+  // Track momentum across routes so the home gesture cannot dismiss Act 01.
+  let lastWheelAt = -Infinity, wheelEntry = null, distance = 0, swipe = null;
+  function canScrollIntoAct(e) {
+    return entry && !entry.loading && !entry.waitForWarp && !entry.leaving &&
+      !interlude.hidden && !interlude.inert && interlude.contains(e.target) &&
+      !e.defaultPrevented && !document.body.matches('.ojo-debug-open,.is-route-transitioning') &&
+      (window.visualViewport?.scale ?? 1) === 1 &&
+      interlude.scrollTop + interlude.clientHeight >= interlude.scrollHeight - 2;
+  }
+  window.addEventListener('wheel', e => {
+    const fresh = e.timeStamp - lastWheelAt > 180;
+    lastWheelAt = e.timeStamp;
+    if (fresh) {
+      wheelEntry = entry;
+      distance = 0;
+    }
+    if (!wheelEntry || wheelEntry !== entry || !canScrollIntoAct(e) ||
+        e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.deltaY <= Math.abs(e.deltaX)) {
+      wheelEntry = null;
+      return;
+    }
+    distance += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    if (distance >= 40) {
+      wheelEntry = null;
+      finishEntry();
+    }
+  }, { passive: true, capture: true });
+  interlude.addEventListener('touchstart', e => {
+    swipe = e.touches.length === 1 && canScrollIntoAct(e)
+      ? { entry, from: e.touches[0] } : null;
+  }, { passive: true });
+  interlude.addEventListener('touchcancel', () => { swipe = null; });
+  interlude.addEventListener('touchend', e => {
+    const start = swipe;
+    swipe = null;
+    if (!start || entry !== start.entry || e.touches.length || !canScrollIntoAct(e)) return;
+    const to = e.changedTouches[0];
+    const up = start.from.clientY - to.clientY;
+    if (up >= 46 && up > 1.4 * Math.abs(to.clientX - start.from.clientX)) finishEntry();
+  }, { passive: true });
   interlude.addEventListener('focusin', () => clearTimeout(advanceTimer));
   eventBus.on('chapter:cancel', clearEntry);
   eventBus.on('chapter:enter', pending => {
