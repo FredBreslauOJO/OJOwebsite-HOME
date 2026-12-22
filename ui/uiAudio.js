@@ -6,6 +6,7 @@ export const AUDIO_CONFIG = {
 };
 
 const AUDIO_PATHS = {
+  crystalTap: './assets/audio/freesound_community-glass-of-crystal-47878.mp3',
   encounterImpact: './assets/audio/dragon-studio-suspenseful-boom-451863.mp3',
   platform: './assets/audio/SFX_PLatform.mp3',
   ambience: './assets/audio/meditation.mp3',
@@ -260,21 +261,12 @@ export function setExperienceAudio(bar) {
   syncExperienceSound();
 }
 
+export function preloadCrystalTap() {
+  if (!decodedBuffers.crystalTap) return preloadSound('crystalTap', AUDIO_PATHS.crystalTap);
+}
+
 export function playCrystalTap() {
-  const ctx = audioCtx;
-  if (!experienceBar || muted || document.hidden || ctx?.state !== 'running') return;
-  const now = ctx.currentTime;
-  // Inharmonic partials decay faster than the glassy fundamental.
-  for (const [hz, peak, decay] of [[1046.5, .068, .44], [2428, .032, .24], [3910, .016, .12]]) {
-    const osc = ctx.createOscillator(), env = ctx.createGain();
-    osc.frequency.value = hz;
-    env.gain.setValueAtTime(0, now);
-    env.gain.linearRampToValueAtTime(peak, now + .004);
-    env.gain.exponentialRampToValueAtTime(.0001, now + decay);
-    osc.connect(env).connect(experienceOutput('crystals'));
-    osc.start(now);
-    osc.stop(now + decay);
-  }
+  if (experienceBar && !document.hidden) triggerSound('crystalTap', .45, true, 'crystals');
 }
 
 export function playExperienceCue(channel, frequency) {

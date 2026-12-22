@@ -1,4 +1,4 @@
-import { playExperienceCue, playCrystalTap } from '../ui/uiAudio.js';
+import { playExperienceCue, playCrystalTap, preloadCrystalTap } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -843,6 +843,7 @@ export function createCrystalTokenExperience({ container, telemetry }) {
       renderSingleFrame(0);
     },
     resume() {
+      preloadCrystalTap();
       const dna = telemetry.computeCrystalDNA();
       if (dna.seed !== currentDNA.seed) rebuildCrystal(dna);
       if (!running) {
