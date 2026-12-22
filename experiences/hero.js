@@ -252,7 +252,7 @@ export function createHeroExperience(arg1, arg2) {
       lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.04, pointerX * 0.07, 0, 'YXZ'));
       charInst.applyWorldDeltaToBone('Spine_2', lookDelta);
       // Lower the chin on approach, then turn to the lens regardless of pointer position.
-      const recognition = THREE.MathUtils.smoothstep(travel, .965, .987);
+      const recognition = THREE.MathUtils.smoothstep(travel, .976, .987);
       const bow = .18 * THREE.MathUtils.smoothstep(travel, .65, .93);
       if (recognition > 0) {
         charInst.getBoneWorldPos('Head', eye);
@@ -289,6 +289,7 @@ export function createHeroExperience(arg1, arg2) {
       field?.update(approachEnergy, pulse);
     }
     const strength = reducedMotion.matches ? 0 : approachEnergy * pulse;
+    camera.userData.encounterChroma = .34 * strength * THREE.MathUtils.smoothstep(travel, .64, .987);
     const amplitude = strength * camera.fov * Math.PI / 180 * .009;
     const pitch = amplitude * (.65 * Math.sin(t * 25) + .35 * Math.sin(t * 43));
     const yaw = amplitude * (.48 * Math.sin(t * 19) + .24 * Math.sin(t * 37));
@@ -299,10 +300,14 @@ export function createHeroExperience(arg1, arg2) {
     if (!forceWarmupFrame && charInst && canMove() && requested === 1 && travel >= 0.987) {
       completed = true;
       releaseField();
-      impactAt = elapsedSec;
+      impactAt = nowMs;
       playEncounterImpact();
     }
-    if (impactAt !== null && elapsedSec - impactAt >= .55 && !forceWarmupFrame &&
+    // Keep the outgoing scene black until the next stage takes over.
+    if (impactAt !== null && !forceWarmupFrame) {
+      camera.userData.encounterFade = THREE.MathUtils.smoothstep(nowMs - impactAt, 550, 1550);
+    }
+    if (impactAt !== null && camera.userData.encounterFade === 1 && !forceWarmupFrame &&
         running && !destroyed && container.classList.contains('is-active')) {
       impactAt = null;
       resolved.onComplete?.();
@@ -405,6 +410,8 @@ export function createHeroExperience(arg1, arg2) {
       touchY = null;
       completed = false;
       impactAt = null;
+      camera.userData.encounterFade = 0;
+      camera.userData.encounterChroma = 0;
       requested = travel = 0;
       approachEnergy = 0;
       releaseField();

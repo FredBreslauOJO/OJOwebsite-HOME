@@ -137,6 +137,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   uniform float uZoomTo;
   uniform bool uEdgeAA;
   uniform float uChroma;
+  uniform float uEncounterFade;
   uniform float uDir;
 
   uniform int uFromToneMap;
@@ -349,6 +350,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
 
     vec3 finalLinear = colFrom;
     if (uMix > 0.0005) {
+      colFrom *= 1.0 - uEncounterFade;
       vec3 colTo = sampleScene(
         tTo, depthTo, lensTo, zTo, lightTo, uv, uWarp, uCurvature, uZoomTo, totalChroma, -uDir, uToToneMap, uToExposure
       );
@@ -365,7 +367,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
       float luma = clamp(dot(displayColor, vec3(.2126, .7152, .0722)), 0.0, 1.0);
       displayColor += vec3(noiseValue * uGrain.x * 4.0 * luma * (1.0-luma));
     }
-    gl_FragColor = vec4(displayColor, 1.0);
+    gl_FragColor = vec4(displayColor * (uMix > 0.0005 ? 1.0 : 1.0 - uEncounterFade), 1.0);
   }
 `;
 
@@ -523,6 +525,7 @@ class OpticalPostFXEngine {
         uZoomTo: { value: 0 },
         uEdgeAA: { value: isMobileViewport() },
         uChroma: { value: 0 },
+        uEncounterFade: { value: 0 },
         uDir: { value: 1 },
         uFromToneMap: { value: 0 },
         uFromExposure: { value: 1.0 },
@@ -1077,7 +1080,9 @@ class OpticalPostFXEngine {
     cu.uZoomFrom.value = this.isTransitioning ? this.anim.zoomFrom : 0.0;
     cu.uZoomTo.value = this.isTransitioning ? -OPTICAL_CONFIG.zoomAmount * 0.30 * this.anim.warpNorm : 0.0;
     cu.uEdgeAA.value = isMobileViewport() && !this.isTransitioning;
-    cu.uChroma.value = this.isTransitioning ? this.anim.chromaNorm * OPTICAL_CONFIG.chromaAmount : 0.0;
+    const encounter = this.activeStageId === 'hero' && !this.ambientSource ? fromMeta.camera?.userData : null;
+    cu.uEncounterFade.value = encounter?.encounterFade ?? 0;
+    cu.uChroma.value = this.isTransitioning ? this.anim.chromaNorm * OPTICAL_CONFIG.chromaAmount : (encounter?.encounterChroma ?? 0);
     cu.uDir.value = this.anim.dir;
 
     cu.uFromToneMap.value = fromMeta.toneMode;
