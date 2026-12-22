@@ -84,7 +84,7 @@ class HyperbodyExperienceManager {
     return this.scene01Ready;
   }
 
-  async prepareScene01({ forceRetry = false, onIntro } = {}) {
+  async prepareScene01({ forceRetry = false, onPhase, onIntro } = {}) {
     if (this.scene01Ready) return true;
     if (this.scene01Promise && !forceRetry) return this.scene01Promise;
 
@@ -121,6 +121,7 @@ class HyperbodyExperienceManager {
       this.telemetry = telemetryMod.telemetry;
       this.cameraManager = camMod.cameraManager;
 
+      onPhase?.(1);
       if (heroBundle.preload) {
         await heroBundle.preload();
       }
@@ -143,8 +144,10 @@ class HyperbodyExperienceManager {
         this.bindExperienceEvents();
       }
 
+      onPhase?.(2);
       const hero = await this.ensureStageMounted(0, heroBundle);
       await hero.ready;
+      onPhase?.(3);
       hero.update?.();
       await this.opticalEngine.warmupStage('hero');
 

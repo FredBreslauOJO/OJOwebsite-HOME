@@ -281,6 +281,8 @@ export function createHeroExperience(arg1, arg2) {
     requestAnimationFrame(tickLoop);
   }
 
+  const shoreFocus = new THREE.Vector3();
+  const stillShore = matchMedia('(prefers-reduced-motion: reduce)');
   const characterReady = createCharacterInstance({
     targetHeight: HERO_CONFIG.targetHeightMeters,
     anchor: 'feet',
@@ -323,10 +325,17 @@ export function createHeroExperience(arg1, arg2) {
     showShore() {
       rigGroup.visible = false;
       camera.aspect = innerWidth / Math.max(1, innerHeight);
-      camera.fov = camera.aspect < 1 ? 46 : 32;
-      camera.position.set(1.2, -.21, 2.35);
-      camera.lookAt(-1.34, -1.04, -2.1);
-      camera.userData.focusTarget = new THREE.Vector3(-1.34, -1.04, -2.1);
+      this.driftShore(0);
+    },
+    driftShore(seconds) {
+      const phase = stillShore.matches ? 0 : seconds * Math.PI / 24;
+      const pan = .5 - .5 * Math.cos(phase);
+      const slide = Math.sin(phase);
+      camera.position.set(1.2 + .44 * slide, -.21 + .12 * pan, 2.35 - .52 * pan);
+      shoreFocus.set(-1.34 + 1.95 * pan, -1.04 + .68 * pan, -2.1 + .3 * slide);
+      camera.lookAt(shoreFocus);
+      camera.userData.focusTarget = shoreFocus;
+      camera.fov = (camera.aspect < 1 ? 46 : 32) - 6 * pan;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     },

@@ -980,119 +980,106 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
    WELCOME INDEX (Rota Principal /)
    ========================================================================== */
 .ojo-welcome {
-  --ds-text-secondary: #fff;
   position: relative;
-  box-sizing: border-box;
-  min-height: 100vh;
   min-height: 100svh;
-  padding: 100px 5vw;
-  background: radial-gradient(ellipse at 64% 22%, #766040, #201912 62%, #090908);
-  color: #fff;
+  padding: max(78px, 10svh) 5vw max(94px, 16svh);
+  box-sizing: border-box;
   display: grid;
-  place-items: center;
+  align-items: center;
+  color: white;
+  background: #090807;
 }
 .has-ambient-webgl .ojo-welcome {
-  background: rgba(8,5,3,.60);
+  background: linear-gradient(90deg, rgba(4,3,2,.78), rgba(6,4,2,.57) 45%, rgba(6,4,2,.21));
 }
 .ojo-welcome__content {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: clamp(16px, 1.1vw, 32px);
-  text-shadow: 0 1px 8px #0009;
+  --art: min(47.5vw, 71svh);
+  width: min(90vw, max(480px, var(--art)));
 }
-.ojo-welcome__headline {
-  margin: 0;
-  text-wrap: balance;
-  font: 400 clamp(26px, 1.47vw, 54px)/1.12 var(--ds-font-display);
-  letter-spacing: -.035em;
+.welcome-studio {
+  margin: 0 0 calc(var(--art) * .02);
+  font: 400 calc(var(--art) * .062)/1 var(--ds-font-display);
+  letter-spacing: -.045em;
 }
-.ojo-welcome__content .ds-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 1.8vw, 48px);
-  font-size: clamp(10px, .53vw, 16px);
-  letter-spacing: .02em;
-}
-.ojo-welcome__content .ds-eyebrow::before,
-.ojo-welcome__content .ds-eyebrow::after {
-  content: "";
-  position: static;
-  width: 3.1vw;
-  height: 1px;
-  background: var(--ds-rule);
-}
+.ojo-welcome__headline { width: var(--art); margin: 0; }
+.ojo-welcome__headline img { width: 100%; display: block; aspect-ratio: 1649/1176; }
 .ojo-welcome__intro {
-  margin: 0;
-  white-space: pre-line;
+  font: 400 clamp(13px,.76vw,22px)/1.45 var(--ds-font-sans);
+  margin: .2em 0 0;
   text-wrap: balance;
-  font: 400 clamp(15px, .76vw, 23px)/1.45 var(--ds-font-sans);
+}
+.welcome-links {
+  display: flex;
+  gap: 1.25vw;
+  margin-top: clamp(18px, 2vw, 54px);
 }
 .ojo-welcome__enter {
-  justify-content: center;
-  margin-top: clamp(10px, .75vw, 22px);
-
-  display: inline-flex;
-  align-items: center;
-  min-height: max(40px, 1.85vw);
-  min-width: max(154px, 7.5vw);
-  padding: 0 12px;
+  display: inline-grid;
+  place-items: center;
+  min-height: max(40px, 1.875vw);
+  min-width: max(148px, 7.5vw);
+  padding: 0 10px;
   box-sizing: border-box;
   color: inherit;
   border: 1px solid var(--ds-rule);
   border-radius: 4px;
+  text-align: center;
   text-decoration: none;
   text-transform: uppercase;
   font: 400 var(--ds-label-size)/1.3 var(--ds-font-mono);
 }
 .ojo-welcome__enter:is(:hover,:focus-visible) { background: var(--ds-accent-primary); color: #000; }
-.ojo-welcome__base {
+.ojo-welcome__base, .welcome-wave {
   position: absolute;
-  inset: auto 5vw clamp(28px, 17svh, 240px);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  font: 400 clamp(10px, .53vw, 16px)/1.4 var(--ds-font-mono);
+  inset: auto 5vw 10svh;
+  font: 400 clamp(10px,.53vw,16px)/1.4 var(--ds-font-mono);
 }
-.ojo-welcome__track {
-  position: absolute;
-  inset: -3.2em 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, var(--ds-rule) 1.2em, transparent 1.2em calc(100% - 1.2em), var(--ds-rule) 0);
-}
-.ojo-welcome__track::before {
+.ojo-welcome__base::before, .welcome-wave::before {
   content: '';
   position: absolute;
-  inset: -.6em .6em;
-  border-inline: 1px solid var(--ds-rule);
+  inset: auto 0 3em;
+  height: 1.2em;
+  background:
+    linear-gradient(var(--ds-rule) 0 0) left center / 1.2em 1px no-repeat,
+    linear-gradient(var(--ds-rule) 0 0) right center / 1.2em 1px no-repeat,
+    linear-gradient(var(--ds-rule) 0 0) .6em 0 / 1px 100% no-repeat,
+    linear-gradient(var(--ds-rule) 0 0) calc(100% - .6em) 0 / 1px 100% no-repeat;
 }
-.is-loading .ojo-welcome__track::after {
-  content: '';
-  display: block;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 30%, var(--ds-accent-primary), transparent 70%) 50% 0 / 160% 100%;
-  animation: welcome-sweep 2s ease-in-out infinite;
+.welcome-loader {
+  position: absolute;
+  inset: 0;
+  background: #050505;
+  transition: opacity .65s, visibility .65s;
 }
-@keyframes welcome-sweep {
-  from { background-position: 160% 0; }
-  to { background-position: -60% 0; }
+.welcome-loader.is-done { visibility: hidden; opacity: 0; pointer-events: none; }
+.welcome-wave { top: 50%; bottom: auto; text-transform: uppercase; }
+.welcome-wave::before { bottom: -.6em; }
+.welcome-wave svg {
+  position: absolute;
+  bottom: -11.54%;
+  left: 2.5vw;
+  width: calc(100% - 5vw);
+  height: clamp(56px, 4.5vw, 120px);
+  transform: translateY(11.54%);
+  fill: none;
+  stroke: #de842f;
 }
-@media (prefers-reduced-motion: reduce) {
-  .is-loading .ojo-welcome__track::after { animation: none; }
-}
-@media (max-width: 760px), (max-height: 760px) {
-  .ojo-welcome__base { bottom: max(24px, 5svh); }
-
-  .ojo-welcome__content { min-width: 0; }
-  .ojo-welcome { padding-block: 88px 116px; }
-  .ojo-welcome__enter { min-height: 44px; }
+.welcome-wave path { vector-effect: non-scaling-stroke; }
+.welcome-wave span { position: absolute; top: 1.6em; right: 2.5vw; }
+@media (max-height: 800px) {
+  .ojo-welcome__base { bottom: 4svh; }
+  .ojo-welcome__base::before { bottom: 2em; }
 }
 @media (max-width: 760px) {
-  .ojo-welcome__headline { font-size: clamp(26px, 7.2vw, 34px); }
-  .ojo-welcome__intro { white-space: normal; }
+  .ojo-welcome__content { --art: min(90vw, 70svh); }
+  .welcome-links { gap: 2.5vw; }
+  .ojo-welcome__enter { min-width: 0; flex: 1; min-height: 44px; padding: 4px; }
+  .ojo-welcome__intro { margin-top: 1em; }
+  .has-ambient-webgl .ojo-welcome { background: rgba(4,3,2,.62); }
+  .welcome-wave svg { left: 6vw; width: calc(100% - 12vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-loader { transition: none; }
 }
 .ojo-global-topbar .ds-lang-switch {
   font-size: var(--ds-label-size);

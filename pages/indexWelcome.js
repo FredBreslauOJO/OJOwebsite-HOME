@@ -6,48 +6,88 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   const section = document.createElement('section');
   section.className = 'ojo-welcome';
   section.innerHTML = `
-
     <div class="ojo-welcome__content" id="welcomeContentRoot">
-      <span class="ds-eyebrow"></span>
-      <h1 class="ojo-welcome__headline"></h1>
+      <p class="welcome-studio"></p>
+      <h1 class="ojo-welcome__headline"><img src="./assets/we-create.svg" fetchpriority="high" alt=""></h1>
       <p class="ojo-welcome__intro"></p>
-      <a class="ojo-welcome__enter"></a>
+      <div class="welcome-links">
+        <a class="ojo-welcome__enter"></a>
+        <a class="ojo-welcome__enter"></a>
+      </div>
     </div>
-    <div class="ojo-welcome__base">
-      <div class="ojo-welcome__track" aria-hidden="true"></div>
-      <span>© 2026 OJO STUDIO</span>
-      <span role="status"></span>
+    <div class="ojo-welcome__base">© 2026 OJO STUDIO</div>
+    <div class="welcome-loader">
+      <div class="welcome-wave">
+        <svg viewBox="0 0 1000 52" aria-hidden="true" preserveAspectRatio="none">
+          <path/><path/>
+        </svg>
+        <span role="status"></span>
+      </div>
     </div>`;
   container.appendChild(section);
-  const link = section.querySelector('a');
-  const path = mobile ? '/experiential' : '/experience';
-  link.href = router.resolveHref(path);
-  link.addEventListener('pointerenter', () => playSliderHoverSound());
-  link.addEventListener('click', e => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    playSliderClickSound();
-    router.navigate(path);
+  const links = section.querySelectorAll('a');
+  links.forEach((link, index) => {
+    const path = index ? '/about' : mobile ? '/experiential' : '/experience';
+    link.href = router.resolveHref(path);
+    link.addEventListener('pointerenter', () => playSliderHoverSound());
+    link.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      playSliderClickSound();
+      router.navigate(path);
+    });
   });
+  const content = section.querySelector('.ojo-welcome__content');
+  const loader = section.querySelector('.welcome-loader');
+  const paths = loader.querySelectorAll('path');
+  const label = loader.querySelector('span');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let frame, start, phase = 0, state = getPreloadState();
+  const offPhase = eventBus.on('preload:phase', value => { phase = value; });
+  const offPreload = eventBus.on('preload:scene01-status', e => { state = e.status; });
 
-  const statusText = section.querySelector('[role="status"]');
-  function updateLoader(state) {
-    const loading = !mobile && state === 'warming';
-    section.classList.toggle('is-loading', loading);
-    statusText.textContent = loading ? i18n.t('welcome.preloadWarming') : '';
+  function animate(now) {
+    start ??= now;
+    const elapsed = now - start;
+    const done = ['ready', 'failed', 'deferred'].includes(state);
+    const progress = Math.min(elapsed / 3000, done ? 1 : [.18,.44,.76,.96][phase]);
+    const center = reduced ? 500 : 90 + 820 * progress + 20 * Math.sin(elapsed / 280);
+    paths.forEach((path, i) => {
+      const peak = center - i * 36;
+      let d = '';
+      for (let x = 0; x <= 1000; x += 4) {
+        const amplitude = 28 + (reduced ? 0 : 4 * Math.sin(elapsed / 210 - i));
+        const y = 46 - amplitude * Math.exp(-((x - peak) ** 2) / 2450);
+        d += (x ? 'L' : 'M') + x + ' ' + y.toFixed(2);
+      }
+      path.setAttribute('d', d);
+    });
+    const step = Math.min(done ? 4 : phase, Math.floor(progress * 4));
+    const text = i18n.t('welcome.loading')[step] + ' ' + Math.floor(progress * 100) + '%';
+    if (label.textContent !== text) label.textContent = text;
+    if (progress < 1) frame = requestAnimationFrame(animate);
+    else {
+      content.inert = false;
+      loader.classList.add('is-done');
+    }
   }
-
+  if (state === 'ready') loader.remove();
+  else {
+    content.inert = true;
+    frame = requestAnimationFrame(animate);
+  }
   function renderCopy() {
-    section.querySelector('.ds-eyebrow').textContent = i18n.t('welcome.eyebrow');
-    section.querySelector('h1').textContent = i18n.t('welcome.headline');
-    section.querySelector('p').textContent = i18n.t('welcome.intro');
-    link.textContent = i18n.t(mobile ? 'welcome.mobileImmersiveCta' : 'welcome.enterExperience');
-    updateLoader(getPreloadState());
+    section.querySelector('.welcome-studio').textContent = i18n.t('welcome.eyebrow');
+    section.querySelector('img').alt = i18n.t('welcome.headline');
+    section.querySelector('.ojo-welcome__intro').textContent = i18n.t('welcome.intro');
+    links[0].textContent = i18n.t(mobile ? 'welcome.mobileImmersiveCta' : 'welcome.enterExperience');
+    links[1].textContent = i18n.t('welcome.aboutCta');
   }
   renderCopy();
-  const offPreload = eventBus.on('preload:scene01-status', ({ status }) => updateLoader(status));
   const offLang = i18n.onChange(renderCopy);
   return () => {
+    cancelAnimationFrame(frame);
+    offPhase();
     offPreload();
     offLang();
   };

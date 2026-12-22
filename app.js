@@ -316,7 +316,7 @@ function schedulePriority1Scene01Warmup() {
         return;
       }
       const manager = await getExperienceManager();
-      await manager.prepareScene01();
+      await manager.prepareScene01({ onPhase: phase => eventBus.emit('preload:phase', phase) });
       while (routeTransitionLock && router.current.name === 'index') {
         await new Promise(requestAnimationFrame);
       }

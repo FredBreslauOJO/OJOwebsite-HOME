@@ -562,7 +562,7 @@ class OpticalPostFXEngine {
   }
 
   showShore(hero) {
-    this.ambientSource = { hero };
+    this.ambientSource = { hero, started: performance.now() };
     this.onResize();
     this.renderCompositeFrame();
     this.setActive(true);
@@ -971,6 +971,7 @@ class OpticalPostFXEngine {
     if (this.isTransitioning && this.customFromTex) {
       fromTexObj = this.customFromTex;
     } else if (this.ambientSource?.hero) {
+      this.ambientSource.hero.driftShore((performance.now() - this.ambientSource.started) / 1000);
       fromMeta = this.renderStageToTarget('hero', this.rtFrom);
     } else if (this.ambientSource) {
       this._updateAmbientTexture();
