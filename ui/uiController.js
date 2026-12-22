@@ -21,7 +21,7 @@ export function initUI({ eventBus, i18n }) {
 
   root.innerHTML = `
     <div class="ojo-ui" id="ojoUiShell" data-theme="light">
-      <span class="mobile-act" id="mobileAct" aria-live="polite"></span>
+      <nav class="mobile-act" id="mobileAct"></nav>
       <div id="ojoInterlude" hidden aria-labelledby="ojoTitle" role="region">
         <section class="ojo-editorial" id="ojoEditorial">
           <div class="ojo-eyebrow">
@@ -273,6 +273,7 @@ export function initUI({ eventBus, i18n }) {
   }
 
   eventBus.on('transition:end', ({ active }) => {
+    shell.classList.remove('changing-act');
     if (!entry?.waitForWarp || entry.index !== active.index) return;
     entry.waitForWarp = false;
     revealEntry();
@@ -466,8 +467,29 @@ export function initUI({ eventBus, i18n }) {
     const ch = resolveLocalizedChapter(rawCh);
     currentChapter = ch;
     const total = UI_CHAPTERS.length - 1; // Footer is outside the narrative.
-    document.getElementById('mobileAct').textContent = index < total
-      ? String(index + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0') : '';
+    const mobileAct = document.getElementById('mobileAct');
+    mobileAct.replaceChildren();
+    if (index < total) {
+      const isPt = i18n.lang.startsWith('pt');
+      mobileAct.dataset.stage = ch.id;
+      mobileAct.setAttribute('aria-label', isPt ? 'Capítulos' : 'Chapters');
+      const number = document.createElement('span');
+      number.textContent = (isPt ? 'ATO ' : 'ACT ') + rawCh.num;
+      const title = document.createElement('strong');
+      title.textContent = ch.title;
+      const steps = document.createElement('div');
+      UI_CHAPTERS.slice(0, total).forEach((chapter, target) => {
+        const step = document.createElement('button');
+        step.type = 'button';
+        step.setAttribute('aria-label', chapter.num + ' · ' + resolveLocalizedChapter(chapter).title);
+        if (target === index) step.setAttribute('aria-current', 'step');
+        step.addEventListener('click', () => {
+          if (target !== index) eventBus.emit('ui:navigate', { index: target });
+        });
+        steps.append(step);
+      });
+      mobileAct.append(number, title, steps);
+    }
 
     const theme = entry ? 'dark' : ch.theme || 'dark';
     shell.dataset.theme = theme;
@@ -480,7 +502,7 @@ export function initUI({ eventBus, i18n }) {
 
     if (!entry) setCopy(ch);
     const actions = document.getElementById('ojoActions');
-    actions.hidden = ['hero', 'concept', 'archive', 'footer'].includes(ch.id);
+    actions.hidden = ['hero', 'concept', 'archive', 'footer', 'marionette'].includes(ch.id);
     ctaBtn.parentElement.hidden = ['marionette', 'archive'].includes(ch.id);
     actions.dataset.chapter = ch.id;
     const compactToken = ch.id === 'token' && compact.matches;
@@ -563,6 +585,7 @@ export function initUI({ eventBus, i18n }) {
 
   eventBus.on('transition:start', ({ from, to, durationMs, fallback, textDepthZ = 350 }) => {
 
+    shell.classList.add('changing-act');
     const fromCh = UI_CHAPTERS[from.index] || UI_CHAPTERS[0];
     const toCh = UI_CHAPTERS[to.index] || UI_CHAPTERS[0];
     const footerWrap = document.querySelector('#sec-footer .ojo-footer-wrap');

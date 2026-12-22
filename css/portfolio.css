@@ -274,7 +274,8 @@
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  text-align: left; white-space: nowrap; max-width: 100%; box-sizing: border-box;
   transition: background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease, opacity 0.28s ease, transform 0.28s ease;
 }
 
@@ -900,6 +901,12 @@
 }
 
 @media (max-width: 920px) {
+  .ojo-portfolio .pview-selector-details {
+    width: 90vw; bottom: calc(clamp(40px, 8svh, 76px) + env(safe-area-inset-bottom)); gap: 10px;
+  }
+  .ojo-portfolio .pview-selector-desc { line-height: 1.45; }
+  .ojo-portfolio .pview-rect-cta { min-height: 40px; padding-inline: 15px; letter-spacing: .1em; }
+  .ojo-portfolio .pview-wheel-title { line-height: 1.02; }
   .ojo-portfolio .pview-editorial-grid {
     grid-template-columns: 1fr;
     gap: 18px;

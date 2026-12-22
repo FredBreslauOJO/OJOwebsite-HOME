@@ -466,7 +466,6 @@ export function renderPortfolioView({
     </div>
 
     <div class="pview-selector" id="pviewSelector">
-      <div class="pview-proj-counter" id="pviewSelectorCounter"></div>
 
       <div class="pview-wheel-mask">
         <div class="pview-wheel-viewport">
@@ -547,7 +546,6 @@ export function renderPortfolioView({
 
   const heroBgEl = root.querySelector('.pview-hero-bg');
   const selectorDetailsEl = root.querySelector('#pviewSelectorDetails');
-  const selectorCounterEl = root.querySelector('#pviewSelectorCounter');
   const selectorDescEl = root.querySelector('#pviewSelectorDesc');
   const wheelListEl = root.querySelector('#pviewWheelList');
   const btnOpenCase = root.querySelector('#pviewBtnOpenCase');
@@ -1110,23 +1108,22 @@ export function renderPortfolioView({
   function updateSelectorCopyAndButtons(idx) {
     const proj = projects[idx];
     if (!proj) return;
-    const totalStr = String(projects.length).padStart(2, '0');
-    const curStr = String(idx + 1).padStart(2, '0');
-    selectorCounterEl.textContent = i18n.t('portfolio.projectsCounter', {
-      cur: curStr,
-      total: totalStr,
-    });
-
     selectorDescEl.textContent = i18n.resolve(proj.selectorBrief);
     btnOpenCase.classList.remove('is-disabled');
-    lblOpenCase.textContent = `${i18n.t('portfolio.openCase')} ${i18n.resolve(proj.title)}`;
+    const action = i18n.t('portfolio.openCase');
+    const fullLabel = action + ' ' + i18n.resolve(proj.title);
+    btnOpenCase.setAttribute('aria-label', fullLabel);
+    lblOpenCase.textContent = fullLabel;
+    if (btnOpenCase.scrollWidth > btnOpenCase.clientWidth + 1) lblOpenCase.textContent = action;
   }
 
   function renderWheelGeometry(wheelPos, isSnapping = false) {
     lastRenderedWheelPos = wheelPos;
     lastRenderedWheelSnapping = isSnapping;
 
-    const baseStep = Math.min(64, window.innerHeight * 0.068);
+    const baseStep = window.innerWidth <= 860
+      ? Math.max(33, Math.min(48, window.innerWidth * .092, window.innerHeight * .055))
+      : Math.min(64, window.innerHeight * .068);
     wheelItemEls.forEach((el, idx) => {
       const d = idx - wheelPos;
       const absD = Math.abs(d);
@@ -1758,6 +1755,13 @@ export function renderPortfolioView({
   window.addEventListener('keydown', onKeyDown);
   document.addEventListener('visibilitychange', syncAllVideoEvidence);
 
+  const refitSelector = () => {
+    if (mode === 'case') return;
+    updateSelectorCopyAndButtons(activeIndex);
+    renderWheelGeometry(lastRenderedWheelPos, lastRenderedWheelSnapping);
+  };
+  window.addEventListener('resize', refitSelector);
+
   const offLang = i18n.onChange(() => {
     updateWheelLabels();
     updateSelectorCopyAndButtons(activeIndex);
@@ -1833,6 +1837,7 @@ export function renderPortfolioView({
     offMasterVolBus();
     clearTransitionTimers();
     topbar?.setAudioControl({ visible: false, onToggle: null, onVolumeChange: null });
+    window.removeEventListener('resize', refitSelector);
     offLang();
     wheelStepper.destroy();
     caseStepper.destroy();

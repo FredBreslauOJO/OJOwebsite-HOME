@@ -1380,7 +1380,7 @@ export function createConceptExperience(arg1, arg2) {
       }
     }
     target.x += rigGroup.position.x;
-    const portraitDistMult = isPortrait ? [1.35, 1.18, 1.18][activeStageIdx] : 1.0;
+    const portraitDistMult = isPortrait ? [1.46, 1.22, 1.26][activeStageIdx] : 1.0;
     camRig.goalPos.copy(target).addScaledVector(direction, distance * 1.10 * portraitDistMult);
   }
 
@@ -1543,7 +1543,6 @@ export function createConceptExperience(arg1, arg2) {
           </div>
           <span class="aug-progress-pct" id="augProgressPct">0%</span>
         </div>
-        <button type="button" class="aug-reset-btn" id="augResetBtn" title="${pt ? 'Limpar crescimento' : 'Reset growth'}">↺</button>
       </div>
     `;
 
@@ -1557,13 +1556,6 @@ export function createConceptExperience(arg1, arg2) {
       });
     });
 
-    const resetBtn = hudWrap.querySelector('#augResetBtn');
-    resetBtn?.addEventListener('pointerenter', () => playSliderHoverSound());
-    resetBtn?.addEventListener('click', () => {
-      audio.unlock();
-      playSliderClickSound();
-      resetAllPaintedGrowth();
-    });
 
     updateHudDOM();
   }

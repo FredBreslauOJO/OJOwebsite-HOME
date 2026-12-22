@@ -479,6 +479,11 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
       loadingScreen.hide();
 
+      // Fade before the snapshot so the SVG never gets cropped by the canvas cover pass.
+      const welcome = viewSlot.querySelector('.ojo-welcome__content');
+      if (welcome) {
+        await gsap.to(welcome, { opacity: 0, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .26 });
+      }
       const fromTex = captureElementToTexture(viewSlot, opticalEngine.captureShore());
       const outTargets = getInstitutionalZTargets();
 

@@ -125,7 +125,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       </div>
       <div class="exp-actions">
         <button id="btnMarAudio">Ouvir a corda</button>
-        <button id="btnMarReset" style="display:none">Reiniciar 0/4</button>
       </div>
     </div>
   `;
@@ -150,7 +149,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const ruptureNumEl = container.querySelector('#marRuptureNum');
   const patienceBarEl = container.querySelector('#marPatienceBar');
   const pipEls = Array.from(container.querySelectorAll('.m-pip'));
-  const btnReset = container.querySelector('#btnMarReset');
 
   let audioCtx = null, celloOsc1 = null, celloOsc2 = null, celloGain = null, celloFilter = null;
   function initAudio() {
@@ -316,6 +314,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const orbitSpeed = 2 * Math.PI / 60;
   let manualOrbit = false;
+  const theftView = new THREE.Spherical();
+  const returnView = new THREE.Spherical();
   controls.addEventListener('start', () => { manualOrbit = true; });
   controls.addEventListener('end', () => { manualOrbit = false; });
   camera.userData.focusTarget = controls.target;
@@ -773,6 +773,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   };
 
   function resetExperienceState() {
+    controls.enabled = true;
+    manualOrbit = false;
     pullTrace = '';
     lateralPull = pullTime = 0;
     state.peakAggression = state.totalYanks = 0;
@@ -811,7 +813,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       el.classList.toggle('scored', idx < state.ruptureCount && !isFinal);
       el.classList.toggle('final', isFinal);
     });
-    btnReset.style.display = isFinal ? 'inline-block' : 'none';
   }
 
   function triggerYank(sev = 0.75) {
@@ -831,6 +832,8 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   }
 
   function beginCursorTheft() {
+    theftView.setFromVector3(camera.position.clone().sub(controls.target));
+    controls.enabled = false;
     state.mode = 'CURSOR_THEFT';
     state.theftElapsed = 0;
     state.theftAbsorbSoundPlayed = false;
@@ -914,7 +917,6 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     }
   }
 
-  btnReset.addEventListener('click', resetExperienceState);
 
   const idealNodes = Array.from({ length: 9 }, () => new THREE.Vector3());
 
@@ -1713,11 +1715,19 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const dt = THREE.MathUtils.clamp(rawDt > 0 ? rawDt : 1 / 60, 1 / 240, 0.033);
     const t = clock.elapsedTime;
 
-    if (!reducedMotion.matches && !manualOrbit && !state.grabbedId && state.mode !== 'CURSOR_THEFT') {
+    const returning = state.mode === 'CURSOR_THEFT' || state.mode === 'LIBERATED_FINAL';
+    if (!returning && !reducedMotion.matches && !manualOrbit && !state.grabbedId) {
       const delta = orbitSpeed * Math.min(rawDt, 0.1);
       camera.position.sub(controls.target).applyAxisAngle(orbitAxis, delta).add(controls.target);
     }
-    controls.update();
+    if (returning) {
+      const tFront = reducedMotion.matches || state.mode === 'LIBERATED_FINAL'
+        ? 1 : remapSmooth(state.theftElapsed, .32, 2.65);
+      returnView.set(marionetteRadius, THREE.MathUtils.lerp(theftView.phi, Math.PI / 2, tFront),
+        theftView.theta * (1 - tFront));
+      camera.position.setFromSpherical(returnView).add(controls.target);
+      camera.lookAt(controls.target);
+    } else controls.update();
     releaseStage.limitOrbit(controls.target, controls);
     const yankAct = stepSimulation(t, dt);
     syncVisuals(t, dt, yankAct);

@@ -1,3 +1,4 @@
+import { mountInterludeGuide } from '../ui/interludeGuides.js';
 import { isMobileExperienceBypass } from '../design-system/tokens.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
@@ -23,6 +24,10 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
         </svg>
         <span role="status"></span>
       </div>
+      <div class="welcome-camera">
+        <div class="interlude-guide__icon" aria-hidden="true"></div>
+        <p></p>
+      </div>
     </div>`;
   container.appendChild(section);
   const links = section.querySelectorAll('a');
@@ -39,7 +44,8 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   });
   const content = section.querySelector('.ojo-welcome__content');
   const loader = section.querySelector('.welcome-loader');
-  const paths = loader.querySelectorAll('path');
+  const paths = loader.querySelectorAll('.welcome-wave path');
+  mountInterludeGuide(loader.querySelector('.interlude-guide__icon'), 'camera');
   const label = loader.querySelector('span');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let frame, start, phase = 0, state = getPreloadState();
@@ -115,6 +121,9 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
     section.addEventListener(type, handler, { passive: true });
 
   function renderCopy() {
+    loader.querySelector('.welcome-camera p').textContent = i18n.lang.startsWith('pt')
+      ? 'Para aproveitar a experiência completa, ative sua câmera.'
+      : 'Enable your camera for the full experience.';
     section.querySelector('.welcome-studio').textContent = i18n.t('welcome.eyebrow');
     section.querySelector('img').alt = i18n.t('welcome.headline');
     section.querySelector('.ojo-welcome__intro').textContent = i18n.t('welcome.intro');

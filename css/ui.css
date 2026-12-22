@@ -1544,17 +1544,56 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoInterlude .interlude-guide__label { font-size: 11px; }
   #ojoActions .ojo-pill-btn, #ojoUiShell #ojoActions .ojo-circle-cta,
   #ojoInterlude .interlude-choices button { min-height: 44px; font-size: 11px; letter-spacing: .05em; }
-  body.is-experience-route:not(.has-interlude) .mobile-act:not(:empty) {
-    display: block; position: fixed; pointer-events: none; left: 50%; transform: translateX(-50%);
-    color: rgb(255 255 255 / .76); text-shadow: 0 1px 3px rgb(0 0 0 / .95);
-    font: 10px/12px var(--ds-font-mono); letter-spacing: .06em;
-    bottom: calc(6px + env(safe-area-inset-bottom)); white-space: nowrap;
+  body.is-experience-route:not(.has-interlude):not(.is-route-transitioning) #ojoUiShell:not(.changing-act) .mobile-act:not(:empty) {
+    display: grid;
+  }
+  .mobile-act {
+    position: fixed; z-index: 32; pointer-events: none;
+    top: calc(env(safe-area-inset-top) + clamp(64px, 8.6svh, 94px));
+    left: 50%; transform: translateX(-50%); width: clamp(210px, 54vw, 290px);
+    color: #fff; text-align: center; text-shadow: 0 1px 5px #0009;
+  }
+  .mobile-act span {
+    display: flex; align-items: center; gap: 10px;
+    font: 10px/14px var(--ds-font-mono); letter-spacing: .08em;
+  }
+  .mobile-act span::before, .mobile-act span::after {
+    content: ''; flex: 1; height: 1px; background: #e4af67a6;
+  }
+  .mobile-act strong { margin-top: 5px; font: 400 clamp(18px, 5vw, 24px)/1.1 var(--ds-font-display); }
+  .mobile-act div { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .mobile-act button {
+    pointer-events: auto; touch-action: manipulation; min-width: 0; height: 38px;
+    background: none; border: 0; padding: 0 2px; cursor: pointer;
+  }
+  .mobile-act button::before {
+    display: block; content: ''; height: 3px; background: #ffffff50;
+    border-radius: 4px; box-shadow: 0 1px 3px #0003;
+  }
+  .mobile-act button[aria-current]::before, .mobile-act button:focus-visible::before { background: white; }
+  .mobile-act:is([data-stage="concept"],[data-stage="face"],[data-stage="hero"],[data-stage="archive"]) {
+    top: calc(55px + env(safe-area-inset-top));
+  }
+  .mobile-act:is([data-stage="concept"],[data-stage="face"],[data-stage="hero"],[data-stage="archive"]) span,
+  .mobile-act[data-stage="token"] strong { display: none; }
+  .mobile-act:is([data-stage="concept"],[data-stage="face"],[data-stage="hero"],[data-stage="archive"]) strong {
+    font-size: 16px; margin: 0;
+  }
+  .mobile-act[data-stage="token"] { top: calc(54px + env(safe-area-inset-top)); }
+  body #sec-token .ojo-crystal-reading { top: calc(107px + env(safe-area-inset-top)); }
+  body:has(#sharedCamBox.visible) .mobile-act:is([data-stage="hand"],[data-stage="face"]) {
+    left: auto; right: 4vw; transform: none; width: min(60vw, 260px);
+    top: calc(64px + env(safe-area-inset-top));
   }
   .ojo-gnav__brand { min-height: 44px; min-width: 44px; }
   #ojoActions[data-chapter="hand"] ~ #ojoLiveMetric .aug-hint-caption {
     font-size: 11px; letter-spacing: .03em; white-space: normal;
   }
-  body.is-experience-route #ojoUiShell:has(#ojoActions[data-chapter="token"]) .mobile-act { display: none; }
+  @media (max-height: 540px) {
+    .mobile-act, .mobile-act[data-stage] { top: calc(43px + env(safe-area-inset-top)); }
+    .mobile-act span, .mobile-act strong { display: none; }
+    body #sec-token .ojo-crystal-reading { top: calc(80px + env(safe-area-inset-top)); }
+  }
 }
 
 #ojoUiShell #ojoActions[hidden], #ojoActions .ojo-sub-actions:not(:has(> :not([hidden]))) { display: none !important; }

@@ -315,7 +315,13 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   `;
 
   const langSlot = header.querySelector('#ojoGlobalLangSlot');
-  langSlot.appendChild(createLanguageSelector({ i18n }));
+  const language = createLanguageSelector({ i18n });
+  const mobileNav = window.matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 540px)');
+  function placeLanguage() {
+    if (mobileNav.matches) header.querySelector('.ojo-gnav__drawer-head').insertBefore(language, header.querySelector('#ojoDrawerClose'));
+    else langSlot.appendChild(language);
+  }
+  placeLanguage();
 
   const brandEl = header.querySelector('#ojoGlobalBrand');
   const linkEls = Array.from(header.querySelectorAll('a.ojo-gnav__link'));
@@ -392,7 +398,8 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     });
   }
 
-  window.matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 540px)').addEventListener('change', e => {
+  mobileNav.addEventListener('change', e => {
+    placeLanguage();
     if (!e.matches) setMobileDrawerOpen(false);
   });
 
@@ -528,7 +535,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     });
   });
 
-  langSlot.querySelectorAll('button').forEach((btn) => {
+  language.querySelectorAll('button').forEach((btn) => {
     btn.addEventListener('pointerenter', () => playSliderHoverSound());
     btn.addEventListener('click', () => playSliderClickSound());
   });
@@ -710,6 +717,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       containerTmp.innerHTML = buildMobileDrawerHTML();
       backdrop.replaceWith(containerTmp.firstElementChild);
       drawer.replaceWith(containerTmp.lastElementChild);
+      placeLanguage();
       bindDrawerEvents();
       setMobileDrawerOpen(wasOpen);
     }

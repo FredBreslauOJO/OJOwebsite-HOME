@@ -78,9 +78,7 @@ export const UI_CHAPTERS = [
     i18nPrefix: 'chapters.c05',
     theme: 'dark',
     ctaAction: 'proxy:#btnMarAudio',
-    secondaryActions: [
-      { i18nKey: 'chapters.c05.secReset', proxy: '#btnMarReset' },
-    ],
+    secondaryActions: [],
     liveMetricSelector: '#marRuptureNum',
     metricMax: 4,
     liveMetricKey: 'chapters.c05.metric',
