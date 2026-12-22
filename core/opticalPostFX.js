@@ -640,11 +640,15 @@ class OpticalPostFXEngine {
     if (!renderer) return;
     const yieldTask = () => globalThis.scheduler?.yield?.() ?? new Promise((resolve) => setTimeout(resolve, 0));
     await yieldTask();
+    const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
+    const compile = (scene, camera) => parallel
+      ? renderer.compileAsync(scene, camera)
+      : renderer.compile(scene, camera);
     const compileQuad = (material) => {
       const previous = this.quadMesh.material;
       this.quadMesh.material = material;
       try {
-        return renderer.compileAsync(this.quadScene, this.quadCam);
+        return compile(this.quadScene, this.quadCam);
       } finally {
         this.quadMesh.material = previous;
       }
@@ -680,7 +684,7 @@ class OpticalPostFXEngine {
     try {
       renderer.shadowMap.enabled = Boolean(sub.virtualRenderer.shadowMap?.enabled);
       renderer.setRenderTarget(this.rtFrom);
-      compiled = renderer.compileAsync(sub.scene, sub.camera);
+      compiled = compile(sub.scene, sub.camera);
     } finally {
       renderer.setRenderTarget(previous);
     }

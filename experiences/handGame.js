@@ -270,10 +270,11 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     const assist = mobileInput.matches && performance.now() - lastProgress >= 10000;
     for (const slot of targetSlots) {
       const data = obj.userData;
-      if (assist && slot.id !== data.id) continue;
+      // Extra tolerance applies only to the matching base. Keep rejection feedback.
+      const assisted = assist && slot.id === data.id;
       const pos = data.targetPos;
       const dy = pos.y - data.restY;
-      if (Math.abs(pos.x - slot.position.x) < (assist ? 2.35 : 1.85) && dy < (assist ? 1.85 : mobileInput.matches ? 1.45 : .95) && dy > -2.5 && Math.abs(pos.z) < 3.1) {
+      if (Math.abs(pos.x - slot.position.x) < (assisted ? 2.35 : 1.85) && dy < (assisted ? 1.85 : mobileInput.matches ? 1.45 : .95) && dy > -2.5 && Math.abs(pos.z) < 3.1) {
         releaseObject();
         dragPointer = null;
         if (slot.occupiedBy || slot.id !== data.id) {
@@ -409,7 +410,9 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   const controls = new AbortController();
   const options = { signal: controls.signal };
   function pointerPoint(e) {
-    pointerNDC.set(e.clientX / window.innerWidth * 2 - 1, 1 - e.clientY / window.innerHeight * 2);
+    const rect = container.getBoundingClientRect();
+    pointerNDC.set((e.clientX - rect.left) / (rect.width || innerWidth) * 2 - 1,
+      1 - (e.clientY - rect.top) / (rect.height || innerHeight) * 2);
     return unprojectAtZ(pointerNDC.x, pointerNDC.y, 0);
   }
   window.addEventListener('pointerdown', e => {
@@ -426,14 +429,18 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     stopPulse = startHoldPulse();
     stats.pinchCount++;
   }, options);
-  window.addEventListener('pointermove', e => {
-    if (dragPointer !== e.pointerId) return;
+  function movePiece(e) {
     const obj = pinchState.grabbedObject;
     obj.userData.targetPos.copy(pointerPoint(e)).sub(pinchState.grabStartCursor).add(pinchState.grabStartObjPos);
     obj.userData.targetPos.y = Math.max(-1.65, obj.userData.targetPos.y);
+  }
+  window.addEventListener('pointermove', e => {
+    if (dragPointer === e.pointerId) movePiece(e);
   }, options);
   window.addEventListener('pointerup', e => {
     if (dragPointer !== e.pointerId) return;
+    // The final contact can be newer than the last coalesced pointermove.
+    movePiece(e);
     dragPointer = null;
     checkSlotSnap(pinchState.grabbedObject);
   }, options);
