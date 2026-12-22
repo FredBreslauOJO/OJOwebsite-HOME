@@ -125,6 +125,8 @@ export function createHeroExperience(arg1, arg2) {
   const aim = new THREE.Vector3();
   let requested = 0, travel = 0, completed = false, touchY = null;
   let portraitPullFactor = 1.0;
+  let approachEnergy = 0;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   const canMove = () => running && !completed && !destroyed &&
     container.classList.contains('is-active') && !document.body.matches('.ojo-debug-open, .ojo-mobile-menu-open');
@@ -236,7 +238,8 @@ export function createHeroExperience(arg1, arg2) {
       charInst.applyWorldDeltaToBone('Head', lookDelta);
     }
 
-    travel += clamp((requested - travel) * (1 - Math.exp(-rawDt * 3.8)), -rawDt * 0.42, rawDt * 0.18);
+    const step = clamp((requested - travel) * (1 - Math.exp(-rawDt * 3.8)), -rawDt * 0.42, rawDt * 0.18);
+    travel += step;
     const u = travel * travel * (3 - 2 * travel);
     camera.position.lerpVectors(start, end, u);
     if (camera.aspect < 1) {
@@ -250,7 +253,22 @@ export function createHeroExperience(arg1, arg2) {
     camera.lookAt(aim);
     gaze.lerp(gazeTarget, 1 - Math.exp(-rawDt * 6));
     const freedom = 1 - THREE.MathUtils.smoothstep(travel, .76, .985);
-    gazeRotation.setFromEuler(lookEuler.set(gaze.y * freedom, gaze.x * freedom, 0, 'YXZ'));
+    // Respond to the actual dolly speed, not individual wheel or touch events.
+    const speed = THREE.MathUtils.smoothstep(step / rawDt, .004, .13);
+    const drive = speed * THREE.MathUtils.smoothstep(travel, .12, .90);
+    const rate = drive > approachEnergy ? 8 : 4;
+    approachEnergy += (drive - approachEnergy) * (1 - Math.exp(-rawDt * rate));
+    if (!running || forceWarmupFrame || reducedMotion.matches) approachEnergy = 0;
+
+    // Layer continuous oscillations onto the gaze, settling before the warp.
+    const t = elapsedSec;
+    const pulse = .82 + .18 * Math.sin(t * 6.3);
+    const strength = approachEnergy * pulse * (1 - THREE.MathUtils.smoothstep(travel, .93, .985));
+    const amplitude = strength * camera.fov * Math.PI / 180 * .0045;
+    const pitch = amplitude * (.65 * Math.sin(t * 25) + .35 * Math.sin(t * 43));
+    const yaw = amplitude * (.48 * Math.sin(t * 19) + .24 * Math.sin(t * 37));
+    const roll = strength * .0015 * Math.sin(t * 13);
+    gazeRotation.setFromEuler(lookEuler.set(gaze.y * freedom + pitch, gaze.x * freedom + yaw, roll, 'YXZ'));
     camera.quaternion.multiply(gazeRotation);
     camera.userData.focusTarget = aim;
     if (!forceWarmupFrame && charInst && canMove() && requested === 1 && travel >= 0.987) {
@@ -282,7 +300,7 @@ export function createHeroExperience(arg1, arg2) {
   }
 
   const shoreFocus = new THREE.Vector3();
-  const stillShore = matchMedia('(prefers-reduced-motion: reduce)');
+  const stillShore = reducedMotion;
   const characterReady = createCharacterInstance({
     targetHeight: HERO_CONFIG.targetHeightMeters,
     anchor: 'feet',
@@ -354,6 +372,7 @@ export function createHeroExperience(arg1, arg2) {
       touchY = null;
       completed = false;
       requested = travel = 0;
+      approachEnergy = 0;
       pointerX = pointerY = 0;
       centerGaze();
       gaze.set(0, 0);
