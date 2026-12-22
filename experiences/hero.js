@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
 import { telemetry } from '../core/telemetry.js';
+import { startEncounterField } from '../ui/uiAudio.js';
 
 /**
  * CAPÍTULO 01 — HERO / ENCOUNTER
@@ -126,6 +127,11 @@ export function createHeroExperience(arg1, arg2) {
   let requested = 0, travel = 0, completed = false, touchY = null;
   let portraitPullFactor = 1.0;
   let approachEnergy = 0;
+  let field = null;
+  function releaseField() {
+    field?.stop();
+    field = null;
+  }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   const canMove = () => running && !completed && !destroyed &&
@@ -253,18 +259,19 @@ export function createHeroExperience(arg1, arg2) {
     camera.lookAt(aim);
     gaze.lerp(gazeTarget, 1 - Math.exp(-rawDt * 6));
     const freedom = 1 - THREE.MathUtils.smoothstep(travel, .76, .985);
-    // Respond to the actual dolly speed, not individual wheel or touch events.
-    const speed = THREE.MathUtils.smoothstep(step / rawDt, .004, .13);
-    const drive = speed * THREE.MathUtils.smoothstep(travel, .12, .90);
-    const rate = drive > approachEnergy ? 8 : 4;
+    // Proximity sustains the field even when the user stops scrolling.
+    const active = running && !completed && !forceWarmupFrame;
+    const drive = active ? .045 + .955 * Math.pow(u, 1.6) : 0;
+    const rate = drive > approachEnergy ? 3.5 : 5;
     approachEnergy += (drive - approachEnergy) * (1 - Math.exp(-rawDt * rate));
-    if (!running || forceWarmupFrame || reducedMotion.matches) approachEnergy = 0;
-
-    // Layer continuous oscillations onto the gaze, settling before the warp.
     const t = elapsedSec;
-    const pulse = .82 + .18 * Math.sin(t * 6.3);
-    const strength = approachEnergy * pulse * (1 - THREE.MathUtils.smoothstep(travel, .93, .985));
-    const amplitude = strength * camera.fov * Math.PI / 180 * .0045;
+    const pulse = .78 + .22 * Math.sin(t * 6.3 + .7 * Math.sin(t * 1.6));
+    if (active) {
+      field ??= startEncounterField();
+      field?.update(approachEnergy, pulse);
+    }
+    const strength = reducedMotion.matches ? 0 : approachEnergy * pulse;
+    const amplitude = strength * camera.fov * Math.PI / 180 * .009;
     const pitch = amplitude * (.65 * Math.sin(t * 25) + .35 * Math.sin(t * 43));
     const yaw = amplitude * (.48 * Math.sin(t * 19) + .24 * Math.sin(t * 37));
     const roll = strength * .0015 * Math.sin(t * 13);
@@ -273,6 +280,7 @@ export function createHeroExperience(arg1, arg2) {
     camera.userData.focusTarget = aim;
     if (!forceWarmupFrame && charInst && canMove() && requested === 1 && travel >= 0.987) {
       completed = true;
+      releaseField();
       resolved.onComplete?.();
     }
 
@@ -373,6 +381,7 @@ export function createHeroExperience(arg1, arg2) {
       completed = false;
       requested = travel = 0;
       approachEnergy = 0;
+      releaseField();
       pointerX = pointerY = 0;
       centerGaze();
       gaze.set(0, 0);
@@ -406,6 +415,7 @@ export function createHeroExperience(arg1, arg2) {
       this.pause();
     },
     destroy() {
+      releaseField();
       releaseStage();
       destroyed = true;
       running = false;

@@ -2,6 +2,7 @@
 export const channels = {
   'Geral': {
     master: ['Saída geral', 100],
+    field: ['Encontro · Campo de força', 40],
     ambience: ['HYPERBODY · meditation.mp3', 12],
   },
   'Navegação': {

@@ -260,6 +260,38 @@ export function playExperienceCue(channel, frequency) {
   osc.stop(now + 1.7);
 }
 
+// A sustained fundamental plus harmonics for speakers that cannot reproduce sub-bass.
+export function startEncounterField() {
+  const ctx = ensureAudioContext();
+  if (!ctx) return null;
+  const envelope = ctx.createGain();
+  envelope.gain.value = 0;
+  envelope.connect(experienceOutput('field'));
+  const tones = [[1, 1], [2, .38], [3, .23], [4, .12]].map(([ratio, level]) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 49 * ratio;
+    gain.gain.value = level;
+    osc.connect(gain).connect(envelope);
+    osc.start();
+    return osc;
+  });
+  return {
+    update(energy, pulse) {
+      const now = ctx.currentTime;
+      envelope.gain.setTargetAtTime(.13 * energy * pulse, now, .035);
+      const detune = 185 * energy + 16 * pulse;
+      for (const osc of tones) osc.detune.setTargetAtTime(detune, now, .09);
+    },
+    stop() {
+      const now = ctx.currentTime;
+      envelope.gain.setTargetAtTime(0, now, .045);
+      tones[0].onended = () => envelope.disconnect();
+      for (const osc of tones) osc.stop(now + .32);
+    },
+  };
+}
+
 // A single low note with a soft amplitude pulse, released without clicks.
 export function startHoldPulse() {
   const ctx = ensureAudioContext();
