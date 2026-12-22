@@ -58,7 +58,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   controls.enablePan = false;
   camera.userData.focusTarget = controls.target;
   controls.target.set(0, 1.50, 0);
-  controls.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: THREE.MOUSE.ROTATE };
+  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: null, RIGHT: null };
 
   let character = null;
   let destroyed = false;
@@ -331,20 +331,39 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   let running = false;
   // Use the same directional progress as tracking. Sideways drags also tilt the head.
   let drag = null, heldPose = null;
+  const headRay = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  function hitsHead(e) {
+    const head = character?.parts.Head_2;
+    if (!head) return false;
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    pointer.set(2 * (e.clientX - rect.left) / rect.width - 1,
+      1 - 2 * (e.clientY - rect.top) / rect.height);
+    camera.updateMatrixWorld();
+    headRay.setFromCamera(pointer, camera);
+    // Skinned mesh bounds can be stale after a previous pose.
+    if (head.isSkinnedMesh) head.computeBoundingSphere();
+    return headRay.intersectObject(head, false).length > 0;
+  }
   const touchEvents = new AbortController();
   const options = { signal: touchEvents.signal, capture: true };
-  window.addEventListener('pointerdown', e => {
-    if (!running || flight || cameraReady || drag || e.button !== 0 || !e.isPrimary ||
-        e.target.closest('button,a,input,#global-header-slot,#ojoDebugModal,.ojo-interlude')) return;
+  renderer.domElement.addEventListener('pointerdown', e => {
+    if (!running || flight || cameraReady || drag || e.button !== 0 || !e.isPrimary || !hitsHead(e)) return;
+    // Only the initial hit owns the gesture, even after crossing the silhouette.
+    e.stopImmediatePropagation();
+    renderer.domElement.setPointerCapture(e.pointerId);
     heldPose = null;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: 0, pitch: 0 };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY,
+      startYaw: targetHeadPose.yaw, startPitch: targetHeadPose.pitch,
+      yaw: targetHeadPose.yaw, pitch: targetHeadPose.pitch };
     controls.enabled = false;
   }, options);
   window.addEventListener('pointermove', e => {
     if (drag?.id !== e.pointerId) return;
     const scale = Math.max(80, Math.min(innerWidth, innerHeight) * .32);
-    drag.yaw = THREE.MathUtils.clamp((e.clientX - drag.x) / scale, -.85, .85);
-    drag.pitch = THREE.MathUtils.clamp((e.clientY - drag.y) / scale, -.52, .52);
+    drag.yaw = THREE.MathUtils.clamp(drag.startYaw + (e.clientX - drag.x) / scale, -.85, .85);
+    drag.pitch = THREE.MathUtils.clamp(drag.startPitch + (e.clientY - drag.y) / scale, -.52, .52);
   }, options);
   function endDrag(e) {
     if (!drag || (e && e.pointerId !== drag.id)) return;
@@ -356,6 +375,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
   window.addEventListener('blur', () => endDrag(), options);
   window.addEventListener('pointerup', endDrag, options);
   window.addEventListener('pointercancel', endDrag, options);
+  renderer.domElement.addEventListener('lostpointercapture', endDrag, options);
   let cameraReady = false;
   let activating = false;
   let lastVideoTime = -1;
@@ -522,6 +542,7 @@ export function createFaceExperience({ container, telemetry, cameraManager, onCo
     },
     destroy() {
       touchEvents.abort();
+      controls.dispose();
       releaseStage();
       destroyed = true;
       running = false;

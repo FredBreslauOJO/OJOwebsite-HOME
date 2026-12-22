@@ -1,4 +1,4 @@
-import { playExperienceCue } from '../ui/uiAudio.js';
+import { playExperienceCue, playCrystalTap } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -773,6 +773,35 @@ export function createCrystalTokenExperience({ container, telemetry }) {
   let running = false;
   let elapsed = 0;
   const clock = new THREE.Clock();
+  const canvas = renderer.domElement;
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const taps = new AbortController();
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let press = null, struckAt = -Infinity;
+  function checkDrag(e) {
+    if (press && e.pointerId === press.id &&
+        Math.hypot(e.clientX - press.x, e.clientY - press.y) > 7) press = null;
+  }
+  const options = { signal: taps.signal };
+  canvas.addEventListener('pointerdown', e => {
+    press = running && e.isPrimary && e.button === 0
+      ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  }, options);
+  canvas.addEventListener('pointermove', checkDrag, options);
+  canvas.addEventListener('pointercancel', () => { press = null; }, options);
+  canvas.addEventListener('pointerup', e => {
+    checkDrag(e);
+    if (!running || !press || press.id !== e.pointerId) return;
+    press = null;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(2 * (e.clientX - rect.left) / rect.width - 1,
+      1 - 2 * (e.clientY - rect.top) / rect.height);
+    ray.setFromCamera(pointer, camera);
+    if (!ray.intersectObject(crystalMesh, false).length) return;
+    struckAt = elapsed;
+    playCrystalTap();
+  }, options);
 
   function renderSingleFrame(dt) {
     elapsed += dt;
@@ -782,6 +811,10 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     floatGroup.position.y = baseFloatY + Math.sin(elapsed * 1.15) * 0.055;
     crystalMesh.rotation.y += dt * 0.30;
     crystalMesh.rotation.z = Math.sin(elapsed * 0.72) * 0.035;
+    const age = elapsed - struckAt;
+    if (!reducedMotion.matches && age < .28) {
+      crystalMesh.rotation.z += .036 * Math.sin(age * 84) * (1 - age / .28) ** 2;
+    }
 
     controls.update();
     releaseStage.limitOrbit(controls.target, controls);
@@ -821,8 +854,11 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     },
     pause() {
       running = false;
+      press = null;
+      struckAt = -Infinity;
     },
     destroy() {
+      taps.abort();
       releaseStage();
       running = false;
       offTelemetry?.();

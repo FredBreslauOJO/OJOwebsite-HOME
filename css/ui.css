@@ -1502,7 +1502,7 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   .interlude-choices button { padding-inline: 15px; min-height: 44px; }
   #ojoUiShell #ojoActions, body:has(#sharedCamBox.visible) #ojoUiShell #ojoActions:is([data-chapter="face"],[data-chapter="hand"]) {
     left: 0; right: 0; width: min(94vw, 440px); max-width: none; margin-inline: auto;
-    bottom: calc(104px + env(safe-area-inset-bottom)); gap: 6px;
+    bottom: calc(114px + env(safe-area-inset-bottom)); gap: 6px;
     justify-items: center; text-align: center; grid-template-columns: minmax(0, 1fr);
   }
   #ojoUiShell #ojoActions .ojo-sub-actions { justify-content: center; flex-wrap: wrap; gap: 6px; }
@@ -1511,7 +1511,7 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoUiShell #ojoActions[data-chapter="token"] { bottom: calc(20px + env(safe-area-inset-bottom)); }
   #ojoUiShell #ojoActions[data-chapter="token"] ~ #ojoLiveMetric { display: none; }
   #sec-concept .aug-hud-wrap, #ojoUiShell #ojoLiveMetric.aug-hud-wrap {
-    left: 50%; right: auto; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    left: 50%; right: auto; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
     align-items: center; text-align: center; max-width: 96vw; gap: 6px;
   }
   #ojoLiveMetric .metric-stack { align-items: center; }
@@ -1532,7 +1532,7 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoInterlude .ojo-title { font-size: 30px; margin-block: 6px; }
   #ojoInterlude .ojo-concept { margin-top: 8px; font-size: 13px; }
   #ojoInterlude .interlude-guide, .interlude-choices { margin-top: 10px; }
-  #ojoUiShell #ojoActions:not([data-chapter="token"]) { bottom: 74px; }
+  #ojoUiShell #ojoActions:not([data-chapter="token"]) { bottom: calc(84px + env(safe-area-inset-bottom)); }
   #ojoLiveMetric .aug-hint-caption { display: none; }
 }
 .mobile-act { display: none; }
@@ -1546,9 +1546,9 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoInterlude .interlude-choices button { min-height: 44px; font-size: 11px; letter-spacing: .05em; }
   body.is-experience-route:not(.has-interlude) .mobile-act:not(:empty) {
     display: block; position: fixed; pointer-events: none; left: 50%; transform: translateX(-50%);
-    color: white; background: rgb(8 8 10 / .64); border-radius: 20px;
-    font: 11px/1.4 var(--ds-font-mono); letter-spacing: .08em; padding: 4px 10px;
-    top: calc(66px + env(safe-area-inset-top)); white-space: nowrap;
+    color: rgb(255 255 255 / .76); text-shadow: 0 1px 3px rgb(0 0 0 / .95);
+    font: 10px/12px var(--ds-font-mono); letter-spacing: .06em;
+    bottom: calc(6px + env(safe-area-inset-bottom)); white-space: nowrap;
   }
   .ojo-gnav__brand { min-height: 44px; min-width: 44px; }
   #ojoActions[data-chapter="hand"] ~ #ojoLiveMetric .aug-hint-caption {

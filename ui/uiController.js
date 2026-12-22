@@ -655,7 +655,7 @@ export function initUI({ eventBus, i18n }) {
     if (!source) return;
     const hintKey = source.dataset?.hintKey;
     const swipeHint = currentChapter.id === 'face' && !document.getElementById('btnFaceCam')?.disabled
-      ? (String(i18n.lang || i18n.locale || 'pt').startsWith('pt') ? 'Arraste em v\u00e1rias dire\u00e7\u00f5es' : 'Drag in different directions') : '';
+      ? (String(i18n.lang || i18n.locale || 'pt').startsWith('pt') ? 'Arraste a cabe\u00e7a \u00b7 Fora, gire a c\u00e2mera' : 'Drag head \u00b7 Drag outside to orbit') : '';
     const nextHint = swipeHint || source.dataset.help || (hintKey ? i18n.t(hintKey) : metricHint || '');
     if (metricCaption.textContent !== nextHint) {
       metricCaption.textContent = nextHint;

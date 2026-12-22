@@ -6,6 +6,7 @@ export const AUDIO_CONFIG = {
 };
 
 const AUDIO_PATHS = {
+  encounterImpact: './assets/audio/dragon-studio-suspenseful-boom-451863.mp3',
   platform: './assets/audio/SFX_PLatform.mp3',
   ambience: './assets/audio/meditation.mp3',
   transition: './assets/audio/Transitions_Pages.mp3',
@@ -110,6 +111,19 @@ async function triggerSound(key, volume, isDirectGesture, channel) {
   source.connect(gainNode);
   gainNode.connect(channelOutput(channel, experienceBar ? experienceOutput() : ctx.destination));
   source.start(0);
+}
+
+let impactLoading;
+export function preloadEncounterImpact() {
+  if (!decodedBuffers.encounterImpact) {
+    impactLoading ??= preloadSound('encounterImpact', AUDIO_PATHS.encounterImpact)
+      .finally(() => { impactLoading = null; });
+  }
+  return impactLoading;
+}
+
+export function playEncounterImpact() {
+  if (experienceBar && !document.hidden) triggerSound('encounterImpact', .8, false, 'impact');
 }
 
 export function preloadPlatformSound() {
@@ -246,6 +260,23 @@ export function setExperienceAudio(bar) {
   syncExperienceSound();
 }
 
+export function playCrystalTap() {
+  const ctx = audioCtx;
+  if (!experienceBar || muted || document.hidden || ctx?.state !== 'running') return;
+  const now = ctx.currentTime;
+  // Inharmonic partials decay faster than the glassy fundamental.
+  for (const [hz, peak, decay] of [[1046.5, .068, .44], [2428, .032, .24], [3910, .016, .12]]) {
+    const osc = ctx.createOscillator(), env = ctx.createGain();
+    osc.frequency.value = hz;
+    env.gain.setValueAtTime(0, now);
+    env.gain.linearRampToValueAtTime(peak, now + .004);
+    env.gain.exponentialRampToValueAtTime(.0001, now + decay);
+    osc.connect(env).connect(experienceOutput('crystals'));
+    osc.start(now);
+    osc.stop(now + decay);
+  }
+}
+
 export function playExperienceCue(channel, frequency) {
   const ctx = audioCtx;
   if (!experienceBar || muted || document.hidden || ctx?.state !== 'running') return;
@@ -279,7 +310,7 @@ export function startEncounterField() {
   return {
     update(energy, pulse) {
       const now = ctx.currentTime;
-      envelope.gain.setTargetAtTime(.13 * energy * pulse, now, .035);
+      envelope.gain.setTargetAtTime(.23 * energy * pulse, now, .035);
       const detune = 185 * energy + 16 * pulse;
       for (const osc of tones) osc.detune.setTargetAtTime(detune, now, .09);
     },

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createCharacterInstance } from '../core/characterAsset.js';
 import { eventBus as globalEventBus } from '../core/eventBus.js';
 import { telemetry } from '../core/telemetry.js';
-import { startEncounterField } from '../ui/uiAudio.js';
+import { startEncounterField, preloadEncounterImpact, playEncounterImpact } from '../ui/uiAudio.js';
 
 /**
  * CAPÍTULO 01 — HERO / ENCOUNTER
@@ -128,6 +128,11 @@ export function createHeroExperience(arg1, arg2) {
   let portraitPullFactor = 1.0;
   let approachEnergy = 0;
   let field = null;
+  let impactAt = null;
+  const forward = new THREE.Vector3(0, 0, 1);
+  const eye = new THREE.Vector3();
+  const towardLens = new THREE.Quaternion();
+  const neckTurn = new THREE.Quaternion();
   function releaseField() {
     field?.stop();
     field = null;
@@ -207,6 +212,14 @@ export function createHeroExperience(arg1, arg2) {
     if (!forceWarmupFrame && !isStageVisible()) return;
 
     elapsedSec += rawDt;
+    const step = clamp((requested - travel) * (1 - Math.exp(-rawDt * 3.8)), -rawDt * 0.42, rawDt * 0.18);
+    travel += step;
+    const u = travel * travel * (3 - 2 * travel);
+    camera.position.lerpVectors(start, end, u);
+    if (camera.aspect < 1) {
+      camera.position.z *= THREE.MathUtils.lerp(portraitPullFactor, 1.08, u);
+    }
+
     rigGroup.position.y = HERO_CONFIG.floatHeight + Math.sin(elapsedSec * 0.63) * 0.046;
     rigGroup.rotation.y = Math.sin(elapsedSec * 0.37) * 0.085;
     rigGroup.rotation.z = Math.sin(elapsedSec * 0.45) * 0.022;
@@ -238,19 +251,23 @@ export function createHeroExperience(arg1, arg2) {
       }
       lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.04, pointerX * 0.07, 0, 'YXZ'));
       charInst.applyWorldDeltaToBone('Spine_2', lookDelta);
-      lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.12, pointerX * 0.19, 0, 'YXZ'));
+      // Lower the chin on approach, then turn to the lens regardless of pointer position.
+      const recognition = THREE.MathUtils.smoothstep(travel, .965, .987);
+      const bow = .18 * THREE.MathUtils.smoothstep(travel, .65, .93);
+      if (recognition > 0) {
+        charInst.getBoneWorldPos('Head', eye);
+        eye.y += .075;
+        towardLens.setFromUnitVectors(forward, eye.subVectors(camera.position, eye).normalize());
+        neckTurn.identity().slerp(towardLens, .4);
+      }
+      lookDelta.setFromEuler(lookEuler.set(bow * .4 - pointerY * 0.12, pointerX * 0.19, 0, 'YXZ'));
+      lookDelta.slerp(neckTurn, recognition);
       charInst.applyWorldDeltaToBone('Neck', lookDelta);
-      lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.26, pointerX * 0.43, -pointerX * 0.05, 'YXZ'));
+      lookDelta.setFromEuler(lookEuler.set(bow - pointerY * 0.26, pointerX * 0.43, -pointerX * 0.05, 'YXZ'));
+      lookDelta.slerp(towardLens, recognition);
       charInst.applyWorldDeltaToBone('Head', lookDelta);
     }
 
-    const step = clamp((requested - travel) * (1 - Math.exp(-rawDt * 3.8)), -rawDt * 0.42, rawDt * 0.18);
-    travel += step;
-    const u = travel * travel * (3 - 2 * travel);
-    camera.position.lerpVectors(start, end, u);
-    if (camera.aspect < 1) {
-      camera.position.z *= THREE.MathUtils.lerp(portraitPullFactor, 1.08, u);
-    }
     aim.lerpVectors(focus, nearFocus, u);
     const filmAspect = clamp(camera.aspect, .85, 1.5);
     const fov = camera.aspect < 1 ? 35 : 2 * Math.atan(18 / (50 * filmAspect)) * 180 / Math.PI;
@@ -265,7 +282,8 @@ export function createHeroExperience(arg1, arg2) {
     const rate = drive > approachEnergy ? 3.5 : 5;
     approachEnergy += (drive - approachEnergy) * (1 - Math.exp(-rawDt * rate));
     const t = elapsedSec;
-    const pulse = .78 + .22 * Math.sin(t * 6.3 + .7 * Math.sin(t * 1.6));
+    const beat = .78 + .22 * Math.sin(t * 6.3 + .7 * Math.sin(t * 1.6));
+    const pulse = THREE.MathUtils.lerp(beat, 1, THREE.MathUtils.smoothstep(travel, .93, .987));
     if (active) {
       field ??= startEncounterField();
       field?.update(approachEnergy, pulse);
@@ -281,6 +299,12 @@ export function createHeroExperience(arg1, arg2) {
     if (!forceWarmupFrame && charInst && canMove() && requested === 1 && travel >= 0.987) {
       completed = true;
       releaseField();
+      impactAt = elapsedSec;
+      playEncounterImpact();
+    }
+    if (impactAt !== null && elapsedSec - impactAt >= .55 && !forceWarmupFrame &&
+        running && !destroyed && container.classList.contains('is-active')) {
+      impactAt = null;
       resolved.onComplete?.();
     }
 
@@ -371,6 +395,7 @@ export function createHeroExperience(arg1, arg2) {
       this.update();
     },
     resume() {
+      preloadEncounterImpact();
       running = true;
       onResize();
       ensureLoopRunning();
@@ -379,6 +404,7 @@ export function createHeroExperience(arg1, arg2) {
       running = false;
       touchY = null;
       completed = false;
+      impactAt = null;
       requested = travel = 0;
       approachEnergy = 0;
       releaseField();
