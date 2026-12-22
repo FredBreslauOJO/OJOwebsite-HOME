@@ -138,6 +138,8 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   uniform bool uEdgeAA;
   uniform float uChroma;
   uniform float uEncounterFade;
+  uniform float uEncounterSplit;
+  uniform bool uEncounterLocked;
   uniform float uDir;
 
   uniform int uFromToneMap;
@@ -290,9 +292,12 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
 
     float disp = chroma * (0.0035 + 0.026 * r2);
     vec2 shift = c * disp;
+    // A lateral component keeps the red/blue fringes visible even at the lens axis.
+    shift += (vec2(.72, .12) + c * 1.35) * uEncounterSplit *
+      clamp(min(uResolution.x, uResolution.y) * .012, 4.0, 16.0) / uResolution;
 
     vec3 base;
-    if (uEdgeAA && abs(disp) < .0001) {
+    if (uEdgeAA && abs(disp) < .0001 && uEncounterSplit < .01) {
       base = filterEdge(tex, lUv);
     } else {
       float r = 0.65 * texture2D(tex, clamp(lUv - shift, 0.001, 0.999)).r
@@ -342,7 +347,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
       rippleSheen = (spec - 0.12) * clamp(length(grad) * 2.4, 0.0, 1.0) * uRippleStrength * 0.22;
     }
 
-    float totalChroma = uChroma + rippleChroma;
+    float totalChroma = uEncounterLocked ? 0.0 : uChroma + rippleChroma;
 
     vec3 colFrom = sampleScene(
       tFrom, depthFrom, lensFrom, zFrom, lightFrom, uv, uWarp, uCurvature, uZoomFrom, totalChroma, uDir, uFromToneMap, uFromExposure
@@ -526,6 +531,8 @@ class OpticalPostFXEngine {
         uEdgeAA: { value: isMobileViewport() },
         uChroma: { value: 0 },
         uEncounterFade: { value: 0 },
+        uEncounterSplit: { value: 0 },
+        uEncounterLocked: { value: false },
         uDir: { value: 1 },
         uFromToneMap: { value: 0 },
         uFromExposure: { value: 1.0 },
@@ -1082,7 +1089,9 @@ class OpticalPostFXEngine {
     cu.uEdgeAA.value = isMobileViewport() && !this.isTransitioning;
     const encounter = this.activeStageId === 'hero' && !this.ambientSource ? fromMeta.camera?.userData : null;
     cu.uEncounterFade.value = encounter?.encounterFade ?? 0;
-    cu.uChroma.value = this.isTransitioning ? this.anim.chromaNorm * OPTICAL_CONFIG.chromaAmount : (encounter?.encounterChroma ?? 0);
+    cu.uEncounterSplit.value = this.isTransitioning ? 0 : (encounter?.encounterChroma ?? 0);
+    cu.uEncounterLocked.value = !this.isTransitioning && Boolean(encounter?.encounterLocked);
+    cu.uChroma.value = this.isTransitioning ? this.anim.chromaNorm * OPTICAL_CONFIG.chromaAmount : 0;
     cu.uDir.value = this.anim.dir;
 
     cu.uFromToneMap.value = fromMeta.toneMode;

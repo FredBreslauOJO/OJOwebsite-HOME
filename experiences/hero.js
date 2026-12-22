@@ -131,6 +131,10 @@ export function createHeroExperience(arg1, arg2) {
   let impactAt = null;
   const forward = new THREE.Vector3(0, 0, 1);
   const eye = new THREE.Vector3();
+  const closeTarget = new THREE.Vector3();
+  const closePosition = new THREE.Vector3();
+  const takeover = .81;
+  let automatic = false;
   const towardLens = new THREE.Quaternion();
   const neckTurn = new THREE.Quaternion();
   function releaseField() {
@@ -143,7 +147,7 @@ export function createHeroExperience(arg1, arg2) {
     container.classList.contains('is-active') && !document.body.matches('.ojo-debug-open, .ojo-mobile-menu-open');
 
   function advance(amount) {
-    if (canMove()) requested = clamp(requested + amount, 0, 1);
+    if (canMove() && !automatic) requested = clamp(requested + amount, 0, 1);
   }
   const offWheel = bus.on('stage:wheel', ({ stageId, deltaY, deltaMode }) => {
     if (stageId !== 'hero') return;
@@ -214,6 +218,12 @@ export function createHeroExperience(arg1, arg2) {
     elapsedSec += rawDt;
     const step = clamp((requested - travel) * (1 - Math.exp(-rawDt * 3.8)), -rawDt * 0.42, rawDt * 0.18);
     travel += step;
+    if (travel >= takeover && canMove() && charInst && !forceWarmupFrame) {
+      automatic = true;
+      requested = 1;
+    }
+    const close = automatic ? THREE.MathUtils.smoothstep(travel, takeover, .981) : 0;
+    keyLight.intensity = 2.1 + close * .85;
     const u = travel * travel * (3 - 2 * travel);
     camera.position.lerpVectors(start, end, u);
     if (camera.aspect < 1) {
@@ -252,7 +262,14 @@ export function createHeroExperience(arg1, arg2) {
       lookDelta.setFromEuler(lookEuler.set(-pointerY * 0.04, pointerX * 0.07, 0, 'YXZ'));
       charInst.applyWorldDeltaToBone('Spine_2', lookDelta);
       // Lower the chin on approach, then turn to the lens regardless of pointer position.
-      const recognition = THREE.MathUtils.smoothstep(travel, .976, .987);
+      if (close > 0) {
+        charInst.getBoneWorldPos('Head', closeTarget);
+        closeTarget.y += .025;
+        closePosition.set(.37, .69, .79)
+          .multiplyScalar(clamp(.56 / camera.aspect, 1, 1.6)).add(closeTarget);
+        camera.position.lerp(closePosition, close);
+      }
+      const recognition = THREE.MathUtils.smoothstep(travel, .974, .987);
       const bow = .18 * THREE.MathUtils.smoothstep(travel, .65, .93);
       if (recognition > 0) {
         charInst.getBoneWorldPos('Head', eye);
@@ -269,13 +286,14 @@ export function createHeroExperience(arg1, arg2) {
     }
 
     aim.lerpVectors(focus, nearFocus, u);
+    aim.lerp(closeTarget, close);
     const filmAspect = clamp(camera.aspect, .85, 1.5);
     const fov = camera.aspect < 1 ? 35 : 2 * Math.atan(18 / (50 * filmAspect)) * 180 / Math.PI;
     camera.fov = THREE.MathUtils.lerp(fov, HERO_CONFIG.cameraFov + (camera.aspect < 1 ? 5 : 0), u);
     camera.updateProjectionMatrix();
     camera.lookAt(aim);
     gaze.lerp(gazeTarget, 1 - Math.exp(-rawDt * 6));
-    const freedom = 1 - THREE.MathUtils.smoothstep(travel, .76, .985);
+    const freedom = 1 - THREE.MathUtils.smoothstep(travel, .76, .93);
     // Proximity sustains the field even when the user stops scrolling.
     const active = running && !completed && !forceWarmupFrame;
     const drive = active ? .045 + .955 * Math.pow(u, 1.6) : 0;
@@ -289,7 +307,7 @@ export function createHeroExperience(arg1, arg2) {
       field?.update(approachEnergy, pulse);
     }
     const strength = reducedMotion.matches ? 0 : approachEnergy * pulse;
-    camera.userData.encounterChroma = .34 * strength * THREE.MathUtils.smoothstep(travel, .64, .987);
+    camera.userData.encounterChroma = completed ? 0 : strength * THREE.MathUtils.smoothstep(travel, .6, .98);
     const amplitude = strength * camera.fov * Math.PI / 180 * .009;
     const pitch = amplitude * (.65 * Math.sin(t * 25) + .35 * Math.sin(t * 43));
     const yaw = amplitude * (.48 * Math.sin(t * 19) + .24 * Math.sin(t * 37));
@@ -299,6 +317,8 @@ export function createHeroExperience(arg1, arg2) {
     camera.userData.focusTarget = aim;
     if (!forceWarmupFrame && charInst && canMove() && requested === 1 && travel >= 0.987) {
       completed = true;
+      camera.userData.encounterChroma = 0;
+      camera.userData.encounterLocked = true;
       releaseField();
       impactAt = nowMs;
       playEncounterImpact();
@@ -409,6 +429,9 @@ export function createHeroExperience(arg1, arg2) {
       running = false;
       touchY = null;
       completed = false;
+      automatic = false;
+      keyLight.intensity = 2.1;
+      camera.userData.encounterLocked = false;
       impactAt = null;
       camera.userData.encounterFade = 0;
       camera.userData.encounterChroma = 0;
