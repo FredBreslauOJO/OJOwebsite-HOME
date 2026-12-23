@@ -3,10 +3,10 @@ import { isMobileExperienceBypass } from '../design-system/tokens.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 
 const HOME_AWARDS = [
-  { title: 'RED DOT', sub: '2021', aria: 'Red Dot Award 2021' },
-  { title: 'WEBBY', sub: '2023', aria: 'The Webby Awards 2023' },
-  { title: 'W3', sub: '2023', aria: 'W3 Awards Best in Show 2023' },
-  { title: 'RED DOT', sub: '2026', aria: 'Red Dot Award 2026' },
+  { title: 'RED DOT', sub: '2021', client: 'BMW', aria: 'Red Dot Award 2021 — BMW' },
+  { title: 'WEBBY', sub: '2023', client: 'Dentsu', aria: 'The Webby Awards 2023 — Dentsu' },
+  { title: 'W3', sub: '2023', client: 'Dentsu', aria: 'W3 Awards Best in Show 2023 — Dentsu' },
+  { title: 'RED DOT', sub: '2026', client: 'Siemens', aria: 'Red Dot Award 2026 — Siemens' },
 ];
 
 function createLaurelSvgMarkup() {
@@ -41,11 +41,14 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   const mobile = isMobileExperienceBypass();
   const awardsHtml = HOME_AWARDS.map(a => `
     <li class="ojo-welcome__award" aria-label="${a.aria}" title="${a.aria}">
-      ${createLaurelSvgMarkup()}
-      <span class="ojo-welcome__award-text">
-        <strong class="ojo-welcome__award-name">${a.title}</strong>
-        <span class="ojo-welcome__award-year">${a.sub}</span>
+      <span class="ojo-welcome__laurel-box">
+        ${createLaurelSvgMarkup()}
+        <span class="ojo-welcome__award-text">
+          <strong class="ojo-welcome__award-name">${a.title}</strong>
+          <span class="ojo-welcome__award-year">${a.sub}</span>
+        </span>
       </span>
+      <span class="ojo-welcome__award-client">${a.client}</span>
     </li>
   `).join('');
 
@@ -58,6 +61,7 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
       <p class="ojo-welcome__intro"></p>
       <button type="button" class="ojo-welcome__scroll-hint" aria-label="">
         <div class="interlude-guide__icon" aria-hidden="true"></div>
+        <span class="ojo-welcome__scroll-label"></span>
       </button>
     </div>
     <a class="ojo-welcome__enter-target" tabindex="-1" aria-hidden="true"></a>
@@ -199,6 +203,8 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
     const ctaLabel = i18n.t(mobile ? 'welcome.mobileImmersiveCta' : 'welcome.enterExperience');
     enterLink.textContent = ctaLabel;
     scrollHintEl.setAttribute('aria-label', ctaLabel);
+    const scrollLabelEl = scrollHintEl.querySelector('.ojo-welcome__scroll-label');
+    if (scrollLabelEl) scrollLabelEl.textContent = i18n.t('welcome.scrollHint');
   }
   renderCopy();
   const offLang = i18n.onChange(renderCopy);

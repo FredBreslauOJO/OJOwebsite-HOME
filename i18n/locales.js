@@ -30,6 +30,7 @@ export const LOCALES = {
         'que cria histórias de marca feitas',
         'para serem vividas.',
       ],
+      scrollHint: 'Role para iniciar a experiência',
       loading: ['Interface', 'Personagem', 'Cenário', 'Reflexos', 'Pronto'],
       subIntro:
         'Entre na experiência ou conheça o estúdio e nosso trabalho com marcas, filmes, sites e experiências imersivas.',
@@ -239,7 +240,7 @@ export const LOCALES = {
           route: '/experiential',
           title: 'Experiências Imersivas',
           promise: 'O público participa e a experiência responde.',
-          desc: 'Instalações, ativações e experiências digitais em que o público participa e o ambiente responde.',
+          desc: 'Estandes, palcos e instalações interativas para feiras, shows, espaços emblemáticos e eventos ao vivo — onde o público participa e a marca se destaca.',
           cta: 'Ver Experiências Imersivas',
         },
         {
@@ -247,7 +248,7 @@ export const LOCALES = {
           route: '/cgi',
           title: 'Motion & CGI',
           promise: 'Damos movimento a produtos, histórias e marcas.',
-          desc: 'Direção de arte, animação e filmes para lançar produtos, explicar ideias e dar movimento a uma marca.',
+          desc: 'Filmes 3D de produto, animações hero e visuais de campanha criados para lançamentos, telas de varejo, keynotes e redes sociais.',
           cta: 'Ver Motion & CGI',
         },
         {
@@ -255,7 +256,7 @@ export const LOCALES = {
           route: '/digital-products',
           title: 'Web',
           promise: 'Criamos sites que convidam à exploração.',
-          desc: 'Websites, landing pages e experiências 3D no navegador que combinam clareza de navegação com identidade própria.',
+          desc: 'Websites emblemáticos, aplicativos, game design e plataformas 3D interativas projetados para transformar lançamentos e campanhas digitais em destinos de marca memoráveis.',
           cta: 'Ver Web',
         },
         {
@@ -263,7 +264,7 @@ export const LOCALES = {
           route: '/branding',
           title: 'Branding',
           promise: 'Criamos marcas que se adaptam e continuam reconhecíveis.',
-          desc: 'Estratégia e identidades dinâmicas. Definimos o que torna a marca reconhecível e como ela muda de ritmo, comportamento e expressão em diferentes contextos.',
+          desc: 'Identidades visuais completas, rebranding e sistemas de design adaptáveis feitos para escalar com consistência em embalagens, produtos digitais, campanhas e espaços físicos.',
           cta: 'Ver Branding',
         },
       ],
@@ -278,7 +279,7 @@ export const LOCALES = {
       contactCta: 'Conversar sobre um projeto',
     },
     servicesPage: {
-      eyebrow: 'OJO STUDIO · SERVIÇOS',
+      eyebrow: 'OJO STUDIO · SOLUÇÕES',
       title: 'Quatro frentes de criação e direção criativa.',
       lead: 'Cada frente reúne direção de arte, prototipagem e produção adaptada ao contexto em que o projeto vai funcionar.',
       exploreCta: 'Explorar frente',
@@ -393,6 +394,7 @@ export const LOCALES = {
         'creating brand stories that are',
         'worth experiencing.',
       ],
+      scrollHint: 'Scroll to start the experience',
       loading: ['Interface', 'Character', 'Environment', 'Reflections', 'Ready'],
       subIntro:
         'Enter the experience or meet the studio and explore our work in branding, film, web and immersive design.',
@@ -602,7 +604,7 @@ export const LOCALES = {
           route: '/experiential',
           title: 'Immersive Experiences',
           promise: 'The audience takes part, and the experience responds.',
-          desc: 'Installations, activations, and digital experiences where the audience takes part and the environment responds.',
+          desc: 'Interactive booths, stages, and installations for trade shows, concerts, flagship spaces, and live brand events—where the audience participates and the brand stands out.',
           cta: 'See Immersive Experiences',
         },
         {
@@ -610,7 +612,7 @@ export const LOCALES = {
           route: '/cgi',
           title: 'Motion & CGI',
           promise: 'We bring products, stories, and brands into motion.',
-          desc: 'Art direction, animation, and films that launch products, explain ideas, and bring brands into motion.',
+          desc: '3D product films, hero animations, and campaign visuals crafted for product launches, retail screens, keynotes, and social storytelling.',
           cta: 'See Motion & CGI',
         },
         {
@@ -618,7 +620,7 @@ export const LOCALES = {
           route: '/digital-products',
           title: 'Web',
           promise: 'We create websites worth exploring.',
-          desc: 'Websites, landing pages, and in-browser 3D experiences that pair clear navigation with a distinctive identity.',
+          desc: 'Flagship websites, mobile apps, game design, and interactive 3D platforms engineered to turn product launches and digital campaigns into memorable brand destinations.',
           cta: 'See Web',
         },
         {
@@ -626,7 +628,7 @@ export const LOCALES = {
           route: '/branding',
           title: 'Branding',
           promise: 'We create brands that adapt and stay recognizable.',
-          desc: 'Strategy and dynamic identities. We define what makes a brand recognizable and how its rhythm, behavior, and expression adapt across contexts.',
+          desc: 'Complete visual identities, rebrands, and adaptable design systems built to scale consistently across packaging, digital products, campaigns, and physical spaces.',
           cta: 'See Branding',
         },
       ],
@@ -641,7 +643,7 @@ export const LOCALES = {
       contactCta: 'Discuss a project',
     },
     servicesPage: {
-      eyebrow: 'OJO STUDIO · SERVICES',
+      eyebrow: 'OJO STUDIO · SOLUTIONS',
       title: 'Four practices in design and creative direction.',
       lead: 'Each practice brings together art direction, early prototyping, and production tailored to where the work will live.',
       exploreCta: 'Explore practice',
