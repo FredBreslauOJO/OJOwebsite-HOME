@@ -285,7 +285,7 @@ function injectSpatialAboutStyles() {
 
     .az-opening-intro {
       position: absolute;
-      top: clamp(92px, calc(7.5 * var(--u)), 180px);
+      top: calc(clamp(92px, calc(7.5 * var(--u)), 180px) + (4 * var(--u)));
       left: var(--ds-page-margin-x, calc(4 * var(--u)));
       right: var(--ds-page-margin-x, calc(4 * var(--u)));
       display: grid;
@@ -328,7 +328,7 @@ function injectSpatialAboutStyles() {
       bottom: 0;
       width: calc(72 * var(--u));
       height: calc(100dvh - clamp(76px, calc(4.2 * var(--u)), 120px));
-      transform: translate3d(-50%, 42%, 0);
+      transform: translate3d(-50%, calc(42% - (3 * var(--u))), 0);
       border-radius: 12px;
       overflow: hidden;
       background: #141210;
@@ -628,7 +628,7 @@ function injectSpatialAboutStyles() {
       .az-opening-intro {
         grid-template-columns: 1fr;
         gap: 16px;
-        top: 86px;
+        top: calc(86px + (3 * var(--u)));
       }
       .az-opening-copy { justify-self: start; }
       .az-video-card {
@@ -1680,14 +1680,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     openingIntroEl.style.transform = `translate3d(0, ${introLift.toFixed(1)}px, 0)`;
 
     // Card de vídeo:
-    // Em enterT = 0: parte de fora (translateY 110%), chega em repouso (translateY 48%) em enterT = 1.
-    // Em expandP: 0 -> 1 sobe de 48% até 0%, alarga de 72u -> 78u e ganha moldura dourada.
+    // Em repouso (enterT = 1, expandP = 0), sobe 3u adicionais em relação à base anterior.
+    // Em expandP: 0 -> 1 alarga de 72u -> 78u, ganha moldura dourada e alinha no topo abaixo do header.
     // Em exitP: 0 -> 1 desliza para cima (-108%) para revelar a próxima dobra.
-    const restingY = 42 - (1 - enterT) * -68; // 110% -> 42%
-    const expandedY = restingY * (1 - expandP);
-    const exitY = -exitP * 108;
-    const cardY = expandedY + exitY;
-
     const vw = window.innerWidth;
     const u = vw / 80;
     const isNarrow = vw <= 860;
@@ -1699,12 +1694,18 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     const heightExpanded = Math.max(360, window.innerHeight - Math.max(72, Math.min(120, 4.2 * u)));
     const cardH = heightCollapsed + (heightExpanded - heightCollapsed) * expandP;
 
+    const restingPx = (0.42 * cardH) - (3 * u);
+    const entryPx = restingPx + (1 - enterT) * (cardH * 0.72);
+    const expandedPx = entryPx * (1 - expandP);
+    const exitPx = -exitP * (cardH * 1.12);
+    const cardYPx = expandedPx + exitPx;
+
     const radius = 12 - 6 * expandP;
 
     videoCardEl.style.width = `${cardW.toFixed(1)}px`;
     videoCardEl.style.height = `${cardH.toFixed(1)}px`;
     videoCardEl.style.borderRadius = `${radius.toFixed(1)}px`;
-    videoCardEl.style.transform = `translate3d(-50%, ${cardY.toFixed(2)}%, 0)`;
+    videoCardEl.style.transform = `translate3d(-50%, ${cardYPx.toFixed(1)}px, 0)`;
 
     // Blur do vídeo vai de 18px (repouso) para 0px (expandido)
     const blurPx = 18 * (1 - smoothstep(0.1, 0.85, expandP));

@@ -2011,9 +2011,10 @@ body:not(.show-legacy-hud) .exp-hud {
 .studio-practice p { font-size: clamp(16px, 1.1vw, 22px); opacity: .8; }
 .studio-practices .inst-kicker {
   font-family: var(--ds-font-display);
-  font-size: clamp(30px, calc(2.6 * var(--u)), 60px);
+  font-size: clamp(34px, calc(3.2 * var(--u)), 76px);
   font-weight: 400;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
   text-transform: none;
   color: var(--ds-accent-primary);
 }
