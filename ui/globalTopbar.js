@@ -20,8 +20,8 @@ const SERVICES_MENU_ITEMS = [
       en: 'Immersive Experiences',
     },
     sub: {
-      'pt-BR': 'O público participa e a experiência responde.',
-      en: 'The audience takes part, and the experience responds.',
+      'pt-BR': 'Ativações para eventos, feiras, shows e espaços interativos',
+      en: 'Event activations, trade shows, concerts, and live spaces',
     },
   },
   {
@@ -32,8 +32,8 @@ const SERVICES_MENU_ITEMS = [
       en: 'Motion & CGI',
     },
     sub: {
-      'pt-BR': 'Damos movimento a produtos, histórias e marcas.',
-      en: 'We bring products, stories, and brands into motion.',
+      'pt-BR': 'Lançamentos de produto, animações 3D e filmes de campanha',
+      en: 'Product launches, 3D animation, and campaign films',
     },
   },
   {
@@ -44,8 +44,8 @@ const SERVICES_MENU_ITEMS = [
       en: 'Web',
     },
     sub: {
-      'pt-BR': 'Criamos sites que convidam à exploração.',
-      en: 'We create websites worth exploring.',
+      'pt-BR': 'Websites, aplicativos, game design e plataformas digitais 3D',
+      en: 'Websites, mobile apps, game design, and 3D digital platforms',
     },
   },
   {
@@ -56,8 +56,8 @@ const SERVICES_MENU_ITEMS = [
       en: 'Branding',
     },
     sub: {
-      'pt-BR': 'Criamos marcas que se adaptam e continuam reconhecíveis.',
-      en: 'We create brands that adapt and stay recognizable.',
+      'pt-BR': 'Criação de identidade visual, rebranding e sistemas de marca',
+      en: 'Visual identity creation, rebrands, and design systems',
     },
   },
 ];
@@ -98,7 +98,7 @@ function resolveNavLabel(i18n, item) {
   const translated = i18n.t(item.i18nKey);
   if (translated && translated !== item.i18nKey) return translated;
   if (item.name === 'services') {
-    return resolveLangKey(i18n) === 'pt-BR' ? 'Serviços' : 'Services';
+    return resolveLangKey(i18n) === 'pt-BR' ? 'Soluções' : 'Solutions';
   }
   return item.name;
 }
@@ -111,7 +111,7 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
   const buildDropdownItemsHTML = () => {
     const langKey = resolveLangKey(i18n);
     const currentPath = router.current?.path || window.location.pathname || '';
-    const overviewLabel = langKey === 'pt-BR' ? 'Ver todas as frentes' : 'All practices overview';
+    const overviewLabel = langKey === 'pt-BR' ? 'Ver todas as soluções' : 'All solutions overview';
     const isOverviewCurrent = currentPath === '/services';
 
     const itemsHtml = SERVICES_MENU_ITEMS.map((srv) => {
