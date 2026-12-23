@@ -22,8 +22,9 @@ export const LOCALES = {
     },
     welcome: {
       eyebrow: 'Somos a OJO Studio',
-      headline: 'We create Brands & Experiences people will Never Forget.',
-      intro: 'Um estúdio criativo premiado que cria experiências digitais que ficam na memória.',
+      headline: 'Pronto para criar experiências inesquecíveis?',
+      headlineLines: ['Pronto para criar', 'algo que ninguém', 'vai esquecer?'],
+      intro: 'Somos a OJO, um estúdio de design que cria histórias de marca feitas para serem vividas.',
       loading: ['Interface', 'Personagem', 'Cenário', 'Reflexos', 'Pronto'],
       subIntro:
         'Entre na experiência ou conheça o estúdio e nosso trabalho com marcas, filmes, sites e experiências imersivas.',
@@ -379,8 +380,9 @@ export const LOCALES = {
     },
     welcome: {
       eyebrow: 'This is OJO Studio',
-      headline: 'We create Brands & Experiences people will Never Forget.',
-      intro: 'An award-winning creative studio crafting digital experiences worth remembering.',
+      headline: 'Are you ready to create things people will never forget?',
+      headlineLines: ['Are you ready', 'to create things', 'people will', 'never forget?'],
+      intro: 'We are OJO, a design studio creating brand stories that are worth experiencing.',
       loading: ['Interface', 'Character', 'Environment', 'Reflections', 'Ready'],
       subIntro:
         'Enter the experience or meet the studio and explore our work in branding, film, web and immersive design.',
