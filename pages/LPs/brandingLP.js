@@ -1,14 +1,16 @@
 export const BRANDING_LP_DATA = {
   key: 'branding',
+  videoFile: 'branding.webm',
   practiceName: {
     'pt-BR': 'Branding',
     en: 'Branding',
   },
   'pt-BR': {
     docTitle: 'OJO STUDIO — Branding',
-    eyebrow: 'SERVIÇOS · BRANDING',
+    eyebrow: 'SOLUÇÕES · BRANDING',
     title: 'Identidades que se adaptam sem perder o que as torna reconhecíveis.',
     lead: 'Definimos como uma marca se posiciona e transformamos essa estratégia em um sistema de identidade. Damos à marca regras claras para mudar de ritmo, escala e expressão em campanhas, interfaces, produtos e espaços.',
+    cardCall: 'Sistemas criados para liderar\nem cada ponto de contato.',
     primaryCta: 'Conversar sobre sua marca',
     secondaryCta: 'Ver uma identidade em ação',
     secondaryRoute: '/work/im-motors',
@@ -106,9 +108,10 @@ export const BRANDING_LP_DATA = {
   },
   en: {
     docTitle: 'OJO STUDIO — Branding',
-    eyebrow: 'SERVICES · BRANDING',
+    eyebrow: 'SOLUTIONS · BRANDING',
     title: 'Brand identities that adapt and stay recognizable.',
     lead: 'We define how a brand positions itself and turn that strategy into an identity system. We give it clear rules for changing rhythm, scale, and expression across campaigns, interfaces, products, and spaces.',
+    cardCall: 'Systems built to lead across\nevery touchpoint.',
     primaryCta: 'Discuss your brand',
     secondaryCta: 'See an identity in action',
     secondaryRoute: '/work/im-motors',

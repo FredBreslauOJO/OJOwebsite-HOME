@@ -1,14 +1,16 @@
 export const EXPERIENTIAL_LP_DATA = {
   key: 'experiential',
+  videoFile: 'experiential.webm',
   practiceName: {
     'pt-BR': 'Experiências Imersivas',
     en: 'Immersive Experiences',
   },
   'pt-BR': {
     docTitle: 'OJO STUDIO — Experiências Imersivas',
-    eyebrow: 'SERVIÇOS · EXPERIÊNCIAS IMERSIVAS',
+    eyebrow: 'SOLUÇÕES · EXPERIÊNCIAS IMERSIVAS',
     title: 'Experiências que ganham vida quando o público participa.',
     lead: 'Criamos instalações e experiências interativas para espaços físicos e digitais. Um gesto pode mudar a luz de um ambiente, revelar uma história ou transformar a maneira como alguém explora um produto.',
+    cardCall: 'Momentos em que o público\nentra na história.',
     primaryCta: 'Conversar sobre uma experiência',
     secondaryCta: 'Ver uma experiência em ação',
     secondaryRoute: '/work/siemens-experience-room',
@@ -111,9 +113,10 @@ export const EXPERIENTIAL_LP_DATA = {
   },
   en: {
     docTitle: 'OJO STUDIO — Immersive Experiences',
-    eyebrow: 'SERVICES · IMMERSIVE EXPERIENCES',
+    eyebrow: 'SOLUTIONS · IMMERSIVE EXPERIENCES',
     title: 'Experiences that come to life when people take part.',
     lead: 'We create interactive installations and experiences for physical and digital spaces. A gesture can change the light in a room, reveal a story, or transform how someone explores a product.',
+    cardCall: 'Moments people step into\nand remember.',
     primaryCta: 'Discuss an experience',
     secondaryCta: 'See an experience in action',
     secondaryRoute: '/work/siemens-experience-room',

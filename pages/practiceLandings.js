@@ -3,7 +3,7 @@ import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 import {
   OJO_STUDIO_INFO,
   OJO_PRACTICE_LINKS,
-  renderClientCellsHTML,
+  revealStudioClients,
   renderInstitutionalFooterHTML,
   bindInstitutionalFooter,
 } from './institutionalPages.js';
@@ -24,6 +24,132 @@ function injectPracticeLPStyles() {
   st.textContent = `
     .inst-capabilities-grid--3col {
       grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* Abertura no estilo do About: Título Gloock à esquerda + resumo Avenir à direita + Card de Vídeo */
+    .lp-opening {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(28px, calc(2.8 * var(--u)), 48px);
+    }
+
+    .lp-opening-intro {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.78fr);
+      gap: clamp(24px, calc(4 * var(--u)), 84px);
+      align-items: center;
+    }
+
+    .lp-opening-left {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lp-opening-headline {
+      margin: 0;
+      font-family: var(--ds-font-display);
+      font-weight: 400;
+      font-size: clamp(32px, calc(2.75 * var(--u)), 68px);
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      color: #f3f0ea;
+      text-wrap: balance;
+    }
+
+    .lp-opening-copy {
+      margin: 0;
+      justify-self: end;
+      max-width: min(46ch, 100%);
+      font-family: var(--ds-font-sans);
+      font-weight: 400;
+      font-size: clamp(14px, calc(0.78 * var(--u)), 19px);
+      line-height: 1.54;
+      color: rgba(243, 240, 234, 0.84);
+      text-wrap: pretty;
+    }
+
+    .lp-video-card {
+      position: relative;
+      width: 100%;
+      height: clamp(320px, 46svh, 540px);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #141210;
+      border: 1px solid rgba(243, 240, 234, 0.12);
+      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.6);
+    }
+
+    .lp-video-card__video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: blur(8px) brightness(0.76) saturate(0.95);
+      transform: scale(1.06);
+      transition: filter 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lp-video-card:hover .lp-video-card__video {
+      filter: blur(2px) brightness(0.84) saturate(1);
+      transform: scale(1.02);
+    }
+
+    .lp-video-card__scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(10, 9, 8, 0.64) 0%, rgba(10, 9, 8, 0.28) 52%, rgba(10, 9, 8, 0.14) 100%),
+        linear-gradient(180deg, rgba(10, 9, 8, 0.18) 0%, rgba(10, 9, 8, 0.42) 100%);
+      pointer-events: none;
+    }
+
+    .lp-video-card__inner {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      padding: clamp(28px, calc(3.2 * var(--u)), 56px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .lp-video-card__headline {
+      margin: 0;
+      max-width: min(26ch, 100%);
+      font-family: var(--ds-font-display);
+      font-weight: 400;
+      font-size: clamp(26px, calc(2.45 * var(--u)), 58px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      white-space: pre-line;
+      text-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+    }
+
+    .lp-video-card__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px 20px;
+    }
+
+    .lp-clients-showcase {
+      margin-top: clamp(36px, calc(3.4 * var(--u)), 60px);
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(20px, calc(2 * var(--u)), 34px);
+    }
+
+    .lp-clients-showcase .studio-logos {
+      width: 100%;
     }
 
     .lp-proof-feature {
@@ -180,12 +306,19 @@ function injectPracticeLPStyles() {
     }
 
     @media (max-width: 960px) {
+      .lp-opening-intro,
       .inst-capabilities-grid--3col,
       .lp-proof-feature,
       .lp-cases-grid,
       .lp-how-box,
       .lp-other-grid {
         grid-template-columns: 1fr;
+      }
+      .lp-opening-copy {
+        justify-self: start;
+      }
+      .lp-video-card {
+        height: clamp(300px, 52svh, 460px);
       }
     }
   `;
@@ -248,7 +381,10 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     message: '',
   };
 
+  let stopClientsReveal;
+
   function buildContent() {
+    stopClientsReveal?.();
     const lang = getLang(i18n);
     const shared = LP_SHARED[lang];
     const copy = pageSpec[lang];
@@ -351,12 +487,33 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       : i18n.t('contact.mailtoFallbackCta');
 
     wrap.innerHTML = `
-      <div class="inst-hero inst-hero--wide">
-        <span class="ds-eyebrow">${copy.eyebrow}</span>
-        <h1 class="ds-display-xl inst-title">${copy.title}</h1>
-        <p class="ds-body-editorial inst-lead">${copy.lead}</p>
-        <div class="inst-hero-actions" id="lpHeroActions"></div>
-      </div>
+      <section class="lp-opening">
+        <div class="lp-opening-intro">
+          <div class="lp-opening-left">
+            <span class="ds-eyebrow">${copy.eyebrow}</span>
+            <h1 class="lp-opening-headline">${copy.title}</h1>
+          </div>
+          <p class="lp-opening-copy">${copy.lead}</p>
+        </div>
+
+        <article class="lp-video-card">
+          <video
+            class="lp-video-card__video"
+            src="./assets/videos/${pageSpec.videoFile || 'BG-About_Video.webm'}"
+            muted
+            loop
+            playsinline
+            autoplay
+            preload="auto"
+            aria-hidden="true"
+          ></video>
+          <div class="lp-video-card__scrim" aria-hidden="true"></div>
+          <div class="lp-video-card__inner">
+            <h2 class="lp-video-card__headline">${copy.cardCall || ''}</h2>
+            <div class="lp-video-card__actions" id="lpHeroActions"></div>
+          </div>
+        </article>
+      </section>
 
       <section class="inst-clients-section">
         <div class="inst-section-header">
@@ -375,11 +532,16 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
         ${featuredProofHtml}
         ${supportingCasesHtml ? `<div class="lp-cases-grid">${supportingCasesHtml}</div>` : ''}
-        <div style="margin-top: clamp(28px, calc(2.6 * var(--u)), 44px); width: 100%;">
+        <div class="lp-clients-showcase">
           <span class="ds-body-mono inst-kicker" style="display:block;">${shared.clientsKicker}</span>
-          <div class="inst-clients-grid">
-            ${renderClientCellsHTML(OJO_STUDIO_INFO.selectedClients)}
-          </div>
+          <ul class="studio-logos">
+            ${OJO_STUDIO_INFO.selectedClients
+              .map(
+                ({ name, logo }, i) =>
+                  `<li style="--order:${i}"><img src="${logo}" alt="${name}" width="120" height="120" loading="lazy" decoding="async"></li>`
+              )
+              .join('')}
+          </ul>
         </div>
       </section>
 
@@ -557,12 +719,16 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     });
 
     bindInstitutionalFooter(wrap, router);
+    stopClientsReveal = revealStudioClients(wrap);
   }
 
   buildContent();
   container.appendChild(wrap);
   const offLang = i18n.onChange(buildContent);
-  return () => offLang();
+  return () => {
+    stopClientsReveal?.();
+    offLang();
+  };
 }
 
 export const renderExperientialLP = (opts) =>
