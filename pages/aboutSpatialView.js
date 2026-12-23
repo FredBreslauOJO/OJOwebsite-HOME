@@ -172,15 +172,19 @@ const OPENING_COPY = {
     heroTitle: 'Somos a OJO STUDIO.\nNossa missão é criar\nhistórias de marca que\nvalem a experiência.',
     heroBody:
       'Somos um estúdio de design e direção criativa.\nCriamos identidades de marca, websites, filmes e experiências interativas, atuando com marcas e agências da primeira ideia à produção, na tela e em espaços físicos.',
-    cardHeadline1: 'Movimento,\nespaço e presença.',
-    cardHeadline2: 'Experiências guiadas\npelos sentidos.',
+    cardHeadline1: 'Marcas podem se tornar\nexperiências incríveis.',
+    cardHeadline2: 'Experiências transformam\nconsumidores em fãs.',
+    cardManifesto:
+      'Nosso objetivo é entregar experiências surpreendentes, emocionantes e inesquecíveis. Unindo tecnologia a histórias com significado, alma e movimento.\n\nVamos conversar e criar para o seu público algo que valha a pena explorar.',
   },
   en: {
     heroTitle: 'This is OJO STUDIO.\nWe are on a mission of\ncreating branded stories that\nare worth experiencing.',
     heroBody:
       'We’re a design and creative direction studio.\nWe create brand identities, websites, films and interactive experiences, working with brands and agencies from the first idea through production, on screen and in physical spaces.',
-    cardHeadline1: 'Motion, space,\nand presence.',
-    cardHeadline2: 'Stories shaped\nby interaction.',
+    cardHeadline1: 'Brands can become\namazing experiences.',
+    cardHeadline2: 'Experiences can turn\nconsumers into fans.',
+    cardManifesto:
+      'Our goal is to give people surprising, emotional, and unforgettable experiences. Combining tech with stories that have meaning, soul, and motion.\n\nLet’s talk and create something for your customers that is worth exploring.',
   },
 };
 
@@ -397,7 +401,7 @@ function injectSpatialAboutStyles() {
       position: absolute;
       left: calc(4.2 * var(--u));
       top: clamp(44px, 14%, 150px);
-      width: min(38 * var(--u), 640px);
+      width: min(44 * var(--u), 780px);
       max-width: calc(100% - 8 * var(--u));
       pointer-events: none;
     }
@@ -415,11 +419,25 @@ function injectSpatialAboutStyles() {
       will-change: opacity, transform;
     }
 
-    .az-video-card__headline--secondary {
+    .az-video-card__secondary {
       position: absolute;
       left: 0;
       top: 0;
+      width: 100%;
       opacity: 0;
+      will-change: opacity, transform;
+    }
+
+    .az-video-card__manifesto {
+      margin: clamp(14px, calc(1.25 * var(--u)), 24px) 0 0;
+      max-width: 36ch;
+      font-family: var(--ds-font-sans);
+      font-weight: 400;
+      font-size: clamp(14px, calc(0.84 * var(--u)), 18.5px);
+      line-height: 1.48;
+      white-space: pre-line;
+      color: rgba(243, 240, 234, 0.88);
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.52);
     }
 
     .az-scrollbar-layer {
@@ -996,7 +1014,10 @@ export function renderSpatialAboutView({ container, router, i18n }) {
         <div class="az-video-card__frame" aria-hidden="true"></div>
         <div class="az-video-card__copy">
           <h2 class="az-video-card__headline az-video-card__headline--primary"></h2>
-          <h2 class="az-video-card__headline az-video-card__headline--secondary"></h2>
+          <div class="az-video-card__secondary">
+            <h2 class="az-video-card__headline az-video-card__headline--secondary"></h2>
+            <p class="az-video-card__manifesto"></p>
+          </div>
         </div>
       </article>
     </div>
@@ -1026,7 +1047,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   const bgVideoEl = root.querySelector('.az-video-card__video');
   const videoFrameEl = root.querySelector('.az-video-card__frame');
   const cardHeadline1El = root.querySelector('.az-video-card__headline--primary');
+  const cardSecondaryEl = root.querySelector('.az-video-card__secondary');
   const cardHeadline2El = root.querySelector('.az-video-card__headline--secondary');
+  const cardManifestoEl = root.querySelector('.az-video-card__manifesto');
 
   const canvas = root.querySelector('.az-spatial-canvas');
   const vignette = root.querySelector('.az-vignette');
@@ -1270,6 +1293,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     openingCopyEl.textContent = opening.heroBody;
     cardHeadline1El.textContent = opening.cardHeadline1;
     cardHeadline2El.textContent = opening.cardHeadline2;
+    cardManifestoEl.textContent = opening.cardManifesto;
 
     zStageEl.innerHTML = STATIONS.map(
       (st, i) => `
@@ -1717,13 +1741,13 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     const frameOpacity = smoothstep(0.35, 0.9, expandP);
     videoFrameEl.style.opacity = frameOpacity.toFixed(3);
 
-    // Troca suave entre Headline 1 e Headline 2 dentro do card
+    // Troca suave entre Headline 1 e Headline 2 + manifesto dentro do card
     const h1Fade = 1 - smoothstep(0.28, 0.62, expandP);
     const h2Fade = smoothstep(0.45, 0.85, expandP);
     cardHeadline1El.style.opacity = h1Fade.toFixed(3);
     cardHeadline1El.style.transform = `translate3d(0, ${(-expandP * 14).toFixed(1)}px, 0)`;
-    cardHeadline2El.style.opacity = h2Fade.toFixed(3);
-    cardHeadline2El.style.transform = `translate3d(0, ${((1 - h2Fade) * 14).toFixed(1)}px, 0)`;
+    cardSecondaryEl.style.opacity = h2Fade.toFixed(3);
+    cardSecondaryEl.style.transform = `translate3d(0, ${((1 - h2Fade) * 14).toFixed(1)}px, 0)`;
   }
 
   function animate() {
