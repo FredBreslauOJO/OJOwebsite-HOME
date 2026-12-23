@@ -142,7 +142,14 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
     headlineEl.innerHTML = safeLines
       .map((line, i) => `<span class="ojo-welcome__line" style="--line-idx:${i}"><span>${line}</span></span>`)
       .join('');
-    introEl.textContent = i18n.t('welcome.intro');
+    const introLines = i18n.t('welcome.introLines');
+    if (Array.isArray(introLines) && introLines.length) {
+      introEl.innerHTML = introLines
+        .map(line => `<span class="ojo-welcome__intro-line">${line}</span>`)
+        .join('');
+    } else {
+      introEl.textContent = i18n.t('welcome.intro');
+    }
     const ctaLabel = i18n.t(mobile ? 'welcome.mobileImmersiveCta' : 'welcome.enterExperience');
     enterLink.textContent = ctaLabel;
     scrollHintEl.setAttribute('aria-label', ctaLabel);
