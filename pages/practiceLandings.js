@@ -12,50 +12,75 @@ import { CGI_LP_DATA } from './LPs/cgiLP.js';
 import { WEBSITES_LP_DATA } from './LPs/websitesLP.js';
 import { BRANDING_LP_DATA } from './LPs/brandingLP.js';
 
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
 function getLang(i18n) {
   const raw = String(i18n?.locale || i18n?.current || i18n?.lang || 'pt-BR').toLowerCase();
   return raw.startsWith('pt') ? 'pt-BR' : 'en';
 }
 
 function injectPracticeLPStyles() {
-  if (typeof document === 'undefined' || document.getElementById('ojo-lp-styles')) return;
+  const existing = typeof document !== 'undefined' && document.getElementById('ojo-lp-styles');
+  if (existing) existing.remove();
+  if (typeof document === 'undefined') return;
   const st = document.createElement('style');
   st.id = 'ojo-lp-styles';
   st.textContent = `
+    .inst-page--lp {
+      padding-top: 0 !important;
+      transform-style: flat !important;
+    }
+
     .inst-capabilities-grid--3col {
       grid-template-columns: repeat(3, 1fr);
     }
 
-    /* Abertura no estilo do About: Título Gloock à esquerda + resumo Avenir à direita + Card de Vídeo */
-    .lp-opening {
+    /* Abertura idêntica ao /about: grid 80u com título à esquerda + Avenir à direita + Card expansível 72u -> 78u */
+    .lp-opening-track {
+      position: relative;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      height: 210svh;
+      z-index: 4;
+    }
+
+    .lp-opening-stage {
+      position: relative;
       width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: clamp(28px, calc(2.8 * var(--u)), 48px);
+      height: 100svh;
+      overflow: hidden;
+      will-change: transform;
     }
 
     .lp-opening-intro {
-      width: 100%;
+      position: absolute;
+      top: calc(clamp(92px, calc(7.5 * var(--u)), 180px) + (4 * var(--u)));
+      left: var(--ds-page-margin-x, calc(4 * var(--u)));
+      right: var(--ds-page-margin-x, calc(4 * var(--u)));
       display: grid;
-      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.78fr);
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.82fr);
       gap: clamp(24px, calc(4 * var(--u)), 84px);
       align-items: center;
-    }
-
-    .lp-opening-left {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      will-change: transform, opacity;
+      transform-origin: center top;
     }
 
     .lp-opening-headline {
       margin: 0;
       font-family: var(--ds-font-display);
       font-weight: 400;
-      font-size: clamp(32px, calc(2.75 * var(--u)), 68px);
+      font-size: clamp(30px, calc(2.75 * var(--u)), 68px);
       line-height: 1.04;
       letter-spacing: -0.025em;
       color: #f3f0ea;
+      white-space: pre-line;
       text-wrap: balance;
     }
 
@@ -65,21 +90,25 @@ function injectPracticeLPStyles() {
       max-width: min(46ch, 100%);
       font-family: var(--ds-font-sans);
       font-weight: 400;
-      font-size: clamp(14px, calc(0.78 * var(--u)), 19px);
-      line-height: 1.54;
+      font-size: clamp(13.5px, calc(0.76 * var(--u)), 19px);
+      line-height: 1.52;
       color: rgba(243, 240, 234, 0.84);
+      white-space: pre-line;
       text-wrap: pretty;
     }
 
     .lp-video-card {
-      position: relative;
-      width: 100%;
-      height: clamp(320px, 46svh, 540px);
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: calc(72 * var(--u));
+      height: calc(100svh - clamp(76px, calc(4.2 * var(--u)), 120px));
+      transform: translate3d(-50%, calc(42% - (3 * var(--u))), 0);
       border-radius: 12px;
       overflow: hidden;
       background: #141210;
-      border: 1px solid rgba(243, 240, 234, 0.12);
-      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.65);
+      will-change: transform, width, height, border-radius, opacity;
     }
 
     .lp-video-card__video {
@@ -89,48 +118,98 @@ function injectPracticeLPStyles() {
       height: 100%;
       object-fit: cover;
       display: block;
-      filter: blur(8px) brightness(0.76) saturate(0.95);
-      transform: scale(1.06);
-      transition: filter 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .lp-video-card:hover .lp-video-card__video {
-      filter: blur(2px) brightness(0.84) saturate(1);
-      transform: scale(1.02);
+      filter: blur(18px) brightness(0.76) saturate(0.95);
+      transform: scale(1.08);
+      will-change: filter, transform;
     }
 
     .lp-video-card__scrim {
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(90deg, rgba(10, 9, 8, 0.64) 0%, rgba(10, 9, 8, 0.28) 52%, rgba(10, 9, 8, 0.14) 100%),
-        linear-gradient(180deg, rgba(10, 9, 8, 0.18) 0%, rgba(10, 9, 8, 0.42) 100%);
+        linear-gradient(90deg, rgba(10, 9, 8, 0.60) 0%, rgba(10, 9, 8, 0.24) 48%, rgba(10, 9, 8, 0.14) 100%),
+        linear-gradient(180deg, rgba(10, 9, 8, 0.20) 0%, rgba(10, 9, 8, 0.38) 100%);
       pointer-events: none;
     }
 
-    .lp-video-card__inner {
-      position: relative;
+    .lp-video-card__frame {
+      position: absolute;
+      inset: calc(2.2 * var(--u)) calc(3.2 * var(--u));
+      pointer-events: none;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    .lp-video-card__frame::before,
+    .lp-video-card__frame::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .lp-video-card__frame::before {
+      left: calc(-3.2 * var(--u));
+      right: calc(-3.2 * var(--u));
+      top: 0;
+      bottom: 0;
+      border-top: 1px solid rgba(229, 169, 112, 0.68);
+      border-bottom: 1px solid rgba(229, 169, 112, 0.68);
+    }
+
+    .lp-video-card__frame::after {
+      top: calc(-2.2 * var(--u));
+      bottom: calc(-2.2 * var(--u));
+      left: 0;
+      right: 0;
+      border-left: 1px solid rgba(229, 169, 112, 0.68);
+      border-right: 1px solid rgba(229, 169, 112, 0.68);
+    }
+
+    .lp-video-card__copy {
+      position: absolute;
       z-index: 2;
-      height: 100%;
-      padding: clamp(28px, calc(3.2 * var(--u)), 56px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 24px;
+      left: calc(4.2 * var(--u));
+      top: clamp(44px, 14%, 150px);
+      width: min(44 * var(--u), 780px);
+      max-width: calc(100% - 8.4 * var(--u));
     }
 
     .lp-video-card__headline {
       margin: 0;
-      max-width: min(26ch, 100%);
       font-family: var(--ds-font-display);
       font-weight: 400;
-      font-size: clamp(26px, calc(2.45 * var(--u)), 58px);
-      line-height: 1.05;
+      font-size: clamp(28px, calc(2.65 * var(--u)), 64px);
+      line-height: 1.04;
       letter-spacing: -0.02em;
       color: #ffffff;
       white-space: pre-line;
-      text-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+      text-shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
+      will-change: opacity, transform;
+    }
+
+    .lp-video-card__secondary {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+
+    .lp-video-card__secondary.is-interactive {
+      pointer-events: auto;
+    }
+
+    .lp-video-card__sub {
+      margin: clamp(14px, calc(1.25 * var(--u)), 24px) 0 0;
+      max-width: 38ch;
+      font-family: var(--ds-font-sans);
+      font-weight: 400;
+      font-size: clamp(14px, calc(0.84 * var(--u)), 18.5px);
+      line-height: 1.48;
+      color: rgba(243, 240, 234, 0.88);
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.52);
     }
 
     .lp-video-card__actions {
@@ -138,6 +217,23 @@ function injectPracticeLPStyles() {
       flex-wrap: wrap;
       align-items: center;
       gap: 14px 20px;
+      margin-top: clamp(20px, calc(1.9 * var(--u)), 34px);
+    }
+
+    .lp-opening-cue {
+      position: absolute;
+      left: 50%;
+      bottom: clamp(20px, calc(1.8 * var(--u)), 34px);
+      transform: translateX(-50%);
+      z-index: 4;
+      pointer-events: none;
+      font-family: var(--ds-font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.56);
+      white-space: nowrap;
+      will-change: opacity;
     }
 
     .lp-clients-showcase {
@@ -306,19 +402,29 @@ function injectPracticeLPStyles() {
     }
 
     @media (max-width: 960px) {
-      .lp-opening-intro,
+      .lp-opening-intro {
+        top: clamp(82px, 11svh, 130px);
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .lp-opening-copy {
+        justify-self: start;
+      }
+      .lp-video-card {
+        width: calc(100vw - 24px);
+        height: calc(100svh - 84px);
+      }
+      .lp-video-card__copy {
+        left: 22px;
+        width: calc(100% - 44px);
+        max-width: calc(100% - 44px);
+      }
       .inst-capabilities-grid--3col,
       .lp-proof-feature,
       .lp-cases-grid,
       .lp-how-box,
       .lp-other-grid {
         grid-template-columns: 1fr;
-      }
-      .lp-opening-copy {
-        justify-self: start;
-      }
-      .lp-video-card {
-        height: clamp(300px, 52svh, 460px);
       }
     }
   `;
@@ -382,9 +488,12 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
   };
 
   let stopClientsReveal;
+  let stopOpeningAnim;
+  let enterDone = false;
 
   function buildContent() {
     stopClientsReveal?.();
+    stopOpeningAnim?.();
     const lang = getLang(i18n);
     const shared = LP_SHARED[lang];
     const copy = pageSpec[lang];
@@ -487,32 +596,37 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       : i18n.t('contact.mailtoFallbackCta');
 
     wrap.innerHTML = `
-      <section class="lp-opening">
-        <div class="lp-opening-intro">
-          <div class="lp-opening-left">
-            <span class="ds-eyebrow">${copy.eyebrow}</span>
+      <section class="lp-opening-track">
+        <div class="lp-opening-stage">
+          <div class="lp-opening-intro">
             <h1 class="lp-opening-headline">${copy.title}</h1>
+            <p class="lp-opening-copy">${copy.lead}</p>
           </div>
-          <p class="lp-opening-copy">${copy.lead}</p>
-        </div>
 
-        <article class="lp-video-card">
-          <video
-            class="lp-video-card__video"
-            src="./assets/videos/${pageSpec.videoFile || 'BG-About_Video.webm'}"
-            muted
-            loop
-            playsinline
-            autoplay
-            preload="auto"
-            aria-hidden="true"
-          ></video>
-          <div class="lp-video-card__scrim" aria-hidden="true"></div>
-          <div class="lp-video-card__inner">
-            <h2 class="lp-video-card__headline">${copy.cardCall || ''}</h2>
-            <div class="lp-video-card__actions" id="lpHeroActions"></div>
-          </div>
-        </article>
+          <article class="lp-video-card">
+            <video
+              class="lp-video-card__video"
+              src="./assets/videos/${pageSpec.videoFile || 'BG-About_Video.webm'}"
+              muted
+              loop
+              playsinline
+              autoplay
+              preload="auto"
+              aria-hidden="true"
+            ></video>
+            <div class="lp-video-card__scrim" aria-hidden="true"></div>
+            <div class="lp-video-card__frame" aria-hidden="true"></div>
+            <div class="lp-video-card__copy">
+              <h2 class="lp-video-card__headline lp-video-card__headline--primary">${copy.cardCall || ''}</h2>
+              <div class="lp-video-card__secondary">
+                <h2 class="lp-video-card__headline lp-video-card__headline--secondary">${copy.cardHeadline2 || ''}</h2>
+                <p class="lp-video-card__sub">${copy.cardSub || ''}</p>
+                <div class="lp-video-card__actions" id="lpHeroActions"></div>
+              </div>
+            </div>
+            <span class="lp-opening-cue">${lang === 'pt-BR' ? 'ROLE PARA AVANÇAR ↓' : 'SCROLL TO MOVE FORWARD ↓'}</span>
+          </article>
+        </div>
       </section>
 
       <section class="inst-clients-section">
@@ -720,12 +834,107 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
 
     bindInstitutionalFooter(wrap, router);
     stopClientsReveal = revealStudioClients(wrap);
+
+    const trackEl = wrap.querySelector('.lp-opening-track');
+    const stageEl = wrap.querySelector('.lp-opening-stage');
+    const introEl = wrap.querySelector('.lp-opening-intro');
+    const cardEl = wrap.querySelector('.lp-video-card');
+    const videoEl = wrap.querySelector('.lp-video-card__video');
+    const frameEl = wrap.querySelector('.lp-video-card__frame');
+    const h1El = wrap.querySelector('.lp-video-card__headline--primary');
+    const secEl = wrap.querySelector('.lp-video-card__secondary');
+    const cueEl = wrap.querySelector('.lp-opening-cue');
+
+    if (trackEl && stageEl && cardEl) {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      let introT = enterDone || reduced ? 1 : 0;
+      let enterStart = performance.now();
+      let rafId = 0;
+
+      const updateOpening = (now) => {
+        if (!enterDone && !reduced) {
+          const rawEnter = clamp01((now - enterStart) / 920);
+          introT = 1 - Math.pow(1 - rawEnter, 3);
+          if (rawEnter >= 1) enterDone = true;
+        } else {
+          introT = 1;
+        }
+
+        const vh = window.innerHeight || 900;
+        const vw = window.innerWidth || 1440;
+        const u = vw / 80;
+        const rect = trackEl.getBoundingClientRect();
+        const maxTravel = Math.max(1, trackEl.offsetHeight - vh);
+        const scrolledIn = Math.max(0, Math.min(maxTravel, -rect.top));
+        const expandP = smoothstep(0, 1, scrolledIn / maxTravel);
+
+        stageEl.style.transform = `translate3d(0, ${scrolledIn.toFixed(1)}px, 0)`;
+
+        const introFade = 1 - smoothstep(0.05, 0.55, expandP);
+        introEl.style.opacity = introFade.toFixed(3);
+        introEl.style.transform = `translate3d(0, ${(-expandP * 70).toFixed(1)}px, 0)`;
+
+        const isNarrow = vw <= 960;
+        const widthStart = isNarrow ? vw - 24 : 72 * u;
+        const widthEnd = isNarrow ? vw - 16 : 78 * u;
+        const cardW = widthStart + (widthEnd - widthStart) * expandP;
+
+        const heightCollapsed = Math.max(320, vh * 0.58);
+        const heightExpanded = Math.max(360, vh - Math.max(72, Math.min(120, 4.2 * u)));
+        const cardH = heightCollapsed + (heightExpanded - heightCollapsed) * expandP;
+
+        const restingPx = 0.42 * cardH - 3 * u;
+        const entryPx = restingPx + (1 - introT) * (cardH * 0.72);
+        const cardYPx = entryPx * (1 - expandP);
+        const radius = 12 - 6 * expandP;
+
+        cardEl.style.width = `${cardW.toFixed(1)}px`;
+        cardEl.style.height = `${cardH.toFixed(1)}px`;
+        cardEl.style.borderRadius = `${radius.toFixed(1)}px`;
+        cardEl.style.transform = `translate3d(-50%, ${cardYPx.toFixed(1)}px, 0)`;
+
+        const blurPx = 18 * (1 - smoothstep(0.1, 0.85, expandP));
+        const scaleVideo = 1.08 - 0.08 * expandP;
+        videoEl.style.filter = `blur(${blurPx.toFixed(1)}px) brightness(${(0.76 + 0.14 * expandP).toFixed(2)}) saturate(0.95)`;
+        videoEl.style.transform = `scale(${scaleVideo.toFixed(3)})`;
+
+        frameEl.style.opacity = smoothstep(0.35, 0.9, expandP).toFixed(3);
+
+        const h1Fade = 1 - smoothstep(0.28, 0.62, expandP);
+        const h2Fade = smoothstep(0.45, 0.85, expandP);
+        h1El.style.opacity = h1Fade.toFixed(3);
+        h1El.style.transform = `translate3d(0, ${(-expandP * 14).toFixed(1)}px, 0)`;
+        secEl.style.opacity = h2Fade.toFixed(3);
+        secEl.style.transform = `translate3d(0, ${((1 - h2Fade) * 14).toFixed(1)}px, 0)`;
+        secEl.classList.toggle('is-interactive', h2Fade > 0.6);
+
+        if (cueEl) {
+          cueEl.style.opacity = (1 - smoothstep(0.05, 0.4, expandP)).toFixed(3);
+        }
+
+        if (!enterDone && !reduced) {
+          rafId = requestAnimationFrame(updateOpening);
+        }
+      };
+
+      const onScrollOrResize = () => updateOpening(performance.now());
+      window.addEventListener('scroll', onScrollOrResize, { passive: true });
+      window.addEventListener('resize', onScrollOrResize, { passive: true });
+      rafId = requestAnimationFrame(updateOpening);
+
+      stopOpeningAnim = () => {
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('scroll', onScrollOrResize);
+        window.removeEventListener('resize', onScrollOrResize);
+      };
+    }
   }
 
   buildContent();
   container.appendChild(wrap);
   const offLang = i18n.onChange(buildContent);
   return () => {
+    stopOpeningAnim?.();
     stopClientsReveal?.();
     offLang();
   };

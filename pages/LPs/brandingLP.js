@@ -11,6 +11,9 @@ export const BRANDING_LP_DATA = {
     title: 'Identidades que se adaptam sem perder o que as torna reconhecíveis.',
     lead: 'Definimos como uma marca se posiciona e transformamos essa estratégia em um sistema de identidade. Damos à marca regras claras para mudar de ritmo, escala e expressão em campanhas, interfaces, produtos e espaços.',
     cardCall: 'Sistemas criados para liderar\nem cada ponto de contato.',
+    cardHeadline2: 'Identidades criadas\npara mover e escalar.',
+    cardSub:
+      'Sistemas de identidade visual, rebranding e diretrizes adaptáveis com consistência do físico ao digital.',
     primaryCta: 'Conversar sobre sua marca',
     secondaryCta: 'Ver uma identidade em ação',
     secondaryRoute: '/work/im-motors',
@@ -112,6 +115,9 @@ export const BRANDING_LP_DATA = {
     title: 'Brand identities that adapt and stay recognizable.',
     lead: 'We define how a brand positions itself and turn that strategy into an identity system. We give it clear rules for changing rhythm, scale, and expression across campaigns, interfaces, products, and spaces.',
     cardCall: 'Systems built to lead across\nevery touchpoint.',
+    cardHeadline2: 'Identities designed\nto move and scale.',
+    cardSub:
+      'Visual identity systems, rebrands, and adaptive guidelines built to perform consistently across physical and digital worlds.',
     primaryCta: 'Discuss your brand',
     secondaryCta: 'See an identity in action',
     secondaryRoute: '/work/im-motors',

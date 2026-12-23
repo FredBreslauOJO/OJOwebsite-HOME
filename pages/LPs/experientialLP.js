@@ -11,6 +11,9 @@ export const EXPERIENTIAL_LP_DATA = {
     title: 'Experiências que ganham vida quando o público participa.',
     lead: 'Criamos instalações e experiências interativas para espaços físicos e digitais. Um gesto pode mudar a luz de um ambiente, revelar uma história ou transformar a maneira como alguém explora um produto.',
     cardCall: 'Momentos em que o público\nentra na história.',
+    cardHeadline2: 'Feito para espaços vivos\ne momentos de marca.',
+    cardSub:
+      'Feiras, flagship stores, shows e ativações interativas em que a participação do público gera memória duradoura de marca.',
     primaryCta: 'Conversar sobre uma experiência',
     secondaryCta: 'Ver uma experiência em ação',
     secondaryRoute: '/work/siemens-experience-room',
@@ -117,6 +120,9 @@ export const EXPERIENTIAL_LP_DATA = {
     title: 'Experiences that come to life when people take part.',
     lead: 'We create interactive installations and experiences for physical and digital spaces. A gesture can change the light in a room, reveal a story, or transform how someone explores a product.',
     cardCall: 'Moments people step into\nand remember.',
+    cardHeadline2: 'Built for live spaces\nand brand moments.',
+    cardSub:
+      'Trade shows, flagship stores, concerts, and interactive activations where audience participation creates lasting brand recall.',
     primaryCta: 'Discuss an experience',
     secondaryCta: 'See an experience in action',
     secondaryRoute: '/work/siemens-experience-room',

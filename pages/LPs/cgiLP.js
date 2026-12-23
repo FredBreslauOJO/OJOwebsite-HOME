@@ -11,6 +11,9 @@ export const CGI_LP_DATA = {
     title: 'Filmes e animações que dão vida a produtos e ideias.',
     lead: 'Unimos direção de arte, animação 3D e produção audiovisual para revelar um produto, tornar uma ideia complexa visível ou criar a linguagem em movimento de uma campanha.',
     cardCall: 'Cada quadro pensado para\ndar força ao produto.',
+    cardHeadline2: 'Direção de arte feita para\nvalorizar cada detalhe.',
+    cardSub:
+      'Lançamentos de produto, animações 3D, visuais de keynote e filmes hero criados para destacar forma, escala e desejo.',
     primaryCta: 'Conversar sobre um filme ou animação',
     secondaryCta: 'Ver trabalhos em movimento',
     secondaryRoute: '/work/schott-pharma',
@@ -111,6 +114,9 @@ export const CGI_LP_DATA = {
     title: 'Films and animation that bring products and ideas to life.',
     lead: 'We combine art direction, 3D animation, and audiovisual production to reveal a product, make a complex idea visible, or define how a campaign moves.',
     cardCall: 'Make every frame sell\nthe idea.',
+    cardHeadline2: 'Art direction tuned\nto product emotion.',
+    cardSub:
+      'Product launches, 3D animations, keynote visuals, and hero films crafted to reveal form, scale, and desirability.',
     primaryCta: 'Discuss a film or animation',
     secondaryCta: 'See our motion work',
     secondaryRoute: '/work/schott-pharma',

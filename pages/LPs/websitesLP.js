@@ -11,6 +11,9 @@ export const WEBSITES_LP_DATA = {
     title: 'Websites feitos para serem explorados.',
     lead: 'Criamos sites de marca, landing pages e experiências interativas no navegador. Trabalhamos a narrativa, a navegação e o movimento para que cada página tenha um jeito próprio de apresentar o produto ou a marca.',
     cardCall: 'Plataformas interativas feitas\npara serem exploradas.',
+    cardHeadline2: 'Experiências digitais\nfeitas para explorar.',
+    cardSub:
+      'Websites emblemáticos, aplicativos, game design e configuradores 3D criados para transformar curiosidade em decisão.',
     primaryCta: 'Conversar sobre um projeto web',
     secondaryCta: 'Explorar um exemplo interativo',
     secondaryRoute: '/experience',
@@ -110,6 +113,9 @@ export const WEBSITES_LP_DATA = {
     title: 'Websites worth exploring.',
     lead: 'We create brand websites, landing pages, and interactive browser experiences. We shape the story, navigation, and motion around what makes each brand or product worth exploring.',
     cardCall: 'Interactive platforms built\nto be explored.',
+    cardHeadline2: 'Digital craft shaped\naround exploration.',
+    cardSub:
+      'Flagship websites, mobile apps, game design, and 3D configurators built to convert curiosity into action.',
     primaryCta: 'Discuss a web project',
     secondaryCta: 'Explore an interactive example',
     secondaryRoute: '/experience',
