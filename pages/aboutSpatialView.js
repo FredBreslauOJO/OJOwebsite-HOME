@@ -9,7 +9,8 @@ import { LOCALES } from '../i18n/locales.js';
 import { playSliderHoverSound, playSliderClickSound, playTransitionSound } from '../ui/uiAudio.js';
 import { mountCurvedScrollbar } from '../ui/curvedScrollbar.js';
 import {
-  renderStudioStory, revealStudioClients,
+  renderStudioStory,
+  revealStudioClients,
   renderInstitutionalFooterHTML,
   bindInstitutionalFooter,
 } from './institutionalPages.js';
@@ -56,12 +57,15 @@ const AWARD_3D_SLOTS = {
 const STATION_SPACING = 16;
 const CAMERA_START_Z = 10;
 
+// Estações 3D do túnel (índices 2..6 da jornada completa do /about)
+// Índice 0 = Abertura Editorial (This is OJO STUDIO + Janela de Vídeo)
+// Índice 1 = Card de Vídeo expandido em cena (BG-About_Video.webm)
 const STATIONS = [
   {
     id: 'intro',
-    num: '01',
+    num: '03',
     awardSlot: null,
-    navLabel: { 'pt-BR': '01 · ESTÚDIO', en: '01 · STUDIO' },
+    navLabel: { 'pt-BR': '03 · MANIFESTO', en: '03 · MANIFESTO' },
     kicker: { 'pt-BR': 'OJO STUDIO · DESIGN & DIREÇÃO CRIATIVA', en: 'OJO STUDIO · DESIGN & CREATIVE DIRECTION' },
     title: { 'pt-BR': 'Marcas para um mundo que se move.', en: 'Brands for a world in motion.' },
     meta: { 'pt-BR': 'EXPERIÊNCIAS · MOTION & CGI · WEB · BRANDING', en: 'EXPERIENCES · MOTION & CGI · WEB · BRANDING' },
@@ -79,9 +83,9 @@ const STATIONS = [
   },
   {
     id: 'award-bmw',
-    num: '02',
+    num: '04',
     awardSlot: 'red-dot-bmw',
-    navLabel: { 'pt-BR': '02 · 2021 · RED DOT', en: '02 · 2021 · RED DOT' },
+    navLabel: { 'pt-BR': '04 · 2021 · RED DOT', en: '04 · 2021 · RED DOT' },
     kicker: { 'pt-BR': '2021 · RED DOT AWARD', en: '2021 · RED DOT AWARD' },
     title: { 'pt-BR': 'BMW Global Brand Identity', en: 'BMW Global Brand Identity' },
     meta: { 'pt-BR': 'SISTEMA VISUAL GLOBAL · BMW · BMW M · BMW I', en: 'GLOBAL VISUAL SYSTEM · BMW · BMW M · BMW I' },
@@ -100,9 +104,9 @@ const STATIONS = [
   },
   {
     id: 'award-devenir-webby',
-    num: '03',
+    num: '05',
     awardSlot: 'webby-devenir',
-    navLabel: { 'pt-BR': '03 · 2023 · WEBBY', en: '03 · 2023 · WEBBY' },
+    navLabel: { 'pt-BR': '05 · 2023 · WEBBY', en: '05 · 2023 · WEBBY' },
     kicker: { 'pt-BR': '2023 · THE WEBBY AWARDS · PEOPLE’S VOICE WINNER', en: '2023 · THE WEBBY AWARDS · PEOPLE’S VOICE WINNER' },
     title: { 'pt-BR': 'Devenir', en: 'Devenir' },
     meta: { 'pt-BR': 'INTERFACE CÉREBRO-COMPUTADOR (EEG)', en: 'BRAIN-COMPUTER INTERFACE (EEG)' },
@@ -121,9 +125,9 @@ const STATIONS = [
   },
   {
     id: 'award-devenir-w3',
-    num: '04',
+    num: '06',
     awardSlot: 'w3-devenir',
-    navLabel: { 'pt-BR': '04 · 2023 · W3', en: '04 · 2023 · W3' },
+    navLabel: { 'pt-BR': '06 · 2023 · W3', en: '06 · 2023 · W3' },
     kicker: { 'pt-BR': '2023 · W3 AWARDS · BEST IN SHOW', en: '2023 · W3 AWARDS · BEST IN SHOW' },
     title: { 'pt-BR': 'Devenir', en: 'Devenir' },
     meta: { 'pt-BR': 'DISTINÇÃO MÁXIMA EM TECNOLOGIAS EMERGENTES', en: 'TOP HONOR IN EMERGING TECHNOLOGIES' },
@@ -142,9 +146,9 @@ const STATIONS = [
   },
   {
     id: 'award-siemens',
-    num: '05',
+    num: '07',
     awardSlot: 'red-dot-siemens',
-    navLabel: { 'pt-BR': '05 · 2026 · RED DOT', en: '05 · 2026 · RED DOT' },
+    navLabel: { 'pt-BR': '07 · 2026 · RED DOT', en: '07 · 2026 · RED DOT' },
     kicker: { 'pt-BR': '2026 · RED DOT AWARD', en: '2026 · RED DOT AWARD' },
     title: { 'pt-BR': 'Siemens Experience Room', en: 'Siemens Experience Room' },
     meta: { 'pt-BR': 'ZUG · ESPAÇO IMERSIVO GUIADO POR VOZ E IA', en: 'ZUG · VOICE & AI-DRIVEN IMMERSIVE SPACE' },
@@ -161,36 +165,61 @@ const STATIONS = [
       link: { label: { 'pt-BR': 'Ver projeto', en: 'See project' }, href: '/work/siemens-experience-room' },
     },
   },
-
 ];
 
-LOCALES['pt-BR'].aboutZ = {};
-LOCALES.en.aboutZ = {};
+const OPENING_COPY = {
+  'pt-BR': {
+    heroTitle: 'Somos a OJO STUDIO.\nNossa missão é criar\nhistórias de marca que\nvalem a experiência.',
+    heroBody:
+      'Somos um estúdio de design e direção criativa.\nCriamos identidades de marca, websites, filmes e experiências interativas, atuando com marcas e agências da primeira ideia à produção, na tela e em espaços físicos.',
+    cardHeadline1: 'Movimento,\nespaço e presença.',
+    cardHeadline2: 'Experiências guiadas\npelos sentidos.',
+  },
+  en: {
+    heroTitle: 'This is OJO STUDIO.\nWe are on a mission of\ncreating branded stories that\nare worth experiencing.',
+    heroBody:
+      'We’re a design and creative direction studio.\nWe create brand identities, websites, films and interactive experiences, working with brands and agencies from the first idea through production, on screen and in physical spaces.',
+    cardHeadline1: 'Motion, space,\nand presence.',
+    cardHeadline2: 'Stories shaped\nby interaction.',
+  },
+};
+
+const TUNNEL_OFFSET = 2; // 0 = Opening, 1 = Expanded Video Window, 2..6 = STATIONS, 7 = Sheet
+const SHEET_STOP_INDEX = TUNNEL_OFFSET + STATIONS.length;
+const MAX_STOP_INDEX = SHEET_STOP_INDEX;
+
+LOCALES['pt-BR'].aboutZ = {
+  s01: { hoverLabel: '01 · ESTÚDIO', title: 'OJO Studio' },
+  s02: { hoverLabel: '02 · EM CENA', title: 'Em movimento' },
+};
+LOCALES.en.aboutZ = {
+  s01: { hoverLabel: '01 · STUDIO', title: 'OJO Studio' },
+  s02: { hoverLabel: '02 · IN MOTION', title: 'In motion' },
+};
 STATIONS.forEach((st, idx) => {
-  const key = `s${String(idx + 1).padStart(2, '0')}`;
+  const key = `s${String(TUNNEL_OFFSET + idx + 1).padStart(2, '0')}`;
   LOCALES['pt-BR'].aboutZ[key] = { hoverLabel: st.navLabel['pt-BR'], title: st.title['pt-BR'] };
   LOCALES.en.aboutZ[key] = { hoverLabel: st.navLabel.en, title: st.title.en };
 });
-LOCALES['pt-BR'].aboutZ.s06 = { hoverLabel: '06 · QUEM SOMOS', title: 'Quem somos' };
-LOCALES.en.aboutZ.s06 = { hoverLabel: '06 · ABOUT OJO', title: 'About OJO' };
+LOCALES['pt-BR'].aboutZ.s08 = { hoverLabel: '08 · PRÁTICA', title: 'Frentes & Clientes' };
+LOCALES.en.aboutZ.s08 = { hoverLabel: '08 · PRACTICE', title: 'Practices & Clients' };
 
 const SCROLLBAR_CHAPTERS = [
+  { index: 0, num: '01', id: 'opening', i18nPrefix: 'aboutZ.s01' },
+  { index: 1, num: '02', id: 'video-window', i18nPrefix: 'aboutZ.s02' },
   ...STATIONS.map((st, idx) => ({
-    index: idx,
+    index: TUNNEL_OFFSET + idx,
     num: st.num,
     id: st.id,
-    i18nPrefix: `aboutZ.s${String(idx + 1).padStart(2, '0')}`,
+    i18nPrefix: `aboutZ.s${String(TUNNEL_OFFSET + idx + 1).padStart(2, '0')}`,
   })),
   {
-    index: STATIONS.length,
-    num: '06',
+    index: SHEET_STOP_INDEX,
+    num: '08',
     id: 'studio-sheet',
-    i18nPrefix: 'aboutZ.s06',
+    i18nPrefix: 'aboutZ.s08',
   },
 ];
-
-const SHEET_STOP_INDEX = STATIONS.length;
-const MAX_STOP_INDEX = SHEET_STOP_INDEX;
 
 function injectSpatialAboutStyles() {
   if (typeof document === 'undefined' || document.getElementById('ojo-about-spatial-styles')) return;
@@ -222,7 +251,7 @@ function injectSpatialAboutStyles() {
       height: 100vh;
       height: 100dvh;
       overflow: hidden;
-      background: #080a0f;
+      background: transparent;
       color: #f3f0ea;
       z-index: 1;
     }
@@ -233,15 +262,164 @@ function injectSpatialAboutStyles() {
       width: 100%;
       height: 100%;
       display: block;
-      z-index: 1;
+      z-index: 2;
+      pointer-events: none;
     }
 
     .az-vignette {
       position: fixed;
       inset: 0;
-      z-index: 2;
+      z-index: 3;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 48%, rgba(8, 10, 15, 0.08) 0%, rgba(8, 10, 15, 0.72) 100%);
+      background: radial-gradient(circle at 50% 48%, rgba(8, 10, 15, 0) 34%, rgba(8, 10, 15, 0.56) 100%);
+    }
+
+    /* Camada de Abertura Editorial + Janela de Vídeo Animada (Stops 0 e 1) */
+    .az-opening-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .az-opening-intro {
+      position: absolute;
+      top: clamp(92px, calc(7.5 * var(--u)), 180px);
+      left: var(--ds-page-margin-x, calc(4 * var(--u)));
+      right: var(--ds-page-margin-x, calc(4 * var(--u)));
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.82fr);
+      gap: clamp(24px, calc(4 * var(--u)), 84px);
+      align-items: center;
+      will-change: transform, opacity;
+      transform-origin: center top;
+    }
+
+    .az-opening-headline {
+      margin: 0;
+      font-family: var(--ds-font-display);
+      font-weight: 400;
+      font-size: clamp(30px, calc(2.75 * var(--u)), 68px);
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      color: #f3f0ea;
+      white-space: pre-line;
+      text-wrap: balance;
+    }
+
+    .az-opening-copy {
+      margin: 0;
+      justify-self: end;
+      max-width: min(46ch, 100%);
+      font-family: var(--ds-font-sans);
+      font-weight: 400;
+      font-size: clamp(13.5px, calc(0.76 * var(--u)), 19px);
+      line-height: 1.52;
+      color: rgba(243, 240, 234, 0.84);
+      white-space: pre-line;
+      text-wrap: pretty;
+    }
+
+    /* Janela de Vídeo Animada (card inferior que expande e ganha frame dourado 80u) */
+    .az-video-card {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: calc(72 * var(--u));
+      height: calc(100dvh - clamp(76px, calc(4.2 * var(--u)), 120px));
+      transform: translate3d(-50%, 42%, 0);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #141210;
+      box-shadow: 0 32px 96px rgba(0, 0, 0, 0.65);
+      will-change: transform, width, height, border-radius, opacity;
+      pointer-events: auto;
+    }
+
+    .az-video-card__video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: blur(18px) brightness(0.78) saturate(0.95);
+      transform: scale(1.06);
+      will-change: filter, transform;
+    }
+
+    .az-video-card__scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(10, 9, 8, 0.56) 0%, rgba(10, 9, 8, 0.24) 48%, rgba(10, 9, 8, 0.14) 100%),
+        linear-gradient(180deg, rgba(10, 9, 8, 0.20) 0%, rgba(10, 9, 8, 0.34) 100%);
+      pointer-events: none;
+    }
+
+    .az-video-card__frame {
+      position: absolute;
+      inset: calc(2.2 * var(--u)) calc(3.2 * var(--u));
+      pointer-events: none;
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    .az-video-card__frame::before,
+    .az-video-card__frame::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+    }
+
+    /* Linhas horizontais extrapoladas até as bordas do card */
+    .az-video-card__frame::before {
+      left: calc(-3.2 * var(--u));
+      right: calc(-3.2 * var(--u));
+      top: 0;
+      bottom: 0;
+      border-top: 1px solid rgba(229, 169, 112, 0.68);
+      border-bottom: 1px solid rgba(229, 169, 112, 0.68);
+    }
+
+    /* Linhas verticais extrapoladas até topo e base do card */
+    .az-video-card__frame::after {
+      top: calc(-2.2 * var(--u));
+      bottom: calc(-2.2 * var(--u));
+      left: 0;
+      right: 0;
+      border-left: 1px solid rgba(229, 169, 112, 0.68);
+      border-right: 1px solid rgba(229, 169, 112, 0.68);
+    }
+
+    .az-video-card__copy {
+      position: absolute;
+      left: calc(4.2 * var(--u));
+      top: clamp(44px, 14%, 150px);
+      width: min(38 * var(--u), 640px);
+      max-width: calc(100% - 8 * var(--u));
+      pointer-events: none;
+    }
+
+    .az-video-card__headline {
+      margin: 0;
+      font-family: var(--ds-font-display);
+      font-weight: 400;
+      font-size: clamp(28px, calc(2.65 * var(--u)), 64px);
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      white-space: pre-line;
+      text-shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
+      will-change: opacity, transform;
+    }
+
+    .az-video-card__headline--secondary {
+      position: absolute;
+      left: 0;
+      top: 0;
+      opacity: 0;
     }
 
     .az-scrollbar-layer {
@@ -258,7 +436,7 @@ function injectSpatialAboutStyles() {
     .az-z-stage {
       position: fixed;
       inset: 0;
-      z-index: 5;
+      z-index: 7;
       pointer-events: none;
       display: flex;
       align-items: center;
@@ -386,7 +564,7 @@ function injectSpatialAboutStyles() {
       display: flex;
       align-items: center;
       gap: 14px;
-      pointer-events: auto;
+      pointer-events: none;
     }
 
     .az-scroll-cue {
@@ -397,17 +575,20 @@ function injectSpatialAboutStyles() {
       color: rgba(243, 240, 234, 0.62);
       pointer-events: none;
       white-space: nowrap;
+      transition: opacity 0.35s ease;
     }
 
-
+    /* Sheet final com fundo transparente para manter o grid de 80u com bolinhas visível */
     .az-sheet-overlay {
       position: fixed;
       inset: 0;
       z-index: 22;
-      background: var(--ds-bg-page);
+      background: rgba(9, 10, 13, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       color: var(--ds-text-primary);
       border-top: 1px solid var(--ds-border-subtle);
-      box-shadow: 0 -24px 80px rgba(0, 0, 0, 0.82);
+      box-shadow: 0 -24px 80px rgba(0, 0, 0, 0.75);
       transform: translate3d(0, 100%, 0);
       will-change: transform;
       overflow-y: auto;
@@ -428,7 +609,36 @@ function injectSpatialAboutStyles() {
       margin-bottom: calc(2.4 * var(--u));
     }
 
+    .az-sheet-practices-kicker {
+      color: var(--ds-accent-primary);
+      margin-bottom: 14px;
+    }
+
+    .az-sheet-practices-heading {
+      margin: 0 0 clamp(24px, calc(2.6 * var(--u)), 48px);
+      font-family: var(--ds-font-display);
+      font-weight: 400;
+      font-size: clamp(34px, calc(3.2 * var(--u)), 72px);
+      line-height: 1.04;
+      color: var(--ds-accent-primary);
+      letter-spacing: -0.02em;
+    }
+
     @media (max-width: 860px), (max-width: 1024px) and (max-height: 540px) {
+      .az-opening-intro {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        top: 86px;
+      }
+      .az-opening-copy { justify-self: start; }
+      .az-video-card {
+        width: calc(100vw - 24px);
+        height: calc(100dvh - 84px);
+      }
+      .az-video-card__copy {
+        left: 22px;
+        width: calc(100% - 44px);
+      }
       .az-scrollbar-layer, .az-sub-tag, .az-sub-text,
       .az-subtitle-card[data-sub-idx="0"] { display: none; }
       .az-subtitle-dock, .az-bottom-hud {
@@ -527,7 +737,6 @@ function createStudioChromeEnvMap(renderer) {
   leftStrip.scale.set(3.0, 12, 1);
   envScene.add(leftStrip);
 
-  // Faixas traseiras de recorte para delinear a silhueta de modelos escuros e chanfros
   const backRimLeft = new THREE.Mesh(
     softboxGeo,
     new THREE.MeshBasicMaterial({ color: 0xdce6f7, side: THREE.DoubleSide })
@@ -610,7 +819,6 @@ function buildNormalizedAwardObject(rawTemplate, spec, chromeEnvTexture) {
   let activeMaterial = null;
 
   if (spec.materialType === 'w3-duo') {
-    // Base do troféu W3: plástico preto fosco com micro-reflexo rasante para recortar a silhueta
     const mattePlasticMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(0x181b21),
       emissive: new THREE.Color(0x050608),
@@ -623,7 +831,6 @@ function buildNormalizedAwardObject(rawTemplate, spec, chromeEnvTexture) {
       clearcoatRoughness: 0.42,
     });
 
-    // Cubos superiores e emblema W3: ouro envelhecido escovado
     const agedGoldMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(spec.tintColor ?? 0xc69c46),
       emissive: new THREE.Color(spec.emissiveColor ?? 0x261904),
@@ -737,6 +944,15 @@ function slingshotSnapEase(t) {
   return 1 - (1 - y0) * Math.pow(1 - u, p);
 }
 
+function clamp01(v) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function smoothstep(edge0, edge1, x) {
+  const t = clamp01((x - edge0) / Math.max(1e-5, edge1 - edge0));
+  return t * t * (3 - 2 * t);
+}
+
 export function renderSpatialAboutView({ container, router, i18n }) {
   injectSpatialAboutStyles();
   syncMasterGridVars();
@@ -759,6 +975,32 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   const root = document.createElement('div');
   root.className = 'az-spatial-root';
   root.innerHTML = `
+    <div class="az-opening-layer" aria-hidden="false">
+      <div class="az-opening-intro">
+        <h1 class="az-opening-headline"></h1>
+        <p class="az-opening-copy"></p>
+      </div>
+
+      <article class="az-video-card">
+        <video
+          class="az-video-card__video"
+          src="./assets/videos/BG-About_Video.webm"
+          muted
+          loop
+          playsinline
+          autoplay
+          preload="auto"
+          aria-hidden="true"
+        ></video>
+        <div class="az-video-card__scrim" aria-hidden="true"></div>
+        <div class="az-video-card__frame" aria-hidden="true"></div>
+        <div class="az-video-card__copy">
+          <h2 class="az-video-card__headline az-video-card__headline--primary"></h2>
+          <h2 class="az-video-card__headline az-video-card__headline--secondary"></h2>
+        </div>
+      </article>
+    </div>
+
     <canvas class="az-spatial-canvas"></canvas>
     <div class="az-vignette" aria-hidden="true"></div>
 
@@ -768,7 +1010,6 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
     <div class="az-bottom-hud">
       <span class="az-scroll-cue">ROLE PARA AVANÇAR ↓</span>
-
     </div>
 
     <section class="az-sheet-overlay" tabindex="-1" inert aria-hidden="true">
@@ -776,6 +1017,16 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     </section>
   `;
   container.appendChild(root);
+
+  const openingLayerEl = root.querySelector('.az-opening-layer');
+  const openingIntroEl = root.querySelector('.az-opening-intro');
+  const openingHeadlineEl = root.querySelector('.az-opening-headline');
+  const openingCopyEl = root.querySelector('.az-opening-copy');
+  const videoCardEl = root.querySelector('.az-video-card');
+  const bgVideoEl = root.querySelector('.az-video-card__video');
+  const videoFrameEl = root.querySelector('.az-video-card__frame');
+  const cardHeadline1El = root.querySelector('.az-video-card__headline--primary');
+  const cardHeadline2El = root.querySelector('.az-video-card__headline--secondary');
 
   const canvas = root.querySelector('.az-spatial-canvas');
   const vignette = root.querySelector('.az-vignette');
@@ -786,20 +1037,25 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   const sheetInnerEl = root.querySelector('.az-sheet-page');
   const scrollCueEl = root.querySelector('.az-scroll-cue');
 
-
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (!reducedMotion.matches) {
+    bgVideoEl.play().catch(() => {});
+  }
+
   let destroyed = false;
   let rafId = null;
 
   // ==========================================================================
-  // 1. CENA THREE.JS + POST-PROCESSING ÓPTICO + MODELOS 3D (RED DOT, WEBBY, W3)
+  // 1. CENA THREE.JS TRANSPARENTE + MODELOS 3D (RED DOT, WEBBY, W3)
   // ==========================================================================
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
+    alpha: true,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: true,
   });
+  renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobileAssets ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -809,9 +1065,6 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   const chromeEnvRT = createStudioChromeEnvMap(renderer);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x080a0f);
-  scene.fog = new THREE.FogExp2(0x080a0f, 0.019);
-
   const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 180);
   camera.position.set(0, 0, CAMERA_START_Z);
 
@@ -822,7 +1075,6 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   keyLight.position.set(4.5, 6.5, 7);
   scene.add(keyLight);
 
-  // Rimlights traseiras discretas para recortar a silhueta dos modelos escuros e chanfros
   const rimLight = new THREE.DirectionalLight(0xdce6f7, 2.4);
   rimLight.position.set(-5.2, 4.2, -7.5);
   scene.add(rimLight);
@@ -857,7 +1109,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     corridorGroup.add(ring);
   }
 
-  const particleCount = 460;
+  const particleCount = 340;
   const pPositions = new Float32Array(particleCount * 3);
   for (let i = 0; i < particleCount; i++) {
     const angle = Math.random() * Math.PI * 2;
@@ -878,9 +1130,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
 
   const awardMeshes = [];
   const pendingAwards = new Map();
-  function loadNearbyAwards(index) {
+  function loadNearbyAwards(tunnelIdx) {
     for (const [station, load] of pendingAwards) {
-      if (Math.abs(index - station) > 1) continue;
+      if (Math.abs(tunnelIdx - station) > 1) continue;
       pendingAwards.delete(station);
       load();
     }
@@ -943,20 +1195,20 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   const renderTarget = new THREE.WebGLRenderTarget(
     Math.floor(window.innerWidth * dprInit),
     Math.floor(window.innerHeight * dprInit),
-    { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }
+    { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }
   );
 
   const postScene = new THREE.Scene();
   const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   const postMaterial = new THREE.ShaderMaterial({
+    transparent: true,
     uniforms: {
       tDiffuse: { value: renderTarget.texture },
-      uTime: { value: 0 },
-      uAward: { value: 0 },
-      uDistortion: { value: 0.12 },
-      uChromatic: { value: 0.004 },
+      uDistortion: { value: 0.08 },
+      uChromatic: { value: 0.003 },
       uPointer: { value: new THREE.Vector2(0, 0) },
+      uMasterOpacity: { value: 0 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -967,11 +1219,10 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     `,
     fragmentShader: /* glsl */ `
       uniform sampler2D tDiffuse;
-      uniform float uTime;
-      uniform float uAward;
       uniform float uDistortion;
       uniform float uChromatic;
       uniform vec2 uPointer;
+      uniform float uMasterOpacity;
       varying vec2 vUv;
 
       vec2 barrelDistort(vec2 uv, float k) {
@@ -980,31 +1231,17 @@ export function renderSpatialAboutView({ container, router, i18n }) {
         return 0.5 + centered * (1.0 + k * r2);
       }
 
-      float hash12(vec2 p) {
-        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-        p3 += dot(p3, p3.yzx + 33.33);
-        return fract((p3.x + p3.y) * p3.z);
-      }
-
       void main() {
-        vec2 centered = vUv - 0.5;
-        float radial = dot(centered, centered);
-
         vec2 uvR = barrelDistort(vUv, uDistortion + uChromatic * 14.0) + uPointer * 0.004;
         vec2 uvG = barrelDistort(vUv, uDistortion) + uPointer * 0.002;
         vec2 uvB = barrelDistort(vUv, uDistortion - uChromatic * 14.0);
 
-        float r = texture2D(tDiffuse, clamp(uvR, 0.001, 0.999)).r;
-        float g = texture2D(tDiffuse, clamp(uvG, 0.001, 0.999)).g;
-        float b = texture2D(tDiffuse, clamp(uvB, 0.001, 0.999)).b;
+        vec4 sR = texture2D(tDiffuse, clamp(uvR, 0.001, 0.999));
+        vec4 sG = texture2D(tDiffuse, clamp(uvG, 0.001, 0.999));
+        vec4 sB = texture2D(tDiffuse, clamp(uvB, 0.001, 0.999));
 
-        vec3 col = vec3(r, g, b);
-        float glow = exp(-6.5 * radial) * uAward;
-        col += vec3(0.127, 0.129, 0.137) * glow * (1.0 - smoothstep(0.01, 0.15, max(r, max(g, b))));
-        float grain = (hash12(vUv * vec2(1280.0, 720.0) + fract(uTime * 17.0)) - 0.5) * 0.026;
-        col += grain * (0.4 + radial);
-
-        gl_FragColor = vec4(col, 1.0);
+        float a = clamp(max(sR.a, max(sG.a, sB.a)) * uMasterOpacity, 0.0, 1.0);
+        gl_FragColor = vec4(sR.r, sG.g, sB.b, a);
       }
     `,
   });
@@ -1012,7 +1249,7 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial));
 
   // ==========================================================================
-  // 2. DOM DE TÍTULOS, LEGENDAS LATERAIS E CARTÃO OFICIAL FINAL
+  // 2. DOM DE ABERTURA, TÚNEL DE PRÊMIOS E FOLHA FINAL
   // ==========================================================================
   let zNodeEls = [];
   let subtitleCardEls = [];
@@ -1027,6 +1264,12 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     stopReveal?.();
     const lang = resolveLangKey();
     const isPt = lang === 'pt-BR';
+    const opening = OPENING_COPY[lang];
+
+    openingHeadlineEl.textContent = opening.heroTitle;
+    openingCopyEl.textContent = opening.heroBody;
+    cardHeadline1El.textContent = opening.cardHeadline1;
+    cardHeadline2El.textContent = opening.cardHeadline2;
 
     zStageEl.innerHTML = STATIONS.map(
       (st, i) => `
@@ -1151,7 +1394,21 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     reboundTimer: null,
     tween: null,
     warpPulse: 0,
+    introProgress: 0, // 0 -> 1 na entrada inicial da janela de vídeo
   };
+
+  // Entrada automática cinematográfica da janela de vídeo (como no layouttestAbout_1.webm)
+  let introTween = null;
+  if (!reducedMotion.matches) {
+    introTween = gsap.to(navState, {
+      introProgress: 1,
+      duration: 1.35,
+      delay: 0.15,
+      ease: 'power3.out',
+    });
+  } else {
+    navState.introProgress = 1;
+  }
 
   function goToStop(targetIdx, { fromWheel = false } = {}) {
     const clamped = Math.max(0, Math.min(MAX_STOP_INDEX, targetIdx));
@@ -1164,7 +1421,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     navState.tween?.kill();
 
     const prevAnchor = navState.anchor;
-    loadNearbyAwards(clamped);
+    if (clamped >= TUNNEL_OFFSET) {
+      loadNearbyAwards(clamped - TUNNEL_OFFSET);
+    }
     navState.anchor = clamped;
     navState.rawAccum = 0;
     navState.smoothTension = 0;
@@ -1195,7 +1454,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     );
 
     const dist = Math.abs(clamped - navState.pos);
-    const dur = reducedMotion.matches ? 0 : Math.max(0.48, Math.min(0.95, DETENT_CFG.snapDurationSec * (0.85 + Math.min(2, dist) * 0.14)));
+    const dur = reducedMotion.matches
+      ? 0
+      : Math.max(0.48, Math.min(0.95, DETENT_CFG.snapDurationSec * (0.85 + Math.min(2, dist) * 0.14)));
 
     navState.tween = gsap.to(navState, {
       pos: clamped,
@@ -1388,9 +1649,81 @@ export function renderSpatialAboutView({ container, router, i18n }) {
   window.addEventListener('resize', onResize);
 
   // ==========================================================================
-  // 4. LOOP DE RENDERIZAÇÃO E SINCRONIZAÇÃO ESPACIAL
+  // 4. LOOP DE RENDERIZAÇÃO: JANELA DE VÍDEO ANIMADA -> TÚNEL 3D -> FOLHA
   // ==========================================================================
   const clock = new THREE.Clock();
+
+  function updateOpeningVideoWindow(pos) {
+    // 0 -> 1: janela sobe para cobrir o viewport e desfaz o blur do vídeo,
+    // trocando o headline 1 pelo headline 2 + moldura dourada 80u.
+    // 1 -> 2: janela desliza para cima revelando a cena 3D (Manifesto + Prêmios).
+    const enterT = navState.introProgress;
+    const expandP = clamp01(pos);
+    const exitP = clamp01(pos - 1);
+    const openingAlpha = 1 - smoothstep(0.65, 1.0, exitP);
+
+    openingLayerEl.style.opacity = openingAlpha.toFixed(3);
+    openingLayerEl.style.visibility = openingAlpha <= 0.01 ? 'hidden' : 'visible';
+
+    if (openingAlpha <= 0.01) {
+      if (!bgVideoEl.paused) bgVideoEl.pause();
+      return;
+    }
+    if (bgVideoEl.paused && !reducedMotion.matches) {
+      bgVideoEl.play().catch(() => {});
+    }
+
+    // Texto superior da abertura (This is OJO STUDIO...)
+    const introFade = 1 - smoothstep(0.05, 0.55, expandP);
+    const introLift = -expandP * 70;
+    openingIntroEl.style.opacity = introFade.toFixed(3);
+    openingIntroEl.style.transform = `translate3d(0, ${introLift.toFixed(1)}px, 0)`;
+
+    // Card de vídeo:
+    // Em enterT = 0: parte de fora (translateY 110%), chega em repouso (translateY 48%) em enterT = 1.
+    // Em expandP: 0 -> 1 sobe de 48% até 0%, alarga de 72u -> 78u e ganha moldura dourada.
+    // Em exitP: 0 -> 1 desliza para cima (-108%) para revelar a próxima dobra.
+    const restingY = 42 - (1 - enterT) * -68; // 110% -> 42%
+    const expandedY = restingY * (1 - expandP);
+    const exitY = -exitP * 108;
+    const cardY = expandedY + exitY;
+
+    const vw = window.innerWidth;
+    const u = vw / 80;
+    const isNarrow = vw <= 860;
+    const widthStart = isNarrow ? vw - 24 : 72 * u;
+    const widthEnd = isNarrow ? vw - 16 : 78 * u;
+    const cardW = widthStart + (widthEnd - widthStart) * expandP;
+
+    const heightCollapsed = Math.max(320, window.innerHeight * 0.58);
+    const heightExpanded = Math.max(360, window.innerHeight - Math.max(72, Math.min(120, 4.2 * u)));
+    const cardH = heightCollapsed + (heightExpanded - heightCollapsed) * expandP;
+
+    const radius = 12 - 6 * expandP;
+
+    videoCardEl.style.width = `${cardW.toFixed(1)}px`;
+    videoCardEl.style.height = `${cardH.toFixed(1)}px`;
+    videoCardEl.style.borderRadius = `${radius.toFixed(1)}px`;
+    videoCardEl.style.transform = `translate3d(-50%, ${cardY.toFixed(2)}%, 0)`;
+
+    // Blur do vídeo vai de 18px (repouso) para 0px (expandido)
+    const blurPx = 18 * (1 - smoothstep(0.1, 0.85, expandP));
+    const scaleVideo = 1.08 - 0.08 * expandP;
+    bgVideoEl.style.filter = `blur(${blurPx.toFixed(1)}px) brightness(${(0.76 + 0.14 * expandP).toFixed(2)})`;
+    bgVideoEl.style.transform = `scale(${scaleVideo.toFixed(3)})`;
+
+    // Moldura dourada aparece quando a janela assume a tela
+    const frameOpacity = smoothstep(0.35, 0.9, expandP);
+    videoFrameEl.style.opacity = frameOpacity.toFixed(3);
+
+    // Troca suave entre Headline 1 e Headline 2 dentro do card
+    const h1Fade = 1 - smoothstep(0.28, 0.62, expandP);
+    const h2Fade = smoothstep(0.45, 0.85, expandP);
+    cardHeadline1El.style.opacity = h1Fade.toFixed(3);
+    cardHeadline1El.style.transform = `translate3d(0, ${(-expandP * 14).toFixed(1)}px, 0)`;
+    cardHeadline2El.style.opacity = h2Fade.toFixed(3);
+    cardHeadline2El.style.transform = `translate3d(0, ${((1 - h2Fade) * 14).toFixed(1)}px, 0)`;
+  }
 
   function animate() {
     if (destroyed) return;
@@ -1417,10 +1750,13 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     pointer.x = reducedMotion.matches ? 0 : pointer.x + (pointer.tx - pointer.x) * 0.06;
     pointer.y = reducedMotion.matches ? 0 : pointer.y + (pointer.ty - pointer.y) * 0.06;
 
-    const tunnelPos = Math.min(SHEET_STOP_INDEX - 1, navState.pos);
-    const sheetProgress = Math.max(0, Math.min(1, navState.pos - (SHEET_STOP_INDEX - 1)));
+    updateOpeningVideoWindow(navState.pos);
 
-    if (sheetProgress === 1 && !navState.isSnapping && sheetOverlayEl.style.transform === 'none') return;
+    const tunnelProgress = Math.max(0, navState.pos - TUNNEL_OFFSET);
+    const tunnelMasterOpacity = smoothstep(1.15, 2.0, navState.pos);
+    const tunnelPos = Math.min(STATIONS.length - 1, tunnelProgress);
+    const sheetProgress = clamp01(navState.pos - (SHEET_STOP_INDEX - 1));
+
     const camZ = CAMERA_START_Z - tunnelPos * STATION_SPACING;
     camera.position.z = camZ;
     camera.position.x = pointer.x * 0.55;
@@ -1473,32 +1809,39 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     w3AccentLight.intensity = maxGoldProximity * 8.0;
 
     const tensionBoost = Math.abs(navState.smoothTension) * 0.12;
-    const dynamicWarp = reducedMotion.matches ? 0 : baseOptics * 0.24 + navState.warpPulse * 0.34 + tensionBoost;
-    const dynamicChroma = reducedMotion.matches ? 0 : baseOptics * 0.007 + navState.warpPulse * 0.015 + tensionBoost * 0.03;
+    const dynamicWarp = reducedMotion.matches ? 0 : baseOptics * 0.18 + navState.warpPulse * 0.34 + tensionBoost;
+    const dynamicChroma = reducedMotion.matches ? 0 : baseOptics * 0.005 + navState.warpPulse * 0.015 + tensionBoost * 0.03;
 
-    postMaterial.uniforms.uTime.value = t;
-    const awardProgress = THREE.MathUtils.smoothstep(tunnelPos, 0, 1);
-    if (postMaterial.uniforms.uAward.value !== awardProgress) {
-      vignette.style.setProperty('--award-progress', awardProgress);
-      postMaterial.uniforms.uAward.value = awardProgress;
-    }
     postMaterial.uniforms.uDistortion.value = dynamicWarp;
     postMaterial.uniforms.uChromatic.value = dynamicChroma;
     postMaterial.uniforms.uPointer.value.set(pointer.x, pointer.y);
+    postMaterial.uniforms.uMasterOpacity.value = tunnelMasterOpacity * (1 - sheetProgress * 0.85);
 
-    renderer.setRenderTarget(renderTarget);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
-    renderer.render(postScene, postCamera);
+    if (tunnelMasterOpacity > 0.01 && sheetProgress < 1) {
+      canvas.style.opacity = '1';
+      renderer.setRenderTarget(renderTarget);
+      renderer.clear();
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.clear();
+      renderer.render(postScene, postCamera);
+    } else {
+      canvas.style.opacity = '0';
+    }
 
     STATIONS.forEach((_, idx) => {
       const nodeEl = zNodeEls[idx];
       if (!nodeEl) return;
 
+      if (tunnelMasterOpacity <= 0.02 || sheetProgress > 0.78) {
+        nodeEl.style.opacity = '0';
+        return;
+      }
+
       const stationZ = -idx * STATION_SPACING;
       const dz = stationZ - focusZ;
 
-      if (dz < -15 || dz > 7.5 || sheetProgress > 0.78) {
+      if (dz < -15 || dz > 7.5) {
         nodeEl.style.opacity = '0';
         return;
       }
@@ -1519,18 +1862,22 @@ export function renderSpatialAboutView({ container, router, i18n }) {
         blur = (1 - u) * 8;
       }
 
-      alpha *= 1 - sheetProgress;
+      alpha *= tunnelMasterOpacity * (1 - sheetProgress);
       nodeEl.style.opacity = alpha.toFixed(3);
       nodeEl.style.transform = `translate3d(${(-pointer.x * 14).toFixed(1)}px, ${(pointer.y * 10).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
       nodeEl.style.filter = blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : 'none';
     });
 
-    const distToAnchor = Math.abs(tunnelPos - navState.anchor);
+    const activeTunnelIdx = navState.anchor - TUNNEL_OFFSET;
+    const distToAnchor = Math.abs(navState.pos - navState.anchor);
     const showSubtitles =
-      navState.anchor < SHEET_STOP_INDEX && sheetProgress < 0.25 && distToAnchor < 0.28;
+      activeTunnelIdx >= 0 &&
+      navState.anchor < SHEET_STOP_INDEX &&
+      sheetProgress < 0.25 &&
+      distToAnchor < 0.28;
 
     subtitleCardEls.forEach((card, idx) => {
-      card.classList.toggle('is-visible', showSubtitles && idx === navState.anchor);
+      card.classList.toggle('is-visible', showSubtitles && idx === activeTunnelIdx);
     });
 
     scrollCueEl.style.opacity = navState.pos < 0.15 ? '1' : '0';
@@ -1538,20 +1885,22 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     const sheetTranslatePct = (1 - sheetProgress) * 100;
     sheetOverlayEl.style.transform = sheetProgress === 1 ? 'none' : `translate3d(0, ${sheetTranslatePct.toFixed(2)}%, 0)`;
     sheetOverlayEl.setAttribute('aria-hidden', String(sheetProgress < 0.5));
-    sheetOverlayEl.inert = sheetProgress < .5;
-    scrollbarHostEl.inert = subtitleDockEl.inert = sheetProgress >= .5;
+    sheetOverlayEl.inert = sheetProgress < 0.5;
+    scrollbarHostEl.inert = subtitleDockEl.inert = sheetProgress >= 0.5;
   }
 
   animate();
 
   return () => {
     destroyed = true;
+    introTween?.kill();
     if (rafId !== null) cancelAnimationFrame(rafId);
     clearTimeout(navState.reboundTimer);
     navState.tween?.kill();
     stopReveal?.();
     offLang?.();
     localListeners.clear();
+    bgVideoEl.pause();
 
     sheetOverlayEl.removeEventListener('scroll', onSheetScroll);
     window.removeEventListener('pointermove', onPointerMove);

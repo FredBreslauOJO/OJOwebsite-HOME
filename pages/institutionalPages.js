@@ -352,8 +352,8 @@ export function renderStudioStory(i18n, router) {
       <h2>${pt ? 'Quem é a OJO?' : 'Who is OJO?'}</h2>
       <p>${pt ? 'Somos um estúdio de design e direção criativa. Criamos identidades de marca, sites, filmes e experiências interativas. Trabalhamos com marcas e agências da primeira ideia à entrega, seja em uma tela ou em um espaço físico.' : 'We’re a design and creative direction studio. We create brand identities, websites, films and interactive experiences. We work with brands and agencies from the first idea through production, on screen and in physical spaces.'}</p>
     </section>
-    <section class="studio-practices" id="services">
-      <h2 class="inst-kicker">${i18n.t('about.whatWeDoKicker')}</h2>
+      <section class="studio-practices" id="services">
+      <h2 class="inst-kicker">${pt ? 'Quatro Frentes' : 'Four Practices'}</h2>
       ${rows}
     </section>
     <section class="studio-clients">

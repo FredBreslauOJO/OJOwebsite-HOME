@@ -27,6 +27,56 @@ html, body {
   pointer-events: none !important;
 }
 
+.ojo-ambient-grid {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.ojo-ambient-grid.is-active {
+  opacity: 1;
+}
+
+body.has-ambient-grid.is-welcome-route #app-shell {
+  z-index: 10;
+}
+
+body.has-ambient-grid.is-welcome-route .ojo-ambient-grid {
+  z-index: 3;
+}
+
+/* Mantém páginas institucionais e welcome transparentes sobre o grid de 80u */
+body.has-ambient-grid.is-institutional-route:not(.is-welcome-route):not(.is-portfolio-route) {
+  background: var(--ds-bg-page);
+}
+
+body.has-ambient-grid.is-spatial-about-active .az-spatial-root {
+  background: transparent;
+}
+
+body.has-ambient-grid .inst-cap-card,
+body.has-ambient-grid .inst-client-cell,
+body.has-ambient-grid .lp-proof-feature__main,
+body.has-ambient-grid .lp-proof-feature__meta,
+body.has-ambient-grid .lp-case-card,
+body.has-ambient-grid .lp-other-card {
+  background: rgba(9, 10, 13, 0.72);
+}
+
+body.has-ambient-grid .ojo-welcome {
+  background: linear-gradient(90deg, rgba(4,3,2,.62), rgba(6,4,2,.42) 45%, rgba(6,4,2,.14));
+}
+
+body.has-ambient-grid.has-ambient-webgl .ojo-welcome {
+  background: linear-gradient(90deg, rgba(4,3,2,.68), rgba(6,4,2,.48) 45%, rgba(6,4,2,.16));
+}
+
 body[data-cursor-theme="light"] #ojoDevGrid.ojo-dev-grid {
   background-image:
     linear-gradient(to right, rgba(0, 0, 0, 0.14) 1px, transparent 1px),
@@ -1959,6 +2009,14 @@ body:not(.show-legacy-hud) .exp-hud {
 .studio-index { font: 12px var(--ds-font-mono); color: var(--ds-accent-primary); }
 .studio-practice h3 { font-size: clamp(28px, 3vw, 58px); }
 .studio-practice p { font-size: clamp(16px, 1.1vw, 22px); opacity: .8; }
+.studio-practices .inst-kicker {
+  font-family: var(--ds-font-display);
+  font-size: clamp(30px, calc(2.6 * var(--u)), 60px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--ds-accent-primary);
+}
 .studio-arrow { font: 26px system-ui; }
 .studio-practice:is(:hover,:focus-visible) :is(h3,.studio-arrow) { color: var(--ds-accent-primary); }
 .studio-logos {

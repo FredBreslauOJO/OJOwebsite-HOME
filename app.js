@@ -6,10 +6,15 @@ import { eventBus } from './core/eventBus.js';
 import { setExperienceAudio, initUIAudio, playTransitionSound } from './ui/uiAudio.js';
 import { initCursorController } from './ui/cursorController.js';
 import { createGlobalTopbar } from './ui/globalTopbar.js';
+import { initAmbientGrid } from './ui/ambientGrid.js';
 import { UI_CHAPTERS } from './ui/uiConfig.js';
 
 syncMasterGridVars();
-window.addEventListener('resize', syncMasterGridVars);
+const ambientGrid = initAmbientGrid();
+window.addEventListener('resize', () => {
+  syncMasterGridVars();
+  ambientGrid?.refresh();
+});
 
 function syncDocumentLang() {
   const activeLang = i18n.lang || i18n.locale || 'en';
@@ -344,6 +349,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
   const wasInExp = document.body.classList.contains('is-experience-route');
   const isPortfolioTarget = route.name === 'work' || route.name === 'case-detail';
 
+  ambientGrid?.setRoute(route.name);
   globalTopbar.setActiveRoute(route.name);
 
   if (isPortfolioTarget) {
