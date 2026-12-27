@@ -1536,12 +1536,30 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
 
     function navigateToCaseFromLp(slug) {
       if (!slug) return;
+      measure('case_open', { case_slug: slug });
       saveLpReturn({ route: canonicalRoute, stopIndex: navState.anchor });
       playSliderClickSound();
       router.navigate('/work/' + slug);
     }
 
     refs.caseCards.forEach((card) => {
+      // Count visible playback once per case, independently of intentional clicks.
+      const video = card.video;
+      if (video) {
+        const milestones = new Set();
+        const trackPlayback = () => {
+          if (video.paused || document.hidden || card.wrap.style.pointerEvents !== 'auto') return;
+          const progress = video.currentTime / video.duration;
+          for (const [threshold, event] of [[0,'case_video_start'], [.5,'case_video_half'], [.95,'case_video_95']]) {
+            if (progress >= threshold && !milestones.has(event)) {
+              milestones.add(event);
+              measure(event, { case_slug: card.slug, playback: 'autoplay' });
+            }
+          }
+        };
+        video.addEventListener('playing', trackPlayback);
+        video.addEventListener('timeupdate', trackPlayback);
+      }
       card.wrap.addEventListener('click', () => {
         navigateToCaseFromLp(card.slug);
       });
@@ -1558,7 +1576,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     const primaryBtn = createCircleCTA({
       label: meetingLabel,
       onClick: () => {
-        measure('briefing_click');
+        measure('briefing_click', { placement: 'hero' });
         goToStop(SHEET_STOP_INDEX);
       },
     });
@@ -1579,6 +1597,14 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       btn.addEventListener('pointerenter', () => playSliderHoverSound());
       btn.addEventListener('click', () => {
         playSliderClickSound();
+        if (Number(btn.dataset.jumpStop) === SHEET_STOP_INDEX) {
+          const fromCase = !!btn.closest('.lp-cases-stage');
+          const index = Math.round(navState.anchor - CASES_START_STOP);
+          measure('briefing_click', {
+            placement: fromCase ? 'case' : 'method',
+            ...(fromCase ? { case_slug: refs.caseCaptionMeta[index]?.slug } : {})
+          });
+        }
         goToStop(Number(btn.dataset.jumpStop));
       });
     });
