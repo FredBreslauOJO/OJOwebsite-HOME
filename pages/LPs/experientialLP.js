@@ -17,6 +17,27 @@ export const EXPERIENTIAL_LP_DATA = {
     "cardCall": "Momentos em que o público\nentra na história.",
     "cardHeadline2": "O que o visitante leva com ele?",
     "cardSub": "Uma descoberta sobre o produto, uma história para contar e um motivo para retomar a conversa.",
+    "valueDiagram": {
+      "kicker": "ARQUITETURA DE VALOR",
+      "headline": "Por que experiências ao vivo superam estandes passivos.",
+      "challengeTitle": "O GARGALO ATUAL",
+      "challengePoints": [
+        "Feiras lotadas em que o público passa reto pelo estande",
+        "Produtos complexos demais para explicar em painéis estáticos"
+      ],
+      "craftTitle": "O QUE A OJO CONSTRÓI",
+      "craftNodes": [
+        "Sensores de Presença & Gesto",
+        "Narrativa 3D em Tempo Real",
+        "Continuidade no Celular"
+      ],
+      "outcomeTitle": "VALOR PARA SUA MARCA",
+      "outcomePoints": [
+        "Mais permanência e atração espontânea de público",
+        "Visitante experimenta o produto em vez de ler um folheto",
+        "Espontaneidade nas redes e retorno comercial contextualizado"
+      ]
+    },
     "applicationsHeadline": "O que falta entre a visita e o próximo contato?",
     "applications": [
       {
@@ -47,6 +68,27 @@ export const EXPERIENTIAL_LP_DATA = {
     "cardCall": "Moments people step into\nand remember.",
     "cardHeadline2": "What will visitors take away?",
     "cardSub": "A product discovery, a story to share and a reason to continue the conversation.",
+    "valueDiagram": {
+      "kicker": "VALUE ARCHITECTURE",
+      "headline": "Why live brand experiences outperform passive booths.",
+      "challengeTitle": "THE BOTTLENECK",
+      "challengePoints": [
+        "Crowded trade shows where prospects walk right past your booth",
+        "Complex products impossible to grasp from static banners"
+      ],
+      "craftTitle": "WHAT OJO BUILDS",
+      "craftNodes": [
+        "Presence & Gesture Sensing",
+        "Real-Time 3D Storytelling",
+        "Mobile & CRM Extension"
+      ],
+      "outcomeTitle": "VALUE FOR YOUR BRAND",
+      "outcomePoints": [
+        "Longer booth dwell time and organic crowd draw",
+        "Prospects experience the product instead of skimming a brochure",
+        "Social buzz and higher-context follow-up conversations"
+      ]
+    },
     "applicationsHeadline": "What’s missing between a visit and a follow-up?",
     "applications": [
       {

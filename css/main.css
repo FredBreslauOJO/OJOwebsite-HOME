@@ -1241,7 +1241,8 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   pointer-events: none;
 }
 
-.ojo-welcome.is-revealed .ojo-welcome__awards {
+.ojo-welcome.is-revealed .ojo-welcome__awards,
+.lp-spatial-root.is-revealed .ojo-welcome__awards {
   animation: ojoWelcomeFadeUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.06s forwards;
 }
 .ojo-welcome.is-revealed .ojo-welcome__line > span {
@@ -1268,6 +1269,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 @media (prefers-reduced-motion: reduce) {
   .ojo-welcome.is-revealed .ojo-welcome__awards,
+  .lp-spatial-root.is-revealed .ojo-welcome__awards,
   .ojo-welcome.is-revealed .ojo-welcome__line > span,
   .ojo-welcome.is-revealed .ojo-welcome__intro {
     animation: none;

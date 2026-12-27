@@ -25,7 +25,7 @@ for (const mode of ['off','deny','analytics','ads','all']) {
   globalThis.sessionStorage=store();
   const {router} = await import('../core/router.js?'+mode);
   router.init();
-  const {startAnalytics,measure,campaignReference} = await import('../core/analytics.js?'+mode);
+  const {startAnalytics,measure,campaignData} = await import('../core/analytics.js?'+mode);
   startAnalytics(router,{lang:'pt-BR',onChange(){}});
   assert.equal(scripts.length,0);
   if (mode==='off') continue;
@@ -35,7 +35,7 @@ for (const mode of ['off','deny','analytics','ads','all']) {
   measure('contact_click',{method:'email'});
   if(mode==='deny') {
     assert.equal(scripts.length,0);
-    assert(!campaignReference());
+    assert.deepEqual(campaignData(),{});
     continue;
   }
   assert.equal(scripts.length,mode==='analytics'?1:2);
@@ -52,7 +52,8 @@ for (const mode of ['off','deny','analytics','ads','all']) {
   window.dispatchEvent(new Event('ojo:portfolio-route'));
   window.dispatchEvent(new Event('ojo:portfolio-route'));
   assert.equal(events().filter(a=>a[1]==='page_view').length,hasGA?2:0);
-  assert.match(campaignReference(),/landing_service=digital.*utm_campaign=web_launch/);
+  assert.equal(campaignData().landing_service,'digital');
+  assert.equal(campaignData().utm_campaign,'web_launch');
   measure('generate_lead');
   if(hasAds){
     assert(events().some(a=>a[2].send_to==='AW-123456789/lead'));
@@ -60,7 +61,7 @@ for (const mode of ['off','deny','analytics','ads','all']) {
   }
   buttons[0].onclick();
   assert(reloaded);
-  assert(!campaignReference());
+  assert.deepEqual(campaignData(),{});
   const before=events().length;
   measure('generate_lead');
   assert.equal(events().length,before);

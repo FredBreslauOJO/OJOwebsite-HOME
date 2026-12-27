@@ -17,6 +17,27 @@ export const CGI_LP_DATA = {
     "cardCall": "Cada quadro pensado para\ndar força ao produto.",
     "cardHeadline2": "Um filme. Uma campanha inteira.",
     "cardSub": "Planejamos os cortes, formatos e imagens de cada canal antes de produzir a primeira cena.",
+    "valueDiagram": {
+      "kicker": "ARQUITETURA DE VALOR",
+      "headline": "Transformando engenharia de produto em desejo imediato.",
+      "challengeTitle": "O GARGALO ATUAL",
+      "challengePoints": [
+        "Filmagens comuns que não mostram o interior ou protótipos iniciais",
+        "Campanhas que exigem filme principal, keynotes e cortes sociais alinhados"
+      ],
+      "craftTitle": "O QUE A OJO CONSTRÓI",
+      "craftNodes": [
+        "Lookdev 3D de CAD para Hero",
+        "Física & Macro de Materiais",
+        "Sistema Multi-formato"
+      ],
+      "outcomeTitle": "VALOR PARA SUA MARCA",
+      "outcomePoints": [
+        "Lance produtos antes mesmo das unidades físicas existirem",
+        "Explique diferenciais invisíveis nos primeiros 3 segundos",
+        "Uma só direção visual do palco de evento ao feed digital"
+      ]
+    },
     "applicationsHeadline": "O que precisa ficar claro em segundos?",
     "applications": [
       {
@@ -47,6 +68,27 @@ export const CGI_LP_DATA = {
     "cardCall": "Make every frame sell\nthe idea.",
     "cardHeadline2": "One film. A full campaign.",
     "cardSub": "We plan the edits, formats and stills for each channel before producing the first scene.",
+    "valueDiagram": {
+      "kicker": "VALUE ARCHITECTURE",
+      "headline": "Turning product engineering into instant visual desire.",
+      "challengeTitle": "THE BOTTLENECK",
+      "challengePoints": [
+        "Studio shoots that miss inner engineering or pre-production hardware",
+        "Campaigns needing hero film, keynotes, and social edits together"
+      ],
+      "craftTitle": "WHAT OJO BUILDS",
+      "craftNodes": [
+        "CAD-to-Hero 3D Lookdev",
+        "Macro Materials & Physics",
+        "Omnichannel Cutdown System"
+      ],
+      "outcomeTitle": "VALUE FOR YOUR BRAND",
+      "outcomePoints": [
+        "Launch globally before physical inventory leaves the line",
+        "Make invisible advantages unmistakable in the first 3 seconds",
+        "One cohesive visual language from keynote screens to feeds"
+      ]
+    },
     "applicationsHeadline": "What needs to be clear in seconds?",
     "applications": [
       {

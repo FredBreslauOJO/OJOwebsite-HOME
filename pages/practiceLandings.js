@@ -1,4 +1,5 @@
-import { measure, campaignReference } from '../core/analytics.js';
+import { measure } from '../core/analytics.js';
+import { bindContact } from '../core/contact.js';
 import { selectFilms, bindPresentation } from './LPs/presentation.js';
 import { createCircleCTA } from '../design-system/components.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
@@ -399,10 +400,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       )
       .join('');
 
-    const hasServerEndpoint = Boolean(OJO_STUDIO_INFO.formEndpoint);
-    const submitLabel = hasServerEndpoint
-      ? i18n.t('contact.sendCta')
-      : i18n.t('contact.mailtoFallbackCta');
+    const submitLabel = i18n.t('contact.sendCta');
 
     wrap.innerHTML = `
       <section class="lp-opening-track" data-panel="${pageSpec.practiceName[lang]}">
@@ -491,7 +489,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           <p class="lp-method">${pt
             ? 'Na primeira conversa, identificamos o público, o obstáculo e como medir o resultado. Para projetos alinhados aos serviços da OJO, essa etapa costuma ser gratuita. A partir daí, propomos escopo, prazo e investimento.'
             : 'On our first call, we identify your audience, what stands in the way and how to measure success. This call is usually free for projects that fit our services. We then propose a scope, timeline and budget.'}</p>
-          ${hasServerEndpoint ? '' : `<p class="lp-method">${pt ? 'O formulário abre seu aplicativo de e-mail. Envie a mensagem por lá.' : 'The form opens your email app. Send the message from there.'}</p>`}
+
           <div class="inst-info-group" style="margin-top:32px;">
             <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
             <a href="mailto:${OJO_STUDIO_INFO.email}?subject=${encodeURIComponent(pageSpec.practiceName[lang])}" class="inst-direct-mail">
@@ -591,54 +589,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     submitBtn.type = 'submit';
     wrap.querySelector('#lpSubmitSlot').appendChild(submitBtn);
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const senderName = inpName.value.trim();
-      const senderEmail = inpEmail.value.trim();
-      const senderCompany = inpCompany.value.trim();
-      const senderMsg = inpMsg.value.trim();
-      if (!senderName || !senderEmail || !senderMsg) return;
-
-      const practiceLabel = pageSpec.practiceName[lang];
-
-      if (hasServerEndpoint) {
-        try {
-          const res = await fetch(OJO_STUDIO_INFO.formEndpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-              practice: practiceLabel,
-              name: senderName,
-              email: senderEmail,
-              company: senderCompany,
-              message: senderMsg,
-            }),
-          });
-          if (!res.ok) throw new Error('HTTP error');
-          feedback.hidden = false;
-          measure('generate_lead', { method: 'form' });
-          feedback.textContent = i18n.t('contact.sentFeedback');
-          draft.name = '';
-          draft.email = '';
-          draft.company = '';
-          draft.message = '';
-          form.reset();
-        } catch {
-          feedback.hidden = false;
-          feedback.textContent = i18n.t('contact.errorFeedback');
-        }
-      } else {
-        const companyPart = senderCompany ? ` · ${senderCompany}` : '';
-        const subject = encodeURIComponent(`[${practiceLabel}] OJO Studio${companyPart} — ${senderName}`);
-        const body = encodeURIComponent(
-          `${practiceLabel}\n\n${senderMsg}\n\n—\n${senderName}${companyPart}\n${senderEmail}${campaignReference()}`
-        );
-        measure('contact_click', { method: 'briefing_email' });
-        window.location.href = `mailto:${OJO_STUDIO_INFO.email}?subject=${subject}&body=${body}`;
-        feedback.hidden = false;
-        feedback.textContent = i18n.t('contact.mailtoOpenedFeedback');
-      }
-    });
+    bindContact({ form, feedback, submitBtn, draft, i18n, service: canonicalKey });
 
     bindInstitutionalFooter(wrap, router);
     stopClientsReveal = revealStudioClients(wrap);

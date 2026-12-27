@@ -17,6 +17,27 @@ export const BRANDING_LP_DATA = {
     "cardCall": "Sistemas criados para liderar\nem cada ponto de contato.",
     "cardHeadline2": "Uma marca que a equipe sabe usar.",
     "cardSub": "Transformamos decisões de posicionamento em linguagem, identidade e ferramentas para o dia a dia.",
+    "valueDiagram": {
+      "kicker": "ARQUITETURA DE VALOR",
+      "headline": "Consistência de marca sem atrito entre times, telas e espaços.",
+      "challengeTitle": "O GARGALO ATUAL",
+      "challengePoints": [
+        "Identidades que se fragmentam entre produto digital, campanha e evento",
+        "Manuais estáticos difíceis de aplicar em vídeo, interfaces ou 3D"
+      ],
+      "craftTitle": "O QUE A OJO CONSTRÓI",
+      "craftNodes": [
+        "Posicionamento Estratégico Claro",
+        "Regras em Movimento & Digital",
+        "Toolkits Práticos para o Time"
+      ],
+      "outcomeTitle": "VALOR PARA SUA MARCA",
+      "outcomePoints": [
+        "Reconhecimento imediato da embalagem ao aplicativo ou estande",
+        "Campanhas mais ágeis com critérios claros em vez de retrabalho",
+        "Valor percebido acumulado em cada ponto de contato"
+      ]
+    },
     "applicationsHeadline": "O que está diluindo a sua marca?",
     "applications": [
       {
@@ -47,6 +68,27 @@ export const BRANDING_LP_DATA = {
     "cardCall": "Systems built to lead across\nevery touchpoint.",
     "cardHeadline2": "A brand your team can use.",
     "cardSub": "We turn positioning decisions into language, identity and tools for everyday work.",
+    "valueDiagram": {
+      "kicker": "VALUE ARCHITECTURE",
+      "headline": "Making brand consistency effortless across teams, screens, and spaces.",
+      "challengeTitle": "THE BOTTLENECK",
+      "challengePoints": [
+        "Brand expression fracturing across digital UI, campaigns, and events",
+        "Static brand books teams struggle to translate into motion and 3D"
+      ],
+      "craftTitle": "WHAT OJO BUILDS",
+      "craftNodes": [
+        "Sharp Strategic Positioning",
+        "Adaptive Motion & Digital Rules",
+        "Practical Team Toolkits"
+      ],
+      "outcomeTitle": "VALUE FOR YOUR BRAND",
+      "outcomePoints": [
+        "Instant recognition from packaging to app screens and trade booths",
+        "Faster campaign rollouts with clear rules instead of guesswork",
+        "Compounding brand equity across every touchpoint"
+      ]
+    },
     "applicationsHeadline": "What’s diluting your brand?",
     "applications": [
       {
