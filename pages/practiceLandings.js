@@ -161,14 +161,19 @@ function injectSpatialLPStyles() {
       will-change: transform, opacity;
     }
 
-    .lp-opening-awards {
-      position: absolute !important;
+    .lp-opening-awards-slot {
+      position: absolute;
       top: clamp(66px, 6.8svh, 110px);
       left: 50%;
-      transform: translateX(-50%) translate3d(0, 10px, 0);
-      margin: 0 !important;
+      transform: translateX(-50%);
       z-index: 3;
       will-change: transform, opacity;
+    }
+
+    .lp-opening-awards {
+      margin: 0 !important;
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
     }
 
     .lp-spatial-root.is-revealed .lp-opening-awards {
@@ -176,8 +181,8 @@ function injectSpatialLPStyles() {
     }
 
     @keyframes lpAwardsIn {
-      from { opacity: 0; transform: translateX(-50%) translate3d(0, 10px, 0); }
-      to   { opacity: 1; transform: translateX(-50%) translate3d(0, 0, 0); }
+      from { opacity: 0; transform: translate3d(0, 10px, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
     .lp-opening-intro {
@@ -1079,7 +1084,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
 
     root.innerHTML = `
       <div class="lp-opening-layer">
-        ${laurelsHtml}
+        <div class="lp-opening-awards-slot">${laurelsHtml}</div>
         <div class="lp-opening-intro">
           <h1 class="lp-opening-headline">${copy.title}</h1>
           <p class="lp-opening-copy">${copy.lead}</p>
@@ -1271,7 +1276,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
 
     const refs = {
       openingLayerEl: root.querySelector('.lp-opening-layer'),
-      awardsEl: root.querySelector('.lp-opening-awards'),
+      awardsEl: root.querySelector('.lp-opening-awards-slot'),
       introEl: root.querySelector('.lp-opening-intro'),
       videoCardEl: root.querySelector('.lp-video-card'),
       bgVideoEl: root.querySelector('.lp-video-card__video'),
@@ -1673,7 +1678,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
 
     const introFade = 1 - smoothstep(0.05, 0.55, expandP);
     const introLift = -expandP * 70;
-    if (awardsEl && root.classList.contains('is-revealed')) {
+    if (awardsEl) {
       awardsEl.style.opacity = introFade.toFixed(3);
       awardsEl.style.transform = `translateX(-50%) translate3d(0, ${(introLift * 0.6).toFixed(1)}px, 0)`;
     }
