@@ -431,11 +431,11 @@ function injectSpatialLPStyles() {
 
     .lp-diagram-orbit {
       fill: none;
-      stroke: rgba(229, 169, 112, 0.28);
+      stroke: rgba(229, 169, 112, 0.36);
       stroke-width: 1;
       vector-effect: non-scaling-stroke;
-      stroke-dasharray: 640;
-      stroke-dashoffset: 640;
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 1200;
       transition: stroke-dashoffset 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
     }
 
@@ -457,10 +457,6 @@ function injectSpatialLPStyles() {
       align-items: center;
       text-align: center;
       padding: clamp(22px, calc(2.2 * var(--u)), 40px) clamp(14px, calc(1.5 * var(--u)), 28px);
-      border: 1px solid rgba(229, 169, 112, 0.32);
-      border-radius: 999px;
-      background: rgba(9, 10, 13, 0.58);
-      backdrop-filter: blur(4px);
     }
 
     .lp-diagram-col-label {
@@ -750,6 +746,41 @@ function injectSpatialLPStyles() {
 
     .lp-slide--clients .studio-logos {
       margin-top: clamp(18px, calc(2 * var(--u)), 36px);
+    }
+
+    /* Curved scrollbar + HUD inferior fixos idênticos ao About */
+    .lp-scrollbar-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    .lp-scrollbar-layer .ojo-scrollbar {
+      pointer-events: auto;
+    }
+
+    .lp-bottom-hud {
+      position: fixed;
+      bottom: calc(2.2 * var(--u));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 14;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .lp-scroll-cue {
+      font-family: var(--ds-font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.62);
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.35s ease;
     }
 
     /* Slide 09: Sheet final Método / Imersão + Request a Call */
@@ -1122,12 +1153,12 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           </header>
           <div class="lp-diagram-stage">
             <svg class="lp-diagram-svg" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
-              <path class="lp-diagram-line" d="M 330 135 C 400 135, 420 210, 465 210" />
-              <path class="lp-diagram-line" d="M 330 285 C 400 285, 420 210, 465 210" />
-              <ellipse class="lp-diagram-orbit" cx="600" cy="210" rx="145" ry="145" />
-              <path class="lp-diagram-line lp-diagram-line--gold" d="M 735 210 C 785 210, 810 110, 875 110" />
-              <path class="lp-diagram-line lp-diagram-line--gold" d="M 745 210 L 875 210" />
-              <path class="lp-diagram-line lp-diagram-line--gold" d="M 735 210 C 785 210, 810 310, 875 310" />
+              <path class="lp-diagram-line" d="M 335 140 C 390 140, 410 210, 445 210" />
+              <path class="lp-diagram-line" d="M 335 280 C 390 280, 410 210, 445 210" />
+              <ellipse class="lp-diagram-orbit" cx="600" cy="210" rx="155" ry="155" />
+              <path class="lp-diagram-line lp-diagram-line--gold" d="M 755 210 C 800 210, 825 112, 875 112" />
+              <path class="lp-diagram-line lp-diagram-line--gold" d="M 755 210 L 875 210" />
+              <path class="lp-diagram-line lp-diagram-line--gold" d="M 755 210 C 800 210, 825 308, 875 308" />
             </svg>
             <div class="lp-diagram-col lp-diagram-col--left" data-parallax="0.65">
               <span class="lp-diagram-col-label">${vd.challengeTitle}</span>
@@ -1189,10 +1220,10 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <div class="ojo-ui az-scrollbar-layer lp-scrollbar-layer" data-theme="dark"></div>
+      <div class="ojo-ui lp-scrollbar-layer" data-theme="dark"></div>
 
-      <div class="az-bottom-hud">
-        <span class="az-scroll-cue">${pt ? 'ROLE PARA AVANÇAR ↓' : 'SCROLL TO MOVE FORWARD ↓'}</span>
+      <div class="lp-bottom-hud">
+        <span class="lp-scroll-cue">${pt ? 'ROLE PARA AVANÇAR ↓' : 'SCROLL TO MOVE FORWARD ↓'}</span>
       </div>
 
       <section class="lp-sheet-overlay" tabindex="-1" inert aria-hidden="true">
@@ -1297,7 +1328,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       clientsPanelEl: root.querySelector('.lp-slide--clients'),
       clientsLogosEl: root.querySelector('.lp-slide--clients .studio-logos'),
       scrollbarHostEl: root.querySelector('.lp-scrollbar-layer'),
-      scrollCueEl: root.querySelector('.az-scroll-cue'),
+      scrollCueEl: root.querySelector('.lp-scroll-cue'),
       sheetOverlayEl: root.querySelector('.lp-sheet-overlay'),
     };
 
