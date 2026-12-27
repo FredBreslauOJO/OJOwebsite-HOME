@@ -4,11 +4,7 @@ const lifetime = 180 * 86400000;
 const utms = ['utm_source','utm_medium','utm_campaign','utm_id','utm_content','utm_term'];
 let emit, context;
 
-export function campaignReference() {
-  if (!emit || !context?.utm_campaign) return '';
-  const values = ['landing_service','service','utm_source','utm_medium','utm_campaign','utm_content'];
-  return '\n\nRef. ' + values.filter(k => context[k]).map(k => k + '=' + context[k]).join(' | ');
-}
+export function campaignData() { return emit ? {...context} : {}; }
 
 export function measure(name, fields = {}) {
   try { emit?.(name, fields); } catch { /* Tracking must never block contact. */ }

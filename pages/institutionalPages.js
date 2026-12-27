@@ -1,4 +1,4 @@
-import { measure, campaignReference } from '../core/analytics.js';
+import { bindContact } from '../core/contact.js';
 import { createCircleCTA } from '../design-system/components.js';
 import { isMobileExperienceBypass } from '../design-system/tokens.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
@@ -9,7 +9,6 @@ import { renderSpatialAboutView } from './aboutSpatialView.js';
 
 export const OJO_STUDIO_INFO = {
   email: 'hello@ojo-studio.com',
-  formEndpoint: '',
   legal: {
     legalEntityName: '',
     representativeName: '',
@@ -713,60 +712,13 @@ export function renderContactPage({ container, router, i18n }) {
       draft.message = inpMsg.value;
     });
 
-    const hasServerEndpoint = Boolean(OJO_STUDIO_INFO.formEndpoint);
-    const submitLabel = hasServerEndpoint
-      ? i18n.t('contact.sendCta')
-      : i18n.t('contact.mailtoFallbackCta');
+    const submitLabel = i18n.t('contact.sendCta');
 
     const submitBtn = createCircleCTA({ label: submitLabel });
     submitBtn.type = 'submit';
     wrap.querySelector('#contactSubmitSlot').appendChild(submitBtn);
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const senderName = inpName.value.trim();
-      const senderEmail = inpEmail.value.trim();
-      const senderCompany = inpCompany.value.trim();
-      const senderMsg = inpMsg.value.trim();
-      if (!senderName || !senderEmail || !senderMsg) return;
-
-      if (hasServerEndpoint) {
-        try {
-          const res = await fetch(OJO_STUDIO_INFO.formEndpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-              name: senderName,
-              email: senderEmail,
-              company: senderCompany,
-              message: senderMsg,
-            }),
-          });
-          if (!res.ok) throw new Error('HTTP error');
-          feedback.hidden = false;
-          measure('generate_lead', { method: 'form' });
-          feedback.textContent = i18n.t('contact.sentFeedback');
-          draft.name = '';
-          draft.email = '';
-          draft.company = '';
-          draft.message = '';
-          form.reset();
-        } catch {
-          feedback.hidden = false;
-          feedback.textContent = i18n.t('contact.errorFeedback');
-        }
-      } else {
-        const companyLine = senderCompany ? ` (${senderCompany})` : '';
-        const subject = encodeURIComponent(`OJO Studio · ${senderName}${companyLine}`);
-        const body = encodeURIComponent(
-          `${senderMsg}\n\n—\n${senderName}${companyLine}\n${senderEmail}${campaignReference()}`
-        );
-        measure('contact_click', { method: 'briefing_email' });
-        window.location.href = `mailto:${OJO_STUDIO_INFO.email}?subject=${subject}&body=${body}`;
-        feedback.hidden = false;
-        feedback.textContent = i18n.t('contact.mailtoOpenedFeedback');
-      }
-    });
+    bindContact({ form, feedback, submitBtn, draft, i18n, service: 'contact' });
 
     const copyBtn = wrap.querySelector('#btnCopyStudioEmail');
     copyBtn?.addEventListener('click', async () => {

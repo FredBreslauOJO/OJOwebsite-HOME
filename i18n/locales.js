@@ -343,7 +343,7 @@ export const LOCALES = {
         {
           num: '02',
           title: 'Medição de anúncios',
-          desc: 'Com autorização separada, Google Ads e Meta Pixel podem usar cookies (_gcl_*, _fbp e _fbc), identificadores de clique, IP, URLs e eventos para atribuir visitas e contatos a anúncios. Google e Meta podem processar dados fora do Brasil. Com sua autorização, guardamos a origem da campanha e o serviço na sessão da aba. Quando há campanha identificada, o rascunho de e-mail inclui uma referência editável à campanha. O site não inclui campos do formulário nos eventos. Ao mudar permissões, a página pode recarregar.',
+          desc: 'Com autorização separada, Google Ads e Meta Pixel podem usar cookies (_gcl_*, _fbp e _fbc), identificadores de clique, IP, URLs e eventos para atribuir visitas e contatos a anúncios. Google e Meta podem processar dados fora do Brasil. Com sua autorização, guardamos a origem da campanha e o serviço na sessão da aba. Com consentimento, a origem da campanha acompanha o pedido no CRM. O site não inclui campos do formulário nos eventos. Ao mudar permissões, a página pode recarregar.',
         },
         {
           num: '03',
@@ -353,7 +353,7 @@ export const LOCALES = {
         {
           num: '04',
           title: 'Mensagens de Contato',
-          desc: 'Os dados preenchidos nos formulários de contato são usados exclusivamente para responder à sua solicitação comercial através de hello@ojo-studio.com.',
+          desc: 'A OJO registra nome, e-mail, empresa, mensagem e serviço no CRM hospedado no Supabase para responder ao seu pedido e acompanhar a conversa comercial. Você pode solicitar a exclusão pelo e-mail hello@ojo-studio.com.',
         },
         {
           num: '05',
@@ -715,7 +715,7 @@ export const LOCALES = {
         {
           num: '02',
           title: 'Advertising measurement',
-          desc: 'With separate permission, Google Ads and Meta Pixel may use cookies (_gcl_*, _fbp and _fbc), click identifiers, IP addresses, URLs and events to attribute visits and contacts to ads. Google and Meta may process data abroad. With permission we keep the campaign source and service in tab session storage. When a campaign is identified, the email draft includes an editable campaign reference. We exclude form fields from events. Changing permissions may reload the page.',
+          desc: 'With separate permission, Google Ads and Meta Pixel may use cookies (_gcl_*, _fbp and _fbc), click identifiers, IP addresses, URLs and events to attribute visits and contacts to ads. Google and Meta may process data abroad. With permission we keep the campaign source and service in tab session storage. With consent, campaign attribution accompanies your inquiry in our CRM. We exclude form fields from events. Changing permissions may reload the page.',
         },
         {
           num: '03',
@@ -725,7 +725,7 @@ export const LOCALES = {
         {
           num: '04',
           title: 'Contact Inquiries',
-          desc: 'Information submitted through contact forms is used solely to reply to your project inquiry via hello@ojo-studio.com.',
+          desc: 'OJO stores your name, email, company, message and service in its CRM hosted on Supabase to respond and follow up. Request deletion at hello@ojo-studio.com.',
         },
         {
           num: '05',
