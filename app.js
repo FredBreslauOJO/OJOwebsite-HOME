@@ -1,3 +1,4 @@
+import { startAnalytics } from './core/analytics.js';
 import { syncMasterGridVars, isMobileExperienceBypass } from './design-system/tokens.js';
 import { createExperienceLoadingScreen } from './design-system/components.js';
 import { i18n } from './i18n/index.js';
@@ -740,4 +741,5 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 router.onChange((nextRoute) => handleRoute(nextRoute, { isInitial: false }));
 
 const initialRoute = router.init();
+startAnalytics(router, i18n);
 handleRoute(initialRoute, { isInitial: true });

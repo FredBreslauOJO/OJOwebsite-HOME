@@ -207,5 +207,5 @@ export const UI_FOOTER_CONFIG = {
       ],
     },
   ],
-  copyright: '© 2026 OJO STUDIO · WORKING INTERNATIONALLY',
+  copyright: '© 2026 OJO STUDIO · FROM BRAZIL AND EUROPE, WORKING GLOBALLY',
 };

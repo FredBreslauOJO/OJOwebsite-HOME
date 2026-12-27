@@ -87,6 +87,7 @@ export const router = {
       window.history.pushState({ path: matched.path }, '', nextUrl);
     }
     this.current = matched;
+    window.dispatchEvent(new Event('ojo:portfolio-route'));
     return matched;
   },
 
@@ -123,7 +124,7 @@ export const router = {
     this.current = matchRoute(window.location.pathname);
 
     if (window.location.pathname !== this.current.path) {
-      window.history.replaceState({ path: this.current.path }, '', this.current.path);
+      window.history.replaceState({ path: this.current.path }, '', this.current.path + window.location.search + window.location.hash);
     }
 
     if (!initialized) {

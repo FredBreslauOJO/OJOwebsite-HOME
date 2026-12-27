@@ -1,3 +1,5 @@
+import { measure, campaignReference } from '../core/analytics.js';
+import { selectFilms, bindPresentation } from './LPs/presentation.js';
 import { createCircleCTA } from '../design-system/components.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
 import {
@@ -248,118 +250,6 @@ function injectPracticeLPStyles() {
       width: 100%;
     }
 
-    .lp-proof-feature {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 1px;
-      background: var(--ds-border-subtle);
-      border: 1px solid var(--ds-border-subtle);
-    }
-
-    .lp-proof-feature__main,
-    .lp-proof-feature__meta {
-      background: var(--ds-bg-page);
-      padding: clamp(28px, calc(2.8 * var(--u)), 48px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 22px;
-    }
-
-    .lp-proof-feature__title {
-      margin: 0;
-      font-family: var(--ds-font-display);
-      font-weight: 400;
-      font-size: clamp(24px, calc(1.9 * var(--u)), 34px);
-      line-height: 1.16;
-      color: var(--ds-text-primary);
-    }
-
-    .lp-proof-feature__caption {
-      margin: 0;
-      font-family: var(--ds-font-mono);
-      font-size: 11px;
-      letter-spacing: 0.12em;
-      color: rgba(243, 240, 234, 0.72);
-    }
-
-    .lp-cases-grid {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1px;
-      background: var(--ds-border-subtle);
-      border: 1px solid var(--ds-border-subtle);
-      margin-top: 1px;
-    }
-
-    .lp-case-card {
-      background: var(--ds-bg-page);
-      padding: clamp(24px, calc(2.2 * var(--u)), 38px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 24px;
-      text-decoration: none;
-      color: var(--ds-text-primary);
-      transition: background-color 0.3s ease;
-    }
-
-    .lp-case-card:hover {
-      background: rgba(255, 255, 255, 0.025);
-    }
-
-    .lp-case-meta {
-      display: block;
-      font-family: var(--ds-font-mono);
-      font-size: 9.5px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--ds-accent-primary);
-      margin-bottom: 12px;
-    }
-
-    .lp-case-title {
-      margin: 0 0 10px;
-      font-family: var(--ds-font-display);
-      font-weight: 400;
-      font-size: clamp(20px, calc(1.4 * var(--u)), 26px);
-      line-height: 1.2;
-      color: var(--ds-text-primary);
-    }
-
-    .lp-case-desc {
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.62;
-      color: var(--ds-text-muted);
-    }
-
-    .lp-case-cta {
-      font-family: var(--ds-font-mono);
-      font-size: 9.5px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: rgba(243, 240, 234, 0.78);
-      transition: color 0.22s ease, transform 0.25s ease;
-    }
-
-    .lp-case-card:hover .lp-case-cta {
-      color: #ffffff;
-      transform: translateX(4px);
-    }
-
-    .lp-how-box {
-      width: 100%;
-      border: 1px solid var(--ds-border-subtle);
-      padding: clamp(28px, calc(2.8 * var(--u)), 48px);
-      display: grid;
-      grid-template-columns: 0.9fr 1.1fr;
-      gap: clamp(24px, calc(2.4 * var(--u)), 44px);
-      align-items: start;
-    }
-
     .lp-other-grid {
       width: 100%;
       display: grid;
@@ -420,9 +310,6 @@ function injectPracticeLPStyles() {
         max-width: calc(100% - 44px);
       }
       .inst-capabilities-grid--3col,
-      .lp-proof-feature,
-      .lp-cases-grid,
-      .lp-how-box,
       .lp-other-grid {
         grid-template-columns: 1fr;
       }
@@ -430,37 +317,6 @@ function injectPracticeLPStyles() {
   `;
   document.head.appendChild(st);
 }
-
-const LP_SHARED = {
-  'pt-BR': {
-    applicationsKicker: '01 · APLICAÇÕES',
-    proofKicker: '02 · PROVA EM PROJETO',
-    proofContextLabel: 'CONTEXTO',
-    proofRoleLabel: 'CONTRIBUIÇÃO',
-    proofDeliveryLabel: 'ENTREGA & COMPROVAÇÃO',
-    deliverablesKicker: '03 · ENTREGAS',
-    deliverablesHeadline: 'O que definimos e entregamos em cada frente do projeto.',
-    howItStartsKicker: '04 · COMO COMEÇA',
-    clientsKicker: 'MARCAS & PARCEIROS SELECIONADOS',
-    formKicker: '05 · CONTATO',
-    companyLabel: 'Empresa (opcional)',
-    otherKicker: 'OUTRAS FRENTES DA OJO',
-  },
-  en: {
-    applicationsKicker: '01 · APPLICATIONS',
-    proofKicker: '02 · PROOF IN PRACTICE',
-    proofContextLabel: 'CONTEXT',
-    proofRoleLabel: 'CONTRIBUTION',
-    proofDeliveryLabel: 'DELIVERABLE & PROOF',
-    deliverablesKicker: '03 · DELIVERABLES',
-    deliverablesHeadline: 'What we define and deliver across each project decision.',
-    howItStartsKicker: '04 · HOW IT STARTS',
-    clientsKicker: 'SELECTED BRANDS & PARTNERS',
-    formKicker: '05 · CONTACT',
-    companyLabel: 'Company (optional)',
-    otherKicker: 'OTHER OJO PRACTICES',
-  },
-};
 
 const PRACTICE_PAGES = {
   experiential: EXPERIENTIAL_LP_DATA,
@@ -487,17 +343,33 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     message: '',
   };
 
+  const canonical = document.querySelector('link[rel="canonical"]') || document.createElement('link');
+  canonical.rel = 'canonical';
+  canonical.href = 'https://www.ojo-studio.com' + OJO_PRACTICE_LINKS.find(p => p.key === canonicalKey).route;
+  document.head.append(canonical);
+  const metadata = [...document.head.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"],meta[property="og:title"],meta[name="twitter:title"],meta[property="og:url"]')];
+  const original = metadata.map(m => m.dataset.original || m.content);
+  let stopPresentation;
   let stopClientsReveal;
   let stopOpeningAnim;
   let enterDone = false;
 
   function buildContent() {
+    stopPresentation?.();
     stopClientsReveal?.();
     stopOpeningAnim?.();
     const lang = getLang(i18n);
-    const shared = LP_SHARED[lang];
+    const pt = lang === 'pt-BR';
+    const films = selectFilms(pageSpec.cases);
+    const awards = i18n.t('about.awardsList');
+    const meeting = pt ? 'Pedir uma conversa' : 'Request a call';
+    const credits = pt ? 'Projeto e créditos ↗' : 'Project and credits ↗';
     const copy = pageSpec[lang];
     document.title = copy.docTitle;
+    metadata.forEach(m => {
+      const key = m.name || m.getAttribute('property');
+      m.content = key.endsWith('description') ? copy.lead : key === 'og:url' ? canonical.href : copy.docTitle;
+    });
 
     const appGridClass =
       copy.applications.length === 3
@@ -511,69 +383,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
             <span class="inst-cap-num">${c.num}</span>
             <h3 class="inst-cap-title">${c.title}</h3>
             <p class="inst-cap-desc">${c.desc}</p>
-          </article>
-        `
-      )
-      .join('');
-
-    const proof = copy.featuredProof;
-    const featuredProofHtml = proof
-      ? `
-        <div class="lp-proof-feature">
-          <div class="lp-proof-feature__main">
-            <div>
-              <span class="lp-case-meta">${proof.meta}</span>
-              <h3 class="lp-proof-feature__title">${proof.title}</h3>
-              <p class="ds-body-editorial" style="margin-top:14px;">${proof.summary}</p>
-            </div>
-            <div>
-              ${proof.caption ? `<p class="lp-proof-feature__caption" style="margin-bottom:16px;">${proof.caption}</p>` : ''}
-              <a href="${router.resolveHref(proof.route)}" class="ds-btn-pill" data-lp-route="${proof.route}">
-                ${proof.cta} ↗
-              </a>
-            </div>
-          </div>
-          <div class="lp-proof-feature__meta">
-            <div>
-              <span class="lp-case-meta">${shared.proofContextLabel}</span>
-              <p class="lp-case-desc">${proof.context}</p>
-            </div>
-            <div>
-              <span class="lp-case-meta">${shared.proofRoleLabel}</span>
-              <p class="lp-case-desc">${proof.role}</p>
-            </div>
-            <div>
-              <span class="lp-case-meta">${shared.proofDeliveryLabel}</span>
-              <p class="lp-case-desc">${proof.delivery}</p>
-            </div>
-          </div>
-        </div>
-      `
-      : '';
-
-    const supportingCasesHtml = (copy.cases || [])
-      .map(
-        (cs) => `
-          <a href="${router.resolveHref(cs.route)}" class="lp-case-card" data-lp-route="${cs.route}">
-            <div>
-              <span class="lp-case-meta">${cs.meta}</span>
-              <h3 class="lp-case-title">${cs.title}</h3>
-              <p class="lp-case-desc">${cs.desc}</p>
-              ${cs.credit ? `<p class="lp-proof-feature__caption" style="margin-top:12px;">${cs.credit}</p>` : ''}
-            </div>
-            <span class="lp-case-cta">${cs.cta}</span>
-          </a>
-        `
-      )
-      .join('');
-
-    const deliverablesHtml = copy.deliverables
-      .map(
-        (d) => `
-          <article class="inst-cap-card">
-            <span class="inst-cap-num">${d.num}</span>
-            <h3 class="inst-cap-title">${d.title}</h3>
-            <p class="inst-cap-desc">${d.desc}</p>
           </article>
         `
       )
@@ -596,10 +405,12 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       : i18n.t('contact.mailtoFallbackCta');
 
     wrap.innerHTML = `
-      <section class="lp-opening-track">
+      <section class="lp-opening-track" data-panel="${pageSpec.practiceName[lang]}">
+        <div class="lp-concept-stop" data-panel="${pt ? 'Conceito' : 'Concept'}"></div>
         <div class="lp-opening-stage">
           <div class="lp-opening-intro">
-            <h1 class="lp-opening-headline">${copy.title}</h1>
+            <div><span class="ds-body-mono inst-kicker">${OJO_PRACTICE_LINKS.find(p => p.key === canonicalKey)?.label[lang]}</span>
+            <h1 class="lp-opening-headline">${copy.title}</h1></div>
             <p class="lp-opening-copy">${copy.lead}</p>
           </div>
 
@@ -629,25 +440,9 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
       </section>
 
-      <section class="inst-clients-section">
-        <div class="inst-section-header">
-          <span class="ds-body-mono inst-kicker">${shared.applicationsKicker}</span>
-          <h2 class="inst-section-heading">${copy.applicationsHeadline}</h2>
-        </div>
-        <div class="${appGridClass}">
-          ${applicationsHtml}
-        </div>
-      </section>
-
-      <section class="inst-clients-section">
-        <div class="inst-section-header">
-          <span class="ds-body-mono inst-kicker">${shared.proofKicker}</span>
-          <h2 class="inst-section-heading">${copy.proofHeadline}</h2>
-        </div>
-        ${featuredProofHtml}
-        ${supportingCasesHtml ? `<div class="lp-cases-grid">${supportingCasesHtml}</div>` : ''}
+      <section class="lp-slide" data-panel="${pt ? 'Credenciais' : 'Credentials'}">
+        <h2 class="inst-section-heading">${pt ? 'Marcas e reconhecimento' : 'Brands and recognition'}</h2>
         <div class="lp-clients-showcase">
-          <span class="ds-body-mono inst-kicker" style="display:block;">${shared.clientsKicker}</span>
           <ul class="studio-logos">
             ${OJO_STUDIO_INFO.selectedClients
               .map(
@@ -657,37 +452,46 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
               .join('')}
           </ul>
         </div>
-      </section>
-
-      <section class="inst-clients-section">
-        <div class="inst-section-header">
-          <span class="ds-body-mono inst-kicker">${shared.deliverablesKicker}</span>
-          <h2 class="inst-section-heading">${shared.deliverablesHeadline}</h2>
-        </div>
-        <div class="inst-capabilities-grid">
-          ${deliverablesHtml}
+        <div class="lp-honours">
+          ${awards.map(a => `<article><small>${a.year}</small><strong>${a.award}</strong>
+            <p>${a.project}<br>${a.credit || ''}</p></article>`).join('')}
         </div>
       </section>
-
-      <section class="inst-clients-section">
-        <div class="lp-how-box">
+      <section class="lp-slide" data-panel="${pt ? 'Soluções' : 'Solutions'}">
+        <h2 class="inst-section-heading">${copy.applicationsHeadline}</h2>
+        <div class="${appGridClass}">${applicationsHtml}</div>
+      </section>
+      <section class="lp-slide" id="lpFilms" data-panel="${pt ? 'Projetos' : 'Projects'}">
+        <h2 class="inst-section-heading">${copy.proofHeadline}</h2>
+        <div class="lp-films">
+          ${films.map(({project,poster},i) => `
+            <article>
+              <button type="button" data-film="${i}" aria-haspopup="dialog">
+                <span class="lp-still"><img loading="lazy" src="${poster}" alt=""><span aria-hidden="true">▶</span></span>
+                <strong>${i18n.resolve(project.title)}</strong>
+                <span class="ds-body-mono">${pt ? 'Assistir ao vídeo' : 'Play video'}</span>
+              </button>
+              <p>${i18n.resolve(project.selectorBrief)}</p>
+              <a href="${router.resolveHref('/work/'+project.slug)}" data-lp-route="/work/${project.slug}">${credits}</a>
+            </article>`).join('')}
+        </div>
+        <dialog class="lp-player" aria-labelledby="filmName">
           <div>
-            <span class="ds-body-mono inst-kicker">${shared.howItStartsKicker}</span>
-            <h2 class="inst-section-heading" style="margin-top:10px;">${copy.howItStarts.headline}</h2>
+            <header><h2 id="filmName"></h2><button type="button" aria-label="${pt ? 'Fechar' : 'Close'}">×</button></header>
+            <video playsinline controls preload="none"></video>
+            <a>${credits}</a>
           </div>
-          <div class="inst-editorial-stack">
-            <p class="ds-body-editorial">${copy.howItStarts.prompt}</p>
-            <p class="ds-body-editorial" style="opacity:0.82;">${copy.howItStarts.firstConversation}</p>
-          </div>
-        </div>
+        </dialog>
       </section>
-
-      <section class="inst-grid-2col inst-contact-layout" id="lpBriefingSection">
+      <section class="inst-grid-2col inst-contact-layout lp-close" id="lpBriefingSection" data-panel="${meeting}">
         <div class="inst-block">
-          <span class="ds-body-mono inst-kicker">${shared.formKicker}</span>
+          <span class="ds-body-mono inst-kicker">${meeting}</span>
           <h2 class="inst-section-heading">${copy.formHeadline}</h2>
           <p class="ds-body-editorial" style="margin-top:16px;">${copy.formLead}</p>
-
+          <p class="lp-method">${pt
+            ? 'Na primeira conversa, identificamos o público, o obstáculo e como medir o resultado. Para projetos alinhados aos serviços da OJO, essa etapa costuma ser gratuita. A partir daí, propomos escopo, prazo e investimento.'
+            : 'On our first call, we identify your audience, what stands in the way and how to measure success. This call is usually free for projects that fit our services. We then propose a scope, timeline and budget.'}</p>
+          ${hasServerEndpoint ? '' : `<p class="lp-method">${pt ? 'O formulário abre seu aplicativo de e-mail. Envie a mensagem por lá.' : 'The form opens your email app. Send the message from there.'}</p>`}
           <div class="inst-info-group" style="margin-top:32px;">
             <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
             <a href="mailto:${OJO_STUDIO_INFO.email}?subject=${encodeURIComponent(pageSpec.practiceName[lang])}" class="inst-direct-mail">
@@ -708,13 +512,13 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           </label>
 
           <label class="ds-field">
-            <span class="ds-field__label">${shared.companyLabel}</span>
+            <span class="ds-field__label">${pt ? "Empresa" : "Company"}</span>
             <input type="text" name="company" class="ds-input" autocomplete="organization" />
           </label>
 
           <label class="ds-field">
             <span class="ds-field__label">${i18n.t('contact.messageLabel')}</span>
-            <textarea name="message" class="ds-textarea" rows="4" required></textarea>
+            <textarea name="message" class="ds-textarea" rows="4" placeholder="${copy.prompt}" required></textarea>
           </label>
 
           <div class="inst-form-actions" id="lpSubmitSlot"></div>
@@ -723,7 +527,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       </section>
 
       <section class="inst-clients-section">
-        <span class="ds-body-mono inst-kicker" style="display:block;">${shared.otherKicker}</span>
+        <span class="ds-body-mono inst-kicker">${pt ? "Outros serviços" : "Other services"}</span>
         <div class="lp-other-grid">
           ${otherPracticesHtml}
         </div>
@@ -732,24 +536,26 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       ${renderInstitutionalFooterHTML(i18n, router, { activePractice: canonicalKey })}
     `;
 
+    stopPresentation = bindPresentation(wrap, films, pt);
     const heroActions = wrap.querySelector('#lpHeroActions');
     const primaryHeroBtn = createCircleCTA({
-      label: copy.primaryCta,
+      label: meeting,
       onClick: () => {
-        wrap.querySelector('#lpBriefingSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        measure('briefing_click');
+        wrap.querySelector('#lpBriefingSection')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
       },
     });
     primaryHeroBtn.addEventListener('pointerenter', () => playSliderHoverSound());
 
     const secondaryHeroBtn = document.createElement('a');
-    secondaryHeroBtn.href = router.resolveHref(copy.secondaryRoute);
+    secondaryHeroBtn.href = window.location.pathname + window.location.search + '#lpFilms';
     secondaryHeroBtn.className = 'ds-btn-pill';
-    secondaryHeroBtn.textContent = `${copy.secondaryCta} ↗`;
+    secondaryHeroBtn.textContent = pt ? 'Ver projetos' : 'View projects';
     secondaryHeroBtn.addEventListener('pointerenter', () => playSliderHoverSound());
     secondaryHeroBtn.addEventListener('click', (e) => {
       e.preventDefault();
       playSliderClickSound();
-      router.navigate(copy.secondaryRoute);
+      wrap.querySelector('#lpFilms').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     });
     heroActions.append(primaryHeroBtn, secondaryHeroBtn);
 
@@ -810,6 +616,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           });
           if (!res.ok) throw new Error('HTTP error');
           feedback.hidden = false;
+          measure('generate_lead', { method: 'form' });
           feedback.textContent = i18n.t('contact.sentFeedback');
           draft.name = '';
           draft.email = '';
@@ -824,8 +631,9 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         const companyPart = senderCompany ? ` · ${senderCompany}` : '';
         const subject = encodeURIComponent(`[${practiceLabel}] OJO Studio${companyPart} — ${senderName}`);
         const body = encodeURIComponent(
-          `${practiceLabel}\n\n${senderMsg}\n\n—\n${senderName}${companyPart}\n${senderEmail}`
+          `${practiceLabel}\n\n${senderMsg}\n\n—\n${senderName}${companyPart}\n${senderEmail}${campaignReference()}`
         );
+        measure('contact_click', { method: 'briefing_email' });
         window.location.href = `mailto:${OJO_STUDIO_INFO.email}?subject=${subject}&body=${body}`;
         feedback.hidden = false;
         feedback.textContent = i18n.t('contact.mailtoOpenedFeedback');
@@ -883,7 +691,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         const heightExpanded = Math.max(360, vh - Math.max(72, Math.min(120, 4.2 * u)));
         const cardH = heightCollapsed + (heightExpanded - heightCollapsed) * expandP;
 
-        const restingPx = 0.42 * cardH - 3 * u;
+        const restingPx = Math.max(0.42 * cardH - 3 * u, introEl.offsetTop + introEl.offsetHeight + 24 - (vh - cardH));
         const entryPx = restingPx + (1 - introT) * (cardH * 0.72);
         const cardYPx = entryPx * (1 - expandP);
         const radius = 12 - 6 * expandP;
@@ -907,6 +715,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         secEl.style.opacity = h2Fade.toFixed(3);
         secEl.style.transform = `translate3d(0, ${((1 - h2Fade) * 14).toFixed(1)}px, 0)`;
         secEl.classList.toggle('is-interactive', h2Fade > 0.6);
+        secEl.inert = h2Fade <= 0.6;
 
         if (cueEl) {
           cueEl.style.opacity = (1 - smoothstep(0.05, 0.4, expandP)).toFixed(3);
@@ -935,7 +744,10 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
   const offLang = i18n.onChange(buildContent);
   return () => {
     stopOpeningAnim?.();
+    stopPresentation?.();
     stopClientsReveal?.();
+    canonical.remove();
+    metadata.forEach((m,i) => { m.content = original[i]; });
     offLang();
   };
 }

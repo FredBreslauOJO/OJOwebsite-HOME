@@ -310,14 +310,17 @@ export const LOCALES = {
       copyEmail: 'Copiar e-mail',
       copiedEmail: 'Copiado ✓',
       locationLabel: 'ATUAÇÃO',
-      locationValue: 'Atuação internacional',
+      locationValue: 'Do Brasil e da Europa para o mundo',
+      countries: 'Brasil · Alemanha · Suíça',
       socialsLabel: 'REDES',
     },
     legal: {
       footerLink: 'IMPRESSUM & PRIVACIDADE',
       eyebrow: 'IMPRESSUM · INFORMAÇÃO LEGAL & PRIVACIDADE',
       title: 'Transparência editorial e respeito à privacidade.',
-      lead: 'Este site foi construído sem cookies publicitários e sem coleta comercial de dados pessoais. Apenas o idioma escolhido (PT/EN) é mantido localmente no seu navegador.',
+      lead: 'Você pode usar o site sem aceitar análises. Guardamos preferências como idioma e ajustes de áudio no navegador. Para consultar, corrigir ou excluir dados, escreva para hello@ojo-studio.com.',
+      manage: 'Alterar preferências de cookies',
+      disabled: 'A medição de campanhas está desativada nesta versão do site.',
 
       impressumKicker: '01 · IMPRESSUM & IDENTIFICAÇÃO LEGAL',
       impressumHeadline: 'Declaração institucional da OJO Studio.',
@@ -325,30 +328,35 @@ export const LOCALES = {
         'Este domínio é editado e operado pela OJO Studio como portfólio institucional e vitrine de projetos criativos e interativos.',
       entityRows: [
         { label: 'Estúdio', sub: 'ENTIDADE', value: 'OJO STUDIO' },
-        { label: 'Presença', sub: 'ATUAÇÃO', value: 'ATUAÇÃO INTERNACIONAL' },
+        { label: 'Presença', sub: 'ATUAÇÃO', value: 'BRASIL · ALEMANHA · SUÍÇA' },
         { label: 'Contato Oficial', sub: 'EDITORIAL & PRIVACIDADE', value: 'HELLO@OJO-STUDIO.COM' },
       ],
 
       privacyKicker: '02 · PRIVACIDADE & DADOS',
-      privacyHeadline: 'Sem rastreamento invasivo. Processamento local na experiência.',
+      privacyHeadline: 'Como usamos seus dados.',
       privacyPillars: [
         {
           num: '01',
-          title: 'Sem Cookies Publicitários',
-          desc: 'Não utilizamos cookies de publicidade nem criação de perfis comportamentais. Apenas sua preferência de idioma (PT/EN) fica salva localmente no navegador.',
+          title: 'Análise opcional de campanhas',
+          desc: 'Com autorização para análise, o Google Analytics 4 usa cookies _ga e _ga_* por até 180 dias para distinguir navegadores e sessões. O Google recebe identificadores, dados técnicos, páginas, origem da campanha e interações com vídeos e contatos. Pode haver processamento internacional. Não ativamos publicidade personalizada. Guardamos sua escolha no navegador por 180 dias. Você pode retirar a autorização abaixo a qualquer momento para interromper a medição e remover esses cookies.',
         },
         {
           num: '02',
+          title: 'Medição de anúncios',
+          desc: 'Com autorização separada, Google Ads e Meta Pixel podem usar cookies (_gcl_*, _fbp e _fbc), identificadores de clique, IP, URLs e eventos para atribuir visitas e contatos a anúncios. Google e Meta podem processar dados fora do Brasil. Com sua autorização, guardamos a origem da campanha e o serviço na sessão da aba. Quando há campanha identificada, o rascunho de e-mail inclui uma referência editável à campanha. O site não inclui campos do formulário nos eventos. Ao mudar permissões, a página pode recarregar.',
+        },
+        {
+          num: '03',
           title: 'Câmera Processada Localmente',
           desc: 'Nos atos interativos do HYPERBODY, a leitura óptica de gestos ocorre em tempo real na memória do seu dispositivo. Nenhuma imagem ou vídeo é gravado ou enviado para servidores.',
         },
         {
-          num: '03',
+          num: '04',
           title: 'Mensagens de Contato',
           desc: 'Os dados preenchidos nos formulários de contato são usados exclusivamente para responder à sua solicitação comercial através de hello@ojo-studio.com.',
         },
         {
-          num: '04',
+          num: '05',
           title: 'Entrega Técnica de Arquivos',
           desc: 'Provedores de hospedagem e tipografia processam requisições técnicas transitórias apenas para carregar o site com segurança e rapidez.',
         },
@@ -674,14 +682,17 @@ export const LOCALES = {
       copyEmail: 'Copy email',
       copiedEmail: 'Copied ✓',
       locationLabel: 'PRESENCE',
-      locationValue: 'Working internationally',
+      locationValue: 'From Brazil and Europe, working globally',
+      countries: 'Brazil · Germany · Switzerland',
       socialsLabel: 'SOCIAL',
     },
     legal: {
       footerLink: 'IMPRESSUM & PRIVACY',
       eyebrow: 'IMPRESSUM · LEGAL NOTICE & PRIVACY',
       title: 'Editorial transparency and respect for privacy.',
-      lead: 'This website operates without advertising cookies or commercial personal data collection. Only your chosen language (PT/EN) is stored locally in your browser.',
+      lead: 'You can use the site without accepting analytics. Preferences such as language and audio settings are stored in your browser. For access, corrections or deletion, contact hello@ojo-studio.com.',
+      manage: 'Manage cookie preferences',
+      disabled: 'Campaign measurement is disabled on this version of the site.',
 
       impressumKicker: '01 · IMPRESSUM & LEGAL DISCLOSURE',
       impressumHeadline: 'Institutional disclosure for OJO Studio.',
@@ -689,30 +700,35 @@ export const LOCALES = {
         'This domain is published and operated by OJO Studio as an institutional portfolio and showcase of creative and interactive work.',
       entityRows: [
         { label: 'Studio', sub: 'ENTITY', value: 'OJO STUDIO' },
-        { label: 'Presence', sub: 'SCOPE', value: 'WORKING INTERNATIONALLY' },
+        { label: 'Presence', sub: 'SCOPE', value: 'BRAZIL · GERMANY · SWITZERLAND' },
         { label: 'Official Contact', sub: 'EDITORIAL & PRIVACY', value: 'HELLO@OJO-STUDIO.COM' },
       ],
 
       privacyKicker: '02 · PRIVACY & DATA',
-      privacyHeadline: 'No invasive tracking. Local processing during the experience.',
+      privacyHeadline: 'How we use your data.',
       privacyPillars: [
         {
           num: '01',
-          title: 'No Advertising Cookies',
-          desc: 'We use no advertising cookies or behavioral profiling. Only your language preference (PT/EN) is saved locally in your browser.',
+          title: 'Optional campaign analytics',
+          desc: 'With analytics consent, Google Analytics 4 uses _ga and _ga_* cookies for up to 180 days to distinguish browsers and sessions. Google receives identifiers, technical data, pages, campaign sources and interactions with videos and contact options. Processing may occur abroad. We do not enable personalised advertising. We store your choice in your browser for 180 days. Withdraw consent below at any time to stop measurement and remove these cookies.',
         },
         {
           num: '02',
+          title: 'Advertising measurement',
+          desc: 'With separate permission, Google Ads and Meta Pixel may use cookies (_gcl_*, _fbp and _fbc), click identifiers, IP addresses, URLs and events to attribute visits and contacts to ads. Google and Meta may process data abroad. With permission we keep the campaign source and service in tab session storage. When a campaign is identified, the email draft includes an editable campaign reference. We exclude form fields from events. Changing permissions may reload the page.',
+        },
+        {
+          num: '03',
           title: 'Local Camera Processing',
           desc: 'During HYPERBODY interactive acts, optical gesture reading runs in real time in your device memory. No video or images are recorded or transmitted to servers.',
         },
         {
-          num: '03',
+          num: '04',
           title: 'Contact Inquiries',
           desc: 'Information submitted through contact forms is used solely to reply to your project inquiry via hello@ojo-studio.com.',
         },
         {
-          num: '04',
+          num: '05',
           title: 'Technical Asset Delivery',
           desc: 'Hosting and font providers process transient technical HTTP requests strictly to deliver site assets securely and reliably.',
         },

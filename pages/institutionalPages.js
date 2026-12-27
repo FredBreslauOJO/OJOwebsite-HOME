@@ -1,3 +1,4 @@
+import { measure, campaignReference } from '../core/analytics.js';
 import { createCircleCTA } from '../design-system/components.js';
 import { isMobileExperienceBypass } from '../design-system/tokens.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
@@ -229,7 +230,7 @@ export function renderInstitutionalFooterHTML(
         <div class="ojo-ft-col">
           <span class="ojo-ft-col-title">${isPt ? 'ESTÚDIO & LEGAL' : 'STUDIO & LEGAL'}</span>
           <ul class="ojo-ft-list">
-            <li class="ojo-ft-item">${i18n.t('contact.locationValue')}</li>
+            <li class="ojo-ft-item">${i18n.t('contact.countries')}</li>
             <li>
               <a
                 href="${impressumHref}"
@@ -358,7 +359,7 @@ export function renderStudioStory(i18n, router) {
         `<li style="--order:${i}"><img src="${logo}" alt="${name}" width="120" height="120" decoding="async"></li>`
       ).join('')}</ul>
     </section>
-    <p class="studio-location">${pt ? 'Estamos no Brasil e na Europa.' : 'Based in Brazil and Europe.'}</p>
+    <p class="studio-location">${pt ? 'Brasil, Alemanha e Suíça. Projetos no mundo todo.' : 'Brazil, Germany and Switzerland. Working globally.'}</p>
   `;
 }
 
@@ -678,7 +679,7 @@ export function renderContactPage({ container, router, i18n }) {
 
           <div class="inst-info-group">
             <span class="ds-body-mono inst-kicker">${i18n.t('contact.locationLabel')}</span>
-            <p class="ds-body-editorial">${i18n.t('contact.locationValue')}</p>
+            <p class="ds-body-editorial">${i18n.t('contact.countries')}</p>
           </div>
 
           <div class="inst-info-group">
@@ -743,6 +744,7 @@ export function renderContactPage({ container, router, i18n }) {
           });
           if (!res.ok) throw new Error('HTTP error');
           feedback.hidden = false;
+          measure('generate_lead', { method: 'form' });
           feedback.textContent = i18n.t('contact.sentFeedback');
           draft.name = '';
           draft.email = '';
@@ -757,8 +759,9 @@ export function renderContactPage({ container, router, i18n }) {
         const companyLine = senderCompany ? ` (${senderCompany})` : '';
         const subject = encodeURIComponent(`OJO Studio · ${senderName}${companyLine}`);
         const body = encodeURIComponent(
-          `${senderMsg}\n\n—\n${senderName}${companyLine}\n${senderEmail}`
+          `${senderMsg}\n\n—\n${senderName}${companyLine}\n${senderEmail}${campaignReference()}`
         );
+        measure('contact_click', { method: 'briefing_email' });
         window.location.href = `mailto:${OJO_STUDIO_INFO.email}?subject=${subject}&body=${body}`;
         feedback.hidden = false;
         feedback.textContent = i18n.t('contact.mailtoOpenedFeedback');
@@ -865,6 +868,9 @@ export function renderImpressumPage({ container, router, i18n }) {
         <div class="inst-capabilities-grid">
           ${pillarsHtml}
         </div>
+        ${document.querySelector('meta[name="ojo-campaigns"]')?.content
+          ? '<button type="button" class="ds-btn-pill" data-cookie-settings>' + i18n.t('legal.manage') + '</button>'
+          : '<p class="ds-body-editorial">' + i18n.t('legal.disabled') + '</p>'}
       </section>
 
       <section class="inst-grid-2col">

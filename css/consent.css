@@ -1,0 +1,20 @@
+.ojo-consent:not([hidden]) {
+  position:fixed; z-index:2147483646; left:var(--ds-page-margin-x,5vw);
+  bottom:max(18px,env(safe-area-inset-bottom)); width:min(430px,90vw);
+  box-sizing:border-box; padding:22px; border:1px solid #ffffff38;
+  border-radius:18px; background:#0e0e0ff7; color:#faf7f1;
+  font:15px/1.45 var(--ds-font-sans); max-height:90dvh; overflow:auto;
+  pointer-events:auto; cursor:auto; touch-action:pan-y;
+}
+.ojo-consent strong { font:400 22px var(--ds-font-display); }
+.ojo-consent p { margin:10px 0 18px; }
+.ojo-consent a { color:inherit; text-decoration:underline; }
+.ojo-consent div { display:flex; gap:10px; }
+.ojo-consent button { flex:1; min-height:44px; color:inherit; border:1px solid #edbb83; border-radius:99px; background:transparent; font:12px var(--ds-font-mono); text-transform:uppercase; cursor:pointer; }
+.ojo-consent button:is(:hover,:focus-visible) { background:#edbb83; color:#111; }
+.ojo-consent[hidden] { display:none; }
+
+.ojo-consent label { display:flex; align-items:center; gap:10px; min-height:40px; cursor:pointer; font-size:14px; }
+.ojo-consent input { appearance:auto; width:18px; height:18px; accent-color:#edbb83; }
+.ojo-consent div { margin-top:14px; }
+.ojo-consent > button { width:100%; margin-top:8px; }
