@@ -9,6 +9,7 @@ import { initCursorController } from './ui/cursorController.js';
 import { createGlobalTopbar } from './ui/globalTopbar.js';
 import { initAmbientGrid } from './ui/ambientGrid.js';
 import { UI_CHAPTERS } from './ui/uiConfig.js';
+import { getLpReturn, acknowledgePendingLpReturn, clearLpReturn } from './core/lpReturnState.js';
 
 syncMasterGridVars();
 const ambientGrid = initAmbientGrid();
@@ -253,6 +254,10 @@ function mountInstitutionalRouteDOM(route) {
       topbar: globalTopbar,
       experienceReturn: experienceReturnContext,
       onReturnToExperience: () => router.navigate('/experience'),
+      lpReturn: getLpReturn(),
+      onReturnToLp: (ctx) => {
+        if (ctx?.route) router.navigate(ctx.route);
+      },
     });
   } else if (route.name === 'about' && lazyModules.institutional) {
     document.title = `OJO STUDIO — ${i18n.t('nav.about').toUpperCase()}`;
@@ -359,9 +364,15 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     } else if (!document.body.classList.contains('is-portfolio-route')) {
       experienceReturnContext = null;
     }
+    if (!acknowledgePendingLpReturn() && !document.body.classList.contains('is-portfolio-route')) {
+      clearLpReturn();
+    }
   } else {
     pendingExpCaseNav = false;
     experienceReturnContext = null;
+    if (!isPracticeLandingRoute(route.name)) {
+      clearLpReturn();
+    }
   }
 
   if (

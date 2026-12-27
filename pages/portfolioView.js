@@ -421,6 +421,8 @@ export function renderPortfolioView({
   topbar = null,
   experienceReturn = null,
   onReturnToExperience = null,
+  lpReturn = null,
+  onReturnToLp = null,
 }) {
   if ('requestIdleCallback' in window) {
     window.requestIdleCallback(() => ensureSwooshLoaded(), { timeout: 2000 });
@@ -435,10 +437,12 @@ export function renderPortfolioView({
   const openDirectlyInCase = Boolean(initialSlug && requestedIdx >= 0 && projects[requestedIdx]?.hasCase);
 
   let directCaseFromExperience = Boolean(experienceReturn && openDirectlyInCase);
+  let directCaseFromLp = Boolean(lpReturn?.route && onReturnToLp && openDirectlyInCase);
 
   const root = document.createElement('section');
   root.className = 'ojo-portfolio';
   if (experienceReturn) root.classList.add('has-exp-return');
+  if (lpReturn?.route) root.classList.add('has-lp-return');
   root.dataset.ink = 'light';
   document.body.dataset.cursorTheme = 'dark';
   topbar?.setTheme('dark');
@@ -637,8 +641,11 @@ export function renderPortfolioView({
     const isExpReturnTarget =
       Boolean(experienceReturn && onReturnToExperience) &&
       (mode === 'selector' || directCaseFromExperience);
+    const isLpReturnTarget = Boolean(directCaseFromLp && lpReturn?.route && onReturnToLp);
 
-    const labelText = isExpReturnTarget
+    const labelText = isLpReturnTarget
+      ? i18n.t('portfolio.backPresentation')
+      : isExpReturnTarget
       ? i18n.t('portfolio.backExperience', { num: experienceReturn.chapterNum })
       : i18n.t('portfolio.backProjects');
 
@@ -1549,7 +1556,9 @@ export function renderPortfolioView({
     unlockSwooshContext();
     if (mode === 'reversing') return;
     if (mode === 'case') {
-      if (directCaseFromExperience && onReturnToExperience) {
+      if (directCaseFromLp && onReturnToLp) {
+        onReturnToLp(lpReturn);
+      } else if (directCaseFromExperience && onReturnToExperience) {
         onReturnToExperience();
       } else {
         exitCaseReverseSeamless({ updateBrowserUrl: true });
