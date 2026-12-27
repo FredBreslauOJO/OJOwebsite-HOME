@@ -269,10 +269,11 @@ export function mountCurvedScrollbar({ host, chapters, eventBus, onSelectIndex }
     }
     requestAnimationFrame(animateLoop);
 
-    if (compact.matches && host.matches('#ojoUiShell, .az-scrollbar-layer')) return;
+    if (compact.matches && host.matches('#ojoUiShell, .az-scrollbar-layer, .lp-scrollbar-layer')) return;
     const isExp = document.body.classList.contains('is-experience-route');
     const isAboutZ = document.body.classList.contains('is-spatial-about-active');
-    if (!isExp && !isAboutZ) return;
+    const isLpZ = document.body.classList.contains('is-spatial-lp-active');
+    if (!isExp && !isAboutZ && !isLpZ) return;
 
     const showHoverIdx = hoveredIdx >= 0 ? hoveredIdx : trackHoverIdx;
     if (
