@@ -17,25 +17,32 @@ export const CGI_LP_DATA = {
     "cardCall": "Cada quadro pensado para\ndar força ao produto.",
     "cardHeadline2": "Um filme. Uma campanha inteira.",
     "cardSub": "Planejamos os cortes, formatos e imagens de cada canal antes de produzir a primeira cena.",
-    "valueDiagram": {
-      "kicker": "ARQUITETURA DE VALOR",
-      "headline": "Transformando engenharia de produto em desejo imediato.",
-      "challengeTitle": "O GARGALO ATUAL",
-      "challengePoints": [
-        "Filmagens comuns que não mostram o interior ou protótipos iniciais",
-        "Campanhas que exigem filme principal, keynotes e cortes sociais alinhados"
-      ],
-      "craftTitle": "O QUE A OJO CONSTRÓI",
-      "craftNodes": [
-        "Lookdev 3D de CAD para Hero",
-        "Física & Macro de Materiais",
-        "Sistema Multi-formato"
-      ],
-      "outcomeTitle": "VALOR PARA SUA MARCA",
-      "outcomePoints": [
-        "Lance produtos antes mesmo das unidades físicas existirem",
-        "Explique diferenciais invisíveis nos primeiros 3 segundos",
-        "Uma só direção visual do palco de evento ao feed digital"
+    "storyDiagram": {
+      "kicker": "DO DESAFIO AO RESULTADO",
+      "headline": "Como revelamos o valor invisível de cada produto em segundos.",
+      "steps": [
+        {
+          "num": "01",
+          "tag": "O DESAFIO",
+          "title": "Mostrar engenharia interna — ou lançar antes mesmo do protótipo.",
+          "desc": "Câmeras tradicionais não enxergam por dentro do produto e não capturam diferenciais técnicos sem perder impacto visual ou agilidade.",
+          "nodes": ["Produto Pré-Série", "Benefício Invisível", "Canais Desalinhados"]
+        },
+        {
+          "num": "02",
+          "tag": "O PROCESSO",
+          "title": "Um filme principal planejado desde o início para toda a campanha.",
+          "desc": "Transformamos desenhos, CAD e referências em direção visual autoral, abrindo mecanismos, simulando uso e derivando cortes para cada canal.",
+          "nodes": ["Revelação Interna", "Direção Cinematográfica", "Pacote Multi-Canal"]
+        },
+        {
+          "num": "03",
+          "tag": "O RESULTADO",
+          "title": "Lançamento global coeso do palco do evento às vendas diárias.",
+          "desc": "Diferenciais ficam evidentes nos primeiros 3 segundos e sua equipe sai com filmes, versões para mídia paga, feiras e imagens para site.",
+          "nodes": ["Clareza Imediata", "Lançamento Antecipado", "Acervo Reutilizável"],
+          "punchline": "Transformar complexidade técnica em desejo e argumento visual."
+        }
       ]
     },
     "applicationsHeadline": "O que precisa ficar claro em segundos?",
@@ -68,25 +75,32 @@ export const CGI_LP_DATA = {
     "cardCall": "Make every frame sell\nthe idea.",
     "cardHeadline2": "One film. A full campaign.",
     "cardSub": "We plan the edits, formats and stills for each channel before producing the first scene.",
-    "valueDiagram": {
-      "kicker": "VALUE ARCHITECTURE",
-      "headline": "Turning product engineering into instant visual desire.",
-      "challengeTitle": "THE BOTTLENECK",
-      "challengePoints": [
-        "Studio shoots that miss inner engineering or pre-production hardware",
-        "Campaigns needing hero film, keynotes, and social edits together"
-      ],
-      "craftTitle": "WHAT OJO BUILDS",
-      "craftNodes": [
-        "CAD-to-Hero 3D Lookdev",
-        "Macro Materials & Physics",
-        "Omnichannel Cutdown System"
-      ],
-      "outcomeTitle": "VALUE FOR YOUR BRAND",
-      "outcomePoints": [
-        "Launch globally before physical inventory leaves the line",
-        "Make invisible advantages unmistakable in the first 3 seconds",
-        "One cohesive visual language from keynote screens to feeds"
+    "storyDiagram": {
+      "kicker": "FROM CHALLENGE TO RESULT",
+      "headline": "How hidden engineering turns into immediate product desire.",
+      "steps": [
+        {
+          "num": "01",
+          "tag": "THE CHALLENGE",
+          "title": "Explaining invisible mechanics—or launching before units exist.",
+          "desc": "Live-action shoots can't step inside precision components, and last-minute asset requests fracture campaigns across feeds and events.",
+          "nodes": ["Pre-Production Product", "Unseen Precision", "Disjointed Formats"]
+        },
+        {
+          "num": "02",
+          "tag": "THE PROCESS",
+          "title": "One flagship story engineered from day one for every channel.",
+          "desc": "We turn engineering references into cinema-grade scenes—opening hardware, pacing the benefit and structuring edits for every screen.",
+          "nodes": ["Inside-Out Reveal", "Hero Visual Direction", "Planned Adaptations"]
+        },
+        {
+          "num": "03",
+          "tag": "THE RESULT",
+          "title": "Unified launch impact from keynote stages to sales meetings.",
+          "desc": "Buyers grasp your edge in the first three seconds, while marketing and sales gain hero films, social cutdowns and stills from one asset base.",
+          "nodes": ["Launch Ahead of Stock", "3-Second Clarity", "Reusable Assets"],
+          "punchline": "Turning invisible differentiation into unmistakable demand."
+        }
       ]
     },
     "applicationsHeadline": "What needs to be clear in seconds?",

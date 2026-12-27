@@ -17,25 +17,32 @@ export const WEBSITES_LP_DATA = {
     "cardCall": "Plataformas interativas feitas\npara serem exploradas.",
     "cardHeadline2": "O que o cliente precisa ver para decidir?",
     "cardSub": "Da primeira visita ao pedido de proposta, desenhamos o caminho em torno dessa pergunta.",
-    "valueDiagram": {
-      "kicker": "ARQUITETURA DE VALOR",
-      "headline": "Substituindo sites estáticos por destinos digitais que convertem.",
-      "challengeTitle": "O GARGALO ATUAL",
-      "challengePoints": [
-        "Sites em template genérico que deixam marcas fortes indistinguíveis",
-        "Produtos complexos perdidos em tabelas técnicas e páginas frias"
-      ],
-      "craftTitle": "O QUE A OJO CONSTRÓI",
-      "craftNodes": [
-        "Arquitetura Narrativa Clara",
-        "Configuradores & 3D no Browser",
-        "Aplicativos & Game Design"
-      ],
-      "outcomeTitle": "VALOR PARA SUA MARCA",
-      "outcomePoints": [
-        "Compreensão imediata do valor por exploração ativa do produto",
-        "Maior permanência e intenção qualificada de contato",
-        "Lançamentos memoráveis que transformam visitantes em fãs"
+    "storyDiagram": {
+      "kicker": "DO DESAFIO AO RESULTADO",
+      "headline": "Como transformamos produtos complexos em demanda.",
+      "steps": [
+        {
+          "num": "01",
+          "tag": "O DESAFIO",
+          "title": "Lançar um produto complexo — ou que ainda nem existe no mercado.",
+          "desc": "Quando a oferta é inédita ou técnica demais, páginas frias e tabelas de especificações fazem o cliente perder o interesse antes de entender o valor.",
+          "nodes": ["Oferta Inédita", "Jornada Fragmentada", "Fricção na Venda"]
+        },
+        {
+          "num": "02",
+          "tag": "O PROCESSO",
+          "title": "Quebramos grandes desafios em etapas claras e interativas.",
+          "desc": "Criamos uma experiência digital onde o usuário experimenta o produto no navegador por partes menores, interage no próprio ritmo e entende com profundidade.",
+          "nodes": ["Narrativa por Etapas", "3D e Simulação Web", "Atualização em Tempo Real"]
+        },
+        {
+          "num": "03",
+          "tag": "O RESULTADO",
+          "title": "Um arsenal de soluções muito além de uma página.",
+          "desc": "A base sustenta campanhas auditáveis mais eficientes, equipa todo o funil de vendas e recebe atualizações instantâneas de conteúdo e produto.",
+          "nodes": ["Campanhas Auditáveis", "Uso em Todo o Funil", "Foco em Conversão"],
+          "punchline": "Transformar um problema de comunicação em uma ferramenta de vendas."
+        }
       ]
     },
     "applicationsHeadline": "Onde o cliente perde o interesse?",
@@ -68,25 +75,32 @@ export const WEBSITES_LP_DATA = {
     "cardCall": "Interactive platforms built\nto be explored.",
     "cardHeadline2": "What do buyers need to see to decide?",
     "cardSub": "We use that question to shape the journey from the first visit to a sales conversation.",
-    "valueDiagram": {
-      "kicker": "VALUE ARCHITECTURE",
-      "headline": "Replacing static brochures with digital destinations people explore.",
-      "challengeTitle": "THE BOTTLENECK",
-      "challengePoints": [
-        "Template websites that make distinct brands feel interchangeable",
-        "High-consideration products buried in dense spec sheets"
-      ],
-      "craftTitle": "WHAT OJO BUILDS",
-      "craftNodes": [
-        "Editorial Story Architecture",
-        "Interactive 3D & Configurators",
-        "Mobile Apps & Game Design"
-      ],
-      "outcomeTitle": "VALUE FOR YOUR BRAND",
-      "outcomePoints": [
-        "Hands-on exploration that makes product value obvious",
-        "Higher dwell time and qualified demo or sales intent",
-        "Flagship launches engineered to turn visitors into fans"
+    "storyDiagram": {
+      "kicker": "FROM CHALLENGE TO RESULT",
+      "headline": "How complex products become effortless buying decisions.",
+      "steps": [
+        {
+          "num": "01",
+          "tag": "THE CHALLENGE",
+          "title": "Launching a product that is complex—or doesn't even exist yet.",
+          "desc": "When an offer is unprecedented or hard to grasp, static templates and dense spec sheets lose buyers long before they see its true value.",
+          "nodes": ["Unfamiliar Offer", "Fragmented Story", "Slow Sales Cycle"]
+        },
+        {
+          "num": "02",
+          "tag": "THE PROCESS",
+          "title": "Breaking big challenges into small, interactive moments.",
+          "desc": "We craft an interactive journey that unfolds step by step—letting buyers explore parts, test choices and gain real clarity at their own pace.",
+          "nodes": ["Guided Step Flow", "Browser 3D & Configurator", "Live Content Updates"]
+        },
+        {
+          "num": "03",
+          "tag": "THE RESULT",
+          "title": "A commercial arsenal built to outperform a static page.",
+          "desc": "Your team gains sharper, auditable campaigns, reusable assets across the entire sales funnel and live content updates whenever the offer evolves.",
+          "nodes": ["Auditable Campaigns", "Full-Funnel Enablement", "Sales-Ready Clarity"],
+          "punchline": "Turning a communication problem into a real sales engine."
+        }
       ]
     },
     "applicationsHeadline": "Where do buyers lose interest?",

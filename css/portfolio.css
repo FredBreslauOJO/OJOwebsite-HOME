@@ -114,7 +114,8 @@
   transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ojo-portfolio.has-exp-return .pview-proj-counter {
+.ojo-portfolio.has-exp-return .pview-proj-counter,
+.ojo-portfolio.has-lp-return .pview-proj-counter {
   top: clamp(114px, calc(8.8 * var(--u)), 148px);
 }
 

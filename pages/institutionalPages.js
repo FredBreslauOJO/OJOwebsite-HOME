@@ -2,7 +2,7 @@ import { bindContact } from '../core/contact.js';
 import { createCircleCTA } from '../design-system/components.js';
 import { isMobileExperienceBypass } from '../design-system/tokens.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
-import { telemetry } from '../core/telemetry.js';
+
 import { router as globalRouter } from '../core/router.js';
 import { i18n as globalI18n } from '../i18n/index.js';
 import { renderSpatialAboutView } from './aboutSpatialView.js';
@@ -109,8 +109,8 @@ export function renderInstitutionalFooterHTML(
   const langKey = isPt ? 'pt-BR' : 'en';
   const activeRouter = router || globalRouter;
   const currentPath = activeRouter?.current?.path || window.location.pathname || '';
-  const dna = telemetry.computeCrystalDNA();
-  const hasRecordedSession = (dna.totalActiveSec || 0) > 3;
+
+
 
   const headlineText = isPt
     ? 'VAMOS CONVERSAR SOBRE SEU PROJETO.'
@@ -158,25 +158,31 @@ export function renderInstitutionalFooterHTML(
 
   const impressumHref = activeRouter?.resolveHref ? activeRouter.resolveHref('/impressum') : '/impressum';
   const expHref = activeRouter?.resolveHref ? activeRouter.resolveHref('/experience') : '/experience';
-  const spiresCount = dna.pointCount || dna.facets || 1;
+  const badgeTitle = isPt ? 'EXPERIÊNCIA INTERATIVA' : 'INTERACTIVE EXPERIENCE';
+  const badgeHash = 'HYPERBODY';
+  const badgeMeta = isPt
+    ? 'TOQUE, MOVIMENTO E SOM EM TEMPO REAL.'
+    : 'SCROLL, TOUCH & REAL-TIME MOTION.';
+  const badgeCtaLabel = isPt ? 'ENTRAR EM HYPERBODY ↗' : 'ENTER HYPERBODY ↗';
 
-  const badgeTitle = hasRecordedSession
-    ? 'SESSION SIGNATURE'
-    : 'HYPERBODY';
 
-  const badgeHash = hasRecordedSession ? `#${dna.tokenCode}` : 'OJO · 01—04';
 
-  const badgeMeta = hasRecordedSession
-    ? (isPt
-        ? `${dna.totalActiveSec}S REGISTRADOS · ${spiresCount} PONTAS`
-        : `${dna.totalActiveSec}S RECORDED · ${spiresCount} SPIRES`)
-    : (isPt
-        ? 'ESCULTURA DIGITAL & CRISTAL DE MEMÓRIA'
-        : 'DIGITAL SCULPTURE & MEMORY CRYSTAL');
 
-  const badgeCtaLabel = hasRecordedSession
-    ? (isPt ? 'VER CRISTAL DE MEMÓRIA ↗' : 'VIEW MEMORY CRYSTAL ↗')
-    : (isPt ? 'EXPERIMENTAR HYPERBODY ↗' : 'TRY HYPERBODY ↗');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   const topBlockHtml = hideTopCta
     ? ''

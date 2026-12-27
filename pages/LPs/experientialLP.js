@@ -17,25 +17,32 @@ export const EXPERIENTIAL_LP_DATA = {
     "cardCall": "Momentos em que o público\nentra na história.",
     "cardHeadline2": "O que o visitante leva com ele?",
     "cardSub": "Uma descoberta sobre o produto, uma história para contar e um motivo para retomar a conversa.",
-    "valueDiagram": {
-      "kicker": "ARQUITETURA DE VALOR",
-      "headline": "Por que experiências ao vivo superam estandes passivos.",
-      "challengeTitle": "O GARGALO ATUAL",
-      "challengePoints": [
-        "Feiras lotadas em que o público passa reto pelo estande",
-        "Produtos complexos demais para explicar em painéis estáticos"
-      ],
-      "craftTitle": "O QUE A OJO CONSTRÓI",
-      "craftNodes": [
-        "Sensores de Presença & Gesto",
-        "Narrativa 3D em Tempo Real",
-        "Continuidade no Celular"
-      ],
-      "outcomeTitle": "VALOR PARA SUA MARCA",
-      "outcomePoints": [
-        "Mais permanência e atração espontânea de público",
-        "Visitante experimenta o produto em vez de ler um folheto",
-        "Espontaneidade nas redes e retorno comercial contextualizado"
+    "storyDiagram": {
+      "kicker": "DO DESAFIO AO RESULTADO",
+      "headline": "Como transformamos espaços passivos em presença memorável.",
+      "steps": [
+        {
+          "num": "01",
+          "tag": "O DESAFIO",
+          "title": "Chamar atenção em ambientes cheios e demonstrar o que não cabe no estande.",
+          "desc": "Feiras e eventos competem por segundos de olhar, enquanto máquinas, processos ou ecossistemas inteiros ficam reduzidos a banners estáticos.",
+          "nodes": ["Público Passa Reto", "Escala Limitada", "Contatos Sem Contexto"]
+        },
+        {
+          "num": "02",
+          "tag": "O PROCESSO",
+          "title": "Desenhamos um convite físico imediato que responde ao visitante.",
+          "desc": "Unimos presença espacial, gestos simples e visualização em tempo real para o visitante experimentar a solução e levar escolhas reais ao celular.",
+          "nodes": ["Gesto & Presença", "Simulação em Escala", "Continuidade Digital"]
+        },
+        {
+          "num": "03",
+          "tag": "O RESULTADO",
+          "title": "Conversas comerciais que já começam com interesse concreto.",
+          "desc": "Mais tempo de permanência no espaço, compartilhamento espontâneo e registros ligados ao interesse exato de cada visitante no CRM.",
+          "nodes": ["Atração Orgânica", "Conversas Qualificadas", "Dados no CRM"],
+          "punchline": "Transformar metros quadrados em ponto de partida para negócios."
+        }
       ]
     },
     "applicationsHeadline": "O que falta entre a visita e o próximo contato?",
@@ -68,25 +75,32 @@ export const EXPERIENTIAL_LP_DATA = {
     "cardCall": "Moments people step into\nand remember.",
     "cardHeadline2": "What will visitors take away?",
     "cardSub": "A product discovery, a story to share and a reason to continue the conversation.",
-    "valueDiagram": {
-      "kicker": "VALUE ARCHITECTURE",
-      "headline": "Why live brand experiences outperform passive booths.",
-      "challengeTitle": "THE BOTTLENECK",
-      "challengePoints": [
-        "Crowded trade shows where prospects walk right past your booth",
-        "Complex products impossible to grasp from static banners"
-      ],
-      "craftTitle": "WHAT OJO BUILDS",
-      "craftNodes": [
-        "Presence & Gesture Sensing",
-        "Real-Time 3D Storytelling",
-        "Mobile & CRM Extension"
-      ],
-      "outcomeTitle": "VALUE FOR YOUR BRAND",
-      "outcomePoints": [
-        "Longer booth dwell time and organic crowd draw",
-        "Prospects experience the product instead of skimming a brochure",
-        "Social buzz and higher-context follow-up conversations"
+    "storyDiagram": {
+      "kicker": "FROM CHALLENGE TO RESULT",
+      "headline": "How physical spaces become unforgettable brand conversations.",
+      "steps": [
+        {
+          "num": "01",
+          "tag": "THE CHALLENGE",
+          "title": "Winning attention on crowded floors when hardware won't fit.",
+          "desc": "Trade shows compete for seconds of focus while complex machines, systems or global capabilities get reduced to flat banners.",
+          "nodes": ["Walk-By Crowds", "Physical Limits", "Unqualified Leads"]
+        },
+        {
+          "num": "02",
+          "tag": "THE PROCESS",
+          "title": "An intuitive physical invitation visitors grasp from across the aisle.",
+          "desc": "We pair spatial storytelling, touch or motion sensing and real-time simulation so guests test your offer and carry results onto their phone.",
+          "nodes": ["Gesture & Presence", "Full-Scale Simulation", "Mobile Continuity"]
+        },
+        {
+          "num": "03",
+          "tag": "THE RESULT",
+          "title": "Sales conversations grounded in what each visitor explored.",
+          "desc": "Longer booth dwell time, authentic word-of-mouth and structured follow-up anchored to each prospect's exact selections.",
+          "nodes": ["Organic Crowd Draw", "Higher-Context Calls", "Tracked Intent"],
+          "punchline": "Turning physical presence into measurable commercial momentum."
+        }
       ]
     },
     "applicationsHeadline": "What’s missing between a visit and a follow-up?",
