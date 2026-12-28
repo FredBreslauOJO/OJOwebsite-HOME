@@ -225,6 +225,10 @@ function injectSpatialLPStyles() {
       text-wrap: balance;
     }
 
+    @media (min-width: 961px) {
+      .lp-opening-headline { max-width: none; font-size: min(3.75vw, 6.1svh, 72px); }
+      .lp-opening-headline span { display: block; white-space: nowrap; }
+    }
     .lp-opening-copy {
       margin: 0;
       justify-self: end;
@@ -1195,7 +1199,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       <div class="lp-opening-layer">
         <div class="lp-opening-awards-slot">${laurelsHtml}</div>
         <div class="lp-opening-intro">
-          <h1 class="lp-opening-headline">${copy.title}</h1>
+          <h1 class="lp-opening-headline">${copy.titleLines.map(line => '<span>' + line + '</span>').join(' ')}</h1>
           <p class="lp-opening-copy">${copy.lead}</p>
         </div>
 

@@ -1197,14 +1197,10 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   opacity: 0;
   transform: translate3d(0, 14px, 0);
 }
-.ojo-welcome__intro-line {
-  display: block;
-  white-space: normal;
-  text-wrap: pretty;
-}
-.ojo-welcome__intro-line + .ojo-welcome__intro-line {
-  margin-top: 0.2em;
-  color: rgba(243, 240, 234, 0.78);
+.ojo-welcome__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
 }
 .ojo-welcome__quick-link {
   display: inline-flex;
@@ -1469,9 +1465,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   }
   .ojo-welcome__quick-link {
     font-size: 9.5px;
-  }
-  .ojo-welcome__intro-line {
-    white-space: normal;
   }
   .ojo-welcome__scroll-hint {
     bottom: 0;

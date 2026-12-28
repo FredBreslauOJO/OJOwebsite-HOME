@@ -12,9 +12,25 @@ PT: Direção Criativa, Motion & CGI
 EN: Creative Direction, Motion & CGI
 
 [RESUMO_ROLETA]
-PT: Visualização de dados geoespaciais e mobilidade autônoma para HERE Technologies.
-EN: Geospatial intelligence and autonomous mobility visual storytelling for HERE Technologies.
+PT: Uma linguagem visual para um ecossistema complexo.
+EN: One visual language for a complex ecosystem.
 
 [CAPA_INTRO]
-PT: Sistemas visuais e filmes 3D traduzindo plataformas de mapeamento em tempo real e condução conectada.
-EN: Visual systems and 3D films translating real-time location intelligence and connected mobility platforms.
+PT: Camadas de informação conectam os produtos e serviços da HERE em um sistema visual modular.
+EN: Layers of information bring HERE’s products and services together in a modular visual system.
+
+[HEADLINE_EDITORIAL]
+PT: Uma linguagem visual para um ecossistema complexo.
+EN: One visual language for a complex ecosystem.
+
+[DESAFIO]
+PT: A HERE Technologies possuía diversos materiais visuais desenvolvidos para diferentes produtos e serviços. Era necessário unificá-los sob um conceito contemporâneo, preservando a identidade da marca.
+EN: HERE Technologies had a collection of visual assets developed for different products and services. These needed to be unified under a contemporary concept while preserving the brand’s identity.
+
+[PROCESSO]
+PT: Criamos o conceito de camadas de informação, uma metáfora visual que permite organizar e representar diferentes produtos e serviços dentro de uma mesma linguagem.
+EN: We developed the concept of information layers, a visual metaphor that organises and represents different products and services within a shared visual language.
+
+[RESULTADO]
+PT: Um sistema visual modular, flexível e reconhecível, capaz de acomodar diferentes conteúdos sem perder a consistência da marca.
+EN: A modular, flexible and recognisable visual system capable of accommodating diverse content while maintaining brand consistency.

@@ -13,6 +13,7 @@ export const WEBSITES_LP_DATA = {
   "pt-BR": {
     "docTitle": "Criação de sites, landing pages e configuradores 3D | OJO Studio",
     "title": "Seu produto faz mais do que o site mostra?",
+    "titleLines": ["Seu produto","faz mais do que","o site mostra?"],
     "lead": "Criamos sites e landing pages para que o cliente entenda a oferta, compare opções e saiba como pedir uma demonstração.",
     "cardCall": "Plataformas interativas feitas\npara serem exploradas.",
     "cardHeadline2": "O que o cliente precisa ver para decidir?",
@@ -49,6 +50,7 @@ export const WEBSITES_LP_DATA = {
   "en": {
     "docTitle": "Web design, campaign landing pages and 3D configurators | OJO Studio",
     "title": "Does your product do more than your website shows?",
+    "titleLines": ["Does your product","do more than your","website shows?"],
     "lead": "We build sites and landing pages that help buyers understand your offer, compare options and request a demo.",
     "cardCall": "Interactive platforms built\nto be explored.",
     "cardHeadline2": "What do buyers need to see to decide?",

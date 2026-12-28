@@ -146,6 +146,7 @@ function isPracticeLandingRoute(routeName) {
 
 function isInstitutionalRouteName(routeName) {
   return (
+    routeName === 'services' ||
     routeName === 'about' ||
     routeName === 'contact' ||
     routeName === 'impressum' ||
@@ -299,6 +300,8 @@ function mountInstitutionalRouteDOM(route) {
         if (ctx?.route) router.navigate(ctx.route);
       },
     });
+  } else if (route.name === 'services' && lazyModules.institutional) {
+    currentViewCleanup = lazyModules.institutional.renderServicesPage({ container: viewSlot, router, i18n });
   } else if (route.name === 'about' && lazyModules.institutional) {
     document.title = `OJO STUDIO — ${i18n.t('nav.about').toUpperCase()}`;
     currentViewCleanup = lazyModules.institutional.renderAboutPage({ container: viewSlot, router, i18n });

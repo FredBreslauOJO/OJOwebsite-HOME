@@ -72,8 +72,8 @@ const STATIONS = [
     subtitle: {
       tag: { 'pt-BR': 'QUEM SOMOS', en: 'WHO WE ARE' },
       text: {
-        'pt-BR': 'A OJO é um estúdio de design e direção criativa. Criamos experiências que respondem ao público, filmes que dão vida a produtos, sites que convidam à exploração e marcas que se adaptam do espaço físico à tela.',
-        en: 'OJO is a design and creative direction studio. We create experiences that respond to audiences, films that bring products to life, websites worth exploring, and brands that adapt from physical spaces to screens.',
+        'pt-BR': 'A OJO é um estúdio de design e direção criativa. Ajudamos marcas e agências a apresentar produtos complexos, lançar novas ofertas e manter uma identidade reconhecível em cada canal.',
+        en: 'OJO is a design and creative direction studio. We help brands and agencies explain complex products, launch new offers and build a recognisable identity across channels.',
       },
       credit: {
         'pt-BR': 'Role ou use o arco à direita para avançar pelos prêmios e conhecer a OJO.',
@@ -171,7 +171,7 @@ const OPENING_COPY = {
   'pt-BR': {
     heroTitle: 'Somos a OJO STUDIO.\nNossa missão é criar\nhistórias de marca que\nvalem a experiência.',
     heroBody:
-      'Somos um estúdio de design e direção criativa.\nCriamos identidades de marca, websites, filmes e experiências interativas, atuando com marcas e agências da primeira ideia à produção, na tela e em espaços físicos.',
+      'Somos um estúdio de design e direção criativa.\nAjudamos marcas e agências a lançar produtos, explicar tecnologias e dar consistência à marca, da identidade visual às experiências interativas.',
     cardHeadline1: 'Marcas podem se tornar\nexperiências incríveis.',
     cardHeadline2: 'Experiências transformam\nconsumidores em fãs.',
     cardManifesto:
@@ -180,7 +180,7 @@ const OPENING_COPY = {
   en: {
     heroTitle: 'This is OJO STUDIO.\nWe are on a mission of\ncreating branded stories that\nare worth experiencing.',
     heroBody:
-      'We’re a design and creative direction studio.\nWe create brand identities, websites, films and interactive experiences, working with brands and agencies from the first idea through production, on screen and in physical spaces.',
+      'We’re a design and creative direction studio.\nWe help brands and agencies launch products, explain technology and build a consistent presence across visual identities, websites, films and interactive experiences.',
     cardHeadline1: 'Brands can become\namazing experiences.',
     cardHeadline2: 'Experiences can turn\nconsumers into fans.',
     cardManifesto:

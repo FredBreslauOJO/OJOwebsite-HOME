@@ -13,6 +13,7 @@ export const EXPERIENTIAL_LP_DATA = {
   "pt-BR": {
     "docTitle": "Experiências imersivas e ativações para eventos | OJO Studio",
     "title": "Seu estande atrai visitas. E depois?",
+    "titleLines": ["Seu estande","atrai visitas.","E depois?"],
     "lead": "Criamos ativações interativas para feiras, lojas e centros de experiência que dão ao visitante um motivo para parar, participar e conversar com a marca.",
     "cardCall": "Momentos em que o público\nentra na história.",
     "cardHeadline2": "O que o visitante leva com ele?",
@@ -22,23 +23,23 @@ export const EXPERIENTIAL_LP_DATA = {
       {
         "num": "01",
         "bgImage": "./assets/BG-LPs/EXP_01.webp",
-        "title": "Conquistar e reter a atenção hoje é raro e caro.",
-        "desc": "Em um mercado lotado, canais tradicionais custam alto e brigam por segundos de olhar. Marcas precisam de um diferencial real para chamar atenção, retê-la e criar engajamento verdadeiro.",
-        "deliverables": ["Ativações em Eventos", "Stands Interativos", "Lançamentos Imersivos"]
+        "title": "Atrair",
+        "desc": "Transformamos a curiosidade do público em participação ativa, dando à marca um diferencial em ambientes competitivos.",
+        "deliverables": ["Ativações em feiras","Estandes interativos","Jogos de marca"]
       },
       {
         "num": "02",
         "bgImage": "./assets/BG-LPs/EXP_02.webp",
-        "title": "Criamos o tempo e o espaço para a sua marca ser vivida.",
-        "desc": "Num mundo sem tempo, oferecemos um momento exclusivo e imersivo com 100% da atenção do consumidor — claro, divertido e envolvente. O que é vivido nunca é esquecido.",
-        "deliverables": ["Games", "Realidade Aumentada", "VR", "Espaços de Vídeo Interativo", "Ambientes Reativos com IA"]
+        "title": "Demonstrar",
+        "desc": "Tornamos produtos, serviços e tecnologias complexas tangíveis por meio de experiências interativas.",
+        "deliverables": ["Simuladores 3D","Realidade aumentada","Demonstrações em VR"]
       },
       {
         "num": "03",
         "bgImage": "./assets/BG-LPs/EXP_03.webp",
-        "title": "Experiências concretas que viram conversa e negócio.",
-        "desc": "Unimos criação, sensores de presença, 3D em tempo real e captação integrada ao CRM para transformar a experiência ao vivo em relacionamento e oportunidade comercial.",
-        "deliverables": ["Simuladores 3D", "Projeções Mapeadas", "Instalações com Sensores", "Captura & Dados no CRM"]
+        "title": "Converter",
+        "desc": "Projetamos experiências que podem integrar captura de contatos, dados de interação e continuidade do relacionamento comercial.",
+        "deliverables": ["Captura de leads","Dados de interação","Integração com CRM"]
       }
     ],
     "proofHeadline": "O público faz parte da demonstração",
@@ -49,6 +50,7 @@ export const EXPERIENTIAL_LP_DATA = {
   "en": {
     "docTitle": "Immersive experiences and interactive event activations | OJO Studio",
     "title": "Your booth draws a crowd. What happens next?",
+    "titleLines": ["Your booth","draws a crowd.","What happens next?"],
     "lead": "We design interactive installations for trade shows, stores and experience centres that give visitors a reason to stop, participate and talk to your team.",
     "cardCall": "Moments people step into\nand remember.",
     "cardHeadline2": "What will visitors take away?",
@@ -58,23 +60,23 @@ export const EXPERIENTIAL_LP_DATA = {
       {
         "num": "01",
         "bgImage": "./assets/BG-LPs/EXP_01.webp",
-        "title": "Winning and holding attention today is rare and expensive.",
-        "desc": "Across saturated markets, traditional channels cost a fortune to fight over seconds. Brands need a bold differentiator to attract people, hold their focus, and spark real engagement.",
-        "deliverables": ["Event Activations", "Interactive Booths", "Immersive Launches"]
+        "title": "Attract",
+        "desc": "We turn curiosity into participation, giving visitors a reason to stop at your stand on a crowded show floor.",
+        "deliverables": ["Trade show activations","Interactive stands","Branded games"]
       },
       {
         "num": "02",
         "bgImage": "./assets/BG-LPs/EXP_02.webp",
-        "title": "We create the time and space for your brand to be lived.",
-        "desc": "In a world short on time, we build an exclusive, immersive moment where you command 100% of the consumer's focus—clear, playful, and deeply engaging. What is lived is never forgotten.",
-        "deliverables": ["Games", "Augmented Reality", "VR", "Interactive Video Spaces", "AI-Reactive Environments"]
+        "title": "Demonstrate",
+        "desc": "We make complex products, services and technologies tangible through hands-on demonstrations.",
+        "deliverables": ["3D simulators","Augmented reality","VR demonstrations"]
       },
       {
         "num": "03",
         "bgImage": "./assets/BG-LPs/EXP_03.webp",
-        "title": "Tangible experiences built from floor to sales pipeline.",
-        "desc": "We combine creative direction, presence sensors, real-time 3D, and CRM lead capture to turn live curiosity into qualified commercial conversations.",
-        "deliverables": ["Real-Time 3D Simulators", "Spatial Projections", "Sensor Installations", "CRM Lead Capture"]
+        "title": "Convert",
+        "desc": "We can connect contact capture and interaction data to your CRM so your sales team can follow up on what interested each visitor.",
+        "deliverables": ["Lead capture","Interaction data","CRM integration"]
       }
     ],
     "proofHeadline": "Visitors shape the demonstration",

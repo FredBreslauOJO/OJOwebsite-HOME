@@ -8,11 +8,13 @@ export const BRANDING_LP_DATA = {
   "cases": [
     "im-motors",
     "bmw-brand-identity",
-    "planeaviation"
+    "planeaviation",
+    "here-technologies"
   ],
   "pt-BR": {
     "docTitle": "Branding, posicionamento e identidade visual | OJO Studio",
     "title": "Sua marca acompanha o valor do que você entrega?",
+    "titleLines": ["Sua marca","acompanha o valor","do que você entrega?"],
     "lead": "Ajudamos empresas em expansão ou reposicionamento a explicar o que as diferencia e a manter uma identidade reconhecível em cada canal.",
     "cardCall": "Sistemas criados para liderar\nem cada ponto de contato.",
     "cardHeadline2": "Uma marca que a equipe sabe usar.",
@@ -49,6 +51,7 @@ export const BRANDING_LP_DATA = {
   "en": {
     "docTitle": "Brand strategy, positioning and visual identity | OJO Studio",
     "title": "Does your brand reflect the value you deliver?",
+    "titleLines": ["Does your brand","reflect the value","you deliver?"],
     "lead": "We help companies expanding or repositioning explain their difference and build a recognisable identity across channels.",
     "cardCall": "Systems built to lead across\nevery touchpoint.",
     "cardHeadline2": "A brand your team can use.",

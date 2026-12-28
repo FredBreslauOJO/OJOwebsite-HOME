@@ -400,6 +400,36 @@ export function revealStudioClients(host) {
   return () => observer.disconnect();
 }
 
+export function renderServicesPage({ container, router, i18n }) {
+  const wrap = document.createElement('div');
+  wrap.className = 'inst-page inst-page--about';
+  container.appendChild(wrap);
+  let stopReveal;
+  function render() {
+    stopReveal?.();
+    document.title = i18n.t('nav.services') + ' | OJO Studio';
+    wrap.innerHTML = `
+      <div class="inst-hero inst-hero--wide">
+        <span class="ds-eyebrow">${i18n.t('servicesPage.eyebrow')}</span>
+        <h1 class="ds-display-xl inst-title">${i18n.lang.startsWith('pt') ? 'O que você precisa resolver?' : 'What do you need to solve?'}</h1>
+      </div>
+      ${renderStudioStory(i18n, router)}
+      ${renderInstitutionalFooterHTML(i18n, router)}`;
+    wrap.querySelectorAll('[data-about-route]').forEach(link => {
+      link.addEventListener('click', e => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        router.navigate(link.dataset.aboutRoute);
+      });
+    });
+    bindInstitutionalFooter(wrap, router);
+    stopReveal = revealStudioClients(wrap);
+  }
+  render();
+  const off = i18n.onChange(render);
+  return () => { off(); stopReveal?.(); };
+}
+
 export function renderAboutPage({ container, router, i18n }) {
   if (!isMobileExperienceBypass()) {
     try {

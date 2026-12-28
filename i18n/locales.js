@@ -24,12 +24,9 @@ export const LOCALES = {
       eyebrow: 'Somos a OJO Studio',
       headline: 'Pronto para criar experiências inesquecíveis?',
       headlineLines: ['Pronto para criar', 'algo que ninguém', 'vai esquecer?'],
-      intro: 'Somos a OJO. Um estúdio criativo e interativo que cria experiências imersivas, web 3D, CGI e sistemas vivos de marca.',
-      introLines: [
-        'Somos a OJO.',
-        'Um estúdio criativo e interativo que cria experiências imersivas, web 3D, CGI e sistemas vivos de marca.',
-      ],
-      quickLinkLabel: 'Explorar projetos',
+      intro: 'Unimos estratégia de marca, design e tecnologia para tornar produtos mais desejáveis, ofertas mais compreensíveis e marcas mais relevantes.',
+      servicesLabel: 'Conheça nossas soluções',
+      quickLinkLabel: 'Explore nossos projetos',
       scrollHint: 'Role para iniciar a experiência',
       loading: ['Interface', 'Personagem', 'Cenário', 'Reflexos', 'Pronto'],
       subIntro:
@@ -189,7 +186,7 @@ export const LOCALES = {
     about: {
       eyebrow: 'OJO STUDIO · DESIGN & DIREÇÃO CRIATIVA',
       title: 'Marcas para um mundo que se move.',
-      lead: 'A OJO é um estúdio de design e direção criativa. Criamos experiências que respondem ao público, filmes que dão vida a produtos, sites que convidam à exploração e marcas que se adaptam do espaço físico à tela. Em cada projeto, definimos o que a marca precisa expressar e como as pessoas vão encontrá-la, percebê-la e interagir com ela.',
+      lead: 'A OJO é um estúdio de design e direção criativa. Ajudamos marcas e agências a apresentar produtos complexos, lançar novas ofertas e manter uma identidade reconhecível em cada canal.',
       launchExpCta: 'Experimentar HYPERBODY',
       mobileNote:
         'A experiência interativa HYPERBODY está disponível no computador.',
@@ -296,7 +293,7 @@ export const LOCALES = {
     contact: {
       eyebrow: 'CONTATO',
       title: 'Vamos conversar sobre seu projeto.',
-      lead: 'Conte o que você está planejando e quando precisa colocar a ideia no ar.',
+      lead: 'O que você quer resolver, para quem e até quando? Na primeira conversa, vamos definir juntos o objetivo e os próximos passos.',
       nameLabel: 'Nome',
       emailLabel: 'E-mail de trabalho',
       companyLabel: 'Empresa (opcional)',
@@ -397,12 +394,9 @@ export const LOCALES = {
       eyebrow: 'This is OJO Studio',
       headline: 'Are you ready to create things people will never forget?',
       headlineLines: ['Are you ready', 'to create things', 'people will', 'never forget?'],
-      intro: 'We are OJO. A creative & interactive studio crafting immersive experiences, 3D web, CGI, and living brand systems.',
-      introLines: [
-        'We are OJO.',
-        'A creative & interactive studio crafting immersive experiences, 3D web, CGI, and living brand systems.',
-      ],
-      quickLinkLabel: 'Explore selected work',
+      intro: 'We bring brand strategy, design and technology together to make products more desirable, offers easier to understand and brands more relevant.',
+      servicesLabel: 'Explore our services',
+      quickLinkLabel: 'Explore our work',
       scrollHint: 'Scroll to start the experience',
       loading: ['Interface', 'Character', 'Environment', 'Reflections', 'Ready'],
       subIntro:
@@ -562,7 +556,7 @@ export const LOCALES = {
     about: {
       eyebrow: 'OJO STUDIO · DESIGN & CREATIVE DIRECTION',
       title: 'Brands for a world in motion.',
-      lead: 'OJO is a design and creative direction studio. We create experiences that respond to audiences, films that bring products to life, websites worth exploring, and brands that adapt from physical spaces to screens. In every project, we define what a brand needs to express and how people will discover, experience, and interact with it.',
+      lead: 'OJO is a design and creative direction studio. We help brands and agencies explain complex products, launch new offers and build a recognisable identity across channels.',
       launchExpCta: 'Try HYPERBODY',
       mobileNote:
         'The interactive HYPERBODY experience is available on desktop.',
@@ -669,7 +663,7 @@ export const LOCALES = {
     contact: {
       eyebrow: 'CONTACT',
       title: 'Let’s talk about your project.',
-      lead: 'Tell us what you’re planning and when you’d like to launch.',
+      lead: 'What do you need to solve, for whom and by when? In our first conversation, we’ll agree on the goal and the next steps.',
       nameLabel: 'Name',
       emailLabel: 'Work email',
       companyLabel: 'Company (optional)',

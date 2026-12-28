@@ -15,10 +15,16 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
       <h1 class="ojo-welcome__headline" id="welcomeHeadline"></h1>
       <div class="ojo-welcome__meta">
         <p class="ojo-welcome__intro"></p>
-        <a class="ojo-welcome__quick-link" href="/work">
-          <span class="ojo-welcome__quick-link-label"></span>
-          <span class="ojo-welcome__quick-link-arrow" aria-hidden="true">↗</span>
-        </a>
+        <div class="ojo-welcome__links">
+          <a class="ojo-welcome__quick-link" href="/services">
+            <span class="ojo-welcome__quick-link-label"></span>
+            <span class="ojo-welcome__quick-link-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="ojo-welcome__quick-link" href="/work">
+            <span class="ojo-welcome__quick-link-label"></span>
+            <span class="ojo-welcome__quick-link-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
       <button type="button" class="ojo-welcome__scroll-hint" aria-label="">
         <div class="interlude-guide__icon" aria-hidden="true"></div>
@@ -52,8 +58,7 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   const content = section.querySelector('.ojo-welcome__content');
   const headlineEl = section.querySelector('#welcomeHeadline');
   const introEl = section.querySelector('.ojo-welcome__intro');
-  const quickLinkEl = section.querySelector('.ojo-welcome__quick-link');
-  const quickLinkLabelEl = section.querySelector('.ojo-welcome__quick-link-label');
+  const links = section.querySelectorAll('.ojo-welcome__quick-link');
   const scrollHintEl = section.querySelector('.ojo-welcome__scroll-hint');
   const loader = section.querySelector('.welcome-loader');
   const paths = loader.querySelectorAll('.welcome-wave path');
@@ -141,13 +146,17 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   for (const [type, handler] of Object.entries(gestures))
     section.addEventListener(type, handler, { passive: true });
 
-  quickLinkEl.addEventListener('pointerenter', () => playSliderHoverSound());
-  quickLinkEl.addEventListener('click', e => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    playSliderClickSound();
-    router.navigate('/work');
-  });
+  for (const link of links) {
+    const path = link.getAttribute('href');
+    link.dataset.route = path;
+    link.addEventListener('pointerenter', () => playSliderHoverSound());
+    link.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      playSliderClickSound();
+      router.navigate(path);
+    });
+  }
 
   scrollHintEl.addEventListener('pointerenter', () => playSliderHoverSound());
   scrollHintEl.addEventListener('click', () => enterLink.click());
@@ -163,18 +172,13 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
     headlineEl.innerHTML = safeLines
       .map((line, i) => `<span class="ojo-welcome__line" style="--line-idx:${i}"><span>${line}</span></span>`)
       .join('');
-    const introLines = i18n.t('welcome.introLines');
-    if (Array.isArray(introLines) && introLines.length) {
-      introEl.innerHTML = introLines
-        .map(line => `<span class="ojo-welcome__intro-line">${line}</span>`)
-        .join('');
-    } else {
-      introEl.textContent = i18n.t('welcome.intro');
-    }
+    introEl.textContent = i18n.t('welcome.intro');
     const ctaLabel = i18n.t(mobile ? 'welcome.mobileImmersiveCta' : 'welcome.enterExperience');
     enterLink.textContent = ctaLabel;
-    quickLinkEl.href = router.resolveHref('/work');
-    if (quickLinkLabelEl) quickLinkLabelEl.textContent = i18n.t('welcome.quickLinkLabel');
+    for (const link of links) {
+      link.href = router.resolveHref(link.dataset.route);
+      link.querySelector('.ojo-welcome__quick-link-label').textContent = i18n.t(link.dataset.route === '/work' ? 'welcome.quickLinkLabel' : 'welcome.servicesLabel');
+    }
     scrollHintEl.setAttribute('aria-label', ctaLabel);
     const scrollLabelEl = scrollHintEl.querySelector('.ojo-welcome__scroll-label');
     if (scrollLabelEl) scrollLabelEl.textContent = i18n.t('welcome.scrollHint');

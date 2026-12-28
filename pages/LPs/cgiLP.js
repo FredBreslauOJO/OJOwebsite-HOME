@@ -13,6 +13,7 @@ export const CGI_LP_DATA = {
   "pt-BR": {
     "docTitle": "Motion design, animação 3D e vídeos de produto | OJO Studio",
     "title": "Seu produto é difícil de explicar em uma reunião?",
+    "titleLines": ["Seu produto","é difícil de explicar","em uma reunião?"],
     "lead": "Criamos filmes de marca e animações 2D e 3D que mostram como o produto funciona e por que ele importa para quem compra.",
     "cardCall": "Cada quadro pensado para\ndar força ao produto.",
     "cardHeadline2": "Um filme. Uma campanha inteira.",
@@ -49,6 +50,7 @@ export const CGI_LP_DATA = {
   "en": {
     "docTitle": "Motion design, 3D animation and product films | OJO Studio",
     "title": "Is your product hard to explain in a meeting?",
+    "titleLines": ["Is your product","hard to explain","in a meeting?"],
     "lead": "We make brand films and 2D and 3D animations that show how your product works and why buyers should care.",
     "cardCall": "Make every frame sell\nthe idea.",
     "cardHeadline2": "One film. A full campaign.",
