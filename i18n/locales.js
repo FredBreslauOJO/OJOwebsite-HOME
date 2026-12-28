@@ -24,12 +24,12 @@ export const LOCALES = {
       eyebrow: 'Somos a OJO Studio',
       headline: 'Pronto para criar experiências inesquecíveis?',
       headlineLines: ['Pronto para criar', 'algo que ninguém', 'vai esquecer?'],
-      intro: 'Somos a OJO, um estúdio de design que cria histórias de marca feitas para serem vividas.',
+      intro: 'Somos a OJO. Um estúdio criativo e interativo que cria experiências imersivas, web 3D, CGI e sistemas vivos de marca.',
       introLines: [
-        'Somos a OJO, um estúdio de design',
-        'que cria histórias de marca feitas',
-        'para serem vividas.',
+        'Somos a OJO.',
+        'Um estúdio criativo e interativo que cria experiências imersivas, web 3D, CGI e sistemas vivos de marca.',
       ],
+      quickLinkLabel: 'Explorar projetos',
       scrollHint: 'Role para iniciar a experiência',
       loading: ['Interface', 'Personagem', 'Cenário', 'Reflexos', 'Pronto'],
       subIntro:
@@ -397,12 +397,12 @@ export const LOCALES = {
       eyebrow: 'This is OJO Studio',
       headline: 'Are you ready to create things people will never forget?',
       headlineLines: ['Are you ready', 'to create things', 'people will', 'never forget?'],
-      intro: 'We are OJO, a design studio creating brand stories that are worth experiencing.',
+      intro: 'We are OJO. A creative & interactive studio crafting immersive experiences, 3D web, CGI, and living brand systems.',
       introLines: [
-        'We are OJO, a design studio',
-        'creating brand stories that are',
-        'worth experiencing.',
+        'We are OJO.',
+        'A creative & interactive studio crafting immersive experiences, 3D web, CGI, and living brand systems.',
       ],
+      quickLinkLabel: 'Explore selected work',
       scrollHint: 'Scroll to start the experience',
       loading: ['Interface', 'Character', 'Environment', 'Reflections', 'Ready'],
       subIntro:

@@ -1177,21 +1177,68 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 .ojo-welcome__headline[data-lang="pt"] .ojo-welcome__line:nth-child(3) {
   --line-indent: 0px;
 }
-.ojo-welcome__intro {
+.ojo-welcome__meta {
   grid-column: 52 / 73;
   grid-row: 4;
   margin: clamp(18px, calc(1.65 * var(--u)), 36px) 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(12px, calc(0.95 * var(--u)), 20px);
+}
+.ojo-welcome__intro {
+  margin: 0;
+  max-width: 38ch;
   font-family: var(--ds-font-sans);
   font-weight: 400;
-  font-size: clamp(13px, min(calc(0.92 * var(--u)), 2.2svh), 22px);
-  line-height: 1.42;
-  color: rgba(243, 240, 234, 0.92);
+  font-size: clamp(13px, min(calc(0.9 * var(--u)), 2.2svh), 20px);
+  line-height: 1.46;
+  color: rgba(243, 240, 234, 0.9);
   opacity: 0;
   transform: translate3d(0, 14px, 0);
 }
 .ojo-welcome__intro-line {
   display: block;
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: pretty;
+}
+.ojo-welcome__intro-line + .ojo-welcome__intro-line {
+  margin-top: 0.2em;
+  color: rgba(243, 240, 234, 0.78);
+}
+.ojo-welcome__quick-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 4px;
+  border-bottom: 1px solid rgba(229, 169, 112, 0.36);
+  font-family: var(--ds-font-mono);
+  font-size: clamp(9.5px, calc(0.48 * var(--u)), 11.5px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: rgba(243, 240, 234, 0.88);
+  pointer-events: auto;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: color 0.24s ease, border-color 0.24s ease;
+}
+.ojo-welcome__quick-link-arrow {
+  display: inline-block;
+  color: #e5a970;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ojo-welcome__quick-link:hover {
+  color: #e5a970;
+  border-color: rgba(229, 169, 112, 0.9);
+}
+.ojo-welcome__quick-link:hover .ojo-welcome__quick-link-arrow {
+  transform: translate3d(2px, -2px, 0);
+}
+.ojo-welcome__quick-link:focus-visible {
+  outline: 1px solid rgba(230, 200, 138, 0.72);
+  outline-offset: 6px;
+  border-radius: 3px;
 }
 .ojo-welcome__scroll-hint {
   --ig-ink: #f4f0e9;
@@ -1256,6 +1303,9 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 .ojo-welcome.is-revealed .ojo-welcome__intro {
   animation: ojoWelcomeFadeUp 0.78s cubic-bezier(0.22, 1, 0.36, 1) 1.06s forwards;
 }
+.ojo-welcome.is-revealed .ojo-welcome__quick-link {
+  animation: ojoWelcomeFadeUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) 1.24s forwards;
+}
 .ojo-welcome.is-revealed .ojo-welcome__scroll-hint {
   animation: ojoWelcomeHintIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 1.44s forwards;
 }
@@ -1275,7 +1325,8 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   .ojo-welcome.is-revealed .ojo-welcome__awards,
   .lp-spatial-root.is-revealed .ojo-welcome__awards,
   .ojo-welcome.is-revealed .ojo-welcome__line > span,
-  .ojo-welcome.is-revealed .ojo-welcome__intro {
+  .ojo-welcome.is-revealed .ojo-welcome__intro,
+  .ojo-welcome.is-revealed .ojo-welcome__quick-link {
     animation: none;
     opacity: 1;
     transform: none;
@@ -1341,7 +1392,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   .ojo-welcome__headline[data-lang="pt"] {
     font-size: clamp(36px, min(calc(7.0 * var(--u)), 15.5svh), 110px);
   }
-  .ojo-welcome__intro {
+  .ojo-welcome__meta {
     grid-column: 42 / 73;
   }
 }
@@ -1406,10 +1457,18 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   .ojo-welcome__headline[data-lang="pt"] .ojo-welcome__line:nth-child(1) { --line-indent: 0.25em; }
   .ojo-welcome__headline[data-lang="pt"] .ojo-welcome__line:nth-child(2) { --line-indent: 1.15em; }
   .ojo-welcome__headline[data-lang="pt"] .ojo-welcome__line:nth-child(3) { --line-indent: 0px; }
-  .ojo-welcome__intro {
+  .ojo-welcome__meta {
     margin: 0;
     align-self: flex-end;
+    align-items: flex-start;
+    max-width: min(100%, 34ch);
+    gap: 12px;
+  }
+  .ojo-welcome__intro {
     font-size: clamp(13px, 3.5vw, 15px);
+  }
+  .ojo-welcome__quick-link {
+    font-size: 9.5px;
   }
   .ojo-welcome__intro-line {
     white-space: normal;

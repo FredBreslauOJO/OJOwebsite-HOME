@@ -13,7 +13,13 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
     <div class="ojo-welcome__content" id="welcomeContentRoot">
       ${awardsHtml}
       <h1 class="ojo-welcome__headline" id="welcomeHeadline"></h1>
-      <p class="ojo-welcome__intro"></p>
+      <div class="ojo-welcome__meta">
+        <p class="ojo-welcome__intro"></p>
+        <a class="ojo-welcome__quick-link" href="/work">
+          <span class="ojo-welcome__quick-link-label"></span>
+          <span class="ojo-welcome__quick-link-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
       <button type="button" class="ojo-welcome__scroll-hint" aria-label="">
         <div class="interlude-guide__icon" aria-hidden="true"></div>
         <span class="ojo-welcome__scroll-label"></span>
@@ -46,6 +52,8 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   const content = section.querySelector('.ojo-welcome__content');
   const headlineEl = section.querySelector('#welcomeHeadline');
   const introEl = section.querySelector('.ojo-welcome__intro');
+  const quickLinkEl = section.querySelector('.ojo-welcome__quick-link');
+  const quickLinkLabelEl = section.querySelector('.ojo-welcome__quick-link-label');
   const scrollHintEl = section.querySelector('.ojo-welcome__scroll-hint');
   const loader = section.querySelector('.welcome-loader');
   const paths = loader.querySelectorAll('.welcome-wave path');
@@ -133,6 +141,14 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
   for (const [type, handler] of Object.entries(gestures))
     section.addEventListener(type, handler, { passive: true });
 
+  quickLinkEl.addEventListener('pointerenter', () => playSliderHoverSound());
+  quickLinkEl.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    playSliderClickSound();
+    router.navigate('/work');
+  });
+
   scrollHintEl.addEventListener('pointerenter', () => playSliderHoverSound());
   scrollHintEl.addEventListener('click', () => enterLink.click());
 
@@ -157,6 +173,8 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
     }
     const ctaLabel = i18n.t(mobile ? 'welcome.mobileImmersiveCta' : 'welcome.enterExperience');
     enterLink.textContent = ctaLabel;
+    quickLinkEl.href = router.resolveHref('/work');
+    if (quickLinkLabelEl) quickLinkLabelEl.textContent = i18n.t('welcome.quickLinkLabel');
     scrollHintEl.setAttribute('aria-label', ctaLabel);
     const scrollLabelEl = scrollHintEl.querySelector('.ojo-welcome__scroll-label');
     if (scrollLabelEl) scrollLabelEl.textContent = i18n.t('welcome.scrollHint');
