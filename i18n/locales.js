@@ -397,7 +397,7 @@ export const LOCALES = {
       headline: 'Are you ready to create things people will never forget?',
       headlineLines: ['Are you ready', 'to create things', 'people will', 'never forget?'],
       intro: 'We bring brand strategy, design and technology together to make products more desirable, offers easier to understand and brands more relevant.',
-      servicesLabel: 'Explore our services',
+      servicesLabel: 'Explore our solutions',
       quickLinkLabel: 'Explore our work',
       scrollHint: 'Scroll to start the experience',
       loading: ['Interface', 'Character', 'Environment', 'Reflections', 'Ready'],

@@ -165,6 +165,7 @@ class CameraManager extends EventTarget {
   }
 
   showPreview(label = 'Captura Ativa') {
+    if (this.videoEl && this.stream && this.videoEl.paused) this.videoEl.play().catch(() => {});
     if (this.ownerBadge) this.ownerBadge.textContent = label;
     if (this.previewBox && this.stream) this.previewBox.classList.add('visible');
   }
@@ -173,7 +174,8 @@ class CameraManager extends EventTarget {
     requestAnimationFrame(() => {
       const camStageActive =
         document.getElementById('sec-hand')?.classList.contains('is-running') ||
-        document.getElementById('sec-face')?.classList.contains('is-running');
+        document.getElementById('sec-face')?.classList.contains('is-running') ||
+        document.getElementById('sec-marionette')?.classList.contains('is-running');
       if (!camStageActive) {
         this.stopStream();
         const ctx = this.overlayEl?.getContext('2d');

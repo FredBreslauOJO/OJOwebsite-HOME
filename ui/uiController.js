@@ -502,8 +502,8 @@ export function initUI({ eventBus, i18n }) {
 
     if (!entry) setCopy(ch);
     const actions = document.getElementById('ojoActions');
-    actions.hidden = ['hero', 'concept', 'archive', 'footer', 'marionette'].includes(ch.id);
-    ctaBtn.parentElement.hidden = ['marionette', 'archive'].includes(ch.id);
+    actions.hidden = ['hero', 'concept', 'archive', 'footer'].includes(ch.id);
+    ctaBtn.parentElement.hidden = ['archive'].includes(ch.id);
     actions.dataset.chapter = ch.id;
     const compactToken = ch.id === 'token' && compact.matches;
     const pt = i18n.lang.startsWith('pt');

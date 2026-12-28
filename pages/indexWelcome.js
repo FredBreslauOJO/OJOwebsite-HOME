@@ -16,7 +16,7 @@ export function renderWelcomeIndex({ container, router, i18n, eventBus, getPrelo
       <div class="ojo-welcome__meta">
         <p class="ojo-welcome__intro"></p>
         <div class="ojo-welcome__links">
-          <a class="ojo-welcome__quick-link" href="/services">
+          <a class="ojo-welcome__quick-link" href="/experiential">
             <span class="ojo-welcome__quick-link-label"></span>
             <span class="ojo-welcome__quick-link-arrow" aria-hidden="true">↗</span>
           </a>

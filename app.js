@@ -346,22 +346,26 @@ function syncExperienceTheme(manager) {
   document.body.dataset.cursorTheme = chTheme;
 }
 
+let scene01WarmupPromise = null;
+
 function schedulePriority1Scene01Warmup() {
-  if (scene01PreloadState === 'warming') return;
+  if (scene01WarmupPromise) return scene01WarmupPromise;
 
   const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   if (conn?.saveData || ['slow-2g', '2g', '3g'].includes(conn?.effectiveType)) {
     scene01PreloadState = 'deferred';
     eventBus.emit('preload:scene01-status', { status: 'deferred' });
-    return;
+    return Promise.resolve();
   }
-
-  scene01PreloadState = 'warming';
-  eventBus.emit('preload:scene01-status', { status: 'warming' });
 
   const runWarmup = async () => {
     try {
-      const { opticalEngine } = await getOpticalModules();
+      const { opticalEngine, checkWebGLSupport } = await getOpticalModules();
+      if (!checkWebGLSupport() || !opticalEngine.masterRenderer) {
+        scene01PreloadState = 'failed';
+        eventBus.emit('preload:scene01-status', { status: 'failed' });
+        return;
+      }
       if (router.current.name !== 'index' && router.current.name !== 'experience') {
         scene01PreloadState = 'idle';
         return;
@@ -380,14 +384,28 @@ function schedulePriority1Scene01Warmup() {
     } catch (err) {
       scene01PreloadState = 'failed';
       eventBus.emit('preload:scene01-status', { status: 'failed', error: err });
+    } finally {
+      scene01WarmupPromise = null;
     }
   };
 
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(() => runWarmup(), { timeout: 1400 });
-  } else {
-    setTimeout(runWarmup, 700);
+  if (scene01PreloadState === 'ready') {
+    scene01WarmupPromise = runWarmup();
+    return scene01WarmupPromise;
   }
+
+  scene01PreloadState = 'warming';
+  eventBus.emit('preload:scene01-status', { status: 'warming' });
+
+  scene01WarmupPromise = new Promise((resolve) => {
+    const start = () => runWarmup().finally(resolve);
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(start, { timeout: 1400 });
+    } else {
+      setTimeout(start, 700);
+    }
+  });
+  return scene01WarmupPromise;
 }
 
 async function handleRoute(route, { isInitial = false, forceRetry = false } = {}) {
@@ -692,8 +710,6 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
           manager.suspend();
           if (route.name !== 'index') {
             opticalEngine.setActive(false);
-          } else {
-            opticalEngine.setActive(true);
           }
           document.body.classList.remove('is-route-transitioning');
           routeTransitionLock = false;
@@ -765,8 +781,6 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         activeToTex?.dispose();
         if (route.name !== 'index') {
           opticalEngine.setActive(false);
-        } else {
-          opticalEngine.setActive(true);
         }
         document.body.classList.remove('is-route-transitioning');
         routeTransitionLock = false;

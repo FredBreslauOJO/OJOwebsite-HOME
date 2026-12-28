@@ -1729,7 +1729,7 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
     const hits = pickHotspots();
     if (hits.length > 0) return hits[0].object.userData.hotspotId;
     let bestId = null;
-    let bestDist = 0.16;
+    let bestDist = 0.24;
     for (const def of HOTSPOTS) {
       const proj = hotspotById[def.id].grp.position.clone().project(camera);
       const d = Math.hypot((proj.x - ndc.x) * camera.aspect, proj.y - ndc.y);
@@ -1742,7 +1742,9 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
   }
 
   function updateFromHand(lm2d, now) {
-    const distance = (a, b) => Math.hypot(lm2d[a].x - lm2d[b].x, lm2d[a].y - lm2d[b].y);
+    const vid = cameraManager?.videoEl;
+    const camAspect = vid?.videoWidth && vid?.videoHeight ? vid.videoWidth / vid.videoHeight : 1;
+    const distance = (a, b) => Math.hypot((lm2d[a].x - lm2d[b].x) * camAspect, lm2d[a].y - lm2d[b].y);
     const scale2D = handFilters.scale.filter(Math.max(distance(9, 0), distance(5, 17) * 1.25, 0.06), now);
     const midX = (lm2d[4].x + lm2d[8].x) * 0.5;
     const midY = (lm2d[4].y + lm2d[8].y) * 0.5;
@@ -1783,7 +1785,8 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
       const hoverPos = hitId
         ? hotspotById[hitId].grp.position.clone()
         : new THREE.Vector3(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(8.4).add(camera.position);
-      handReticle.position.lerp(hoverPos, 0.42);
+      if (!handReticle.visible) handReticle.position.copy(hoverPos);
+      else handReticle.position.lerp(hoverPos, 0.42);
       handReticle.lookAt(camera.position);
       handReticle.visible = true;
 
@@ -1822,11 +1825,17 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
     btnCam.disabled = true;
     try {
       handLandmarker = await cameraManager.getHandLandmarker();
-      if (!running) return;
+      if (!running) {
+        btnCam.disabled = false;
+        return;
+      }
       await cameraManager.startStream();
-      if (!running) return;
+      if (!running) {
+        btnCam.disabled = false;
+        return;
+      }
       cameraReady = true;
-      btnCam.textContent = 'Câmera Ativa';
+      btnCam.textContent = isPt() ? 'Câmera Ativa' : 'Camera Active';
       cameraManager.showPreview(isPt() ? 'Ato 05 · Resistência' : 'Act 05 · Resistance');
     } catch {
       btnCam.disabled = false;
@@ -2007,7 +2016,7 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
       cameraReady = false;
       if (btnCam) {
         btnCam.disabled = false;
-        btnCam.textContent = 'Ativar Câmera';
+        btnCam.textContent = isPt() ? 'Ativar Câmera' : 'Enable Camera';
       }
       cameraManager?.hidePreview();
       container.style.cursor = '';
