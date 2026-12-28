@@ -16,6 +16,7 @@ const DEFAULT_FOLDER_LIST = [
   'DEECEE',
   'DENTSU',
   'FERRERO',
+  'HERE',
   'HUBLOT',
   'MERKLE-AR',
   'MONTBLANC',
@@ -37,6 +38,7 @@ const FOLDER_DISPLAY_NAMES = {
   DEECEE: 'DeeCee',
   DENTSU: 'Dentsu',
   FERRERO: 'Ferrero',
+  HERE: 'HERE Technologies',
   HUBLOT: 'Hublot',
   'MERKLE-AR': 'Merkle AR',
   MONTBLANC: 'Montblanc',
@@ -54,6 +56,7 @@ const FOLDER_SLUGS = {
   BMWCONFIGURATOR: 'bmw-configurator',
   SCHOTT: 'schott-pharma',
   MERKLEEXP: 'merkle-experience',
+  HERE: 'here-technologies',
 };
 
 const PUBLISHED_CASE_SPECS = {
