@@ -123,7 +123,7 @@ export function renderInstitutionalFooterHTML(
     { label: i18n.t('nav.experience'), route: '/experience' },
     { label: i18n.t('nav.about'), route: '/about' },
     { label: i18n.t('nav.work'), route: '/work' },
-    { label: i18n.t('nav.services'), route: '/services' },
+
     { label: i18n.t('nav.contact'), route: '/contact' },
   ];
 
@@ -238,7 +238,7 @@ export function renderInstitutionalFooterHTML(
         </div>
 
         <div class="ojo-ft-col">
-          <span class="ojo-ft-col-title">${isPt ? 'SERVIÇOS' : 'SERVICES'}</span>
+          <span class="ojo-ft-col-title">${isPt ? 'SOLUÇÕES' : 'SOLUTIONS'}</span>
           <ul class="ojo-ft-list">
             ${renderRouteList(practiceLinks)}
           </ul>
@@ -506,84 +506,6 @@ export function renderAboutPage({ container, router, i18n }) {
   container.appendChild(wrap);
   const offLang = i18n.onChange(buildContent);
   return () => { stopReveal?.(); offLang(); };
-}
-
-/**
- * ROTA: /services — Índice das quatro frentes de atuação
- */
-export function renderServicesPage({ container, router, i18n }) {
-  const wrap = document.createElement('div');
-  wrap.className = 'inst-page inst-page--services';
-
-  function buildContent() {
-    const capabilities = i18n.t('about.capabilities');
-    const cardsHtml = Array.isArray(capabilities)
-      ? capabilities
-          .map(
-            (item) => `
-            <article class="inst-cap-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
-              <div>
-                <span class="inst-cap-num">${item.num}</span>
-                <h2 class="inst-cap-title">${item.title}</h2>
-                <p class="ds-body-mono" style="font-size:12px;margin:8px 0;opacity:0.85;">${item.promise}</p>
-                <p class="inst-cap-desc">${item.desc}</p>
-              </div>
-              <div>
-                <a href="${router.resolveHref(item.route)}" class="ds-btn-pill" data-srv-route="${item.route}">
-                  ${item.cta} ↗
-                </a>
-              </div>
-            </article>
-          `
-          )
-          .join('')
-      : '';
-
-    wrap.innerHTML = `
-      <div class="inst-hero inst-hero--wide">
-        <span class="ds-eyebrow">${i18n.t('servicesPage.eyebrow')}</span>
-        <h1 class="ds-display-xl inst-title">${i18n.t('servicesPage.title')}</h1>
-        <p class="ds-body-editorial inst-lead">${i18n.t('servicesPage.lead')}</p>
-      </div>
-
-      <section class="inst-clients-section">
-        <div class="inst-capabilities-grid">
-          ${cardsHtml}
-        </div>
-      </section>
-
-      <div class="inst-bottom-ctas" id="servicesBottomCtas"></div>
-
-      ${renderInstitutionalFooterHTML(i18n, router)}
-    `;
-
-    wrap.querySelectorAll('[data-srv-route]').forEach((lnk) => {
-      lnk.addEventListener('pointerenter', () => playSliderHoverSound());
-      lnk.addEventListener('click', (e) => {
-        e.preventDefault();
-        router.navigate(lnk.dataset.srvRoute);
-      });
-    });
-
-    const ctas = wrap.querySelector('#servicesBottomCtas');
-    ctas.append(
-      createCircleCTA({
-        label: i18n.t('about.workCta'),
-        onClick: () => router.navigate('/work'),
-      }),
-      createCircleCTA({
-        label: i18n.t('about.contactCta'),
-        onClick: () => router.navigate('/contact'),
-      })
-    );
-
-    bindInstitutionalFooter(wrap, router);
-  }
-
-  buildContent();
-  container.appendChild(wrap);
-  const offLang = i18n.onChange(buildContent);
-  return () => offLang();
 }
 
 /**

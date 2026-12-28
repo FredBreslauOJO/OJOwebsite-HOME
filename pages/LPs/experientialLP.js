@@ -17,50 +17,28 @@ export const EXPERIENTIAL_LP_DATA = {
     "cardCall": "Momentos em que o público\nentra na história.",
     "cardHeadline2": "O que o visitante leva com ele?",
     "cardSub": "Uma descoberta sobre o produto, uma história para contar e um motivo para retomar a conversa.",
-    "storyDiagram": {
-      "kicker": "DO DESAFIO AO RESULTADO",
-      "headline": "Como transformamos espaços passivos em presença memorável.",
-      "steps": [
-        {
-          "num": "01",
-          "tag": "O DESAFIO",
-          "title": "Chamar atenção em ambientes cheios e demonstrar o que não cabe no estande.",
-          "desc": "Feiras e eventos competem por segundos de olhar, enquanto máquinas, processos ou ecossistemas inteiros ficam reduzidos a banners estáticos.",
-          "nodes": ["Público Passa Reto", "Escala Limitada", "Contatos Sem Contexto"]
-        },
-        {
-          "num": "02",
-          "tag": "O PROCESSO",
-          "title": "Desenhamos um convite físico imediato que responde ao visitante.",
-          "desc": "Unimos presença espacial, gestos simples e visualização em tempo real para o visitante experimentar a solução e levar escolhas reais ao celular.",
-          "nodes": ["Gesto & Presença", "Simulação em Escala", "Continuidade Digital"]
-        },
-        {
-          "num": "03",
-          "tag": "O RESULTADO",
-          "title": "Conversas comerciais que já começam com interesse concreto.",
-          "desc": "Mais tempo de permanência no espaço, compartilhamento espontâneo e registros ligados ao interesse exato de cada visitante no CRM.",
-          "nodes": ["Atração Orgânica", "Conversas Qualificadas", "Dados no CRM"],
-          "punchline": "Transformar metros quadrados em ponto de partida para negócios."
-        }
-      ]
-    },
-    "applicationsHeadline": "O que falta entre a visita e o próximo contato?",
+    "applicationsHeadline": "Como transformamos atenção em experiência de marca.",
     "applications": [
       {
         "num": "01",
-        "title": "O público passa direto.",
-        "desc": "Criamos uma interação que se entende de longe e começa com um gesto. A pessoa vê sua ação mudar o ambiente, enquanto a equipe recebe uma abertura para conversar."
+        "bgImage": "./assets/BG-LPs/EXP_01.webp",
+        "title": "Conquistar e reter a atenção hoje é raro e caro.",
+        "desc": "Em um mercado lotado, canais tradicionais custam alto e brigam por segundos de olhar. Marcas precisam de um diferencial real para chamar atenção, retê-la e criar engajamento verdadeiro.",
+        "deliverables": ["Ativações em Eventos", "Stands Interativos", "Lançamentos Imersivos"]
       },
       {
         "num": "02",
-        "title": "O produto não cabe na feira.",
-        "desc": "Com simulações 3D, sensores e projeções, o visitante pode operar uma máquina ou explorar uma instalação em escala. A demonstração parte da situação que ele quer resolver."
+        "bgImage": "./assets/BG-LPs/EXP_02.webp",
+        "title": "Criamos o tempo e o espaço para a sua marca ser vivida.",
+        "desc": "Num mundo sem tempo, oferecemos um momento exclusivo e imersivo com 100% da atenção do consumidor — claro, divertido e envolvente. O que é vivido nunca é esquecido.",
+        "deliverables": ["Games", "Realidade Aumentada", "VR", "Espaços de Vídeo Interativo", "Ambientes Reativos com IA"]
       },
       {
         "num": "03",
-        "title": "Os contatos chegam sem contexto.",
-        "desc": "Desenhamos uma conclusão útil, como receber a configuração escolhida. Com autorização, a preferência segue para o CRM e orienta o retorno comercial. Podemos medir participações, cadastros e reuniões."
+        "bgImage": "./assets/BG-LPs/EXP_03.webp",
+        "title": "Experiências concretas que viram conversa e negócio.",
+        "desc": "Unimos criação, sensores de presença, 3D em tempo real e captação integrada ao CRM para transformar a experiência ao vivo em relacionamento e oportunidade comercial.",
+        "deliverables": ["Simuladores 3D", "Projeções Mapeadas", "Instalações com Sensores", "Captura & Dados no CRM"]
       }
     ],
     "proofHeadline": "O público faz parte da demonstração",
@@ -75,50 +53,28 @@ export const EXPERIENTIAL_LP_DATA = {
     "cardCall": "Moments people step into\nand remember.",
     "cardHeadline2": "What will visitors take away?",
     "cardSub": "A product discovery, a story to share and a reason to continue the conversation.",
-    "storyDiagram": {
-      "kicker": "FROM CHALLENGE TO RESULT",
-      "headline": "How physical spaces become unforgettable brand conversations.",
-      "steps": [
-        {
-          "num": "01",
-          "tag": "THE CHALLENGE",
-          "title": "Winning attention on crowded floors when hardware won't fit.",
-          "desc": "Trade shows compete for seconds of focus while complex machines, systems or global capabilities get reduced to flat banners.",
-          "nodes": ["Walk-By Crowds", "Physical Limits", "Unqualified Leads"]
-        },
-        {
-          "num": "02",
-          "tag": "THE PROCESS",
-          "title": "An intuitive physical invitation visitors grasp from across the aisle.",
-          "desc": "We pair spatial storytelling, touch or motion sensing and real-time simulation so guests test your offer and carry results onto their phone.",
-          "nodes": ["Gesture & Presence", "Full-Scale Simulation", "Mobile Continuity"]
-        },
-        {
-          "num": "03",
-          "tag": "THE RESULT",
-          "title": "Sales conversations grounded in what each visitor explored.",
-          "desc": "Longer booth dwell time, authentic word-of-mouth and structured follow-up anchored to each prospect's exact selections.",
-          "nodes": ["Organic Crowd Draw", "Higher-Context Calls", "Tracked Intent"],
-          "punchline": "Turning physical presence into measurable commercial momentum."
-        }
-      ]
-    },
-    "applicationsHeadline": "What’s missing between a visit and a follow-up?",
+    "applicationsHeadline": "How we turn fleeting attention into an unforgettable brand moment.",
     "applications": [
       {
         "num": "01",
-        "title": "People walk straight past.",
-        "desc": "We design interactions people can understand from across the aisle. A simple gesture changes the space and gives your team a natural way to start a conversation."
+        "bgImage": "./assets/BG-LPs/EXP_01.webp",
+        "title": "Winning and holding attention today is rare and expensive.",
+        "desc": "Across saturated markets, traditional channels cost a fortune to fight over seconds. Brands need a bold differentiator to attract people, hold their focus, and spark real engagement.",
+        "deliverables": ["Event Activations", "Interactive Booths", "Immersive Launches"]
       },
       {
         "num": "02",
-        "title": "The product won’t fit on the show floor.",
-        "desc": "With 3D simulations, sensors and projection, visitors can operate a machine or explore a facility at scale. The demo starts with the problem they want to solve."
+        "bgImage": "./assets/BG-LPs/EXP_02.webp",
+        "title": "We create the time and space for your brand to be lived.",
+        "desc": "In a world short on time, we build an exclusive, immersive moment where you command 100% of the consumer's focus—clear, playful, and deeply engaging. What is lived is never forgotten.",
+        "deliverables": ["Games", "Augmented Reality", "VR", "Interactive Video Spaces", "AI-Reactive Environments"]
       },
       {
         "num": "03",
-        "title": "Sales gets a list of names without context.",
-        "desc": "We offer visitors a useful next step, like receiving their chosen configuration. With permission, preferences go to your CRM to guide follow-up. We can track interactions, sign-ups and meetings."
+        "bgImage": "./assets/BG-LPs/EXP_03.webp",
+        "title": "Tangible experiences built from floor to sales pipeline.",
+        "desc": "We combine creative direction, presence sensors, real-time 3D, and CRM lead capture to turn live curiosity into qualified commercial conversations.",
+        "deliverables": ["Real-Time 3D Simulators", "Spatial Projections", "Sensor Installations", "CRM Lead Capture"]
       }
     ],
     "proofHeadline": "Visitors shape the demonstration",

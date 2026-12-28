@@ -52,9 +52,6 @@ export function matchRoute(rawPath) {
     const slug = decodeURIComponent(caseMatch[1]);
     return wrap({ name: 'case-detail', path: `/work/${slug}`, params: { slug } });
   }
-  if (path === '/services') {
-    return wrap({ name: 'services', path: '/services', params: {} });
-  }
   if (path === '/contact') {
     return wrap({ name: 'contact', path: '/contact', params: {} });
   }

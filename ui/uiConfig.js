@@ -192,13 +192,12 @@ export const UI_FOOTER_CONFIG = {
         { route: '/', i18nKey: 'nav.home' },
         { route: '/about', i18nKey: 'nav.about' },
         { route: '/work', i18nKey: 'nav.work' },
-        { route: '/services', i18nKey: 'nav.services' },
         { route: '/contact', i18nKey: 'nav.contact' },
         { route: '/impressum', i18nKey: 'nav.impressum' },
       ],
     },
     {
-      title: 'SERVICES',
+      title: 'SOLUTIONS',
       links: [
         { route: '/experiential', i18nKey: 'nav.lpExperiential' },
         { route: '/cgi', i18nKey: 'nav.lpCgi' },

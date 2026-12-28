@@ -38,63 +38,57 @@ const PRACTICE_PAGES = {
 LOCALES['pt-BR'].lpZ = {
   s01: { hoverLabel: '01 · VISÃO GERAL', title: 'Visão Geral' },
   s02: { hoverLabel: '02 · CONCEITO', title: 'Conceito' },
-  s03: { hoverLabel: '03 · JORNADA', title: 'Desafio, Processo & Resultado' },
-  s04: { hoverLabel: '04 · APLICAÇÃO 01', title: 'Aplicação 01' },
-  s05: { hoverLabel: '05 · APLICAÇÃO 02', title: 'Aplicação 02' },
-  s06: { hoverLabel: '06 · APLICAÇÃO 03', title: 'Aplicação 03' },
-  s07: { hoverLabel: '07 · CASE 01', title: 'Case 01' },
-  s08: { hoverLabel: '08 · CASE 02', title: 'Case 02' },
-  s09: { hoverLabel: '09 · CASE 03', title: 'Case 03' },
-  s10: { hoverLabel: '10 · MARCAS', title: 'Marcas & Clientes' },
-  s11: { hoverLabel: '11 · MÉTODO 01', title: 'Primeira Conversa' },
-  s12: { hoverLabel: '12 · MÉTODO 02', title: 'Sessão de Imersão' },
-  s13: { hoverLabel: '13 · MÉTODO 03', title: 'Execução Estruturada' },
-  s14: { hoverLabel: '14 · PEDIR UMA CONVERSA', title: 'Pedir uma conversa' },
+  s03: { hoverLabel: '03 · APLICAÇÃO 01', title: 'Aplicação 01' },
+  s04: { hoverLabel: '04 · APLICAÇÃO 02', title: 'Aplicação 02' },
+  s05: { hoverLabel: '05 · APLICAÇÃO 03', title: 'Aplicação 03' },
+  s06: { hoverLabel: '06 · CASE 01', title: 'Case 01' },
+  s07: { hoverLabel: '07 · CASE 02', title: 'Case 02' },
+  s08: { hoverLabel: '08 · CASE 03', title: 'Case 03' },
+  s09: { hoverLabel: '09 · MARCAS', title: 'Marcas & Clientes' },
+  s10: { hoverLabel: '10 · MÉTODO 01', title: 'Primeira Conversa' },
+  s11: { hoverLabel: '11 · MÉTODO 02', title: 'Sessão de Imersão' },
+  s12: { hoverLabel: '12 · MÉTODO 03', title: 'Execução Estruturada' },
+  s13: { hoverLabel: '13 · PEDIR UMA CONVERSA', title: 'Pedir uma conversa' },
 };
 
 LOCALES.en.lpZ = {
   s01: { hoverLabel: '01 · OVERVIEW', title: 'Overview' },
   s02: { hoverLabel: '02 · CONCEPT', title: 'Concept' },
-  s03: { hoverLabel: '03 · STORY', title: 'Challenge, Process & Result' },
-  s04: { hoverLabel: '04 · IN PRACTICE 01', title: 'In Practice 01' },
-  s05: { hoverLabel: '05 · IN PRACTICE 02', title: 'In Practice 02' },
-  s06: { hoverLabel: '06 · IN PRACTICE 03', title: 'In Practice 03' },
-  s07: { hoverLabel: '07 · CASE 01', title: 'Case 01' },
-  s08: { hoverLabel: '08 · CASE 02', title: 'Case 02' },
-  s09: { hoverLabel: '09 · CASE 03', title: 'Case 03' },
-  s10: { hoverLabel: '10 · BRANDS', title: 'Brands & Partners' },
-  s11: { hoverLabel: '11 · METHOD 01', title: 'First Conversation' },
-  s12: { hoverLabel: '12 · METHOD 02', title: 'Immersion Session' },
-  s13: { hoverLabel: '13 · METHOD 03', title: 'Structured Delivery' },
-  s14: { hoverLabel: '14 · REQUEST A CALL', title: 'Request a Call' },
+  s03: { hoverLabel: '03 · IN PRACTICE 01', title: 'In Practice 01' },
+  s04: { hoverLabel: '04 · IN PRACTICE 02', title: 'In Practice 02' },
+  s05: { hoverLabel: '05 · IN PRACTICE 03', title: 'In Practice 03' },
+  s06: { hoverLabel: '06 · CASE 01', title: 'Case 01' },
+  s07: { hoverLabel: '07 · CASE 02', title: 'Case 02' },
+  s08: { hoverLabel: '08 · CASE 03', title: 'Case 03' },
+  s09: { hoverLabel: '09 · BRANDS', title: 'Brands & Partners' },
+  s10: { hoverLabel: '10 · METHOD 01', title: 'First Conversation' },
+  s11: { hoverLabel: '11 · METHOD 02', title: 'Immersion Session' },
+  s12: { hoverLabel: '12 · METHOD 03', title: 'Structured Delivery' },
+  s13: { hoverLabel: '13 · REQUEST A CALL', title: 'Request a Call' },
 };
 
 const LP_SCROLLBAR_CHAPTERS = [
   { index: 0, num: '01', id: 'lp-overview', i18nPrefix: 'lpZ.s01' },
   { index: 1, num: '02', id: 'lp-concept', i18nPrefix: 'lpZ.s02' },
-  { index: 2, num: '03', id: 'lp-story', i18nPrefix: 'lpZ.s03' },
-  { index: 3, num: '04', id: 'lp-app-1', i18nPrefix: 'lpZ.s04' },
-  { index: 4, num: '05', id: 'lp-app-2', i18nPrefix: 'lpZ.s05' },
-  { index: 5, num: '06', id: 'lp-app-3', i18nPrefix: 'lpZ.s06' },
-  { index: 6, num: '07', id: 'lp-case-1', i18nPrefix: 'lpZ.s07' },
-  { index: 7, num: '08', id: 'lp-case-2', i18nPrefix: 'lpZ.s08' },
-  { index: 8, num: '09', id: 'lp-case-3', i18nPrefix: 'lpZ.s09' },
-  { index: 9, num: '10', id: 'lp-clients', i18nPrefix: 'lpZ.s10' },
-  { index: 10, num: '11', id: 'lp-method-1', i18nPrefix: 'lpZ.s11' },
-  { index: 11, num: '12', id: 'lp-method-2', i18nPrefix: 'lpZ.s12' },
-  { index: 12, num: '13', id: 'lp-method-3', i18nPrefix: 'lpZ.s13' },
-  { index: 13, num: '14', id: 'lp-request-call', i18nPrefix: 'lpZ.s14' },
+  { index: 2, num: '03', id: 'lp-app-1', i18nPrefix: 'lpZ.s03' },
+  { index: 3, num: '04', id: 'lp-app-2', i18nPrefix: 'lpZ.s04' },
+  { index: 4, num: '05', id: 'lp-app-3', i18nPrefix: 'lpZ.s05' },
+  { index: 5, num: '06', id: 'lp-case-1', i18nPrefix: 'lpZ.s06' },
+  { index: 6, num: '07', id: 'lp-case-2', i18nPrefix: 'lpZ.s07' },
+  { index: 7, num: '08', id: 'lp-case-3', i18nPrefix: 'lpZ.s08' },
+  { index: 8, num: '09', id: 'lp-clients', i18nPrefix: 'lpZ.s09' },
+  { index: 9, num: '10', id: 'lp-method-1', i18nPrefix: 'lpZ.s10' },
+  { index: 10, num: '11', id: 'lp-method-2', i18nPrefix: 'lpZ.s11' },
+  { index: 11, num: '12', id: 'lp-method-3', i18nPrefix: 'lpZ.s12' },
+  { index: 12, num: '13', id: 'lp-request-call', i18nPrefix: 'lpZ.s13' },
 ];
 
-const DIAGRAM_STOP = 2;
-const APPS_START_STOP = 3;
-const APPS_COUNT = 3;
-const CASES_START_STOP = 6;
-const CLIENTS_STOP = 9;
-const METHOD_START_STOP = 10;
-const METHOD_COUNT = 3;
-const SHEET_STOP_INDEX = 13;
-const MAX_STOP_INDEX = 13;
+const APPS_START_STOP = 2;
+const CASES_START_STOP = 5;
+const CLIENTS_STOP = 8;
+const METHOD_START_STOP = 9;
+const SHEET_STOP_INDEX = 12;
+const MAX_STOP_INDEX = 12;
 
 function clamp01(v) {
   return Math.max(0, Math.min(1, v));
@@ -417,200 +411,44 @@ function injectSpatialLPStyles() {
       max-width: 24ch;
     }
 
-    /* Slide 03: Diagrama em Paralaxe com linhas finas (inspirado em Ana Couto) */
-    /* Slide 03: Interactive Storytelling Blueprint Diagram (Challenge -> Process -> Result) */
-    .lp-story-blueprint {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: clamp(22px, calc(2.4 * var(--u)), 38px);
-      padding: clamp(18px, calc(2 * var(--u)), 34px) 0 0;
+    /* Fullscreen Centered Focus Slides (Aplicações Individuais e Método) */
+    .lp-focus-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: #07080b;
+      pointer-events: none;
     }
 
-    .lp-story-track {
-      position: relative;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: clamp(14px, calc(2 * var(--u)), 32px);
-      align-items: stretch;
-      padding: 12px 0;
-    }
-
-    .lp-diagram-svg {
+    .lp-focus-bg__img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
+      object-fit: cover;
+      display: block;
+      opacity: 0.72;
+      transform: scale(1.06);
+      transition: opacity 0.85s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lp-slide-panel.is-revealed .lp-focus-bg__img {
+      opacity: 0.96;
+      transform: scale(1);
+    }
+
+    .lp-focus-bg__scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(6, 7, 10, 0.28) 0%, rgba(6, 7, 10, 0.52) 72%, rgba(6, 7, 10, 0.72) 100%);
       pointer-events: none;
-      overflow: visible;
     }
 
-    .lp-diagram-line {
-      fill: none;
-      stroke: rgba(243, 240, 234, 0.16);
-      stroke-width: 1;
-      vector-effect: non-scaling-stroke;
-    }
-
-    .lp-diagram-line--progress {
-      stroke: rgba(229, 169, 112, 0.72);
-      stroke-dasharray: 800;
-      stroke-dashoffset: 533;
-      transition: stroke-dashoffset 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .lp-diagram-crosshair {
-      stroke: rgba(229, 169, 112, 0.45);
-      stroke-width: 1;
-      vector-effect: non-scaling-stroke;
-    }
-
-    .lp-story-tab {
-      position: relative;
-      z-index: 2;
-      appearance: none;
-      background: rgba(11, 12, 16, 0.62);
-      border: 1px solid rgba(243, 240, 234, 0.14);
-      padding: clamp(14px, calc(1.3 * var(--u)), 22px) clamp(16px, calc(1.4 * var(--u)), 24px);
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
-      text-align: left;
-      cursor: pointer;
-      color: rgba(243, 240, 234, 0.72);
-      transition:
-        border-color 0.28s ease,
-        background-color 0.28s ease,
-        color 0.28s ease,
-        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .lp-story-tab:hover {
-      border-color: rgba(229, 169, 112, 0.48);
-      color: #ffffff;
-    }
-
-    .lp-story-tab.is-active {
-      border-color: var(--ds-accent-primary, #e5a970);
-      background: rgba(229, 169, 112, 0.08);
-      color: #ffffff;
-    }
-
-    .lp-story-tab__num {
-      font-family: var(--ds-font-mono);
-      font-size: 9.5px;
-      letter-spacing: 0.20em;
-      color: var(--ds-accent-primary, #e5a970);
-      text-transform: uppercase;
-    }
-
-    .lp-story-tab__label {
-      font-family: var(--ds-font-display);
-      font-size: clamp(17px, calc(1.15 * var(--u)), 24px);
-      line-height: 1.18;
-      font-weight: 400;
-    }
-
-    .lp-story-stage {
-      position: relative;
-      z-index: 2;
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
-      gap: clamp(22px, calc(3 * var(--u)), 56px);
-      align-items: start;
-      padding: clamp(22px, calc(2.2 * var(--u)), 38px) clamp(20px, calc(2.2 * var(--u)), 36px);
-      border: 1px solid rgba(243, 240, 234, 0.14);
-      background: rgba(10, 11, 15, 0.56);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      will-change: transform;
-    }
-
-    .lp-story-stage__main {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .lp-story-stage__kicker {
-      font-family: var(--ds-font-mono);
-      font-size: 10px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--ds-accent-primary, #e5a970);
-    }
-
-    .lp-story-stage__title {
-      margin: 0;
-      font-family: var(--ds-font-display);
-      font-weight: 400;
-      font-size: clamp(22px, calc(1.75 * var(--u)), 38px);
-      line-height: 1.12;
-      color: #f3f0ea;
-      max-width: 28ch;
-      text-wrap: balance;
-    }
-
-    .lp-story-stage__desc {
-      margin: 0;
-      font-family: var(--ds-font-sans);
-      font-size: clamp(14px, calc(0.86 * var(--u)), 18px);
-      line-height: 1.56;
-      color: rgba(243, 240, 234, 0.82);
-      max-width: 56ch;
-    }
-
-    .lp-story-stage__punchline {
-      margin: 6px 0 0;
-      padding-top: 12px;
-      border-top: 1px solid rgba(229, 169, 112, 0.28);
-      font-family: var(--ds-font-display);
-      font-size: clamp(16px, calc(1.05 * var(--u)), 22px);
-      line-height: 1.3;
-      color: var(--ds-accent-primary, #e5a970);
-    }
-
-    .lp-story-stage__side {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 18px;
-      padding-top: 4px;
-    }
-
-    .lp-story-nodes {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .lp-story-node {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      border-left: 1.5px solid rgba(229, 169, 112, 0.52);
-      background: rgba(255, 255, 255, 0.025);
-      font-family: var(--ds-font-sans);
-      font-size: clamp(13px, calc(0.78 * var(--u)), 16.5px);
-      color: #f3f0ea;
-    }
-
-    .lp-story-node::before {
-      content: '+';
-      font-family: var(--ds-font-mono);
-      font-size: 11px;
-      color: var(--ds-accent-primary, #e5a970);
-    }
-
-    /* Fullscreen Centered Focus Slides (Aplicações Individuais 04-06 e Método 11-13) */
     .lp-focus-wrap {
       position: relative;
+      z-index: 2;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -665,6 +503,32 @@ function injectSpatialLPStyles() {
       transition: opacity 0.68s ease 0.08s, transform 0.80s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
     }
 
+    .lp-focus-deliverables {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 10px;
+      margin-top: 6px;
+      max-width: 64ch;
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+      transition: opacity 0.68s ease 0.14s, transform 0.76s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
+    }
+
+    .lp-focus-chip {
+      font-family: var(--ds-font-mono);
+      font-size: clamp(9.5px, calc(0.54 * var(--u)), 11px);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.92);
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 169, 112, 0.38);
+      background: rgba(9, 10, 14, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
     .lp-focus-actions {
       margin-top: 8px;
       opacity: 0;
@@ -674,20 +538,21 @@ function injectSpatialLPStyles() {
 
     .lp-slide-panel.is-revealed .lp-focus-title,
     .lp-slide-panel.is-revealed .lp-focus-desc,
+    .lp-slide-panel.is-revealed .lp-focus-deliverables,
     .lp-slide-panel.is-revealed .lp-focus-actions {
       opacity: 1;
       transform: none;
     }
 
-    /* Slides 07-09: Cases idênticos ao Portfolio /work em profundidade Z */
+    /* Slides 06-08: Túnel óptico idêntico ao Portfolio /work */
     .lp-cases-stage {
       position: fixed;
       inset: 0;
       z-index: 8;
+      background: #090c12;
       pointer-events: none;
       opacity: 0;
-      perspective: 1200px;
-      perspective-origin: 50% 50%;
+      overflow: hidden;
       will-change: opacity;
     }
 
@@ -695,42 +560,125 @@ function injectSpatialLPStyles() {
       pointer-events: auto;
     }
 
-    .lp-cases-hud {
-      position: fixed;
-      top: clamp(72px, 7.6svh, 110px);
-      left: var(--ds-page-margin-x, calc(4 * var(--u)));
-      right: calc(8 * var(--u));
-      z-index: 12;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 20px;
+    .lp-cases-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      background: #090c12;
       pointer-events: none;
     }
 
-    .lp-cases-hud-title {
-      margin: 0;
-      font-family: var(--ds-font-display);
-      font-weight: 400;
-      font-size: clamp(22px, calc(1.55 * var(--u)), 34px);
-      line-height: 1.08;
-      color: #f3f0ea;
+    .lp-cases-bg video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: scale(1.04);
+      filter: blur(12px) brightness(0.68);
     }
 
-    .lp-cases-counter {
+    .lp-cases-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at 68% 48%,
+        rgba(8, 10, 15, 0.14) 0%,
+        rgba(8, 10, 15, 0.54) 65%,
+        rgba(8, 10, 15, 0.78) 100%
+      );
+    }
+
+    .lp-cases-subbar {
+      position: fixed;
+      top: clamp(68px, calc(5.2 * var(--u)), 96px);
+      left: var(--ds-page-margin-x, calc(4 * var(--u)));
+      right: calc(8 * var(--u));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .lp-cases-subbar__eyebrow {
       font-family: var(--ds-font-mono);
-      font-size: 11px;
-      letter-spacing: 0.2em;
-      color: var(--ds-accent-primary, #e5a970);
+      font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.68);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lp-gallery-hud {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--ds-font-mono);
+      font-size: clamp(8.5px, calc(0.48 * var(--u)), 10px);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.88);
+      pointer-events: none;
+    }
+
+    .lp-story-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(16, 20, 28, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: inherit;
+      font: inherit;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .lp-cases-stage.is-interactive .lp-story-btn {
+      pointer-events: auto;
+    }
+
+    .lp-story-btn:hover {
+      background: #f3f0ea;
+      border-color: #f3f0ea;
+      color: #0b0d12;
+    }
+
+    .lp-gallery-caption {
+      opacity: 0.72;
+      font-size: clamp(8px, calc(0.45 * var(--u)), 9.5px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 52ch;
+    }
+
+    .lp-gallery-counter {
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(16, 20, 28, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       white-space: nowrap;
     }
 
     .lp-cases-deck {
-      position: fixed;
+      position: absolute;
       inset: 0;
-      z-index: 4;
-      perspective: 1200px;
-      transform-style: preserve-3d;
+      z-index: 30;
+      overflow: hidden;
       pointer-events: none;
     }
 
@@ -739,14 +687,14 @@ function injectSpatialLPStyles() {
       inset: 0;
       width: 100%;
       height: 100%;
+      transform-origin: 50% 50%;
       overflow: hidden;
-      border-radius: 0;
       background: #0a0c11;
       visibility: hidden;
       opacity: 0;
-      transform-origin: center center;
+      backface-visibility: hidden;
       cursor: pointer;
-      will-change: transform, opacity;
+      will-change: transform, opacity, border-radius;
     }
 
     .lp-zcase-media {
@@ -756,70 +704,28 @@ function injectSpatialLPStyles() {
       height: 100%;
       object-fit: cover;
       display: block;
+      backface-visibility: hidden;
     }
 
     .lp-zcase-dim {
+      z-index: 1;
       position: absolute;
       inset: 0;
       background: #06070a;
       opacity: 0;
       pointer-events: none;
+      will-change: opacity;
     }
 
     .lp-zcase-border {
+      z-index: 2;
       position: absolute;
       inset: 0;
       border-radius: inherit;
       border: 1px solid rgba(255, 255, 255, 0.22);
       pointer-events: none;
-    }
-
-    .lp-cases-caption {
-      position: fixed;
-      left: var(--ds-page-margin-x, calc(4 * var(--u)));
-      right: calc(8 * var(--u));
-      bottom: clamp(46px, 6.4svh, 82px);
-      z-index: 12;
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: clamp(16px, 3vw, 48px);
-      pointer-events: auto;
-    }
-
-    .lp-cases-caption__meta {
-      display: block;
-      font-family: var(--ds-font-mono);
-      font-size: 9.5px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--ds-accent-primary, #e5a970);
-      margin-bottom: 4px;
-    }
-
-    .lp-cases-caption__title {
-      margin: 0;
-      font-family: var(--ds-font-display);
-      font-weight: 400;
-      font-size: clamp(22px, calc(1.75 * var(--u)), 36px);
-      line-height: 1.08;
-      color: #ffffff;
-    }
-
-    .lp-cases-caption__brief {
-      margin: 4px 0 0;
-      max-width: 58ch;
-      font-family: var(--ds-font-sans);
-      font-size: clamp(12.5px, calc(0.76 * var(--u)), 15.5px);
-      line-height: 1.44;
-      color: rgba(243, 240, 234, 0.78);
-    }
-
-    .lp-cases-caption__actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
+      opacity: 0;
+      will-change: opacity;
     }
 
     /* Slide 08: Clientes em tela cheia no padrão do /about */
@@ -1006,22 +912,16 @@ function injectSpatialLPStyles() {
         width: calc(100% - 44px);
         max-width: calc(100% - 44px);
       }
-      .lp-story-track,
-      .lp-story-stage,
       .lp-other-grid {
         grid-template-columns: 1fr;
-      }
-      .lp-diagram-svg {
-        display: none;
       }
       .lp-slide-panel {
         justify-content: flex-start;
         overflow-y: auto;
       }
-      .lp-cases-caption {
-        flex-direction: column;
-        align-items: flex-start;
-        bottom: 42px;
+      .lp-gallery-caption,
+      .lp-cases-subbar__eyebrow {
+        display: none;
       }
     }
   `;
@@ -1092,7 +992,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
   let rafId = null;
   let domRefs = null;
   let enterDone = hasRestoredStop || reducedMotion.matches;
-  let storyStepIdx = 0;
 
   const slingshotEase = (x) => {
     const c1 = 1.05;
@@ -1104,7 +1003,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     const lang = getLang(i18n);
     const pt = lang === 'pt-BR';
     const copy = pageSpec[lang];
-    const sd = copy.storyDiagram;
     const curatedCases = resolveCuratedCases(pageSpec.cases);
 
     canonical.href = 'https://www.ojo-studio.com' + (pt ? '/pt' : '') + canonicalRoute;
@@ -1125,14 +1023,24 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           const stopNum = APPS_START_STOP + i;
           const labelNum = String(stopNum + 1).padStart(2, '0');
           const totalApps = String(copy.applications.length).padStart(2, '0');
+          const deliverablesHtml = Array.isArray(c.deliverables) && c.deliverables.length
+            ? `<div class="lp-focus-deliverables">${c.deliverables
+                .map((d) => `<span class="lp-focus-chip">${d}</span>`)
+                .join('')}</div>`
+            : '';
+          const bgHtml = c.bgImage
+            ? `<div class="lp-focus-bg" aria-hidden="true"><img class="lp-focus-bg__img" src="${c.bgImage}" alt="" decoding="async"><div class="lp-focus-bg__scrim"></div></div>`
+            : '';
           return `
             <section class="lp-slide-panel lp-slide--focus" data-app-slide="${i}" data-stop="${stopNum}">
-              <div class="lp-slide-inner">
+              ${bgHtml}
+              <div class="lp-slide-inner" style="position:relative;z-index:2;">
                 <div class="lp-focus-wrap">
                   <span class="lp-focus-index">${labelNum} · ${pt ? 'NA PRÁTICA' : 'IN PRACTICE'} — ${c.num} / ${totalApps}</span>
                   <p class="lp-focus-context">${copy.applicationsHeadline}</p>
                   <h2 class="lp-focus-title">${c.title}</h2>
                   <p class="lp-focus-desc">${c.desc}</p>
+                  ${deliverablesHtml}
                 </div>
               </div>
             </section>
@@ -1144,12 +1052,12 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     const caseCardsHtml = curatedCases
       .map(
         ({ project, videoSrc, posterSrc }, idx) => `
-          <article class="lp-zcase-card" data-zcase-idx="${idx}" data-case-slug="${project.slug}">
+          <article class="lp-zcase-card" data-zcase-idx="${idx}" data-case-slug="${project.slug}" ${posterSrc ? `data-poster-src="${posterSrc}"` : ''}>
             ${
               videoSrc
                 ? `<video class="lp-zcase-media" data-video-src="${videoSrc}" ${posterSrc ? `poster="${posterSrc}"` : ''} muted loop playsinline preload="none"></video>`
                 : posterSrc
-                ? `<img class="lp-zcase-media" src="${posterSrc}" alt="${i18n.resolve(project.title)}" loading="lazy" decoding="async">`
+                ? `<img class="lp-zcase-media" src="${posterSrc}" alt="${i18n.resolve(project.title)}" loading="eager" decoding="async">`
                 : ''
             }
             <div class="lp-zcase-dim" aria-hidden="true"></div>
@@ -1162,9 +1070,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     const caseCaptionMeta = curatedCases.map(({ project }) => ({
       slug: project.slug,
       href: router.resolveHref('/work/' + project.slug),
-      meta: `${project.client || ''} · ${project.year || ''} · ${i18n.resolve(project.scope)}`,
-      title: i18n.resolve(project.title),
-      brief: i18n.resolve(project.selectorBrief),
+      line: `${project.client || ''}${project.year ? ` · ${project.year}` : ''} — ${i18n.resolve(project.title)}`,
     }));
 
     const methodContext = pt
@@ -1249,15 +1155,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       )
       .join('');
 
-    const activeStoryStep = sd.steps[storyStepIdx] || sd.steps[0];
-    const nextStoryIdx = (storyStepIdx + 1) % sd.steps.length;
-    const nextStoryBtnLabel =
-      nextStoryIdx === 0
-        ? pt
-          ? 'Recomeçar narrativa ↺'
-          : 'Restart story ↺'
-        : `${pt ? 'Próximo passo' : 'Next step'}: ${sd.steps[nextStoryIdx].tag} →`;
-
     root.innerHTML = `
       <div class="lp-opening-layer">
         <div class="lp-opening-awards-slot">${laurelsHtml}</div>
@@ -1290,79 +1187,35 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </article>
       </div>
 
-      <section class="lp-slide-panel lp-slide--diagram" data-stop="${DIAGRAM_STOP}">
-        <div class="lp-slide-inner">
-          <header class="lp-slide-header">
-            <span class="lp-slide-kicker">03 · ${sd.kicker}</span>
-            <h2 class="lp-slide-title">${sd.headline}</h2>
-          </header>
-          <div class="lp-story-blueprint">
-            <div class="lp-story-track">
-              <svg class="lp-diagram-svg" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
-                <line class="lp-diagram-line" x1="200" y1="60" x2="1000" y2="60" />
-                <line id="lpDiagramProgressLine" class="lp-diagram-line lp-diagram-line--progress" x1="200" y1="60" x2="1000" y2="60" />
-                <line class="lp-diagram-crosshair" x1="200" y1="48" x2="200" y2="72" />
-                <line class="lp-diagram-crosshair" x1="600" y1="48" x2="600" y2="72" />
-                <line class="lp-diagram-crosshair" x1="1000" y1="48" x2="1000" y2="72" />
-              </svg>
-              ${sd.steps
-                .map(
-                  (st, sIdx) => `
-                  <button type="button" class="lp-story-tab ${sIdx === storyStepIdx ? 'is-active' : ''}" data-story-step="${sIdx}">
-                    <span class="lp-story-tab__num">${st.num} · ${st.tag}</span>
-                    <span class="lp-story-tab__label">${st.tag}</span>
-                  </button>
-                `
-                )
-                .join('')}
-            </div>
-
-            <div class="lp-story-stage" data-parallax="0.65">
-              <div class="lp-story-stage__main">
-                <span class="lp-story-stage__kicker" id="lpStoryStageKicker">${activeStoryStep.num} · ${activeStoryStep.tag}</span>
-                <h3 class="lp-story-stage__title" id="lpStoryStageTitle">${activeStoryStep.title}</h3>
-                <p class="lp-story-stage__desc" id="lpStoryStageDesc">${activeStoryStep.desc}</p>
-                <p class="lp-story-stage__punchline" id="lpStoryStagePunch" ${activeStoryStep.punchline ? '' : 'hidden'}>${activeStoryStep.punchline || ''}</p>
-              </div>
-              <div class="lp-story-stage__side">
-                <ul class="lp-story-nodes" id="lpStoryNodes">
-                  ${activeStoryStep.nodes.map((n) => `<li class="lp-story-node">${n}</li>`).join('')}
-                </ul>
-                <button type="button" class="ds-btn-pill" id="lpStoryNextBtn">${nextStoryBtnLabel}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       ${appSlidesHtml}
 
       <section class="lp-cases-stage" aria-label="${copy.proofHeadline}">
-        <div class="lp-cases-hud">
-          <div>
-            <span class="lp-slide-kicker">07–09 · ${pt ? 'CASES EM DESTAQUE' : 'SELECTED PROOF'}</span>
-            <h2 class="lp-cases-hud-title">${copy.proofHeadline}</h2>
-          </div>
-          <span class="lp-cases-counter" id="lpCaseCounter">01 / ${String(curatedCases.length).padStart(2, '0')}</span>
+        <div class="lp-cases-bg" aria-hidden="true">
+          <video
+            class="lp-cases-bg__video"
+            src="./assets/videos/${pageSpec.videoFile || 'BG-About_Video.webm'}"
+            muted
+            loop
+            playsinline
+            preload="auto"
+          ></video>
         </div>
-        <div class="lp-cases-deck">${caseCardsHtml}</div>
-        <div class="lp-cases-caption" id="lpCaseCaption">
-          <div>
-            <span class="lp-cases-caption__meta" id="lpCaseMeta">${caseCaptionMeta[0]?.meta || ''}</span>
-            <h3 class="lp-cases-caption__title" id="lpCaseTitle">${caseCaptionMeta[0]?.title || ''}</h3>
-            <p class="lp-cases-caption__brief" id="lpCaseBrief">${caseCaptionMeta[0]?.brief || ''}</p>
-          </div>
-          <div class="lp-cases-caption__actions">
-            <a href="${caseCaptionMeta[0]?.href || '#'}" class="ds-btn-pill" id="lpCaseActiveLink">${creditsLabel}</a>
-            <button type="button" class="ds-btn-pill" data-jump-stop="${SHEET_STOP_INDEX}">${meetingLabel}</button>
+        <div class="lp-cases-subbar">
+          <span class="lp-cases-subbar__eyebrow">06–08 · ${copy.proofHeadline}</span>
+          <div class="lp-gallery-hud">
+            <a href="${caseCaptionMeta[0]?.href || '#'}" class="lp-story-btn" id="lpCaseActiveLink">${creditsLabel}</a>
+            <button type="button" class="lp-story-btn" data-jump-stop="${SHEET_STOP_INDEX}">${meetingLabel}</button>
+            <span class="lp-gallery-caption" id="lpCaseCaptionText">${caseCaptionMeta[0]?.line || ''}</span>
+            <span class="lp-gallery-counter" id="lpCaseCounter">01 / ${String(curatedCases.length).padStart(2, '0')}</span>
           </div>
         </div>
+        <div class="lp-cases-deck" id="lpCasesDeck">${caseCardsHtml}</div>
       </section>
 
       <section class="lp-slide-panel lp-slide--clients" data-stop="${CLIENTS_STOP}">
         <div class="lp-slide-inner">
           <header class="lp-slide-header">
-            <span class="lp-slide-kicker">10 · ${pt ? 'MARCAS & PARCEIROS SELECIONADOS' : 'SELECTED BRANDS & PARTNERS'}</span>
+            <span class="lp-slide-kicker">09 · ${pt ? 'MARCAS & PARCEIROS SELECIONADOS' : 'SELECTED BRANDS & PARTNERS'}</span>
             <h2 class="lp-slide-title">${pt ? 'Empresas que confiam nas nossas entregas.' : 'Brands and partners we work with.'}</h2>
           </header>
           <ul class="studio-logos will-reveal">
@@ -1388,7 +1241,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         <div class="inst-page inst-page--about lp-sheet-page">
           <div class="lp-sheet-topbar">
             <button type="button" class="ds-btn-pill" id="lpBackToSlides">↑ ${pt ? 'Voltar à apresentação' : 'Back to presentation'}</button>
-            <span class="ds-body-mono" style="font-size:10px;opacity:0.62;">14 · ${pt ? 'PEDIR UMA CONVERSA' : 'REQUEST A CALL'}</span>
+            <span class="ds-body-mono" style="font-size:10px;opacity:0.62;">13 · ${pt ? 'PEDIR UMA CONVERSA' : 'REQUEST A CALL'}</span>
           </div>
 
           <section class="inst-grid-2col inst-contact-layout" id="lpBriefingSection">
@@ -1449,32 +1302,46 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       videoFrameEl: root.querySelector('.lp-video-card__frame'),
       h1El: root.querySelector('.lp-video-card__headline--primary'),
       secEl: root.querySelector('.lp-video-card__secondary'),
-      diagramPanelEl: root.querySelector('.lp-slide--diagram'),
-      storyStageEl: root.querySelector('.lp-story-stage'),
-      diagramProgressEl: root.querySelector('#lpDiagramProgressLine'),
-      storyTabs: [...root.querySelectorAll('.lp-story-tab[data-story-step]')],
-      storyStageKickerEl: root.querySelector('#lpStoryStageKicker'),
-      storyStageTitleEl: root.querySelector('#lpStoryStageTitle'),
-      storyStageDescEl: root.querySelector('#lpStoryStageDesc'),
-      storyStagePunchEl: root.querySelector('#lpStoryStagePunch'),
-      storyNodesEl: root.querySelector('#lpStoryNodes'),
-      storyNextBtn: root.querySelector('#lpStoryNextBtn'),
       appPanels: [...root.querySelectorAll('[data-app-slide]')],
       methodPanels: [...root.querySelectorAll('[data-method-slide]')],
       casesStageEl: root.querySelector('.lp-cases-stage'),
+      casesBgVideoEl: root.querySelector('.lp-cases-bg__video'),
+      casesDeckEl: root.querySelector('#lpCasesDeck'),
       caseCounterEl: root.querySelector('#lpCaseCounter'),
-      caseMetaEl: root.querySelector('#lpCaseMeta'),
-      caseTitleEl: root.querySelector('#lpCaseTitle'),
-      caseBriefEl: root.querySelector('#lpCaseBrief'),
+      caseCaptionTextEl: root.querySelector('#lpCaseCaptionText'),
       caseActiveLinkEl: root.querySelector('#lpCaseActiveLink'),
       caseCaptionMeta,
-      caseCards: [...root.querySelectorAll('.lp-zcase-card')].map((el) => ({
-        wrap: el,
-        slug: el.dataset.caseSlug,
-        video: el.querySelector('video.lp-zcase-media'),
-        dim: el.querySelector('.lp-zcase-dim'),
-        border: el.querySelector('.lp-zcase-border'),
-      })),
+      caseCards: [...root.querySelectorAll('.lp-zcase-card')].map((el) => {
+        const video = el.querySelector('video.lp-zcase-media');
+        const posterSrc = el.dataset.posterSrc || '';
+        const card = {
+          wrap: el,
+          slug: el.dataset.caseSlug,
+          video,
+          dim: el.querySelector('.lp-zcase-dim'),
+          border: el.querySelector('.lp-zcase-border'),
+          ensureLoaded() {
+            if (!card.video || card.video.getAttribute('src')) return;
+            const src = card.video.dataset.videoSrc;
+            if (!src) return;
+            card.video.preload = 'auto';
+            card.video.src = src;
+          },
+        };
+        if (video) {
+          video.addEventListener('error', () => {
+            if (destroyed || !posterSrc || !video.parentNode) return;
+            const fallbackImg = document.createElement('img');
+            fallbackImg.className = 'lp-zcase-media';
+            fallbackImg.src = posterSrc;
+            fallbackImg.alt = card.slug || '';
+            fallbackImg.decoding = 'async';
+            video.replaceWith(fallbackImg);
+            card.video = null;
+          });
+        }
+        return card;
+      }),
       clientsPanelEl: root.querySelector('.lp-slide--clients'),
       clientsLogosEl: root.querySelector('.lp-slide--clients .studio-logos'),
       scrollbarHostEl: root.querySelector('.lp-scrollbar-layer'),
@@ -1482,57 +1349,13 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       sheetOverlayEl: root.querySelector('.lp-sheet-overlay'),
     };
 
-    function applyStoryStep(idx) {
-      const total = sd.steps.length;
-      storyStepIdx = ((idx % total) + total) % total;
-      const step = sd.steps[storyStepIdx];
-      const nextIdx = (storyStepIdx + 1) % total;
-
-      refs.storyTabs.forEach((tab, tIdx) => {
-        tab.classList.toggle('is-active', tIdx === storyStepIdx);
-      });
-      if (refs.diagramProgressEl) {
-        const dashMap = [533, 266, 0];
-        refs.diagramProgressEl.style.strokeDashoffset = String(dashMap[storyStepIdx] ?? 0);
-      }
-      if (refs.storyStageKickerEl) refs.storyStageKickerEl.textContent = `${step.num} · ${step.tag}`;
-      if (refs.storyStageTitleEl) refs.storyStageTitleEl.textContent = step.title;
-      if (refs.storyStageDescEl) refs.storyStageDescEl.textContent = step.desc;
-      if (refs.storyStagePunchEl) {
-        if (step.punchline) {
-          refs.storyStagePunchEl.textContent = step.punchline;
-          refs.storyStagePunchEl.hidden = false;
-        } else {
-          refs.storyStagePunchEl.textContent = '';
-          refs.storyStagePunchEl.hidden = true;
-        }
-      }
-      if (refs.storyNodesEl) {
-        refs.storyNodesEl.innerHTML = step.nodes.map((n) => `<li class="lp-story-node">${n}</li>`).join('');
-      }
-      if (refs.storyNextBtn) {
-        refs.storyNextBtn.textContent =
-          nextIdx === 0
-            ? pt
-              ? 'Recomeçar narrativa ↺'
-              : 'Restart story ↺'
-            : `${pt ? 'Próximo passo' : 'Next step'}: ${sd.steps[nextIdx].tag} →`;
+    // Preload initial case video when returning or approaching case section
+    if (initialStop >= CASES_START_STOP - 1) {
+      const localIdx = clamp(initialStop - CASES_START_STOP, 0, Math.max(0, refs.caseCards.length - 1));
+      for (let k = Math.max(0, localIdx - 1); k <= Math.min(refs.caseCards.length - 1, localIdx + 1); k++) {
+        refs.caseCards[k]?.ensureLoaded();
       }
     }
-
-    refs.storyTabs.forEach((tab) => {
-      tab.addEventListener('pointerenter', () => playSliderHoverSound());
-      tab.addEventListener('click', () => {
-        playSliderClickSound();
-        applyStoryStep(Number(tab.dataset.storyStep) || 0);
-      });
-    });
-
-    refs.storyNextBtn?.addEventListener('pointerenter', () => playSliderHoverSound());
-    refs.storyNextBtn?.addEventListener('click', () => {
-      playSliderClickSound();
-      applyStoryStep(storyStepIdx + 1);
-    });
 
     function navigateToCaseFromLp(slug) {
       if (!slug) return;
@@ -1928,15 +1751,14 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       videoFrameEl,
       h1El,
       secEl,
-      diagramPanelEl,
-      storyStageEl,
+      diagramPanelEl: _unusedDiagram,
       appPanels,
       methodPanels,
       casesStageEl,
+      casesBgVideoEl,
+      casesDeckEl,
       caseCounterEl,
-      caseMetaEl,
-      caseTitleEl,
-      caseBriefEl,
+      caseCaptionTextEl,
       caseActiveLinkEl,
       caseCaptionMeta,
       caseCards,
@@ -1975,18 +1797,18 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     const u = vw / 80;
     const isNarrow = vw <= 960;
     const widthStart = isNarrow ? vw - 24 : 72 * u;
-    const widthEnd = isNarrow ? vw - 16 : 78 * u;
+    const widthEnd = vw;
     const cardW = widthStart + (widthEnd - widthStart) * expandP;
 
     const heightCollapsed = Math.max(320, vh * 0.58);
-    const heightExpanded = Math.max(360, vh - Math.max(72, Math.min(120, 4.2 * u)));
+    const heightExpanded = vh;
     const cardH = heightCollapsed + (heightExpanded - heightCollapsed) * expandP;
 
     const minClearTop = introEl.offsetTop + introEl.offsetHeight + 22 - (vh - cardH);
     const restingPx = Math.max(0.42 * cardH - 3 * u, minClearTop);
     const entryPx = restingPx + (1 - enterT) * (cardH * 0.72);
     const cardYPx = entryPx * (1 - expandP) - exitP * (cardH * 1.12);
-    const radius = 12 - 6 * expandP;
+    const radius = 12 * (1 - expandP);
 
     videoCardEl.style.width = `${cardW.toFixed(1)}px`;
     videoCardEl.style.height = `${cardH.toFixed(1)}px`;
@@ -2010,19 +1832,12 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     secEl.classList.toggle('is-interactive', secInteractive);
     secEl.inert = !secInteractive;
 
-    // 2. Slide 03: Storytelling Interactive Diagram
-    renderPanelVisibility(diagramPanelEl, DIAGRAM_STOP, pos);
-    if (!reducedMotion.matches && storyStageEl && Math.abs(pos - DIAGRAM_STOP) < 0.85) {
-      const depth = Number(storyStageEl.dataset.parallax || 0.65);
-      storyStageEl.style.transform = `translate3d(${(-pointer.x * 8 * depth).toFixed(1)}px, ${(pointer.y * 5 * depth).toFixed(1)}px, 0)`;
-    }
-
-    // 3. Slides 04-06: Aplicações individuais (um foco por slide)
+    // 2. Slides 03-05: Aplicações individuais (um foco por slide)
     appPanels.forEach((panel, i) => {
       renderPanelVisibility(panel, APPS_START_STOP + i, pos);
     });
 
-    // 4. Slides 07-09: Portfolio Z-depth Case Cards (idêntico ao /work)
+    // 3. Slides 06-08: Túnel óptico idêntico ao Portfolio /work
     const casesFadeIn = smoothstep(CASES_START_STOP - 0.85, CASES_START_STOP - 0.15, pos);
     const casesFadeOut = 1 - smoothstep(CLIENTS_STOP - 0.85, CLIENTS_STOP - 0.15, pos);
     const casesAlpha = casesFadeIn * casesFadeOut;
@@ -2031,48 +1846,62 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     casesStageEl.classList.toggle('is-interactive', casesActive);
     casesStageEl.inert = !casesActive;
 
+    if (casesBgVideoEl) {
+      if (casesAlpha > 0.05 && casesBgVideoEl.paused && !reducedMotion.matches) {
+        casesBgVideoEl.play().catch(() => {});
+      } else if (casesAlpha <= 0.05 && !casesBgVideoEl.paused) {
+        casesBgVideoEl.pause();
+      }
+    }
+
     const activeCaseLocal = clamp(Math.round(navState.anchor - CASES_START_STOP), 0, Math.max(0, caseCards.length - 1));
     if (caseCounterEl && caseCards.length) {
       caseCounterEl.textContent = `${String(activeCaseLocal + 1).padStart(2, '0')} / ${String(caseCards.length).padStart(2, '0')}`;
     }
     const activeCaption = caseCaptionMeta[activeCaseLocal];
     if (activeCaption) {
-      if (caseMetaEl && caseMetaEl.textContent !== activeCaption.meta) caseMetaEl.textContent = activeCaption.meta;
-      if (caseTitleEl && caseTitleEl.textContent !== activeCaption.title) caseTitleEl.textContent = activeCaption.title;
-      if (caseBriefEl && caseBriefEl.textContent !== activeCaption.brief) caseBriefEl.textContent = activeCaption.brief;
+      if (caseCaptionTextEl && caseCaptionTextEl.textContent !== activeCaption.line) {
+        caseCaptionTextEl.textContent = activeCaption.line;
+      }
       if (caseActiveLinkEl && caseActiveLinkEl.getAttribute('href') !== activeCaption.href) {
         caseActiveLinkEl.setAttribute('href', activeCaption.href);
       }
     }
 
     const g = pos - CASES_START_STOP + 1;
-    const frameScale = vw <= 760 ? 0.84 : 0.65;
+    if (casesDeckEl) {
+      casesDeckEl.style.backgroundColor = `rgba(6,7,10,${(0.64 * clamp01(g)).toFixed(3)})`;
+    }
+
+    if (pos >= CASES_START_STOP - 1.5 && pos <= CLIENTS_STOP) {
+      for (let k = Math.max(0, activeCaseLocal - 1); k <= Math.min(caseCards.length - 1, activeCaseLocal + 1); k++) {
+        caseCards[k]?.ensureLoaded();
+      }
+    }
+
+    const FRAME_SCALE = vw <= 760 ? 0.84 : 0.65;
     caseCards.forEach((item, i) => {
       const phase = g - i;
-      if (phase <= 0.01 || phase >= 2.95 || casesAlpha <= 0.01) {
+      if (phase <= 0 || phase >= 3 || casesAlpha <= 0.01) {
         item.wrap.style.visibility = 'hidden';
         item.wrap.style.opacity = '0';
         if (item.video && !item.video.paused) item.video.pause();
         return;
       }
 
-      if (item.video && item.video.dataset.videoSrc && !item.video.getAttribute('src')) {
-        item.video.src = item.video.dataset.videoSrc;
-        item.video.preload = 'auto';
-      }
+      item.ensureLoaded();
 
       const enter = clamp01(phase);
       const back = clamp01(phase - 1);
       const fade = clamp01(phase - 2);
       const depth = -840 * (1 - enter) - 380 * back - 140 * fade;
-      const scale = frameScale + (1.38 - frameScale) * back + 0.18 * fade;
-      const alpha = enter * (1 - fade);
+      const scale = FRAME_SCALE + (1.38 - FRAME_SCALE) * back + 0.18 * fade;
 
       item.wrap.style.visibility = 'visible';
-      item.wrap.style.opacity = alpha.toFixed(3);
-      item.wrap.style.zIndex = String(10 - i);
-      item.wrap.style.transform = `perspective(1200px) translate3d(${(-pointer.x * 12 * (1 - back)).toFixed(1)}px, ${(pointer.y * 8 * (1 - back)).toFixed(1)}px, ${depth.toFixed(1)}px) scale(${scale.toFixed(4)})`;
-      item.wrap.style.borderRadius = `${(8 * (1 - back)).toFixed(2)}px`;
+      item.wrap.style.opacity = (enter * (1 - fade)).toFixed(3);
+      item.wrap.style.zIndex = String(10 + i);
+      item.wrap.style.transform = `perspective(1200px) translateZ(${depth.toFixed(1)}px) scale(${scale.toFixed(4)})`;
+      item.wrap.style.borderRadius = `${(8 * (1 - back)).toFixed(1)}px`;
       item.wrap.style.pointerEvents = back < 0.35 && enter > 0.65 && casesActive ? 'auto' : 'none';
       if (item.dim) item.dim.style.opacity = (0.64 * back + 0.2 * fade).toFixed(3);
       if (item.border) item.border.style.opacity = (1 - back).toFixed(3);
@@ -2086,18 +1915,18 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       }
     });
 
-    // 5. Slide 10: Clientes em tela cheia estilo About
+    // 4. Slide 09: Clientes em tela cheia estilo About
     renderPanelVisibility(clientsPanelEl, CLIENTS_STOP, pos);
     if (clientsLogosEl) {
       clientsLogosEl.classList.toggle('is-revealed', Math.abs(pos - CLIENTS_STOP) < 0.55);
     }
 
-    // 6. Slides 11-13: Método individualizado (sem formulário ainda)
+    // 5. Slides 10-12: Método individualizado (sem formulário ainda)
     methodPanels.forEach((panel, i) => {
       renderPanelVisibility(panel, METHOD_START_STOP + i, pos);
     });
 
-    // 7. Cue inferior + Sheet final Request a Call (Stop 13 / Slide 14)
+    // 6. Cue inferior + Sheet final Request a Call (Stop 12 / Slide 13)
     scrollCueEl.style.opacity = pos < 0.15 ? '1' : '0';
 
     const sheetProgress = clamp01(pos - (SHEET_STOP_INDEX - 1));

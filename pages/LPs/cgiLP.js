@@ -17,50 +17,28 @@ export const CGI_LP_DATA = {
     "cardCall": "Cada quadro pensado para\ndar força ao produto.",
     "cardHeadline2": "Um filme. Uma campanha inteira.",
     "cardSub": "Planejamos os cortes, formatos e imagens de cada canal antes de produzir a primeira cena.",
-    "storyDiagram": {
-      "kicker": "DO DESAFIO AO RESULTADO",
-      "headline": "Como revelamos o valor invisível de cada produto em segundos.",
-      "steps": [
-        {
-          "num": "01",
-          "tag": "O DESAFIO",
-          "title": "Mostrar engenharia interna — ou lançar antes mesmo do protótipo.",
-          "desc": "Câmeras tradicionais não enxergam por dentro do produto e não capturam diferenciais técnicos sem perder impacto visual ou agilidade.",
-          "nodes": ["Produto Pré-Série", "Benefício Invisível", "Canais Desalinhados"]
-        },
-        {
-          "num": "02",
-          "tag": "O PROCESSO",
-          "title": "Um filme principal planejado desde o início para toda a campanha.",
-          "desc": "Transformamos desenhos, CAD e referências em direção visual autoral, abrindo mecanismos, simulando uso e derivando cortes para cada canal.",
-          "nodes": ["Revelação Interna", "Direção Cinematográfica", "Pacote Multi-Canal"]
-        },
-        {
-          "num": "03",
-          "tag": "O RESULTADO",
-          "title": "Lançamento global coeso do palco do evento às vendas diárias.",
-          "desc": "Diferenciais ficam evidentes nos primeiros 3 segundos e sua equipe sai com filmes, versões para mídia paga, feiras e imagens para site.",
-          "nodes": ["Clareza Imediata", "Lançamento Antecipado", "Acervo Reutilizável"],
-          "punchline": "Transformar complexidade técnica em desejo e argumento visual."
-        }
-      ]
-    },
     "applicationsHeadline": "O que precisa ficar claro em segundos?",
     "applications": [
       {
         "num": "01",
+        "bgImage": "./assets/BG-LPs/CGI_01.webp",
         "title": "O diferencial está por dentro.",
-        "desc": "Com animação 3D, abrimos o produto, isolamos componentes e mostramos processos invisíveis à câmera. A equipe de vendas pode demonstrar o benefício sem recorrer a uma ficha técnica."
+        "desc": "Com animação 3D, abrimos o produto, isolamos componentes e mostramos processos invisíveis à câmera. A equipe de vendas pode demonstrar o benefício sem recorrer a uma ficha técnica.",
+        "deliverables": ["Animação 3D de Produto", "Cortes Técnicos & Raio-X", "Demos Comerciais"]
       },
       {
         "num": "02",
+        "bgImage": "./assets/BG-LPs/CGI_02.webp",
         "title": "O lançamento vem antes do protótipo.",
-        "desc": "A partir de modelos e referências do time de produto, criamos cenas de uso, imagens e um filme de lançamento. Marketing e engenharia validam os detalhes antes da publicação."
+        "desc": "A partir de modelos e referências do time de produto, criamos cenas de uso, imagens e um filme de lançamento. Marketing e engenharia validam os detalhes antes da publicação.",
+        "deliverables": ["Filmes de Lançamento CGI", "Lookdev de Materiais", "Visualização de Protótipos"]
       },
       {
         "num": "03",
+        "bgImage": "./assets/BG-LPs/CGI_03.webp",
         "title": "O mesmo vídeo não cabe em todo canal.",
-        "desc": "Criamos um filme principal e versões para anúncios, redes sociais, feiras e apresentações comerciais. Entregamos também imagens para o site e peças que sua equipe pode reutilizar."
+        "desc": "Criamos um filme principal e versões para anúncios, redes sociais, feiras e apresentações comerciais. Entregamos também imagens para o site e peças que sua equipe pode reutilizar.",
+        "deliverables": ["Campanhas Multi-formato", "Telas de Feiras & Keynotes", "Stills em Alta Resolução"]
       }
     ],
     "proofHeadline": "Três histórias contadas em movimento",
@@ -75,50 +53,28 @@ export const CGI_LP_DATA = {
     "cardCall": "Make every frame sell\nthe idea.",
     "cardHeadline2": "One film. A full campaign.",
     "cardSub": "We plan the edits, formats and stills for each channel before producing the first scene.",
-    "storyDiagram": {
-      "kicker": "FROM CHALLENGE TO RESULT",
-      "headline": "How hidden engineering turns into immediate product desire.",
-      "steps": [
-        {
-          "num": "01",
-          "tag": "THE CHALLENGE",
-          "title": "Explaining invisible mechanics—or launching before units exist.",
-          "desc": "Live-action shoots can't step inside precision components, and last-minute asset requests fracture campaigns across feeds and events.",
-          "nodes": ["Pre-Production Product", "Unseen Precision", "Disjointed Formats"]
-        },
-        {
-          "num": "02",
-          "tag": "THE PROCESS",
-          "title": "One flagship story engineered from day one for every channel.",
-          "desc": "We turn engineering references into cinema-grade scenes—opening hardware, pacing the benefit and structuring edits for every screen.",
-          "nodes": ["Inside-Out Reveal", "Hero Visual Direction", "Planned Adaptations"]
-        },
-        {
-          "num": "03",
-          "tag": "THE RESULT",
-          "title": "Unified launch impact from keynote stages to sales meetings.",
-          "desc": "Buyers grasp your edge in the first three seconds, while marketing and sales gain hero films, social cutdowns and stills from one asset base.",
-          "nodes": ["Launch Ahead of Stock", "3-Second Clarity", "Reusable Assets"],
-          "punchline": "Turning invisible differentiation into unmistakable demand."
-        }
-      ]
-    },
     "applicationsHeadline": "What needs to be clear in seconds?",
     "applications": [
       {
         "num": "01",
+        "bgImage": "./assets/BG-LPs/CGI_01.webp",
         "title": "The difference is on the inside.",
-        "desc": "3D animation lets us open up a product, isolate components and reveal processes a camera can’t capture. Sales teams can demonstrate the benefit without relying on a spec sheet."
+        "desc": "3D animation lets us open up a product, isolate components and reveal processes a camera can’t capture. Sales teams can demonstrate the benefit without relying on a spec sheet.",
+        "deliverables": ["3D Product Films", "Exploded & X-Ray Views", "Sales Enablement Clips"]
       },
       {
         "num": "02",
+        "bgImage": "./assets/BG-LPs/CGI_02.webp",
         "title": "Launch comes before the prototype.",
-        "desc": "We turn product models and references into usage scenes, stills and a launch film. Marketing and engineering can review details before release."
+        "desc": "We turn product models and references into usage scenes, stills and a launch film. Marketing and engineering can review details before release.",
+        "deliverables": ["CGI Launch Films", "Material & Lighting Lookdev", "Pre-Series Stills"]
       },
       {
         "num": "03",
+        "bgImage": "./assets/BG-LPs/CGI_03.webp",
         "title": "One edit won’t fit every channel.",
-        "desc": "We produce a main film and cutdowns for ads, social, trade shows and sales decks, along with website stills and reusable assets for your team."
+        "desc": "We produce a main film and cutdowns for ads, social, trade shows and sales decks, along with website stills and reusable assets for your team.",
+        "deliverables": ["Social & Paid Cutdowns", "Keynote & Expo Loops", "Website Key Visuals"]
       }
     ],
     "proofHeadline": "Three stories told in motion",

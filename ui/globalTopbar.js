@@ -7,7 +7,7 @@ const NAV_ITEMS = [
   { name: 'experience', path: '/experience', i18nKey: 'nav.experience', desktopOnly: false },
   { name: 'about', path: '/about', i18nKey: 'nav.about', desktopOnly: false },
   { name: 'work', path: '/work', i18nKey: 'nav.work', desktopOnly: false },
-  { name: 'services', path: '/services', i18nKey: 'nav.services', desktopOnly: false, hasServicesMenu: true },
+  { name: 'services', path: '/experiential', i18nKey: 'nav.services', desktopOnly: false, hasServicesMenu: true },
   { name: 'contact', path: '/contact', i18nKey: 'nav.contact', desktopOnly: false },
 ];
 
@@ -63,7 +63,6 @@ const SERVICES_MENU_ITEMS = [
 ];
 
 const SERVICE_ROUTE_NAMES = new Set([
-  'services',
   'lp-experiential',
   'lp-cgi',
   'lp-digital',
@@ -71,7 +70,6 @@ const SERVICE_ROUTE_NAMES = new Set([
 ]);
 
 const SERVICE_ROUTE_PATHS = new Set([
-  '/services',
   '/experiential',
   '/cgi',
   '/digital-products',
@@ -114,10 +112,8 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       router.current?.basePath ||
       (router.current?.path || window.location.pathname || '').replace(/^\/pt(?=\/|$)/i, '') ||
       '/';
-    const overviewLabel = langKey === 'pt-BR' ? 'Ver todas as soluções' : 'All solutions overview';
-    const isOverviewCurrent = currentPath === '/services';
 
-    const itemsHtml = SERVICES_MENU_ITEMS.map((srv) => {
+    return SERVICES_MENU_ITEMS.map((srv) => {
       const isCurrent = currentPath === srv.path;
       return `
         <a
@@ -136,22 +132,6 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
         </a>
       `;
     }).join('');
-
-    return `
-      ${itemsHtml}
-      <a
-        href="${router.resolveHref('/services')}"
-        class="ojo-gnav__drop-item ojo-gnav__drop-item--all ${isOverviewCurrent ? 'is-current' : ''}"
-        data-drop-path="/services"
-        role="menuitem"
-        ${isOverviewCurrent ? 'aria-current="page"' : ''}
-      >
-        <span class="ojo-gnav__drop-num">→</span>
-        <span class="ojo-gnav__drop-body">
-          <strong class="ojo-gnav__drop-title">${overviewLabel}</strong>
-        </span>
-      </a>
-    `;
   };
 
   const buildMobileDrawerHTML = () => {
@@ -163,10 +143,11 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
     const menuTitle = 'MENU';
     const closeLabel = langKey === 'pt-BR' ? 'Fechar menu' : 'Close menu';
 
-    const primaryLinksHtml = NAV_ITEMS.map((item) => {
-      const label = resolveNavLabel(i18n, item);
-      const isCurrent = currentPath === item.path;
-      return `
+    const primaryLinksHtml = NAV_ITEMS.filter((item) => !item.hasServicesMenu)
+      .map((item) => {
+        const label = resolveNavLabel(i18n, item);
+        const isCurrent = currentPath === item.path;
+        return `
         <a
           href="${router.resolveHref(item.path)}"
           class="ojo-gnav__drawer-link ${isCurrent ? 'is-active' : ''}"
@@ -174,7 +155,8 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
           ${isCurrent ? 'aria-current="page"' : ''}
         >${label}</a>
       `;
-    }).join('');
+      })
+      .join('');
 
     const practicesHtml = SERVICES_MENU_ITEMS.map((srv) => {
       const isCurrent = currentPath === srv.path;
