@@ -49,7 +49,7 @@ LOCALES['pt-BR'].lpZ = {
   s11: { hoverLabel: '11 · MÉTODO 01', title: 'Primeira Conversa' },
   s12: { hoverLabel: '12 · MÉTODO 02', title: 'Sessão de Imersão' },
   s13: { hoverLabel: '13 · MÉTODO 03', title: 'Execução Estruturada' },
-  s14: { hoverLabel: '14 · REQUEST A CALL', title: 'Request a Call' },
+  s14: { hoverLabel: '14 · PEDIR UMA CONVERSA', title: 'Pedir uma conversa' },
 };
 
 LOCALES.en.lpZ = {
@@ -1047,7 +1047,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
   const canonicalRoute = OJO_PRACTICE_LINKS.find((p) => p.key === canonicalKey).route;
   const canonical = document.querySelector('link[rel="canonical"]') || document.createElement('link');
   canonical.rel = 'canonical';
-  canonical.href = 'https://www.ojo-studio.com' + canonicalRoute;
   document.head.append(canonical);
   const metadata = [
     ...document.head.querySelectorAll(
@@ -1108,6 +1107,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     const sd = copy.storyDiagram;
     const curatedCases = resolveCuratedCases(pageSpec.cases);
 
+    canonical.href = 'https://www.ojo-studio.com' + (pt ? '/pt' : '') + canonicalRoute;
     document.title = copy.docTitle;
     metadata.forEach((m) => {
       const key = m.name || m.getAttribute('property');
@@ -1388,7 +1388,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         <div class="inst-page inst-page--about lp-sheet-page">
           <div class="lp-sheet-topbar">
             <button type="button" class="ds-btn-pill" id="lpBackToSlides">↑ ${pt ? 'Voltar à apresentação' : 'Back to presentation'}</button>
-            <span class="ds-body-mono" style="font-size:10px;opacity:0.62;">14 · ${pt ? 'REQUEST A CALL' : 'REQUEST A CALL'}</span>
+            <span class="ds-body-mono" style="font-size:10px;opacity:0.62;">14 · ${pt ? 'PEDIR UMA CONVERSA' : 'REQUEST A CALL'}</span>
           </div>
 
           <section class="inst-grid-2col inst-contact-layout" id="lpBriefingSection">
@@ -2126,7 +2126,6 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     document.body.classList.remove('is-spatial-lp-active');
     document.querySelector('.ojo-global-topbar')?.classList.remove('is-scrolled');
 
-    canonical.remove();
     metadata.forEach((m, i) => {
       m.content = originalMeta[i];
     });
