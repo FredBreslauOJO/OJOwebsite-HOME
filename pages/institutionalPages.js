@@ -161,8 +161,23 @@ export function renderInstitutionalFooterHTML(
   const badgeTitle = isPt ? 'EXPERIÊNCIA INTERATIVA' : 'INTERACTIVE EXPERIENCE';
   const badgeHash = 'HYPERBODY';
   const badgeMeta = isPt
-    ? 'TOQUE, MOVIMENTO E SOM EM TEMPO REAL.'
-    : 'SCROLL, TOUCH & REAL-TIME MOTION.';
+    ? 'TOQUE, MOVIMENTO E SOM EM TEMPO REAL'
+    : 'SCROLL, TOUCH & REAL-TIME MOTION';
+
+  const hbArtHtml = hideTopCta
+    ? ''
+    : `
+      <div class="ojo-ft-hb-art" aria-hidden="true">
+        <img
+          src="./assets/Hyperbody-CTA.webp"
+          width="1450"
+          height="961"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    `;
   const badgeCtaLabel = isPt ? 'ENTRAR EM HYPERBODY ↗' : 'ENTER HYPERBODY ↗';
 
 
@@ -207,7 +222,8 @@ export function renderInstitutionalFooterHTML(
     `;
 
   return `
-    <footer class="ojo-site-footer" data-ojo-unified-footer="true">
+    <footer class="ojo-site-footer${hideTopCta ? '' : ' ojo-site-footer--has-hb'}" data-ojo-unified-footer="true">
+      ${hbArtHtml}
       ${topBlockHtml}
 
       <div class="ojo-ft-grid ojo-ft-grid--4col">

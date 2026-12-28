@@ -16,6 +16,7 @@ export function bindContact({form, feedback, submitBtn, draft, i18n, service}) {
     form.elements.namedItem(field).maxLength = limit;
   }
   form.addEventListener('input', () => { requestId = undefined; });
+  form.addEventListener('input', () => measure('form_start',{method:'form'}), {once:true});
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submitBtn.disabled) return;

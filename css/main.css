@@ -902,8 +902,12 @@ body.ojo-debug-open #ojoCursorDot.ojo-cursor-dot {
   .ojo-gnav__drawer-head .ds-lang-switch__btn { min-width: 40px; min-height: 44px; }
   .ojo-gnav__right { gap: 6px; }
   .ojo-site-footer .ojo-ft-top { align-items: center; }
-  .ojo-site-footer .ojo-ft-cta-block, .ojo-site-footer .ojo-ft-session-badge {
+  .ojo-site-footer .ojo-ft-cta-block {
     width: 100%; box-sizing: border-box; align-items: center; text-align: center;
+  }
+  .ojo-site-footer .ojo-ft-session-badge,
+  .ojo-site-footer .ojo-ft-hb-art {
+    display: none !important;
   }
   .ojo-site-footer .ojo-ft-mail { font-size: clamp(14px, 4.6vw, 20px); gap: 8px; }
   .ojo-site-footer .ojo-ft-mail .ojo-circle-icon { flex: none; }
@@ -1801,6 +1805,8 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
    RODAPÉ UNIFICADO
    ========================================================================== */
 .ojo-site-footer {
+  position: relative;
+  isolation: isolate;
   width: 100%;
   border-top: 1px solid var(--ds-border-subtle);
   padding-top: clamp(44px, calc(4.2 * var(--u)), 78px);
@@ -1808,11 +1814,54 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   flex-direction: column;
 }
 
+.ojo-site-footer .ojo-ft-hb-art {
+  position: absolute;
+  top: 0;
+  right: calc(-1 * var(--ds-page-margin-x));
+  width: clamp(590px, calc(34.5 * var(--u)), 820px);
+  aspect-ratio: 1450 / 961;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  mix-blend-mode: lighten;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 14%, #000 32%, #000 100%),
+    linear-gradient(180deg, #000 0%, #000 66%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.72) 14%, #000 32%, #000 100%),
+    linear-gradient(180deg, #000 0%, #000 66%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.ojo-site-footer .ojo-ft-hb-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right top;
+  display: block;
+}
+
+.ojo-site-footer .ojo-ft-hb-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(9, 10, 13, 0.72) 0%,
+    rgba(9, 10, 13, 0.42) 34%,
+    rgba(9, 10, 13, 0.08) 62%,
+    rgba(9, 10, 13, 0) 80%
+  );
+}
+
 .ojo-site-footer .ojo-ft-top {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   gap: clamp(28px, calc(3 * var(--u)), 56px);
   padding-bottom: clamp(36px, calc(3.2 * var(--u)), 58px);
   border-bottom: 1px solid var(--ds-border-subtle);
@@ -1886,11 +1935,15 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 .ojo-site-footer .ojo-ft-session-badge {
+  position: relative;
+  z-index: 2;
   min-width: 248px;
-  padding: 20px 22px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.024);
-  border: 1px solid rgba(243, 240, 234, 0.14);
+  margin-right: clamp(185px, calc(13.2 * var(--u)), 320px);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  border: none;
+  backdrop-filter: none;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1907,10 +1960,11 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 
 .ojo-site-footer .ojo-ft-hash {
   font-family: var(--ds-font-display);
-  font-size: clamp(23px, calc(1.7 * var(--u)), 30px);
-  letter-spacing: 0.04em;
-  line-height: 1.1;
+  font-size: clamp(26px, calc(1.9 * var(--u)), 36px);
+  letter-spacing: 0.025em;
+  line-height: 1.05;
   color: var(--ds-text-primary);
+  text-shadow: 0 2px 18px rgba(9, 10, 13, 0.72);
 }
 
 .ojo-site-footer .ojo-ft-meta {
@@ -1918,16 +1972,19 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ds-text-muted);
+  color: rgba(243, 240, 234, 0.6);
+  text-shadow: 0 1px 12px rgba(9, 10, 13, 0.85);
 }
 
 .ojo-site-footer .ojo-pill-btn {
-  margin-top: 6px;
-  height: 30px;
-  padding: 0 14px;
+  margin-top: 12px;
+  height: 34px;
+  padding: 0 18px;
   border-radius: 999px;
-  border: 1px solid rgba(243, 240, 234, 0.28);
-  background: transparent;
+  border: 1px solid rgba(243, 240, 234, 0.34);
+  background: rgba(9, 10, 13, 0.44);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color: var(--ds-text-primary);
   text-decoration: none;
   display: inline-flex;
@@ -1946,6 +2003,8 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 .ojo-site-footer .ojo-ft-grid {
+  position: relative;
+  z-index: 1;
   width: 100%;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1989,6 +2048,7 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 .ojo-site-footer .ojo-ft-item {
+  height: auto;
   font-family: var(--ds-font-sans);
   font-size: 13.5px;
   line-height: 1.45;
@@ -1996,6 +2056,8 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 .ojo-site-footer .ojo-ft-bottom {
+  position: relative;
+  z-index: 1;
   padding-top: 22px;
   border-top: 1px solid rgba(243, 240, 234, 0.10);
   display: flex;
@@ -2057,6 +2119,21 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   }
 }
 
+@media (max-width: 1500px) and (min-width: 1181px) {
+  .ojo-site-footer .ojo-ft-session-badge {
+    margin-right: clamp(235px, calc(15.2 * var(--u)), 280px);
+  }
+}
+
+@media (max-width: 1180px) {
+  .ojo-site-footer .ojo-ft-hb-art {
+    width: clamp(440px, 46vw, 560px);
+  }
+  .ojo-site-footer .ojo-ft-session-badge {
+    margin-right: clamp(130px, 16vw, 220px);
+  }
+}
+
 @media (max-width: 640px) {
   .inst-method-grid,
   .ojo-site-footer .ojo-ft-grid { grid-template-columns: 1fr; }
@@ -2064,7 +2141,6 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
   .inst-award-row { grid-template-columns: 1fr; gap: 4px; }
   .inst-award-cat { text-align: left; }
   .inst-location-item { flex-direction: column; gap: 6px; }
-  .ojo-site-footer .ojo-ft-session-badge { width: 100%; }
 }
 
 /* ==========================================================================

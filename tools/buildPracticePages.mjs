@@ -13,7 +13,7 @@ const config = [
   ['GOOGLE_ADS_CONTACT_LABEL', /^[a-zA-Z0-9_-]+$/],
   ['GOOGLE_ADS_LEAD_LABEL', /^[a-zA-Z0-9_-]+$/],
 ].map(([key,pattern]) => {
-  const value = process.env[key]?.trim() ?? (key === 'GA4_MEASUREMENT_ID' ? 'G-7Y6PWM2TX2' : '');
+  const value = process.env[key]?.trim() ?? ({GA4_MEASUREMENT_ID:'G-7Y6PWM2TX2', META_PIXEL_ID:'1208139671616477'}[key] ?? '');
   if (value && !pattern.test(value)) throw Error('Invalid ' + key);
   return value;
 });
