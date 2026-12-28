@@ -1,5 +1,6 @@
 import { createPuzzle, loadSculptures } from './newSenses.js';
-import { OneEuroFilter, HAND_CONNECTIONS } from '../core/cameraManager.js';
+import { createPinchReader, pinchViewport, stylePinchCursor } from '../core/pinchInput.js';
+import { HAND_CONNECTIONS } from '../core/cameraManager.js';
 import { playPlatformSound, preloadPlatformSound, startHoldPulse } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
 import * as THREE from 'three';
@@ -92,14 +93,8 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   const cursorShadow = createShadow(0.55, 0x38bdf8, 0.35);
   cursorShadow.visible = false;
 
-  const mobileInput = window.matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 540px)');
-  const filters = {
-    ndcX: new OneEuroFilter(1.5, 0.05),
-    ndcY: new OneEuroFilter(1.5, 0.05),
-    scale: new OneEuroFilter(0.9, 0.025),
-    pinch: new OneEuroFilter(2.0, 0.05),
-  };
-
+  const mobileInput = window.matchMedia(pinchViewport);
+  const readPinch = createPinchReader();
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
   let neutralPalmSize = null;
@@ -286,22 +281,10 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
 
   function updateFromHand(lm2d, lmWorld, side, now) {
     const mobile = mobileInput.matches;
-    const video = cameraManager.videoEl;
-    const aspect = mobile && video?.videoHeight ? video.videoWidth / video.videoHeight : 1;
-    const distance = (a,b) => Math.hypot((lm2d[a].x - lm2d[b].x) * aspect, lm2d[a].y - lm2d[b].y);
-    const lenP = distance(9,0);
-    const widP = distance(5,17) * 1.25;
-    const scale2D = filters.scale.filter(Math.max(lenP, widP, 0.06), now);
+    const { ndcX, ndcY, scale2D, ratio, closing, opening } = readPinch(lm2d, cameraManager.videoEl, mobile, now);
     latestPalmSize = scale2D;
     if (neutralPalmSize === null) neutralPalmSize = scale2D;
 
-    const midX = (lm2d[4].x + lm2d[8].x) * 0.5;
-    const midY = (lm2d[4].y + lm2d[8].y) * 0.5;
-    const rawX = 1.0 - (midX * 0.65 + lm2d[5].x * 0.35);
-    const rawY = midY * 0.65 + lm2d[5].y * 0.35;
-
-    const ndcX = filters.ndcX.filter(rawX * 2 - 1, now);
-    const ndcY = filters.ndcY.filter(-(rawY * 2 - 1), now);
     pointerNDC.set(ndcX, ndcY);
 
     stats.minX = Math.min(stats.minX, ndcX); stats.maxX = Math.max(stats.maxX, ndcX);
@@ -310,15 +293,12 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     const handDeltaZ = mobile ? 0 : THREE.MathUtils.clamp(-(scale2D - neutralPalmSize) * 65.0, -15, 10);
     const handQuat = computePalmQuat(lmWorld, side);
 
-    const dist2D = distance(4,8) / (mobile ? Math.max(lenP, widP, .04) : scale2D);
-    const ratio = filters.pinch.filter(dist2D, now);
-
     const wasPinching = pinchState.isPinching;
-    if (!wasPinching && ratio < (mobile ? .44 : .38)) {
+    if (!wasPinching && closing) {
       pinchState.isPinching = true;
       pinchState.lastPinchTime = now;
       stats.pinchCount++;
-    } else if (wasPinching && ratio > (mobile ? .69 : .62)) {
+    } else if (wasPinching && opening) {
       openingSince ??= now;
       if (now - openingSince >= 100) {
         pinchState.isPinching = false;
@@ -370,8 +350,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
 
     pinchCursor.visible = true;
     cursorShadow.visible = true;
-    pinchCursor.material.color.setHex(mobile && pinchState.grabbedObject ? 0xffc16b : pinchState.isPinching ? 0xb8ff57 : 0x38bdf8);
-    cursorRing.scale.setScalar(THREE.MathUtils.clamp(ratio * 1.6, 0.45, 2.1));
+    stylePinchCursor(pinchCursor, cursorRing, ratio, pinchState.isPinching, mobile && pinchState.grabbedObject);
     cursorRing.lookAt(camera.position);
   }
 

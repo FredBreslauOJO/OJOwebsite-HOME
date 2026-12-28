@@ -1,5 +1,6 @@
 import { ensureAudioContext, experienceOutput } from '../ui/uiAudio.js';
-import { OneEuroFilter, HAND_CONNECTIONS } from '../core/cameraManager.js';
+import { createPinchReader, pinchViewport, stylePinchCursor, nearestLight } from '../core/pinchInput.js';
+import { HAND_CONNECTIONS } from '../core/cameraManager.js';
 import { mountStage } from '../core/studioStage.js';
 import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
@@ -1620,24 +1621,23 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
   let grabSource = null;
   const handReticle = new THREE.Group();
   const handRingMesh = new THREE.Mesh(
-    new THREE.RingGeometry(0.11, 0.145, 32),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthTest: false })
+    new THREE.RingGeometry(0.058, 0.076, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthTest: false, depthWrite: false })
   );
   const handDotMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.045, 16, 16),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95, depthTest: false })
+    new THREE.SphereGeometry(0.042, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false })
   );
   handRingMesh.renderOrder = handDotMesh.renderOrder = 105;
   handReticle.add(handRingMesh, handDotMesh);
   handReticle.visible = false;
   scene.add(handReticle);
 
-  const handFilters = {
-    ndcX: new OneEuroFilter(1.5, 0.05),
-    ndcY: new OneEuroFilter(1.5, 0.05),
-    pinch: new OneEuroFilter(2.2, 0.0),
-    scale: new OneEuroFilter(0.5, 0.0),
-  };
+  const mobileInput = window.matchMedia(pinchViewport);
+  let readPinch = createPinchReader();
+  const handOffset = new THREE.Vector3();
+  const handNdc = new THREE.Vector2();
+  const lightPositions = HOTSPOTS.map(({id}) => ({id, pos: new THREE.Vector3()}));
   let handLandmarker = null;
   let cameraReady = false;
   let lastVideoTime = -1;
@@ -1691,6 +1691,9 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
   }
 
   function loseHand() {
+    if (handReticle.visible || grabSource === 'hand') state.hoveredId = null;
+    readPinch = createPinchReader();
+    lastPinchTime = -Infinity;
     if (grabSource === 'hand') {
       grabSource = null;
       state.grabbedId = null;
@@ -1725,42 +1728,21 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
   }
 
   function findHandTargetId(ndc) {
-    raycaster.setFromCamera(ndc, camera);
-    const hits = pickHotspots();
-    if (hits.length > 0) return hits[0].object.userData.hotspotId;
-    let bestId = null;
-    let bestDist = 0.24;
-    for (const def of HOTSPOTS) {
-      const proj = hotspotById[def.id].grp.position.clone().project(camera);
-      const d = Math.hypot((proj.x - ndc.x) * camera.aspect, proj.y - ndc.y);
-      if (d < bestDist) {
-        bestDist = d;
-        bestId = def.id;
-      }
+    for (const light of lightPositions) {
+      light.pos.copy(hotspotById[light.id].grp.position).project(camera);
     }
-    return bestId;
+    const radius = THREE.MathUtils.clamp((mobileInput.matches ? 62 : 52) / container.clientHeight, .065, .14);
+    return nearestLight(lightPositions, ndc, camera.aspect, radius, state.hoveredId);
   }
 
   function updateFromHand(lm2d, now) {
-    const vid = cameraManager?.videoEl;
-    const camAspect = vid?.videoWidth && vid?.videoHeight ? vid.videoWidth / vid.videoHeight : 1;
-    const distance = (a, b) => Math.hypot((lm2d[a].x - lm2d[b].x) * camAspect, lm2d[a].y - lm2d[b].y);
-    const scale2D = handFilters.scale.filter(Math.max(distance(9, 0), distance(5, 17) * 1.25, 0.06), now);
-    const midX = (lm2d[4].x + lm2d[8].x) * 0.5;
-    const midY = (lm2d[4].y + lm2d[8].y) * 0.5;
-    const rawX = 1.0 - (midX * 0.65 + lm2d[5].x * 0.35);
-    const rawY = midY * 0.65 + lm2d[5].y * 0.35;
-
-    const ndcX = handFilters.ndcX.filter(rawX * 2 - 1, now);
-    const ndcY = handFilters.ndcY.filter(-(rawY * 2 - 1), now);
-    const dist2D = distance(4, 8) / scale2D;
-    const ratio = handFilters.pinch.filter(dist2D, now);
-
+    const mobile = mobileInput.matches;
+    const { ndcX, ndcY, ratio, closing, opening } = readPinch(lm2d, cameraManager.videoEl, mobile, now);
     const wasPinching = handPinching;
-    if (!wasPinching && ratio < 0.42) {
+    if (!wasPinching && closing) {
       handPinching = true;
       lastPinchTime = now;
-    } else if (wasPinching && ratio > 0.64) {
+    } else if (wasPinching && opening) {
       openingSince ??= now;
       if (now - openingSince >= 100) {
         handPinching = false;
@@ -1770,29 +1752,25 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
       openingSince = null;
     }
 
-    if (grabSource === 'mouse' || state.mode === 'CURSOR_THEFT' || state.mode === 'LIBERATED_FINAL' || state.mode === 'RUPTURE_RECOIL') {
+    if (manualOrbit || grabSource === 'mouse' || state.mode === 'CURSOR_THEFT' || state.mode === 'LIBERATED_FINAL' || state.mode === 'RUPTURE_RECOIL') {
       handReticle.visible = false;
       return;
     }
 
-    pointer.set(ndcX, ndcY);
-
+    handNdc.set(ndcX, ndcY);
+    pointer.copy(handNdc); // The final cursor theft follows the active input.
+    handReticle.visible = true;
+    raycaster.setFromCamera(handNdc, camera);
     if (!state.grabbedId) {
       grabSource = null;
-      const hitId = findHandTargetId(pointer);
+      const hitId = findHandTargetId(handNdc);
       state.hoveredId = hitId;
-
-      const hoverPos = hitId
-        ? hotspotById[hitId].grp.position.clone()
-        : new THREE.Vector3(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(8.4).add(camera.position);
-      if (!handReticle.visible) handReticle.position.copy(hoverPos);
-      else handReticle.position.lerp(hoverPos, 0.42);
-      handReticle.lookAt(camera.position);
-      handReticle.visible = true;
-
-      const buffered = handPinching && openingSince === null && now - lastPinchTime <= 260;
-      if (hitId && ((!wasPinching && handPinching) || buffered)) {
+      if (hitId && handPinching && openingSince === null && now - lastPinchTime <= 250) {
         beginGrab(hitId, 'hand');
+        // Preserve the initial separation so grabbing never counts as pulling.
+        raycaster.ray.intersectPlane(state.dragPlane, handOffset);
+        handOffset.sub(state.rawUserAnchor);
+        lastPinchTime = -Infinity;
       }
     } else if (grabSource === 'hand') {
       if (!handPinching) {
@@ -1800,24 +1778,17 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
         grabSource = null;
         tetherLine.visible = false;
       } else if (openingSince === null) {
-        raycaster.setFromCamera(pointer, camera);
         const pt = new THREE.Vector3();
         if (raycaster.ray.intersectPlane(state.dragPlane, pt)) {
+          pt.sub(handOffset);
           pt.x = THREE.MathUtils.clamp(pt.x, -3.6, 3.6);
           pt.y = THREE.MathUtils.clamp(pt.y, FLOOR_Y + 0.35, 3.2);
           pt.z = THREE.MathUtils.clamp(pt.z, -2.5, 2.5);
           state.rawUserAnchor.copy(pt);
-          handReticle.position.copy(pt);
-          handReticle.lookAt(camera.position);
-          handReticle.visible = true;
         }
       }
     }
-
-    const col = handPinching ? (state.grabbedId ? 0xfbbf24 : 0xb8ff57) : 0x38bdf8;
-    handRingMesh.material.color.setHex(col);
-    handDotMesh.material.color.setHex(col);
-    handRingMesh.scale.setScalar(THREE.MathUtils.clamp(ratio * 1.45, 0.45, 1.85));
+    stylePinchCursor(handDotMesh, handRingMesh, ratio, handPinching, mobile && state.grabbedId);
   }
 
   async function activateMarCamera() {
@@ -1845,7 +1816,7 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
 
   const onPointerDown = (e) => {
     if (
-      !running || (e.pointerType !== 'touch' && e.button !== 0) ||
+      !running || grabSource === 'hand' || (e.pointerType !== 'touch' && e.button !== 0) ||
       state.mode === 'RUPTURE_RECOIL' ||
       state.mode === 'CURSOR_THEFT' ||
       state.mode === 'LIBERATED_FINAL'
@@ -1949,17 +1920,17 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
       const lm2d = res.landmarks?.[0];
       if (lm2d) {
         lastHandSeen = now;
-        drawHandOverlay(lm2d);
         updateFromHand(lm2d, now);
+        drawHandOverlay(lm2d);
       } else {
         drawHandOverlay(null);
       }
     }
-    if (cameraReady && handReticle.visible && performance.now() - lastHandSeen > 550) loseHand();
+    if (cameraReady && (handReticle.visible || grabSource === 'hand') && performance.now() - lastHandSeen > 550) loseHand();
     if (!state.grabbedId && grabSource) grabSource = null;
 
     const returning = state.mode === 'CURSOR_THEFT' || state.mode === 'LIBERATED_FINAL';
-    if (!returning && !reducedMotion.matches && !manualOrbit && !state.grabbedId) {
+    if (!returning && !reducedMotion.matches && !manualOrbit && !state.grabbedId && !(handReticle.visible && state.hoveredId)) {
       const delta = orbitSpeed * Math.min(rawDt, 0.1);
       camera.position.sub(controls.target).applyAxisAngle(orbitAxis, delta).add(controls.target);
     }
@@ -1974,6 +1945,17 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
     releaseStage.limitOrbit(controls.target, controls);
     const yankAct = stepSimulation(t, dt);
     syncVisuals(t, dt, yankAct);
+    if (handReticle.visible) {
+      if (state.mode !== 'SERENE' && state.mode !== 'STRUGGLING') handReticle.visible = false;
+      camera.updateMatrixWorld();
+      // Keep the marker in the focal plane, independent of joint depth.
+      const z = handReticle.position.copy(controls.target).project(camera).z;
+      handReticle.position.set(handNdc.x, handNdc.y, z).unproject(camera);
+      handReticle.quaternion.copy(camera.quaternion);
+      const depth = camera.position.distanceTo(controls.target);
+      const pixels = THREE.MathUtils.clamp(container.clientHeight * .014, 9, 15);
+      handReticle.scale.setScalar(2 * depth * pixels / (.076 * camera.projectionMatrix.elements[5] * Math.max(1, container.clientHeight)));
+    }
     followGarden(character, dt);
     renderer.render(scene, camera);
   }
