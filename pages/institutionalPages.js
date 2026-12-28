@@ -14,7 +14,7 @@ export const OJO_STUDIO_INFO = {
     representativeName: '',
   },
   socials: [
-    { label: 'Instagram', href: 'https://www.instagram.com/ojostudio/' },
+    { label: 'Instagram', href: 'https://www.instagram.com/ojostudiodesign/' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/company/ojo-studio/' },
   ],
   selectedClients: [
