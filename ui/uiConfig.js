@@ -77,13 +77,16 @@ export const UI_CHAPTERS = [
     id: 'marionette',
     i18nPrefix: 'chapters.c05',
     theme: 'dark',
-    ctaAction: 'proxy:#btnMarAudio',
-    secondaryActions: [],
+    ctaAction: 'proxy:#btnMarCam',
+    secondaryActions: [
+      { i18nKey: 'chapters.c05.secAudio', proxy: '#btnMarAudio' },
+    ],
     liveMetricSelector: '#marRuptureNum',
     metricMax: 4,
     liveMetricKey: 'chapters.c05.metric',
     ringScale: 1.04,
     guideItems: [
+      { type: 'pinch', labelKey: 'chapters.c05.guidePinch' },
       { type: 'drag', labelKey: 'chapters.c05.guide' },
     ],
     featuredCase: {

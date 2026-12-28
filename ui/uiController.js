@@ -173,14 +173,14 @@ export function initUI({ eventBus, i18n }) {
   function renderEntry() {
     const ch = resolveLocalizedChapter(UI_CHAPTERS[entry.index]);
     const pt = String(i18n.lang || i18n.locale || 'pt').startsWith('pt');
-    const camera = ['face', 'hand'].includes(ch.id) && !entry.cameraActive;
+    const camera = ['face', 'hand', 'marionette'].includes(ch.id) && !entry.cameraActive;
     if (compact.matches) {
       const touchCopy = {
         hero: pt ? ['Deslize para cima para se aproximar.', 'Deslize para cima'] : ['Swipe up to move closer.', 'Swipe up'],
         concept: pt ? ['Deslize o dedo devagar sobre a pele e escute o que nasce.', 'Toque na pele'] : ['Glide your finger over her skin and listen to what grows.', 'Touch the skin'],
         face: pt ? ['Mova a cabeça com a câmera ou deslize o dedo em várias direções.', 'Vire ou deslize'] : ['Move your head on camera or swipe in different directions.', 'Turn or swipe'],
         hand: pt ? ['Use a pinça com a câmera ou arraste as peças até os pódios com o dedo.', 'Faça a pinça ou arraste'] : ['Pinch on camera or drag each piece to its podium with your finger.', 'Pinch or drag'],
-        marionette: pt ? ['Arraste um ponto de luz. Quando ela o segurar, continue movendo o dedo.', 'Toque e arraste'] : ['Drag a point of light. When she catches it, keep moving your finger.', 'Touch and drag'],
+        marionette: pt ? ['Faça a pinça com a câmera ou arraste um ponto de luz com o dedo.', 'Pinça ou arraste'] : ['Pinch on camera or drag a point of light with your finger.', 'Pinch or drag'],
         archive: [ch.body, pt ? 'Arraste e toque' : 'Drag and tap'],
         token: [ch.body, pt ? 'Arraste para girar' : 'Drag to rotate'],
       }[ch.id];
@@ -209,9 +209,9 @@ export function initUI({ eventBus, i18n }) {
       mountedCount += 1;
     });
     interludeGuide.hidden = mountedCount === 0;
-    enable.hidden = !camera && ch.id !== 'marionette';
+    enable.hidden = !camera;
     enable.textContent = ch.ctaLabel;
-    enter.textContent = camera && (ch.id === 'hand' || ch.id === 'face' || compact.matches)
+    enter.textContent = camera && (ch.id === 'hand' || ch.id === 'face' || ch.id === 'marionette' || compact.matches)
       ? (compact.matches ? (pt ? 'Usar toque' : 'Use touch') : (pt ? 'Usar mouse' : 'Use mouse'))
       : camera ? (pt ? 'Entrar sem câmera' : 'Enter without camera')
       : (pt ? 'Entrar' : 'Enter');
@@ -510,7 +510,7 @@ export function initUI({ eventBus, i18n }) {
     ctaLabel.textContent = compactToken ? (pt ? 'Baixar STL' : 'Download STL') : ch.ctaLabel;
 
     subActionsEl.innerHTML = '';
-    const usesCamera = ch.id === 'face' || ch.id === 'hand';
+    const usesCamera = ch.id === 'face' || ch.id === 'hand' || ch.id === 'marionette';
     cameraPicker.setActive(usesCamera, pt);
     if (usesCamera) subActionsEl.appendChild(cameraPicker.element);
     (ch.secondaryActions || []).forEach((act) => {

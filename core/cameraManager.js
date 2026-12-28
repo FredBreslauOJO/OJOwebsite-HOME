@@ -1,4 +1,37 @@
 import { mobileAssets } from './mobileProfile.js';
+
+export class OneEuroFilter {
+  constructor(minCutoff = 1.5, beta = 0.05) {
+    this.minCutoff = minCutoff;
+    this.beta = beta;
+    this.s = null;
+    this.ds = 0;
+    this.lastTime = null;
+  }
+  alpha(cutoff, dt) {
+    const tau = 1.0 / (2 * Math.PI * cutoff);
+    return 1.0 / (1.0 + tau / dt);
+  }
+  filter(val, now = performance.now()) {
+    if (this.s === null) {
+      this.s = val;
+      this.lastTime = now;
+      return val;
+    }
+    const dt = Math.max((now - this.lastTime) / 1000, 1 / 120);
+    this.lastTime = now;
+    const dv = (val - this.s) / dt;
+    this.ds = this.ds + this.alpha(1.0, dt) * (dv - this.ds);
+    const cutoff = this.minCutoff + this.beta * Math.abs(this.ds);
+    this.s = this.s + this.alpha(cutoff, dt) * (val - this.s);
+    return this.s;
+  }
+}
+
+export const HAND_CONNECTIONS = [
+  [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]
+];
 // Camera tracking is optional. Don't block the first scene on its CDN.
 const loadVision = () => import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
 

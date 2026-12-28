@@ -1,4 +1,5 @@
 import { ensureAudioContext, experienceOutput } from '../ui/uiAudio.js';
+import { OneEuroFilter, HAND_CONNECTIONS } from '../core/cameraManager.js';
 import { mountStage } from '../core/studioStage.js';
 import { followGarden, releaseGarden } from '../core/journeyGarden.js';
 import * as THREE from 'three';
@@ -105,7 +106,7 @@ const ANATOMY = { uArm: 0.56, fArm: 0.54, handLen: 0.20, thigh: 0.86, calf: 0.86
 const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
 
-export function createMarionetteExperience({ container, telemetry, i18n, onComplete }) {
+export function createMarionetteExperience({ container, telemetry, cameraManager, i18n, onComplete }) {
   const isPt = () => String(i18n?.lang || i18n?.locale || document.documentElement.lang || 'pt-BR').toLowerCase().startsWith('pt');
 
   let running = false;
@@ -124,6 +125,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
         <div id="marPatienceBar" style="width:100%;height:100%;background:linear-gradient(90deg,#e11d48,#f59e0b,#f8fafc);transform-origin:left;"></div>
       </div>
       <div class="exp-actions">
+        <button class="primary-btn" id="btnMarCam">Ativar Câmera</button>
         <button id="btnMarAudio">Ouvir a corda</button>
       </div>
     </div>
@@ -149,6 +151,7 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
   const ruptureNumEl = container.querySelector('#marRuptureNum');
   const patienceBarEl = container.querySelector('#marPatienceBar');
   const pipEls = Array.from(container.querySelectorAll('.m-pip'));
+  const btnCam = container.querySelector('#btnMarCam');
 
   let audioCtx = null, celloOsc1 = null, celloOsc2 = null, celloGain = null, celloFilter = null;
   function initAudio() {
@@ -1614,6 +1617,223 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     return hits.sort((a, b) => distance(a) - distance(b));
   }
 
+  let grabSource = null;
+  const handReticle = new THREE.Group();
+  const handRingMesh = new THREE.Mesh(
+    new THREE.RingGeometry(0.11, 0.145, 32),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthTest: false })
+  );
+  const handDotMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.045, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.95, depthTest: false })
+  );
+  handRingMesh.renderOrder = handDotMesh.renderOrder = 105;
+  handReticle.add(handRingMesh, handDotMesh);
+  handReticle.visible = false;
+  scene.add(handReticle);
+
+  const handFilters = {
+    ndcX: new OneEuroFilter(1.5, 0.05),
+    ndcY: new OneEuroFilter(1.5, 0.05),
+    pinch: new OneEuroFilter(2.2, 0.0),
+    scale: new OneEuroFilter(0.5, 0.0),
+  };
+  let handLandmarker = null;
+  let cameraReady = false;
+  let lastVideoTime = -1;
+  let nextDetection = 0;
+  let videoFrameId = null;
+  let freshFrame = false;
+  let lastHandSeen = 0;
+  let handPinching = false;
+  let lastPinchTime = -Infinity;
+  let openingSince = null;
+
+  function onVideoFrame() {
+    freshFrame = true;
+    if (cameraManager?.videoEl?.requestVideoFrameCallback) {
+      videoFrameId = cameraManager.videoEl.requestVideoFrameCallback(onVideoFrame);
+    }
+  }
+  function stopCameraFrames() {
+    if (videoFrameId !== null && cameraManager?.videoEl?.cancelVideoFrameCallback) {
+      cameraManager.videoEl.cancelVideoFrameCallback(videoFrameId);
+    }
+    videoFrameId = null;
+    freshFrame = false;
+    nextDetection = 0;
+  }
+
+  function drawHandOverlay(landmarks) {
+    const cvs = cameraManager?.overlayEl;
+    const vid = cameraManager?.videoEl;
+    if (!cvs || !vid) return;
+    if (cvs.width !== vid.videoWidth && vid.videoWidth > 0) {
+      cvs.width = vid.videoWidth;
+      cvs.height = vid.videoHeight;
+    }
+    const ctx = cvs.getContext('2d');
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    if (!landmarks) return;
+    ctx.strokeStyle = 'rgba(184,255,87,0.75)';
+    ctx.lineWidth = 2.5;
+    for (const [a, b] of HAND_CONNECTIONS) {
+      ctx.beginPath();
+      ctx.moveTo(landmarks[a].x * cvs.width, landmarks[a].y * cvs.height);
+      ctx.lineTo(landmarks[b].x * cvs.width, landmarks[b].y * cvs.height);
+      ctx.stroke();
+    }
+    const tx = landmarks[4].x * cvs.width, ty = landmarks[4].y * cvs.height;
+    const ix = landmarks[8].x * cvs.width, iy = landmarks[8].y * cvs.height;
+    ctx.strokeStyle = handPinching ? '#facc15' : '#38bdf8';
+    ctx.lineWidth = handPinching ? 5 : 2;
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(ix, iy); ctx.stroke();
+  }
+
+  function loseHand() {
+    if (grabSource === 'hand') {
+      grabSource = null;
+      state.grabbedId = null;
+      tetherLine.visible = false;
+    }
+    handPinching = false;
+    openingSince = null;
+    handReticle.visible = false;
+  }
+
+  function beginGrab(id, source) {
+    initAudio();
+    grabSource = source;
+    stiffness = 0.8 + response() * 0.43;
+    responseGain = 0.76 + response() * 0.46;
+    sway = response() * Math.PI * 2;
+    pullTrace = (pullTrace + '/' + id).slice(-160);
+    state.grabbedId = id;
+    state.lastActiveId = id;
+    state.holdDuration = 0;
+    const startP = hotspotById[id].getPos();
+    state.rawUserAnchor.copy(startP);
+    state.prevRawAnchor.copy(startP);
+    if (state.grabBlend.val < 0.05) {
+      state.anchorSpring.pos.copy(startP);
+      state.anchorSpring.vel.set(0, 0, 0);
+    }
+    const cDir = new THREE.Vector3();
+    camera.getWorldDirection(cDir);
+    state.dragPlane.setFromNormalAndCoplanarPoint(cDir.negate(), startP);
+    tetherLine.visible = true;
+  }
+
+  function findHandTargetId(ndc) {
+    raycaster.setFromCamera(ndc, camera);
+    const hits = pickHotspots();
+    if (hits.length > 0) return hits[0].object.userData.hotspotId;
+    let bestId = null;
+    let bestDist = 0.16;
+    for (const def of HOTSPOTS) {
+      const proj = hotspotById[def.id].grp.position.clone().project(camera);
+      const d = Math.hypot((proj.x - ndc.x) * camera.aspect, proj.y - ndc.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestId = def.id;
+      }
+    }
+    return bestId;
+  }
+
+  function updateFromHand(lm2d, now) {
+    const distance = (a, b) => Math.hypot(lm2d[a].x - lm2d[b].x, lm2d[a].y - lm2d[b].y);
+    const scale2D = handFilters.scale.filter(Math.max(distance(9, 0), distance(5, 17) * 1.25, 0.06), now);
+    const midX = (lm2d[4].x + lm2d[8].x) * 0.5;
+    const midY = (lm2d[4].y + lm2d[8].y) * 0.5;
+    const rawX = 1.0 - (midX * 0.65 + lm2d[5].x * 0.35);
+    const rawY = midY * 0.65 + lm2d[5].y * 0.35;
+
+    const ndcX = handFilters.ndcX.filter(rawX * 2 - 1, now);
+    const ndcY = handFilters.ndcY.filter(-(rawY * 2 - 1), now);
+    const dist2D = distance(4, 8) / scale2D;
+    const ratio = handFilters.pinch.filter(dist2D, now);
+
+    const wasPinching = handPinching;
+    if (!wasPinching && ratio < 0.42) {
+      handPinching = true;
+      lastPinchTime = now;
+    } else if (wasPinching && ratio > 0.64) {
+      openingSince ??= now;
+      if (now - openingSince >= 100) {
+        handPinching = false;
+        openingSince = null;
+      }
+    } else {
+      openingSince = null;
+    }
+
+    if (grabSource === 'mouse' || state.mode === 'CURSOR_THEFT' || state.mode === 'LIBERATED_FINAL' || state.mode === 'RUPTURE_RECOIL') {
+      handReticle.visible = false;
+      return;
+    }
+
+    pointer.set(ndcX, ndcY);
+
+    if (!state.grabbedId) {
+      grabSource = null;
+      const hitId = findHandTargetId(pointer);
+      state.hoveredId = hitId;
+
+      const hoverPos = hitId
+        ? hotspotById[hitId].grp.position.clone()
+        : new THREE.Vector3(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(8.4).add(camera.position);
+      handReticle.position.lerp(hoverPos, 0.42);
+      handReticle.lookAt(camera.position);
+      handReticle.visible = true;
+
+      const buffered = handPinching && openingSince === null && now - lastPinchTime <= 260;
+      if (hitId && ((!wasPinching && handPinching) || buffered)) {
+        beginGrab(hitId, 'hand');
+      }
+    } else if (grabSource === 'hand') {
+      if (!handPinching) {
+        state.grabbedId = null;
+        grabSource = null;
+        tetherLine.visible = false;
+      } else if (openingSince === null) {
+        raycaster.setFromCamera(pointer, camera);
+        const pt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(state.dragPlane, pt)) {
+          pt.x = THREE.MathUtils.clamp(pt.x, -3.6, 3.6);
+          pt.y = THREE.MathUtils.clamp(pt.y, FLOOR_Y + 0.35, 3.2);
+          pt.z = THREE.MathUtils.clamp(pt.z, -2.5, 2.5);
+          state.rawUserAnchor.copy(pt);
+          handReticle.position.copy(pt);
+          handReticle.lookAt(camera.position);
+          handReticle.visible = true;
+        }
+      }
+    }
+
+    const col = handPinching ? (state.grabbedId ? 0xfbbf24 : 0xb8ff57) : 0x38bdf8;
+    handRingMesh.material.color.setHex(col);
+    handDotMesh.material.color.setHex(col);
+    handRingMesh.scale.setScalar(THREE.MathUtils.clamp(ratio * 1.45, 0.45, 1.85));
+  }
+
+  async function activateMarCamera() {
+    if (!cameraManager) return;
+    btnCam.disabled = true;
+    try {
+      handLandmarker = await cameraManager.getHandLandmarker();
+      if (!running) return;
+      await cameraManager.startStream();
+      if (!running) return;
+      cameraReady = true;
+      btnCam.textContent = 'Câmera Ativa';
+      cameraManager.showPreview(isPt() ? 'Ato 05 · Resistência' : 'Act 05 · Resistance');
+    } catch {
+      btnCam.disabled = false;
+    }
+  }
+  btnCam?.addEventListener('click', activateMarCamera);
+
   const onPointerDown = (e) => {
     if (
       !running || (e.pointerType !== 'touch' && e.button !== 0) ||
@@ -1631,28 +1851,17 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
       // Claim the light before OrbitControls sees the press on the canvas.
       e.stopPropagation();
       container.setPointerCapture(e.pointerId);
-      const id = hits[0].object.userData.hotspotId;
-      stiffness = .8 + response() * .43;
-      responseGain = .76 + response() * .46;
-      sway = response() * Math.PI * 2;
-      pullTrace = (pullTrace + '/' + id).slice(-160);
-      state.grabbedId = id; state.lastActiveId = id; state.holdDuration = 0;
-      const startP = hotspotById[id].getPos();
-      state.rawUserAnchor.copy(startP); state.prevRawAnchor.copy(startP);
-      if (state.grabBlend.val < 0.05) { state.anchorSpring.pos.copy(startP); state.anchorSpring.vel.set(0, 0, 0); }
-      const cDir = new THREE.Vector3(); camera.getWorldDirection(cDir);
-      state.dragPlane.setFromNormalAndCoplanarPoint(cDir.negate(), startP);
-      tetherLine.visible = true;
+      beginGrab(hits[0].object.userData.hotspotId, 'mouse');
       container.style.cursor = 'grabbing';
     }
   };
 
   const onPointerMove = (e) => {
-    if (!running) return;
+    if (!running || grabSource === 'hand') return;
     updatePtr(e);
     if (state.mode === 'CURSOR_THEFT') return;
     raycaster.setFromCamera(pointer, camera);
-    if (state.grabbedId) {
+    if (state.grabbedId && grabSource === 'mouse') {
       const pt = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(state.dragPlane, pt)) {
         pt.x = THREE.MathUtils.clamp(pt.x, -3.6, 3.6);
@@ -1672,8 +1881,9 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
 
   const onPointerUp = () => {
     if (state.mode === 'CURSOR_THEFT') return;
-    if (state.grabbedId) {
+    if (grabSource === 'mouse' && state.grabbedId) {
       state.grabbedId = null;
+      grabSource = null;
       tetherLine.visible = false;
       container.style.cursor = 'default';
     }
@@ -1714,6 +1924,30 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
     const rawDt = clock.getDelta();
     const dt = THREE.MathUtils.clamp(rawDt > 0 ? rawDt : 1 / 60, 1 / 240, 0.033);
     const t = clock.elapsedTime;
+
+    const vid = cameraManager?.videoEl;
+    if (cameraReady && vid?.requestVideoFrameCallback && videoFrameId === null) {
+      videoFrameId = vid.requestVideoFrameCallback(onVideoFrame);
+    }
+    const newFrame = videoFrameId === null ? vid?.currentTime !== lastVideoTime : freshFrame;
+    if (!document.hidden && cameraReady && handLandmarker && vid && vid.readyState >= 2 &&
+        newFrame && performance.now() >= nextDetection - 2) {
+      freshFrame = false;
+      lastVideoTime = vid.currentTime;
+      const now = performance.now();
+      nextDetection = Math.max(now - 6, nextDetection) + 1000 / 30;
+      const res = handLandmarker.detectForVideo(vid, now);
+      const lm2d = res.landmarks?.[0];
+      if (lm2d) {
+        lastHandSeen = now;
+        drawHandOverlay(lm2d);
+        updateFromHand(lm2d, now);
+      } else {
+        drawHandOverlay(null);
+      }
+    }
+    if (cameraReady && handReticle.visible && performance.now() - lastHandSeen > 550) loseHand();
+    if (!state.grabbedId && grabSource) grabSource = null;
 
     const returning = state.mode === 'CURSOR_THEFT' || state.mode === 'LIBERATED_FINAL';
     if (!returning && !reducedMotion.matches && !manualOrbit && !state.grabbedId) {
@@ -1760,17 +1994,29 @@ export function createMarionetteExperience({ container, telemetry, i18n, onCompl
         }
         resize();
         clock.getDelta();
+        if (cameraManager?.stream && !cameraReady) activateMarCamera();
+        else if (cameraReady) cameraManager?.showPreview(isPt() ? 'Ato 05 · Resistência' : 'Act 05 · Resistance');
         loop();
       }
     },
     pause() {
       running = false;
+      stopCameraFrames();
+      loseHand();
       onPointerUp();
+      cameraReady = false;
+      if (btnCam) {
+        btnCam.disabled = false;
+        btnCam.textContent = 'Ativar Câmera';
+      }
+      cameraManager?.hidePreview();
       container.style.cursor = '';
       eventBus.emit('cursor:release');
       updateAudio(0, 1, 0, 0);
     },
     destroy() {
+      stopCameraFrames();
+      loseHand();
       celloOsc1?.stop();
       celloOsc2?.stop();
       celloGain?.disconnect();
