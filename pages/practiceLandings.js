@@ -674,6 +674,41 @@ function injectSpatialLPStyles() {
       white-space: nowrap;
     }
 
+    .lp-case-foot-caption {
+      position: fixed;
+      left: 17.5vw;
+      top: calc(82.5dvh + 14px);
+      z-index: 40;
+      display: block;
+      max-width: 65vw;
+      pointer-events: none;
+      font-family: var(--ds-font-mono);
+      font-size: clamp(9.5px, calc(0.54 * var(--u)), 11.5px);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(243, 240, 234, 0.82);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lp-case-foot-caption__client {
+      color: var(--ds-accent-primary, #e5a970);
+    }
+
+    .lp-case-foot-caption__sep {
+      opacity: 0.45;
+    }
+
+    @media (max-width: 760px) {
+      .lp-case-foot-caption {
+        left: 8vw;
+        top: calc(92dvh + 10px);
+        max-width: 84vw;
+      }
+    }
+
     .lp-cases-deck {
       position: absolute;
       inset: 0;
@@ -1070,7 +1105,8 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     const caseCaptionMeta = curatedCases.map(({ project }) => ({
       slug: project.slug,
       href: router.resolveHref('/work/' + project.slug),
-      line: `${project.client || ''}${project.year ? ` · ${project.year}` : ''} — ${i18n.resolve(project.title)}`,
+      client: project.client || '',
+      title: i18n.resolve(project.title),
     }));
 
     const methodContext = pt
@@ -1205,11 +1241,11 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           <div class="lp-gallery-hud">
             <a href="${caseCaptionMeta[0]?.href || '#'}" class="lp-story-btn" id="lpCaseActiveLink">${creditsLabel}</a>
             <button type="button" class="lp-story-btn" data-jump-stop="${SHEET_STOP_INDEX}">${meetingLabel}</button>
-            <span class="lp-gallery-caption" id="lpCaseCaptionText">${caseCaptionMeta[0]?.line || ''}</span>
             <span class="lp-gallery-counter" id="lpCaseCounter">01 / ${String(curatedCases.length).padStart(2, '0')}</span>
           </div>
         </div>
         <div class="lp-cases-deck" id="lpCasesDeck">${caseCardsHtml}</div>
+        <div class="lp-case-foot-caption" id="lpCaseFootCaption"><span class="lp-case-foot-caption__client" id="lpCaseFootClient">${caseCaptionMeta[0]?.client || ''}</span><span class="lp-case-foot-caption__sep" aria-hidden="true">, </span><span class="lp-case-foot-caption__title" id="lpCaseFootTitle">${caseCaptionMeta[0]?.title || ''}</span></div>
       </section>
 
       <section class="lp-slide-panel lp-slide--clients" data-stop="${CLIENTS_STOP}">
@@ -1308,7 +1344,8 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       casesBgVideoEl: root.querySelector('.lp-cases-bg__video'),
       casesDeckEl: root.querySelector('#lpCasesDeck'),
       caseCounterEl: root.querySelector('#lpCaseCounter'),
-      caseCaptionTextEl: root.querySelector('#lpCaseCaptionText'),
+      caseFootClientEl: root.querySelector('#lpCaseFootClient'),
+      caseFootTitleEl: root.querySelector('#lpCaseFootTitle'),
       caseActiveLinkEl: root.querySelector('#lpCaseActiveLink'),
       caseCaptionMeta,
       caseCards: [...root.querySelectorAll('.lp-zcase-card')].map((el) => {
@@ -1758,7 +1795,8 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       casesBgVideoEl,
       casesDeckEl,
       caseCounterEl,
-      caseCaptionTextEl,
+      caseFootClientEl,
+      caseFootTitleEl,
       caseActiveLinkEl,
       caseCaptionMeta,
       caseCards,
@@ -1860,8 +1898,11 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     }
     const activeCaption = caseCaptionMeta[activeCaseLocal];
     if (activeCaption) {
-      if (caseCaptionTextEl && caseCaptionTextEl.textContent !== activeCaption.line) {
-        caseCaptionTextEl.textContent = activeCaption.line;
+      if (caseFootClientEl && caseFootClientEl.textContent !== activeCaption.client) {
+        caseFootClientEl.textContent = activeCaption.client;
+      }
+      if (caseFootTitleEl && caseFootTitleEl.textContent !== activeCaption.title) {
+        caseFootTitleEl.textContent = activeCaption.title;
       }
       if (caseActiveLinkEl && caseActiveLinkEl.getAttribute('href') !== activeCaption.href) {
         caseActiveLinkEl.setAttribute('href', activeCaption.href);
