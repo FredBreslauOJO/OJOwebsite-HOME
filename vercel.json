@@ -18,9 +18,12 @@
     }
   ],
   "rewrites": [
-    { "source": "/:service(digital-products|branding|cgi|experiential)", "destination": "/campaign-pages/:service.html" },
+    { "source": "/pt", "destination": "/campaign-pages/pt/home.html" },
+    { "source": "/pt/", "destination": "/campaign-pages/pt/home.html" },
+    { "source": "/pt/:page(digital-products|branding|cgi|experiential|experience|services|work|about|contact)", "destination": "/campaign-pages/pt/:page.html" },
+    { "source": "/:page(digital-products|branding|cgi|experiential|experience|services|work|about|contact)", "destination": "/campaign-pages/en/:page.html" },
     {
-      "source": "/((?!assets/|core/|css/|design-system/|experience/|experiences/|i18n/|pages/|ui/|.*\\..*).*)",
+      "source": "/((?!assets/|core/|css/|design-system/|experience/|experiences/|i18n/|pages/|ui/|campaign-pages/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

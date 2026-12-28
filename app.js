@@ -18,12 +18,53 @@ window.addEventListener('resize', () => {
   ambientGrid?.refresh();
 });
 
-function syncDocumentLang() {
+function syncSeoHeadLinks() {
+  const origin = 'https://www.ojo-studio.com';
+  const basePath = router.current?.basePath || '/';
+  const enPath = basePath === '/' ? '/' : basePath;
+  const ptPath = basePath === '/' ? '/pt' : `/pt${basePath}`;
+  const activeLang = i18n.lang || i18n.locale || 'en';
+  const canonicalUrl = origin + (activeLang === 'pt-BR' ? ptPath : enPath);
+
+  const setLink = (rel, href, hreflang = null) => {
+    const selector = hreflang
+      ? `link[rel="${rel}"][hreflang="${hreflang}"]`
+      : `link[rel="${rel}"]:not([hreflang])`;
+    let el = document.head.querySelector(selector);
+    if (!el) {
+      el = document.createElement('link');
+      el.setAttribute('rel', rel);
+      if (hreflang) el.setAttribute('hreflang', hreflang);
+      document.head.appendChild(el);
+    }
+    el.setAttribute('href', href);
+  };
+
+  setLink('canonical', canonicalUrl);
+  setLink('alternate', origin + enPath, 'en');
+  setLink('alternate', origin + ptPath, 'pt-BR');
+  setLink('alternate', origin + enPath, 'x-default');
+}
+
+function syncDocumentLang(updateUrl = false) {
   const activeLang = i18n.lang || i18n.locale || 'en';
   document.documentElement.lang = activeLang;
+  if (updateUrl && router.current && typeof window !== 'undefined' && window.history?.replaceState) {
+    const desiredPath = router.localizePath(router.current.basePath || router.current.path, activeLang);
+    if (window.location.pathname !== desiredPath && router.current.lang !== activeLang) {
+      window.history.replaceState(
+        { path: desiredPath },
+        '',
+        desiredPath + (window.location.search || '') + (window.location.hash || '')
+      );
+      router.current = { ...router.current, path: desiredPath, lang: activeLang };
+    }
+  }
+  syncSeoHeadLinks();
 }
-syncDocumentLang();
-i18n.onChange(syncDocumentLang);
+syncDocumentLang(false);
+i18n.onChange(() => syncDocumentLang(true));
+router.onChange(() => syncSeoHeadLinks());
 
 // Keep Three.js and the calibration UI off the initial institutional page.
 let debugPromise;

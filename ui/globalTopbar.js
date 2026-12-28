@@ -110,7 +110,10 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   const buildDropdownItemsHTML = () => {
     const langKey = resolveLangKey(i18n);
-    const currentPath = router.current?.path || window.location.pathname || '';
+    const currentPath =
+      router.current?.basePath ||
+      (router.current?.path || window.location.pathname || '').replace(/^\/pt(?=\/|$)/i, '') ||
+      '/';
     const overviewLabel = langKey === 'pt-BR' ? 'Ver todas as soluções' : 'All solutions overview';
     const isOverviewCurrent = currentPath === '/services';
 
@@ -153,7 +156,10 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   const buildMobileDrawerHTML = () => {
     const langKey = resolveLangKey(i18n);
-    const currentPath = router.current?.path || window.location.pathname || '';
+    const currentPath =
+      router.current?.basePath ||
+      (router.current?.path || window.location.pathname || '').replace(/^\/pt(?=\/|$)/i, '') ||
+      '/';
     const menuTitle = 'MENU';
     const closeLabel = langKey === 'pt-BR' ? 'Fechar menu' : 'Close menu';
 
@@ -738,7 +744,10 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
       header.dataset.topbarTheme = theme === 'light' ? 'light' : 'dark';
     },
     setActiveRoute(routeName) {
-      const currentPath = router.current?.path || window.location.pathname || '';
+      const currentPath =
+      router.current?.basePath ||
+      (router.current?.path || window.location.pathname || '').replace(/^\/pt(?=\/|$)/i, '') ||
+      '/';
       let normalized = routeName === 'case-detail' ? 'work' : routeName;
       if (SERVICE_ROUTE_NAMES.has(routeName) || SERVICE_ROUTE_PATHS.has(currentPath)) {
         normalized = 'services';

@@ -108,7 +108,10 @@ export function renderInstitutionalFooterHTML(
   const isPt = isPortugueseLocale(i18n);
   const langKey = isPt ? 'pt-BR' : 'en';
   const activeRouter = router || globalRouter;
-  const currentPath = activeRouter?.current?.path || window.location.pathname || '';
+  const currentPath =
+    activeRouter?.current?.basePath ||
+    (activeRouter?.current?.path || window.location.pathname || '').replace(/^\/pt(?=\/|$)/i, '') ||
+    '/';
 
 
 

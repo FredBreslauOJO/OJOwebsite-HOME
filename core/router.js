@@ -1,5 +1,5 @@
 /**
- * Roteador SPA minimalista da OJO Studio (History API + rotas institucionais e LPs)
+ * Roteador SPA minimalista da OJO Studio (History API + rotas institucionais, LPs e prefixo /pt)
  */
 
 function normalizePath(rawPath = '/') {
@@ -22,50 +22,61 @@ function normalizePath(rawPath = '/') {
 }
 
 export function matchRoute(rawPath) {
-  const path = normalizePath(rawPath);
+  const fullNormalized = normalizePath(rawPath);
+  const ptMatch = fullNormalized.match(/^\/pt(\/.*)?$/i);
+  const isPtPrefix = Boolean(ptMatch);
+  const lang = isPtPrefix ? 'pt-BR' : 'en';
+  const path = isPtPrefix ? normalizePath(ptMatch[1] || '/') : fullNormalized;
+
+  const wrap = (route) => ({
+    ...route,
+    basePath: route.path,
+    path: isPtPrefix ? (route.path === '/' ? '/pt' : `/pt${route.path}`) : route.path,
+    lang,
+  });
 
   if (path === '/') {
-    return { name: 'index', path: '/', params: {} };
+    return wrap({ name: 'index', path: '/', params: {} });
   }
   if (path === '/experience') {
-    return { name: 'experience', path: '/experience', params: {} };
+    return wrap({ name: 'experience', path: '/experience', params: {} });
   }
   if (path === '/about') {
-    return { name: 'about', path: '/about', params: {} };
+    return wrap({ name: 'about', path: '/about', params: {} });
   }
   if (path === '/work') {
-    return { name: 'work', path: '/work', params: {} };
+    return wrap({ name: 'work', path: '/work', params: {} });
   }
   const caseMatch = path.match(/^\/work\/([^/]+)$/);
   if (caseMatch) {
     const slug = decodeURIComponent(caseMatch[1]);
-    return { name: 'case-detail', path: `/work/${slug}`, params: { slug } };
+    return wrap({ name: 'case-detail', path: `/work/${slug}`, params: { slug } });
   }
   if (path === '/services') {
-    return { name: 'services', path: '/services', params: {} };
+    return wrap({ name: 'services', path: '/services', params: {} });
   }
   if (path === '/contact') {
-    return { name: 'contact', path: '/contact', params: {} };
+    return wrap({ name: 'contact', path: '/contact', params: {} });
   }
   if (path === '/impressum' || path === '/legal' || path === '/privacy') {
-    return { name: 'impressum', path: '/impressum', params: {} };
+    return wrap({ name: 'impressum', path: '/impressum', params: {} });
   }
 
   // 4 Landing Pages de Serviços
   if (path === '/experiential' || path === '/immersive' || path === '/experiences') {
-    return { name: 'lp-experiential', path: '/experiential', params: { practice: 'experiential' } };
+    return wrap({ name: 'lp-experiential', path: '/experiential', params: { practice: 'experiential' } });
   }
   if (path === '/cgi' || path === '/animation' || path === '/3d-cgi') {
-    return { name: 'lp-cgi', path: '/cgi', params: { practice: 'cgi' } };
+    return wrap({ name: 'lp-cgi', path: '/cgi', params: { practice: 'cgi' } });
   }
   if (path === '/digital-products' || path === '/websites' || path === '/landing-pages') {
-    return { name: 'lp-digital', path: '/digital-products', params: { practice: 'digital' } };
+    return wrap({ name: 'lp-digital', path: '/digital-products', params: { practice: 'digital' } });
   }
   if (path === '/branding' || path === '/living-branding') {
-    return { name: 'lp-branding', path: '/branding', params: { practice: 'branding' } };
+    return wrap({ name: 'lp-branding', path: '/branding', params: { practice: 'branding' } });
   }
 
-  return { name: 'index', path: '/', params: {} };
+  return wrap({ name: 'index', path: '/', params: {} });
 }
 
 const listeners = new Set();
@@ -74,12 +85,32 @@ let initialized = false;
 export const router = {
   current: matchRoute(typeof window !== 'undefined' ? window.location.pathname : '/'),
 
+  localizePath(targetPath = '/', targetLang = null) {
+    const clean = normalizePath(targetPath);
+    const activeLang = targetLang || (this.current?.lang === 'pt-BR' ? 'pt-BR' : 'en');
+    const stripped = clean.replace(/^\/pt(?=\/|$)/i, '') || '/';
+    if (activeLang === 'pt-BR') {
+      return stripped === '/' ? '/pt' : `/pt${stripped}`;
+    }
+    return stripped;
+  },
+
   resolveHref(targetPath = '/') {
-    return normalizePath(targetPath);
+    const clean = normalizePath(targetPath);
+    if (/^\/pt(\/|$)/i.test(clean)) return clean;
+    if (this.current?.lang === 'pt-BR') {
+      return clean === '/' ? '/pt' : `/pt${clean}`;
+    }
+    return clean;
   },
 
   writeUrl(targetPath, replace = false) {
-    const matched = matchRoute(targetPath);
+    const raw = normalizePath(targetPath);
+    const effective =
+      !/^\/pt(\/|$)/i.test(raw) && this.current?.lang === 'pt-BR'
+        ? (raw === '/' ? '/pt' : `/pt${raw}`)
+        : raw;
+    const matched = matchRoute(effective);
     const nextUrl = matched.path + (window.location.search || '');
     if (replace) {
       window.history.replaceState({ path: matched.path }, '', nextUrl);
@@ -94,7 +125,12 @@ export const router = {
   navigate(targetPath, options = {}) {
     const replace = typeof options === 'boolean' ? options : Boolean(options?.replace);
     const force = typeof options === 'object' && Boolean(options?.force);
-    const nextRoute = matchRoute(targetPath);
+    const raw = normalizePath(targetPath);
+    const effective =
+      !/^\/pt(\/|$)/i.test(raw) && this.current?.lang === 'pt-BR'
+        ? (raw === '/' ? '/pt' : `/pt${raw}`)
+        : raw;
+    const nextRoute = matchRoute(effective);
     const prevRoute = this.current;
 
     if (!force && prevRoute && nextRoute.path === prevRoute.path) {
@@ -124,7 +160,11 @@ export const router = {
     this.current = matchRoute(window.location.pathname);
 
     if (window.location.pathname !== this.current.path) {
-      window.history.replaceState({ path: this.current.path }, '', this.current.path + window.location.search + window.location.hash);
+      window.history.replaceState(
+        { path: this.current.path },
+        '',
+        this.current.path + window.location.search + window.location.hash
+      );
     }
 
     if (!initialized) {

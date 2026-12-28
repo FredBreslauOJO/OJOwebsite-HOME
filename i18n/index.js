@@ -23,6 +23,12 @@ class I18nService {
       return lang;
     }
 
+    const pathname = String(window.location.pathname || '');
+    if (/^\/pt(\/|$)/i.test(pathname)) {
+      try { localStorage.setItem(STORAGE_KEY, 'pt-BR'); } catch {}
+      return 'pt-BR';
+    }
+
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (SUPPORTED.includes(saved)) return saved;
