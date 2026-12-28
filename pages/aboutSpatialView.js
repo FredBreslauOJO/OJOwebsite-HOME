@@ -646,7 +646,7 @@ function injectSpatialAboutStyles() {
       .az-opening-intro {
         grid-template-columns: 1fr;
         gap: 16px;
-        top: calc(86px + (3 * var(--u)));
+        top: clamp(92px, 14svh, 156px);
       }
       .az-opening-copy { justify-self: start; }
       .az-video-card {
@@ -1718,7 +1718,9 @@ export function renderSpatialAboutView({ container, router, i18n }) {
     const heightExpanded = Math.max(360, window.innerHeight - Math.max(72, Math.min(120, 4.2 * u)));
     const cardH = heightCollapsed + (heightExpanded - heightCollapsed) * expandP;
 
-    const restingPx = (0.42 * cardH) - (3 * u);
+    const restingPx = isNarrow
+      ? openingIntroEl.offsetTop + openingIntroEl.offsetHeight + Math.max(24, window.innerHeight * 0.045) - (window.innerHeight - heightCollapsed)
+      : (0.42 * cardH) - (3 * u);
     const entryPx = restingPx + (1 - enterT) * (cardH * 0.72);
     const expandedPx = entryPx * (1 - expandP);
     const exitPx = -exitP * (cardH * 1.12);

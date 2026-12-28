@@ -1414,12 +1414,12 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
     flex-direction: column;
     justify-content: center;
     align-items: stretch;
-    gap: clamp(18px, 3svh, 28px);
+    gap: clamp(12px, 1.9svh, 18px);
     padding-bottom: 44px;
   }
   .ojo-welcome__awards {
     gap: 10px;
-    margin: 0 0 6px;
+    margin: 0;
   }
   .ojo-welcome__award {
     width: auto;
@@ -1441,23 +1441,23 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
     letter-spacing: 0.13em;
   }
   .ojo-welcome__headline {
-    font-size: clamp(28px, 8.8vw, 52px);
+    align-items: center;
+    text-align: center;
+    font-size: clamp(31px, min(10.9vw, 6.1svh), 62px);
     line-height: 0.94;
   }
   .ojo-welcome__headline[data-lang="pt"] {
-    font-size: clamp(27px, 8.2vw, 48px);
+    font-size: clamp(29px, min(9.9vw, 6svh), 56px);
   }
-  .ojo-welcome__headline[data-lang="en"] .ojo-welcome__line:nth-child(2) { --line-indent: 0.45em; }
-  .ojo-welcome__headline[data-lang="en"] .ojo-welcome__line:nth-child(3) { --line-indent: 1.4em; }
-  .ojo-welcome__headline[data-lang="en"] .ojo-welcome__line:nth-child(4) { --line-indent: 0px; }
-  .ojo-welcome__headline[data-lang="pt"] .ojo-welcome__line:nth-child(1) { --line-indent: 0.25em; }
-  .ojo-welcome__headline[data-lang="pt"] .ojo-welcome__line:nth-child(2) { --line-indent: 1.15em; }
-  .ojo-welcome__headline[data-lang="pt"] .ojo-welcome__line:nth-child(3) { --line-indent: 0px; }
+  .ojo-welcome__headline[data-lang] .ojo-welcome__line:nth-child(n) {
+    --line-indent: 0px;
+  }
   .ojo-welcome__meta {
-    margin: 0;
-    align-self: flex-end;
+    margin: 4px 0 0;
+    align-self: flex-start;
     align-items: flex-start;
-    max-width: min(100%, 34ch);
+    text-align: left;
+    max-width: 100%;
     gap: 12px;
   }
   .ojo-welcome__intro {
@@ -2187,6 +2187,12 @@ body.is-route-transitioning.is-experience-route #ojo-webgl-canvas {
 }
 
 @media (max-width: 640px) {
+  .ojo-site-footer { padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
+  .ojo-site-footer .ojo-ft-headline { font-size: clamp(23px, 6.4vw, 27px); }
+  .ojo-site-footer .ojo-ft-mail { font-size: clamp(14px, 4.35vw, 18px); }
+  .ojo-site-footer .ojo-ft-link,
+  .ojo-site-footer .ojo-ft-item { font-size: 12px; }
+  .ojo-site-footer .ojo-ft-bottom { font-size: 9px; }
   .inst-method-grid,
   .ojo-site-footer .ojo-ft-grid { grid-template-columns: 1fr; }
   .inst-clients-grid { grid-template-columns: repeat(2, 1fr); }

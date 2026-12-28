@@ -934,7 +934,7 @@ function injectSpatialLPStyles() {
         width: 58px;
       }
       .lp-opening-intro {
-        top: 152px;
+        top: clamp(152px, 21svh, 208px);
         height: auto;
         grid-template-columns: 1fr;
         gap: 12px;
@@ -955,8 +955,10 @@ function injectSpatialLPStyles() {
         grid-template-columns: 1fr;
       }
       .lp-slide-panel {
-        justify-content: flex-start;
+        justify-content: safe center;
+        padding-block: max(70px, 9svh);
         overflow-y: auto;
+        text-wrap: balance;
       }
       .lp-gallery-caption,
       .lp-cases-subbar__eyebrow {
@@ -1847,7 +1849,9 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     const cardH = heightCollapsed + (heightExpanded - heightCollapsed) * expandP;
 
     const minClearTop = introEl.offsetTop + introEl.offsetHeight + 22 - (vh - cardH);
-    const restingPx = Math.max(0.42 * cardH - 3 * u, minClearTop);
+    const restingPx = isNarrow
+      ? introEl.offsetTop + introEl.offsetHeight + Math.max(24, vh * 0.045) - (vh - heightCollapsed)
+      : Math.max(0.42 * cardH - 3 * u, minClearTop);
     const entryPx = restingPx + (1 - enterT) * (cardH * 0.72);
     const cardYPx = entryPx * (1 - expandP) - exitP * (cardH * 1.12);
     const radius = 12 * (1 - expandP);
