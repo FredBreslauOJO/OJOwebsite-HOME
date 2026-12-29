@@ -86,7 +86,8 @@ export const LOCALES = {
         scrollHint: 'USE O ARCO À DIREITA PARA NAVEGAR OU',
         scrollCta: 'Iniciar encontro',
         caseTitle: 'Siemens',
-        caseBody: 'Em Zug, uma sala com IA responde às perguntas dos visitantes sobre as tecnologias da Siemens.',
+        caseBody: 'Um showroom em Zug usa IA para explicar as tecnologias da Siemens.',
+        caseTags: ['Showroom interativo', 'Demonstração'],
         caseCta: 'Ver projeto Siemens',
       },
       c02: {
@@ -97,7 +98,8 @@ export const LOCALES = {
         ctaLabel: 'Continuar',
         guide: 'Passe o cursor sobre a pele',
         caseTitle: 'Devenir',
-        caseBody: 'Sinais cerebrais captados por EEG transformam a paisagem e o som em tempo real.',
+        caseBody: 'Em Devenir, sinais cerebrais de cada visitante transformam a paisagem e o som.',
+        caseTags: ['Instalação imersiva', 'Eventos'],
         caseCta: 'Ver projeto Devenir',
       },
       c03: {
@@ -118,7 +120,8 @@ export const LOCALES = {
         hintDone: 'Sincronia completa',
         metric: 'SINCRONIA · {val}%',
         caseTitle: 'IM Motors',
-        caseBody: 'A expressão “I AM” inspirou o nome, a identidade e as interfaces dos carros da IM Motors.',
+        caseBody: 'Do nome ao painel do carro, criamos uma identidade única para a IM Motors.',
+        caseTags: ['Criação de marca', 'Interfaces'],
         caseCta: 'Ver projeto IM Motors',
       },
       c04: {
@@ -132,7 +135,8 @@ export const LOCALES = {
         metricHint: 'Espaço · Vida · Tempo',
         metric: 'PÓDIOS ATIVADOS · {val} / 3',
         caseTitle: 'Montblanc',
-        caseBody: 'Uma expedição virtual ao Mont Blanc apresentou o relógio 1858 Geosphere em 264 lojas.',
+        caseBody: 'Uma escalada virtual apresentou o relógio 1858 Geosphere em 264 lojas.',
+        caseTags: ['Ação no varejo', 'Lançamento de produto'],
         caseCta: 'Ver projeto Montblanc',
       },
       c05: {
@@ -149,7 +153,8 @@ export const LOCALES = {
         metricHint: 'Puxe os pontos de luz',
         metric: 'INTERAÇÕES · {val} / 4',
         caseTitle: 'BMW Brand Identity',
-        caseBody: 'Com a BECC Agency, renovamos a identidade visual global da BMW, BMW M e BMW i.',
+        caseBody: 'Com a BECC Agency, unificamos a linguagem visual de BMW, BMW M e BMW i.',
+        caseTags: ['Identidade visual', 'Sistema de marca'],
         caseCta: 'Ver projeto BMW',
       },
       c06: {
@@ -162,7 +167,8 @@ export const LOCALES = {
         metric: 'LUZES · {val} / 5',
         metricHint: 'Arraste e procure as asas douradas',
         caseTitle: 'Ferrero',
-        caseBody: 'No conceito de jogo para My Ferrero, figurinhas de futebol ganham vida em realidade aumentada.',
+        caseBody: 'Para My Ferrero, idealizamos duelos de futebol com figurinhas em realidade aumentada.',
+        caseTags: ['Jogo de marca', 'Ativação de campanha'],
         caseCta: 'Ver projeto Ferrero',
       },
       c07: {
@@ -458,7 +464,8 @@ export const LOCALES = {
         scrollHint: 'USE THE RIGHT ARC TO NAVIGATE OR',
         scrollCta: 'Begin encounter',
         caseTitle: 'Siemens',
-        caseBody: 'In Zug, an AI-powered room answers visitors’ questions about Siemens technology.',
+        caseBody: 'An interactive showroom in Zug uses AI to explain Siemens technology.',
+        caseTags: ['Interactive showroom', 'Product demos'],
         caseCta: 'View Siemens project',
       },
       c02: {
@@ -469,7 +476,8 @@ export const LOCALES = {
         ctaLabel: 'Continue',
         guide: 'Brush over her skin',
         caseTitle: 'Devenir',
-        caseBody: 'Brain signals captured by EEG reshape the landscape and sound in real time.',
+        caseBody: 'In Devenir, each visitor’s brain activity shapes the landscape and sound.',
+        caseTags: ['Immersive installation', 'Events'],
         caseCta: 'View Devenir project',
       },
       c03: {
@@ -490,7 +498,8 @@ export const LOCALES = {
         hintDone: 'Synchronicity complete',
         metric: 'SYNCHRONICITY · {val}%',
         caseTitle: 'IM Motors',
-        caseBody: 'The words “I AM” inspired the name, identity and in-car interfaces of IM Motors.',
+        caseBody: 'From the name to the dashboard, we gave IM Motors a distinct identity.',
+        caseTags: ['Brand creation', 'Interface design'],
         caseCta: 'View IM Motors project',
       },
       c04: {
@@ -505,6 +514,7 @@ export const LOCALES = {
         metric: 'PODIUMS ACTIVATED · {val} / 3',
         caseTitle: 'Montblanc',
         caseBody: 'A virtual climb up Mont Blanc introduced the 1858 Geosphere watch in 264 stores.',
+        caseTags: ['In-store experience', 'Product launch'],
         caseCta: 'View Montblanc project',
       },
       c05: {
@@ -521,7 +531,8 @@ export const LOCALES = {
         metricHint: 'Pull the points of light',
         metric: 'INTERACTIONS · {val} / 4',
         caseTitle: 'BMW Brand Identity',
-        caseBody: 'With BECC Agency, we refreshed the global visual identity of BMW, BMW M and BMW i.',
+        caseBody: 'With BECC Agency, we brought BMW, BMW M and BMW i into one visual system.',
+        caseTags: ['Visual identity', 'Brand system'],
         caseCta: 'View BMW project',
       },
       c06: {
@@ -534,7 +545,8 @@ export const LOCALES = {
         metric: 'LIGHTS · {val} / 5',
         metricHint: 'Drag to find golden wings',
         caseTitle: 'Ferrero',
-        caseBody: 'Football stickers come to life in an augmented reality game concept for My Ferrero.',
+        caseBody: 'Our My Ferrero concept turns football stickers into augmented reality duels.',
+        caseTags: ['Branded game', 'Campaign activation'],
         caseCta: 'View Ferrero project',
       },
       c07: {

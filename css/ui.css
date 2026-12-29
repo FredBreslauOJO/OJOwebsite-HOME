@@ -589,7 +589,7 @@
 }
 
 .ojo-case-body {
-  max-inline-size: min(11 * var(--u), 36ch, 100%);
+  max-inline-size: min(12.5 * var(--u), 40ch, 100%);
   text-wrap: balance;
   font-family: var(--font-mono);
   font-size: clamp(7.5px, calc(0.48 * var(--u)), 10px);
@@ -599,6 +599,32 @@
   color: rgba(243, 240, 234, 0.88);
   white-space: pre-line;
   margin: 0;
+}
+
+.ojo-case-tags {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  margin: calc(.4 * var(--u)) 0 0;
+  padding: 0;
+  list-style: none;
+  font: 500 clamp(7.5px, calc(.45 * var(--u)), 10px)/1.2 var(--font-mono);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+  color: #ffc58c;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px #000;
+}
+.ojo-case-tags li + li {
+  padding-left: .7em;
+  border-left: 1px solid rgba(255,197,140,.55);
+}
+
+@media (min-width: 861px) and (max-width: 1280px) {
+  .ojo-case-card { grid-template-columns: calc(5 * var(--u)) max(204px, 14 * var(--u)); }
+  .ojo-case-body { max-inline-size: 100%; line-height: 1.25; }
+  .ojo-case-title { margin-block: 0 .26em; }
+  .ojo-case-tags { margin-top: 4px; letter-spacing: .025em; }
 }
 
 .ojo-case-footer {

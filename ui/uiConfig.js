@@ -170,6 +170,7 @@ export function resolveLocalizedChapter(rawCh) {
           ...rawCh.featuredCase,
           title: i18n.t(`${p}.caseTitle`),
           body: i18n.t(`${p}.caseBody`),
+          tags: i18n.t(`${p}.caseTags`),
           cta: i18n.t(`${p}.caseCta`),
         }
       : null,

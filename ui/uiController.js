@@ -97,6 +97,7 @@ export function initUI({ eventBus, i18n }) {
             <div class="ojo-case-copy">
               <h2 class="ojo-case-title" id="ojoCaseTitle"></h2>
               <p class="ojo-case-body" id="ojoCaseBody"></p>
+              <ul class="ojo-case-tags" id="ojoCaseTags"></ul>
             </div>
 
             <div class="ojo-case-footer">
@@ -138,6 +139,7 @@ export function initUI({ eventBus, i18n }) {
   const thumbVideoEl = document.getElementById('ojoThumbVideo');
   const caseTitleEl = document.getElementById('ojoCaseTitle');
   const caseBodyEl = document.getElementById('ojoCaseBody');
+  const caseTagsEl = document.getElementById('ojoCaseTags');
   const caseCtaLabel = document.getElementById('ojoCaseCtaLabel');
   const caseBtn = document.getElementById('ojoCaseBtn');
 
@@ -550,6 +552,11 @@ export function initUI({ eventBus, i18n }) {
       caseCardEl.style.display = '';
       caseTitleEl.textContent = fc.title;
       caseBodyEl.textContent = fc.body;
+      caseTagsEl.replaceChildren(...fc.tags.map(label => {
+        const tag = document.createElement('li');
+        tag.textContent = label;
+        return tag;
+      }));
       caseCtaLabel.textContent = fc.cta;
       caseThumbEl.setAttribute('aria-label', fc.cta || fc.title);
       // finishEntry starts playback when the card becomes visible.
