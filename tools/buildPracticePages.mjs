@@ -1,5 +1,6 @@
 import { LOCALES } from '../i18n/locales.js';
 import { insights } from '../pages/insights.js';
+import { applicationCase } from '../pages/LPs/applicationCases.js';
 import { insightPage } from '../pages/insightView.js';
 import fs from 'node:fs';
 import { getEnabledCases } from '../pages/casesCatalog.js';
@@ -374,7 +375,10 @@ for (const [slug, spec] of Object.entries(practicePages)) {
         <p>${escape(copy.lead)}</p>
         <h2>${escape(copy.applicationsHeadline)}</h2>
         ${copy.applications
-          .map((item) => `<section><h3>${escape(item.title)}</h3><p>${escape(item.desc)}</p></section>`)
+          .map(item => {
+            const proof = applicationCase(spec.key, item.num, lang);
+            return `<section><h3>${escape(item.title)}</h3><p>${escape(item.desc)}</p><a href="${proof.href}">${escape(proof.label)}</a></section>`;
+          })
           .join('')}
         <h2>${escape(copy.proofHeadline)}</h2>
         <p>${links.join(' · ')}</p>
