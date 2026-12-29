@@ -13,9 +13,9 @@ export const BRANDING_LP_DATA = {
   ],
   "pt-BR": {
     "docTitle": "Branding, posicionamento e identidade visual | OJO Studio",
-    "title": "Sua marca acompanha o valor do que você entrega?",
-    "titleLines": ["Sua marca","acompanha o valor","do que você entrega?"],
-    "lead": "Ajudamos empresas em expansão ou reposicionamento a explicar o que as diferencia e a manter uma identidade reconhecível em cada canal.",
+    "title": "Sua marca mostra o valor do que você entrega?",
+    "titleLines": ["Sua marca", "mostra o valor", "do que você entrega?"],
+    "lead": "Ajudamos o cliente a reconhecer sua marca e entender por que escolhê-la. Da embalagem ao site, cada contato reforça o que só a sua empresa oferece.",
     "cardCall": "Sistemas criados para liderar\nem cada ponto de contato.",
     "cardHeadline2": "Uma marca que a equipe sabe usar.",
     "cardSub": "Transformamos decisões de posicionamento em linguagem, identidade e ferramentas para o dia a dia.",
@@ -51,8 +51,8 @@ export const BRANDING_LP_DATA = {
   "en": {
     "docTitle": "Brand strategy, positioning and visual identity | OJO Studio",
     "title": "Does your brand reflect the value you deliver?",
-    "titleLines": ["Does your brand","reflect the value","you deliver?"],
-    "lead": "We help companies expanding or repositioning explain their difference and build a recognisable identity across channels.",
+    "titleLines": ["Does your brand", "reflect the value", "you deliver?"],
+    "lead": "We help customers recognise your brand and understand why to choose it. From packaging to your website, every encounter reinforces what sets you apart.",
     "cardCall": "Systems built to lead across\nevery touchpoint.",
     "cardHeadline2": "A brand your team can use.",
     "cardSub": "We turn positioning decisions into language, identity and tools for everyday work.",

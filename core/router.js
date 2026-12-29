@@ -41,6 +41,8 @@ export function matchRoute(rawPath) {
   if (path === '/experience') {
     return wrap({ name: 'experience', path: '/experience', params: {} });
   }
+  const guide = path.match(/^\/insights(?:\/([a-z0-9-]+))?$/);
+  if (guide) return wrap({ name: 'insights', path, params: { slug: guide[1] } });
   if (path === '/services') return wrap({ name: 'services', path, params: {} });
   if (path === '/about') {
     return wrap({ name: 'about', path: '/about', params: {} });

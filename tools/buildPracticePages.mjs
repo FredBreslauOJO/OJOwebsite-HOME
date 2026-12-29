@@ -1,4 +1,10 @@
+import { LOCALES } from '../i18n/locales.js';
+import { insights } from '../pages/insights.js';
+import { insightPage } from '../pages/insightView.js';
 import fs from 'node:fs';
+import { getEnabledCases } from '../pages/casesCatalog.js';
+import { studioSocials } from '../core/studioSocials.js';
+import { profilePage, founder } from './founder.mjs';
 import { selectFilms } from '../pages/LPs/presentation.js';
 import { WEBSITES_LP_DATA } from '../pages/LPs/websitesLP.js';
 import { CGI_LP_DATA } from '../pages/LPs/cgiLP.js';
@@ -6,7 +12,10 @@ import { EXPERIENTIAL_LP_DATA } from '../pages/LPs/experientialLP.js';
 import { BRANDING_LP_DATA } from '../pages/LPs/brandingLP.js';
 
 const ORIGIN = 'https://www.ojo-studio.com';
-const TODAY = new Date().toISOString().slice(0, 10);
+// A deployment alone is not a content change. Keep known dates for unchanged pages.
+const modified = new Map([...fs.readFileSync('sitemap.xml', 'utf8')
+  .matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)]
+  .map(([, url, date]) => [url, date]));
 
 const practicePages = {
   experiential: EXPERIENTIAL_LP_DATA,
@@ -165,6 +174,7 @@ function buildOrgAndWebSiteGraph(lang) {
       {
         '@type': 'Organization',
         '@id': `${ORIGIN}/#organization`,
+        founder: founder(ORIGIN, lang),
         name: 'OJO Studio',
         alternateName: 'OJO STUDIO',
         url: ORIGIN,
@@ -175,10 +185,7 @@ function buildOrgAndWebSiteGraph(lang) {
           : 'Award-winning design and creative direction studio specializing in Immersive Experiences, Motion & CGI, Web & 3D Configurators, and Branding.',
         areaServed: ['Brazil', 'Germany', 'Switzerland', 'Worldwide'],
         award: ['Red Dot Design Award (2x)', 'The Webby Awards', 'W3 Gold Award'],
-        sameAs: [
-          'https://www.instagram.com/ojostudiodesign/',
-          'https://www.linkedin.com/company/ojo-studio/',
-        ],
+        sameAs: studioSocials.map(item => item.href),
         hasOfferCatalog: {
           '@type': 'OfferCatalog',
           name: isPt ? 'Áreas de Serviço OJO Studio' : 'OJO Studio Core Services',
@@ -254,6 +261,8 @@ function buildCoreNavHtml(lang) {
         <a href="${localizedHref('/about', lang)}">${isPt ? 'Sobre' : 'About'}</a> ·
         <a href="${localizedHref('/contact', lang)}">${isPt ? 'Contato' : 'Contact'}</a>
       </p>
+      <p>${studioSocials.map(({href,label}) => `<a href="${href}">${label}</a>`).join(' · ')}</p>
+      <a href="${localizedHref('/insights',lang)}">${isPt ? 'Ideias' : 'Insights'}</a>
     </nav>
   `;
 }
@@ -267,6 +276,7 @@ function renderSeoPage({ basePath, lang, title, description, ogImage, jsonLd, bo
 
   const headTags = [
     `<title>${escape(title)}</title>`,
+    `<meta name="description" content="${escape(description)}" />`,
     `<link rel="canonical" href="${canonicalUrl}" />`,
     `<link rel="alternate" hreflang="en" href="${enUrl}" />`,
     `<link rel="alternate" hreflang="pt-BR" href="${ptUrl}" />`,
@@ -304,6 +314,10 @@ function renderSeoPage({ basePath, lang, title, description, ogImage, jsonLd, bo
       `<main id="institutional-view" aria-live="polite">${bodyHtml}</main>`
     );
 
+  if (ogImage && imgUrl.endsWith('.webp')) {
+    html = html.replace(/<meta property="og:image:type" content="[^"]*" \/>/, '<meta property="og:image:type" content="image/webp" />')
+      .replace(/\n  <meta property="og:image:(width|height)" content="\d+" \/>/g, '');
+  }
   return html;
 }
 
@@ -329,16 +343,11 @@ const writePair = (fileSlug, basePath, priority, buildSpec) => {
 
 // 1. Home (/ and /pt)
 writePair('home', '/', '1.0', (lang) => {
-  const isPt = lang === 'pt-BR';
-  const title = isPt
-    ? 'OJO STUDIO — Experiências Imersivas, Motion & CGI, Web e Branding'
-    : 'OJO STUDIO — Immersive Experiences, Motion & CGI, Web & Branding';
-  const description = isPt
-    ? 'Estúdio premiado de design e direção criativa (Brasil, Alemanha e Suíça) especializado em Experiências Imersivas, Motion Design & CGI 3D, Web & Configuradores 3D e Branding.'
-    : 'Award-winning design and creative direction studio in Brazil, Germany, and Switzerland specializing in Immersive Experiences, Motion Design & 3D CGI, Web & 3D Configurators, and Branding.';
+  const {docTitle:title,description} = LOCALES[lang].welcome;
   const bodyHtml = `
     <article class="inst-page ojo-seo-snapshot">
-      <h1>${escape(title)}</h1>
+      <h1>${escape(LOCALES[lang].welcome.headline)}</h1>
+      <p>${escape(LOCALES[lang].welcome.intro)}</p>
       <p>${escape(description)}</p>
       ${buildCoreNavHtml(lang)}
     </article>`;
@@ -396,6 +405,19 @@ for (const [slug, spec] of Object.entries(practicePages)) {
       ],
     };
     return { title: copy.docTitle, description: copy.lead, jsonLd, bodyHtml };
+  });
+}
+
+for (const dir of ['en','pt']) fs.mkdirSync(`campaign-pages/${dir}/insights`, { recursive:true });
+for (const slug of [null,...insights.map(item => item.slug)]) {
+  const path = slug ? 'insights/' + slug : 'insights';
+  writePair(path, '/' + path, '0.7', lang => {
+    const {title,description,html,image} = insightPage(lang,slug);
+    const url = localizedUrl('/'+path,lang);
+    const ogImage = image && new URL(image, ORIGIN).href;
+    const jsonLd = {'@context':'https://schema.org','@type':slug ? 'Article' : 'CollectionPage',
+      headline:title,description,url,inLanguage:lang,image:ogImage,author:{'@type':'Organization',name:'OJO Studio',url:ORIGIN}};
+    return {title,description,ogImage,jsonLd,bodyHtml:`<article class="inst-page idea-page ojo-seo-snapshot">${html}</article>`};
   });
 }
 
@@ -485,6 +507,34 @@ writePair('services', '/services', '0.85', (lang) => {
 });
 
 // 5. Work / Portfolio (/work and /pt/work)
+const projects = getEnabledCases().filter(p => p.hasCase);
+for (const dir of ['en','pt']) fs.mkdirSync(`campaign-pages/${dir}/work`, {recursive:true});
+for (const project of projects) {
+  const path = '/work/' + project.slug;
+  writePair(path.slice(1), path, '0.75', lang => {
+    const pt = lang === 'pt-BR';
+    const name = project.title[lang];
+    const scope = project.scope[lang];
+    const title = `${name} | ${scope} | OJO Studio`;
+    const description = project.coverShort[lang] || project.selectorBrief[lang];
+    const url = localizedUrl(path, lang);
+    const ogImage = new URL(project.hero.poster, ORIGIN).href;
+    const sections = [['challenge','Desafio','Challenge'],['process','Processo','Approach'],['result','Resultado','Outcome']]
+      .map(([field,br,en]) => `<h2>${pt ? br : en}</h2><p>${escape(project[field][lang])}</p>`).join('');
+    const bodyHtml = `<article class="inst-page ojo-seo-snapshot">
+      <h1>${escape(name)}</h1><p>${escape(scope)}</p><p>${escape(description)}</p>
+      <img loading="lazy" src="${escape(ogImage)}" alt="${escape(name + ' · ' + scope)}">
+      <h2>${escape(project.headline[lang])}</h2>${sections}
+      <a href="${localizedHref('/contact',lang)}">${pt ? 'Conversar sobre um projeto' : 'Discuss a project'}</a>
+      ${buildCoreNavHtml(lang)}</article>`;
+    const jsonLd = {'@context':'https://schema.org','@graph':[
+      {'@type':'CreativeWork',name,url,description,image:ogImage,inLanguage:lang,genre:scope},
+      buildBreadcrumb([{name:'OJO Studio',url:localizedUrl('/',lang)},
+        {name:pt ? 'Portfólio' : 'Work',url:localizedUrl('/work',lang)}, {name,url}])
+    ]};
+    return {title,description,ogImage,bodyHtml,jsonLd};
+  });
+}
 writePair('work', '/work', '0.85', (lang) => {
   const isPt = lang === 'pt-BR';
   const url = localizedUrl('/work', lang);
@@ -498,6 +548,7 @@ writePair('work', '/work', '0.85', (lang) => {
     <article class="inst-page ojo-seo-snapshot">
       <h1>${isPt ? 'Portfólio Selecionado' : 'Selected Work'}</h1>
       <p>${escape(description)}</p>
+      <ul>${projects.map(p => `<li><a href="${localizedHref('/work/' + p.slug, lang)}">${escape(p.title[lang])} · ${escape(p.scope[lang])}</a></li>`).join('')}</ul>
       ${buildCoreNavHtml(lang)}
     </article>`;
   const jsonLd = {
@@ -527,6 +578,7 @@ writePair('about', '/about', '0.8', (lang) => {
     <article class="inst-page ojo-seo-snapshot">
       <h1>${isPt ? 'Sobre a OJO Studio' : 'About OJO Studio'}</h1>
       <p>${escape(description)}</p>
+      <a href="${localizedHref('/fred-breslau', lang)}">Fred Breslau · ${isPt ? 'Fundador e diretor criativo' : 'Founder & creative director'}</a>
       ${buildCoreNavHtml(lang)}
     </article>`;
   const jsonLd = {
@@ -576,6 +628,15 @@ writePair('contact', '/contact', '0.8', (lang) => {
 const rootHomeHtml = fs.readFileSync('campaign-pages/en/home.html', 'utf8');
 fs.writeFileSync('index.html', rootHomeHtml);
 
+for (const lang of ['en', 'pt-BR']) {
+  const dir = lang === 'en' ? 'en' : 'pt';
+  fs.writeFileSync(`campaign-pages/${dir}/fred-breslau.html`, profilePage(ORIGIN, lang));
+  for (const path of ['/', '/about', '/fred-breslau', '/services', '/work', ...Object.keys(practicePages).map(slug => '/' + slug)]) {
+    const url = localizedUrl(path, lang);
+    if ((modified.get(url) || '') < '2026-12-29') modified.set(url, '2026-12-29');
+  }
+}
+sitemapEntries.push({ basePath: '/fred-breslau', priority: '0.7' });
 // Generate sitemap.xml (EN + PT-BR with xhtml:link hreflang)
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -591,8 +652,7 @@ ${sitemapEntries
     ].join('\n');
     return [enUrl, ptUrl].map(
       (loc) => `  <url>
-    <loc>${loc}</loc>
-    <lastmod>${TODAY}</lastmod>
+    <loc>${loc}</loc>${modified.has(loc) ? '\n    <lastmod>' + modified.get(loc) + '</lastmod>' : ''}
     <priority>${priority}</priority>
 ${alts}
   </url>`

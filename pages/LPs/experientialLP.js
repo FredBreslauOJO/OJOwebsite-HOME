@@ -11,10 +11,10 @@ export const EXPERIENTIAL_LP_DATA = {
     "montblanc"
   ],
   "pt-BR": {
-    "docTitle": "Experiências imersivas e ativações para eventos | OJO Studio",
-    "title": "Seu estande atrai visitas. E depois?",
-    "titleLines": ["Seu estande","atrai visitas.","E depois?"],
-    "lead": "Criamos ativações interativas para feiras, lojas e centros de experiência que dão ao visitante um motivo para parar, participar e conversar com a marca.",
+    "docTitle": "Experiências interativas para feiras e eventos | OJO Studio",
+    "title": "O que faz alguém parar no seu estande e lembrar da marca?",
+    "titleLines": ["O que faz alguém", "parar no seu estande", "e lembrar da marca?"],
+    "lead": "Criamos experiências interativas para feiras e eventos. O visitante testa seu produto, faz uma descoberta e tem um motivo para conversar com sua equipe.",
     "cardCall": "Momentos em que o público\nentra na história.",
     "cardHeadline2": "O que o visitante leva com ele?",
     "cardSub": "Uma descoberta sobre o produto, uma história para contar e um motivo para retomar a conversa.",
@@ -48,10 +48,10 @@ export const EXPERIENTIAL_LP_DATA = {
     "prompt": "Qual é o evento, quando acontece e o que o visitante deve fazer?"
   },
   "en": {
-    "docTitle": "Immersive experiences and interactive event activations | OJO Studio",
-    "title": "Your booth draws a crowd. What happens next?",
-    "titleLines": ["Your booth","draws a crowd.","What happens next?"],
-    "lead": "We design interactive installations for trade shows, stores and experience centres that give visitors a reason to stop, participate and talk to your team.",
+    "docTitle": "Interactive trade show exhibits and brand experiences | OJO Studio",
+    "title": "What makes people stop at your booth and remember you?",
+    "titleLines": ["What makes people", "stop at your booth", "and remember you?"],
+    "lead": "We create interactive experiences for trade shows and events. Visitors try your product, discover something for themselves and have a reason to talk to your team.",
     "cardCall": "Moments people step into\nand remember.",
     "cardHeadline2": "What will visitors take away?",
     "cardSub": "A product discovery, a story to share and a reason to continue the conversation.",

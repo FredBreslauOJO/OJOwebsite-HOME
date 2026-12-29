@@ -3,7 +3,7 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.ojo-studio.com/</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt" />
@@ -11,7 +11,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/pt</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt" />
@@ -19,7 +19,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/experiential</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/experiential" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/experiential" />
@@ -27,7 +27,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/pt/experiential</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/experiential" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/experiential" />
@@ -35,7 +35,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/cgi</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/cgi" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/cgi" />
@@ -43,7 +43,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/pt/cgi</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/cgi" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/cgi" />
@@ -51,7 +51,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/digital-products</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/digital-products" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/digital-products" />
@@ -59,7 +59,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/pt/digital-products</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/digital-products" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/digital-products" />
@@ -67,7 +67,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/branding</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/branding" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/branding" />
@@ -75,11 +75,207 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/pt/branding</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/branding" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/branding" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/branding" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/trade-shows</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/trade-shows" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/trade-shows" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/trade-shows" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/trade-shows</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/trade-shows" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/trade-shows" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/trade-shows" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/brand-activations</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/brand-activations" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/brand-activations" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/brand-activations" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/brand-activations</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/brand-activations" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/brand-activations" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/brand-activations" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/interactive-installations</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/interactive-installations" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/interactive-installations" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/interactive-installations" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/interactive-installations</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/interactive-installations" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/interactive-installations" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/interactive-installations" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/virtual-reality</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/virtual-reality" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/virtual-reality" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/virtual-reality" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/virtual-reality</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/virtual-reality" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/virtual-reality" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/virtual-reality" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/augmented-reality</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/augmented-reality" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/augmented-reality" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/augmented-reality" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/augmented-reality</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/augmented-reality" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/augmented-reality" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/augmented-reality" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/product-launch</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/product-launch" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/product-launch" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/product-launch" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/product-launch</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/product-launch" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/product-launch" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/product-launch" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/product-demo</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/product-demo" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/product-demo" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/product-demo" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/product-demo</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/product-demo" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/product-demo" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/product-demo" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/virtual-showroom</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/virtual-showroom" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/virtual-showroom" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/virtual-showroom" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/virtual-showroom</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/virtual-showroom" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/virtual-showroom" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/virtual-showroom" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/interactive-websites</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/interactive-websites" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/interactive-websites" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/interactive-websites" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/interactive-websites</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/interactive-websites" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/interactive-websites" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/interactive-websites" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/campaign-sites</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/campaign-sites" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/campaign-sites" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/campaign-sites" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/campaign-sites</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/campaign-sites" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/campaign-sites" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/campaign-sites" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/product-animation</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/product-animation" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/product-animation" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/product-animation" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/product-animation</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/product-animation" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/product-animation" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/product-animation" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/industrial-films</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/industrial-films" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/industrial-films" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/industrial-films" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/industrial-films</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/industrial-films" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/industrial-films" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/industrial-films" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/hyperbody</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/hyperbody" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/hyperbody" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/hyperbody" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/hyperbody</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/hyperbody" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/hyperbody" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/hyperbody" />
   </url>
   <url>
     <loc>https://www.ojo-studio.com/experience</loc>
@@ -99,7 +295,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/services</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/services" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/services" />
@@ -107,15 +303,267 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/pt/services</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/services" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/services" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/services" />
   </url>
   <url>
+    <loc>https://www.ojo-studio.com/work/bmw-brand-identity</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/bmw-brand-identity" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/bmw-brand-identity" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/bmw-brand-identity" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/bmw-brand-identity</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/bmw-brand-identity" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/bmw-brand-identity" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/bmw-brand-identity" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/devenir</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/devenir" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/devenir" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/devenir" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/devenir</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/devenir" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/devenir" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/devenir" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/siemens-experience-room</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/siemens-experience-room" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/siemens-experience-room" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/siemens-experience-room" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/siemens-experience-room</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/siemens-experience-room" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/siemens-experience-room" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/siemens-experience-room" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/im-motors</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/im-motors" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/im-motors" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/im-motors" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/im-motors</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/im-motors" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/im-motors" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/im-motors" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/bmw-configurator</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/bmw-configurator" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/bmw-configurator" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/bmw-configurator" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/bmw-configurator</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/bmw-configurator" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/bmw-configurator" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/bmw-configurator" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/schott-pharma</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/schott-pharma" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/schott-pharma" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/schott-pharma" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/schott-pharma</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/schott-pharma" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/schott-pharma" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/schott-pharma" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/merkle-experience</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/merkle-experience" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/merkle-experience" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/merkle-experience" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/merkle-experience</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/merkle-experience" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/merkle-experience" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/merkle-experience" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/bmwapp</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/bmwapp" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/bmwapp" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/bmwapp" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/bmwapp</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/bmwapp" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/bmwapp" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/bmwapp" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/canyon</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/canyon" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/canyon" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/canyon" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/canyon</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/canyon" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/canyon" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/canyon" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/deecee</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/deecee" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/deecee" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/deecee" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/deecee</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/deecee" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/deecee" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/deecee" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/ferrero</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/ferrero" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/ferrero" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/ferrero" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/ferrero</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/ferrero" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/ferrero" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/ferrero" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/here-technologies</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/here-technologies" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/here-technologies" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/here-technologies" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/here-technologies</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/here-technologies" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/here-technologies" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/here-technologies" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/hublot</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/hublot" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/hublot" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/hublot" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/hublot</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/hublot" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/hublot" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/hublot" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/merkle-ar</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/merkle-ar" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/merkle-ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/merkle-ar" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/merkle-ar</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/merkle-ar" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/merkle-ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/merkle-ar" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/montblanc</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/montblanc" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/montblanc" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/montblanc" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/montblanc</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/montblanc" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/montblanc" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/montblanc" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/nespresso</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/nespresso" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/nespresso" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/nespresso" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/nespresso</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/nespresso" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/nespresso" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/nespresso" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/planeaviation</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/planeaviation" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/planeaviation" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/planeaviation" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/planeaviation</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/planeaviation" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/planeaviation" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/planeaviation" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/work/subway</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/subway" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/subway" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/subway" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/work/subway</loc>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work/subway" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work/subway" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/work/subway" />
+  </url>
+  <url>
     <loc>https://www.ojo-studio.com/work</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work" />
@@ -123,7 +571,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/pt/work</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/work" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/work" />
@@ -131,7 +579,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/about</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/about" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/about" />
@@ -139,7 +587,7 @@
   </url>
   <url>
     <loc>https://www.ojo-studio.com/pt/about</loc>
-    <lastmod>2026-12-28</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/about" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/about" />
@@ -160,5 +608,21 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/contact" />
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/contact" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/contact" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/fred-breslau</loc>
+    <lastmod>2026-12-29</lastmod>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/fred-breslau" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/fred-breslau" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/fred-breslau" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/fred-breslau</loc>
+    <lastmod>2026-12-29</lastmod>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/fred-breslau" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/fred-breslau" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/fred-breslau" />
   </url>
 </urlset>

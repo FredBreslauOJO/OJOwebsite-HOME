@@ -1,4 +1,6 @@
+import { insightPage } from './insightView.js';
 import { bindContact } from '../core/contact.js';
+import { studioSocials } from '../core/studioSocials.js';
 import { createCircleCTA } from '../design-system/components.js';
 import { isMobileExperienceBypass } from '../design-system/tokens.js';
 import { playSliderHoverSound, playSliderClickSound } from '../ui/uiAudio.js';
@@ -13,10 +15,7 @@ export const OJO_STUDIO_INFO = {
     legalEntityName: '',
     representativeName: '',
   },
-  socials: [
-    { label: 'Instagram', href: 'https://www.instagram.com/ojostudiodesign/' },
-    { label: 'LinkedIn', href: 'https://www.linkedin.com/company/ojo-studio/' },
-  ],
+  socials: studioSocials,
   selectedClients: [
     { name: 'BMW', logo: './assets/client_logos/bmw.png' },
     { name: 'MINI', logo: './assets/client_logos/mini.png' },
@@ -120,6 +119,7 @@ export function renderInstitutionalFooterHTML(
     : 'LET’S TALK ABOUT YOUR PROJECT.';
 
   const navLinks = [
+    { label: isPt ? 'Ideias' : 'Insights', route: '/insights' },
     { label: i18n.t('nav.experience'), route: '/experience' },
     { label: i18n.t('nav.about'), route: '/about' },
     { label: i18n.t('nav.work'), route: '/work' },
@@ -377,6 +377,14 @@ export function renderStudioStory(i18n, router) {
       <h2 class="inst-kicker">${pt ? 'Quatro Frentes' : 'Four Practices'}</h2>
       ${rows}
     </section>
+    <section class="studio-practices">
+      <h2 class="inst-kicker">${pt ? 'Fundador e diretor criativo' : 'Founder & creative director'}</h2>
+      <a class="studio-practice" href="${pt ? '/pt' : ''}/fred-breslau">
+        <span class="studio-index">OJO</span>
+        <h3>Fred Breslau</h3><p>${pt ? 'De Munique a Bauru. Conheça a trajetória e os projetos de Fred.' : 'From Munich to Bauru. Explore Fred’s career and selected projects.'}</p>
+        <span class="studio-arrow" aria-hidden="true">↗</span>
+      </a>
+    </section>
     <section class="studio-clients">
       <h2 class="inst-kicker">${i18n.t('about.clientsTitle')}</h2>
       <ul class="studio-logos">${OJO_STUDIO_INFO.selectedClients.map(({name, logo}, i) =>
@@ -400,6 +408,20 @@ export function revealStudioClients(host) {
   return () => observer.disconnect();
 }
 
+export function renderInsights({container,router,i18n,slug}) {
+  const wrap = document.createElement('article');
+  wrap.className = 'inst-page idea-page';
+  container.appendChild(wrap);
+  function render() {
+    const page = insightPage(i18n.lang,slug);
+    document.title = page.title;
+    wrap.innerHTML = page.html + renderInstitutionalFooterHTML(i18n,router);
+    bindInstitutionalFooter(wrap,router);
+  }
+  render();
+  return i18n.onChange(render);
+}
+
 export function renderServicesPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
   wrap.className = 'inst-page inst-page--about';
@@ -411,7 +433,8 @@ export function renderServicesPage({ container, router, i18n }) {
     wrap.innerHTML = `
       <div class="inst-hero inst-hero--wide">
         <span class="ds-eyebrow">${i18n.t('servicesPage.eyebrow')}</span>
-        <h1 class="ds-display-xl inst-title">${i18n.lang.startsWith('pt') ? 'O que você precisa resolver?' : 'What do you need to solve?'}</h1>
+        <h1 class="ds-display-xl inst-title">${i18n.lang.startsWith('pt') ? 'O que faria sua marca se destacar?' : 'What would make your brand stand out?'}</h1>
+        <a class="idea-cta" href="${router.resolveHref('/insights')}">${i18n.lang.startsWith('pt') ? 'Ainda não sei. Quero ver ideias' : 'I’m exploring ideas'} ↗</a>
       </div>
       ${renderStudioStory(i18n, router)}
       ${renderInstitutionalFooterHTML(i18n, router)}`;
