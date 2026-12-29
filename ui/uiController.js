@@ -206,6 +206,10 @@ export function initUI({ eventBus, i18n }) {
         if (ch.guides[0]) ch.guides[0].label = touchCopy[1];
       }
     }
+    interlude.classList.toggle('camera-first', ch.id === 'face' && camera);
+    if (ch.id === 'face' && camera) {
+      ch.body = pt ? 'Ative a câmera e mova a cabeça.' : 'Turn on your camera and move your head.';
+    }
     setCopy(ch);
     interludeGuide.innerHTML = '';
     const guides = ch.guides || [];
@@ -231,6 +235,7 @@ export function initUI({ eventBus, i18n }) {
       ? (compact.matches ? (pt ? 'Usar toque' : 'Use touch') : (pt ? 'Usar mouse' : 'Use mouse'))
       : camera ? (pt ? 'Entrar sem câmera' : 'Enter without camera')
       : (pt ? 'Entrar' : 'Enter');
+    if (ch.id === 'token') enter.textContent = pt ? 'Ver meu cristal' : 'View my crystal';
     clearTimeout(advanceTimer);
     enter.disabled = Boolean(entry.loading);
     if (entry.loading) {
@@ -300,7 +305,7 @@ export function initUI({ eventBus, i18n }) {
   // Track momentum across routes so the home gesture cannot dismiss Act 01.
   let lastWheelAt = -Infinity, wheelEntry = null, distance = 0, swipe = null;
   function canScrollIntoAct(e) {
-    return entry && !entry.loading && !entry.waitForWarp && !entry.leaving &&
+    return entry && !interlude.classList.contains('camera-first') && !entry.loading && !entry.waitForWarp && !entry.leaving &&
       !interlude.hidden && !interlude.inert && interlude.contains(e.target) &&
       !e.defaultPrevented && !document.body.matches('.ojo-debug-open,.is-route-transitioning') &&
       (window.visualViewport?.scale ?? 1) === 1 &&
@@ -497,7 +502,7 @@ export function initUI({ eventBus, i18n }) {
       mobileAct.dataset.stage = ch.id;
       mobileAct.setAttribute('aria-label', isPt ? 'Capítulos' : 'Chapters');
       const number = document.createElement('span');
-      number.textContent = (isPt ? 'ATO ' : 'ACT ') + rawCh.num;
+      number.textContent = ch.id === 'token' ? ch.eyebrow : (isPt ? 'ATO ' : 'ACT ') + rawCh.num;
       const title = document.createElement('strong');
       title.textContent = ch.title;
       const steps = document.createElement('div');
@@ -568,11 +573,12 @@ export function initUI({ eventBus, i18n }) {
     updateMetric();
 
     const fc = ch.featuredCase;
+    skipBtn.querySelector('.ojo-skip-chapter__arrow').textContent = ch.id === 'token' ? '↓' : '→';
     skipBtn.hidden = Boolean(ch.hideEditorialHud || ch.id === 'footer');
     if (skipLabelEl) {
-      skipLabelEl.textContent = pt ? 'Pular capítulo' : 'Skip chapter';
+      skipLabelEl.textContent = ch.id === 'token' ? (pt ? 'Ver rodapé' : 'View footer') : pt ? 'Pular capítulo' : 'Skip chapter';
     }
-    skipBtn.setAttribute('aria-label', pt ? 'Pular para o próximo capítulo' : 'Skip to next chapter');
+    skipBtn.setAttribute('aria-label', ch.id === 'token' ? skipLabelEl.textContent : pt ? 'Pular para o próximo capítulo' : 'Skip to next chapter');
     resetStallHint();
     shell.classList.toggle('has-featured-case', Boolean(fc && !ch.hideEditorialHud));
     if (fc && !ch.hideEditorialHud) {
@@ -712,7 +718,7 @@ export function initUI({ eventBus, i18n }) {
     if (!source) return;
     const hintKey = source.dataset?.hintKey;
     const swipeHint = currentChapter.id === 'face' && !document.getElementById('btnFaceCam')?.disabled
-      ? (String(i18n.lang || i18n.locale || 'pt').startsWith('pt') ? 'Arraste a cabe\u00e7a \u00b7 Fora, gire a c\u00e2mera' : 'Drag head \u00b7 Drag outside to orbit') : '';
+      ? (String(i18n.lang || i18n.locale || 'pt').startsWith('pt') ? 'Ative a câmera ou arraste a cabeça' : 'Enable camera or drag her head') : '';
     const nextHint = swipeHint || source.dataset.help || (hintKey ? i18n.t(hintKey) : metricHint || '');
     if (metricCaption.textContent !== nextHint) {
       metricCaption.textContent = nextHint;
@@ -851,8 +857,8 @@ export function initUI({ eventBus, i18n }) {
               ? ['Vire a cabeça para os lados, cima e baixo', 'Mova o rosto devagar em novas direções']
               : ['Turn your head left, right, up, and down', 'Explore different angles smoothly'])
           : (pt
-              ? ['Arraste a cabeça em várias direções', 'Ative a câmera para sincronizar com seu rosto', 'Arraste fora da cabeça para girar o ângulo']
-              : ['Drag her head in different directions', 'Enable camera for facial tracking', 'Drag outside to orbit the view']),
+              ? ['Ative a câmera e mova a cabeça', 'Arraste a cabeça para movê-la', 'Arraste fora para girar']
+              : ['Enable camera and move your head', 'Drag her head to move it', 'Drag outside to orbit']),
       };
     }
 
@@ -889,9 +895,15 @@ export function initUI({ eventBus, i18n }) {
               ? ['Faça a pinça em um ponto de luz e puxe', 'Mude a direção ou puxe mais forte']
               : ['Pinch a point of light and pull', 'Vary direction or pulling intensity'])
           : (pt
-              ? ['Clique e arraste um ponto de luz', 'Use o botão direito para girar ao redor', 'Puxe em outra direção ou ritmo']
-              : ['Click and drag a glowing joint', 'Right-drag to orbit around the figure', 'Try changing direction or pull speed']),
+              ? ['Clique e arraste um ponto de luz', 'Arraste fora para girar', 'Puxe em outra direção ou ritmo']
+              : ['Click and drag a glowing joint', 'Drag outside to orbit', 'Try changing direction or pull speed']),
       };
+    }
+
+    if (id === 'token') {
+      return { val: 0, minStep: 1, paceDelta: 1, delayMs: 3200,
+        tips: pt ? ['Fim da jornada', 'Baixe o STL para imprimir em 3D', compact.matches ? 'Deslize para cima fora do cristal' : 'Role para ver o rodapé']
+          : ['Journey complete', 'Download the STL to 3D print', compact.matches ? 'Swipe up outside the crystal' : 'Scroll to the footer'] };
     }
 
     if (id === 'archive') {

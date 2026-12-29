@@ -222,7 +222,8 @@
   z-index: 45;
   top: 48dvh;
   right: clamp(72px, calc(8 * var(--u)), 200px);
-  max-width: min(36ch, 34vw);
+  width: max-content;
+  max-width: 36vw;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -251,7 +252,7 @@
 .ojo-stall-hint__text {
   font-family: var(--ds-font-sans);
   font-weight: 300;
-  font-size: clamp(16px, calc(1.28 * var(--u)), 28px);
+  font-size: clamp(14px, calc(1.05 * var(--u)), 22px);
   line-height: 1.24;
   letter-spacing: 0.01em;
   color: #ffffff;
@@ -1749,7 +1750,7 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoUiShell #ojoActions .ojo-sub-actions { justify-content: center; flex-wrap: wrap; gap: 6px; }
   #ojoUiShell #ojoActions .ojo-circle-cta { flex-direction: row; text-align: center; min-height: 42px; gap: 8px; }
   #ojoActions .ojo-pill-btn { min-height: 42px; padding-inline: 12px; text-align: center; }
-  #ojoUiShell #ojoActions[data-chapter="token"] { bottom: calc(20px + env(safe-area-inset-bottom)); }
+  #ojoUiShell #ojoActions[data-chapter="token"] { bottom: calc(58px + env(safe-area-inset-bottom)); }
   #ojoUiShell #ojoActions[data-chapter="token"] ~ #ojoLiveMetric { display: none; }
   #sec-concept .aug-hud-wrap, #ojoUiShell #ojoLiveMetric.aug-hud-wrap {
     left: 50%; right: auto; bottom: calc(54px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -1759,8 +1760,9 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
     left: 50%; right: auto; top: auto;
     bottom: calc(174px + env(safe-area-inset-bottom));
     transform: translate3d(-50%, 14px, 0);
-    max-width: 82vw;
+    max-width: 92vw;
   }
+  .ojo-stall-hint__text { font-size: clamp(12px, 3.4vw, 15px); }
   .ojo-stall-hint.is-visible {
     transform: translate3d(-50%, 0, 0);
   }
@@ -1797,7 +1799,7 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
   #ojoGlobalLangSlot .ds-lang-switch { gap: 0; }
   #ojoGlobalLangSlot .ds-lang-switch__btn { min-width: 24px; min-height: 44px; padding-inline: 2px; }
   #ojoGlobalLangSlot .ds-lang-switch__sep { margin: 0; padding: 0; }
-  #ojoInterlude .ojo-body { font-size: 13px; letter-spacing: .04em; text-wrap: balance; }
+  #ojoInterlude .ojo-body { font-size: 12px; letter-spacing: .025em; text-wrap: balance; }
   #ojoInterlude .interlude-guide__label { font-size: 11px; }
   #ojoActions .ojo-pill-btn, #ojoUiShell #ojoActions .ojo-circle-cta,
   #ojoInterlude .interlude-choices button { min-height: 44px; font-size: 11px; letter-spacing: .05em; }

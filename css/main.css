@@ -2469,11 +2469,31 @@ body:not(.show-legacy-hud) .exp-hud {
 /* ==========================================================================
    QUALIFICAÇÃO RÁPIDA DE LEADS (Chaves por clique nos formulários)
    ========================================================================== */
+.lp-profile-links {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 28px;
+}
+.lp-profile-links > strong {
+  margin-top: 14px;
+  font: 11px var(--ds-font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ds-accent-primary, #e5a970);
+}
+.lp-profile-links a, .lp-profile-links a:visited {
+  color: #f3f0ea;
+  text-decoration-color: #e5a97088;
+  text-underline-offset: 5px;
+}
+.lp-profile-links a:is(:hover,:focus-visible) { color: #e5a970; }
 .ojo-lead-qual {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px 18px;
+  gap: 24px;
+  margin-block: 10px;
+  padding: clamp(18px, 2vw, 32px);
   border-radius: 10px;
   border: 1px solid rgba(243, 240, 234, 0.14);
   background: rgba(243, 240, 234, 0.025);
@@ -2489,14 +2509,14 @@ body:not(.show-legacy-hud) .exp-hud {
 
 .ojo-lead-qual__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 28px 32px;
 }
 
 .ojo-lead-qual__group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 13px;
 }
 
 .ojo-lead-qual__label {
@@ -2547,6 +2567,6 @@ body:not(.show-legacy-hud) .exp-hud {
 @media (max-width: 760px) {
   .ojo-lead-qual__grid {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 24px;
   }
 }

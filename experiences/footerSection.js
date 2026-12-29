@@ -15,10 +15,13 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
       }
       @media (max-width: 860px) {
         #sec-footer .ojo-footer-wrap {
-          height: auto;
-          min-height: 100dvh;
+          height: 100dvh;
+          min-height: 0;
+          touch-action: pan-y;
+          overscroll-behavior: contain;
+          flex-shrink: 0;
           overflow-y: auto;
-          padding: 84px 20px 36px;
+          padding: 84px 20px calc(56px + env(safe-area-inset-bottom));
           gap: 28px;
         }
       }

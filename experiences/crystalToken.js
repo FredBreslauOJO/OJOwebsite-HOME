@@ -533,7 +533,7 @@ function injectCrystalReadingStyles() {
 // ============================================================================
 // MONTAGEM DA EXPERIÊNCIA CAPÍTULO 07 (MEMORY CRYSTAL)
 // ============================================================================
-export function createCrystalTokenExperience({ container, telemetry }) {
+export function createCrystalTokenExperience({ container, telemetry, eventBus, onComplete }) {
   injectCrystalReadingStyles();
 
   container.innerHTML = `
@@ -784,21 +784,50 @@ export function createCrystalTokenExperience({ container, telemetry }) {
         Math.hypot(e.clientX - press.x, e.clientY - press.y) > 7) press = null;
   }
   const options = { signal: taps.signal };
-  canvas.addEventListener('pointerdown', e => {
-    press = running && e.isPrimary && e.button === 0
-      ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
-  }, options);
-  canvas.addEventListener('pointermove', checkDrag, options);
-  canvas.addEventListener('pointercancel', () => { press = null; }, options);
-  canvas.addEventListener('pointerup', e => {
-    checkDrag(e);
-    if (!running || !press || press.id !== e.pointerId) return;
-    press = null;
+  function hitsCrystal(e) {
     const rect = canvas.getBoundingClientRect();
     pointer.set(2 * (e.clientX - rect.left) / rect.width - 1,
       1 - 2 * (e.clientY - rect.top) / rect.height);
     ray.setFromCamera(pointer, camera);
-    if (!ray.intersectObject(crystalMesh, false).length) return;
+    return ray.intersectObject(crystalMesh, false).length > 0;
+  }
+
+  // Require a new gesture after the interlude so momentum cannot skip the crystal.
+  let swipe = null, wheelAt = 0, travel = 0, readyAt = Infinity;
+  const offWheel = eventBus.on('stage:wheel', ({stageId, deltaX, deltaY, deltaMode}) => {
+    if (stageId !== 'token' || !running) return;
+    const now = performance.now();
+    if (now - wheelAt > 180) travel = now >= readyAt ? 0 : -Infinity;
+    wheelAt = now;
+    if (deltaY <= Math.abs(deltaX)) return;
+    travel += deltaY * (deltaMode === 1 ? 16 : deltaMode === 2 ? innerHeight : 1);
+    if (travel >= 60) {
+      travel = -Infinity;
+      onComplete();
+    }
+  });
+  canvas.addEventListener('pointerdown', e => {
+    swipe = running && e.isPrimary && e.pointerType === 'touch' &&
+      performance.now() >= readyAt && !hitsCrystal(e)
+      ? {id:e.pointerId, x:e.clientX, y:e.clientY} : null;
+    press = running && e.isPrimary && e.button === 0
+      ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  }, options);
+  canvas.addEventListener('pointermove', checkDrag, options);
+  canvas.addEventListener('pointercancel', () => { press = swipe = null; }, options);
+  canvas.addEventListener('pointerup', e => {
+    const start = swipe;
+    swipe = null;
+    if (running && start?.id === e.pointerId &&
+        start.y - e.clientY > Math.max(72, 1.8 * Math.abs(start.x - e.clientX))) {
+      press = null;
+      onComplete();
+      return;
+    }
+    checkDrag(e);
+    if (!running || !press || press.id !== e.pointerId) return;
+    press = null;
+    if (!hitsCrystal(e)) return;
     struckAt = elapsed;
     playCrystalTap();
   }, options);
@@ -843,6 +872,7 @@ export function createCrystalTokenExperience({ container, telemetry }) {
       renderSingleFrame(0);
     },
     resume() {
+      readyAt = performance.now() + 550;
       preloadCrystalTap();
       const dna = telemetry.computeCrystalDNA();
       if (dna.seed !== currentDNA.seed) rebuildCrystal(dna);
@@ -855,10 +885,11 @@ export function createCrystalTokenExperience({ container, telemetry }) {
     },
     pause() {
       running = false;
-      press = null;
+      swipe = press = null;
       struckAt = -Infinity;
     },
     destroy() {
+      offWheel?.();
       taps.abort();
       releaseStage();
       running = false;

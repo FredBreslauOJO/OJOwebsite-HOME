@@ -1369,7 +1369,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
               <span class="ds-body-mono inst-kicker">${meetingLabel}</span>
               <h2 class="inst-section-heading">${copy.formHeadline}</h2>
               <p class="ds-body-editorial" style="margin-top:16px;">${copy.formLead}</p>
-              ${copy.links ? `<nav class="ds-body-editorial" style="margin-top:20px;display:grid;gap:12px" aria-label="Fred Breslau">${copy.links}</nav>` : ''}
+              ${copy.links ? `<nav class="ds-body-editorial lp-profile-links" aria-label="Fred Breslau">${copy.links}</nav>` : ''}
               ${pageSpec.key === 'branding' ? `<nav class="ds-body-editorial" style="margin-top:20px;display:grid;gap:12px" aria-label="${pt ? 'Ideias para marcas' : 'Brand ideas'}">
                 <a style="color:inherit" href="${pt ? '/pt' : ''}/insights/motion-branding">${pt ? 'Uma marca em movimento' : 'A brand in motion'} ↗</a>
                 <a style="color:inherit" href="${pt ? '/pt' : ''}/insights/festival-identity">${pt ? 'Uma identidade que reage à plateia' : 'An identity that responds to the crowd'} ↗</a>
@@ -1964,7 +1964,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
 
     const blurPx = 18 * (1 - smoothstep(0.1, 0.85, expandP));
     const scaleVideo = 1.08 - 0.08 * expandP;
-    bgVideoEl.style.filter = pageSpec.portrait ? "brightness(0.82)" : `blur(${blurPx.toFixed(1)}px) brightness(${(0.76 + 0.14 * expandP).toFixed(2)})`;
+    bgVideoEl.style.filter = `blur(${blurPx.toFixed(1)}px) brightness(${(0.76 + 0.14 * expandP).toFixed(2)})`;
     bgVideoEl.style.transform = `scale(${scaleVideo.toFixed(3)})`;
 
     videoFrameEl.style.opacity = smoothstep(0.35, 0.9, expandP).toFixed(3);

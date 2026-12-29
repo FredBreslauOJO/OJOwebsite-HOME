@@ -150,7 +150,7 @@ export function resolveLocalizedChapter(rawCh) {
   return {
     ...rawCh,
     hoverLabel,
-    eyebrow: isAct ? i18n.t(p + '.eyebrow') + ' ' + hoverLabel : i18n.t(p + '.eyebrow'),
+    eyebrow: rawCh.id === 'token' ? i18n.t(p + '.eyebrow') : isAct ? i18n.t(p + '.eyebrow') + ' ' + hoverLabel : i18n.t(p + '.eyebrow'),
     title,
     body: rawCh.hideEditorialHud ? '' : i18n.t(`${p}.body`),
     concept: isAct && !rawCh.hideEditorialHud ? i18n.t(p + '.concept') : '',
