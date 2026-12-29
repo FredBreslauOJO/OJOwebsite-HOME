@@ -435,6 +435,10 @@ export function renderPortfolioView({
   const requestedIdx = findCaseIndexBySlug(initialSlug, projects);
   const startIndex = requestedIdx >= 0 ? requestedIdx : defaultIdx;
   const openDirectlyInCase = Boolean(initialSlug && requestedIdx >= 0 && projects[requestedIdx]?.hasCase);
+  function setProjectTitle(project) {
+    document.title = [project.title, project.scope].map(value => i18n.resolve(value)).join(' | ') + ' | OJO Studio';
+  }
+  if (openDirectlyInCase) setProjectTitle(projects[requestedIdx]);
 
   let directCaseFromExperience = Boolean(experienceReturn && openDirectlyInCase);
   let directCaseFromLp = Boolean(lpReturn?.route && onReturnToLp && openDirectlyInCase);
@@ -1377,12 +1381,8 @@ export function renderPortfolioView({
   function syncPortfolioUrl(slug = null, replace = false) {
     const targetPath = slug ? `/work/${slug}` : '/work';
     router.writeUrl(targetPath, replace);
-    router.current = slug
-      ? { name: 'case-detail', path: targetPath, params: { slug } }
-      : { name: 'work', path: '/work', params: {} };
-    document.title = slug
-      ? `OJO STUDIO · ${slug.toUpperCase()}`
-      : `OJO STUDIO · ${i18n.t('nav.work').toUpperCase()}`;
+    if (slug) setProjectTitle(projects[activeIndex]);
+    else document.title = `OJO STUDIO · ${i18n.t('nav.work').toUpperCase()}`;
   }
 
   function enterCaseSeamless({ pushUrl = true, fromRoulette = false, immediate = false } = {}) {

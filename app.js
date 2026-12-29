@@ -65,6 +65,7 @@ function syncDocumentLang(updateUrl = false) {
 syncDocumentLang(false);
 i18n.onChange(() => syncDocumentLang(true));
 router.onChange(() => syncSeoHeadLinks());
+window.addEventListener('ojo:portfolio-route', syncSeoHeadLinks);
 
 // Keep Three.js and the calibration UI off the initial institutional page.
 let debugPromise;
@@ -146,6 +147,7 @@ function isPracticeLandingRoute(routeName) {
 
 function isInstitutionalRouteName(routeName) {
   return (
+    routeName === 'insights' ||
     routeName === 'services' ||
     routeName === 'about' ||
     routeName === 'contact' ||
@@ -271,7 +273,7 @@ function mountInstitutionalRouteDOM(route) {
   }
 
   if (isWelcome && lazyModules.welcome) {
-    document.title = 'OJO STUDIO — Design & Creative Direction';
+    document.title = i18n.t('welcome.docTitle');
     currentViewCleanup = lazyModules.welcome.renderWelcomeIndex({
       container: viewSlot,
       router,
@@ -300,6 +302,8 @@ function mountInstitutionalRouteDOM(route) {
         if (ctx?.route) router.navigate(ctx.route);
       },
     });
+  } else if (route.name === 'insights' && lazyModules.institutional) {
+    currentViewCleanup = lazyModules.institutional.renderInsights({container:viewSlot,router,i18n,slug:route.params.slug});
   } else if (route.name === 'services' && lazyModules.institutional) {
     currentViewCleanup = lazyModules.institutional.renderServicesPage({ container: viewSlot, router, i18n });
   } else if (route.name === 'about' && lazyModules.institutional) {

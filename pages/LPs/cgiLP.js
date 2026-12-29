@@ -11,10 +11,10 @@ export const CGI_LP_DATA = {
     "merkle-experience"
   ],
   "pt-BR": {
-    "docTitle": "Motion design, animação 3D e vídeos de produto | OJO Studio",
-    "title": "Seu produto é difícil de explicar em uma reunião?",
-    "titleLines": ["Seu produto","é difícil de explicar","em uma reunião?"],
-    "lead": "Criamos filmes de marca e animações 2D e 3D que mostram como o produto funciona e por que ele importa para quem compra.",
+    "docTitle": "Filmes de lançamento e animação 3D de produtos | OJO Studio",
+    "title": "E se desse para ver em segundos o que leva uma reunião?",
+    "titleLines": ["E se desse para", "ver em segundos", "o que leva uma reunião?"],
+    "lead": "Mostramos por dentro o que torna seu produto diferente. Um filme de lançamento vira demonstrações para vendas, cortes para redes sociais e cenas para o estande.",
     "cardCall": "Cada quadro pensado para\ndar força ao produto.",
     "cardHeadline2": "Um filme. Uma campanha inteira.",
     "cardSub": "Planejamos os cortes, formatos e imagens de cada canal antes de produzir a primeira cena.",
@@ -48,10 +48,10 @@ export const CGI_LP_DATA = {
     "prompt": "Que produto ou marca vamos apresentar? Onde o filme vai circular?"
   },
   "en": {
-    "docTitle": "Motion design, 3D animation and product films | OJO Studio",
-    "title": "Is your product hard to explain in a meeting?",
-    "titleLines": ["Is your product","hard to explain","in a meeting?"],
-    "lead": "We make brand films and 2D and 3D animations that show how your product works and why buyers should care.",
+    "docTitle": "Product launch films and 3D animation | OJO Studio",
+    "title": "Could you show in seconds what takes a meeting to explain?",
+    "titleLines": ["Could you show", "in seconds what takes", "a meeting to explain?"],
+    "lead": "Give buyers a look inside your product. We turn a launch film into sales demos, social clips and scenes that make sense even on a silent trade show screen.",
     "cardCall": "Make every frame sell\nthe idea.",
     "cardHeadline2": "One film. A full campaign.",
     "cardSub": "We plan the edits, formats and stills for each channel before producing the first scene.",

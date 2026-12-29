@@ -17,7 +17,24 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/home-eng", "destination": "/", "permanent": true },
+    { "source": "/works", "destination": "/work", "permanent": true },
+    { "source": "/hublot", "destination": "/work/hublot", "permanent": true },
+    { "source": "/montblancvr", "destination": "/work/montblanc", "permanent": true },
+    { "source": "/ferrero", "destination": "/work/ferrero", "permanent": true },
+    { "source": "/innovation", "destination": "/experiential", "permanent": true },
+    { "source": "/virtualavatars", "destination": "/work/deecee", "permanent": true }
+  ],
   "rewrites": [
+    { "source": "/insights", "destination": "/campaign-pages/en/insights.html" },
+    { "source": "/insights/:slug", "destination": "/campaign-pages/en/insights/:slug.html" },
+    { "source": "/pt/insights", "destination": "/campaign-pages/pt/insights.html" },
+    { "source": "/pt/insights/:slug", "destination": "/campaign-pages/pt/insights/:slug.html" },
+    { "source": "/work/:slug", "destination": "/campaign-pages/en/work/:slug.html" },
+    { "source": "/pt/work/:slug", "destination": "/campaign-pages/pt/work/:slug.html" },
+    { "source": "/fred-breslau", "destination": "/campaign-pages/en/fred-breslau.html" },
+    { "source": "/pt/fred-breslau", "destination": "/campaign-pages/pt/fred-breslau.html" },
     { "source": "/pt", "destination": "/campaign-pages/pt/home.html" },
     { "source": "/pt/", "destination": "/campaign-pages/pt/home.html" },
     { "source": "/pt/:page(digital-products|branding|cgi|experiential|experience|services|work|about|contact)", "destination": "/campaign-pages/pt/:page.html" },

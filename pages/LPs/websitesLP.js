@@ -11,10 +11,10 @@ export const WEBSITES_LP_DATA = {
     "deecee"
   ],
   "pt-BR": {
-    "docTitle": "Criação de sites, landing pages e configuradores 3D | OJO Studio",
-    "title": "Seu produto faz mais do que o site mostra?",
-    "titleLines": ["Seu produto","faz mais do que","o site mostra?"],
-    "lead": "Criamos sites e landing pages para que o cliente entenda a oferta, compare opções e saiba como pedir uma demonstração.",
+    "docTitle": "Sites interativos para lançamentos de produtos | OJO Studio",
+    "title": "Seu lançamento merece mais que uma página estática.",
+    "titleLines": ["Seu lançamento", "merece mais que", "uma página estática."],
+    "lead": "Criamos sites de lançamento onde as pessoas podem experimentar uma função, comparar versões e descobrir o que torna seu produto especial antes de falar com vendas.",
     "cardCall": "Plataformas interativas feitas\npara serem exploradas.",
     "cardHeadline2": "O que o cliente precisa ver para decidir?",
     "cardSub": "Da primeira visita ao pedido de proposta, desenhamos o caminho em torno dessa pergunta.",
@@ -37,9 +37,9 @@ export const WEBSITES_LP_DATA = {
       {
         "num": "03",
         "bgImage": "./assets/BG-LPs/WEB_03.webp",
-        "title": "O site ficou para trás.",
-        "desc": "Organizamos o site institucional pelas necessidades de quem compra. Cada serviço ganha uma explicação, um projeto que demonstra a entrega e um caminho direto para o time comercial.",
-        "deliverables": ["Websites Institucionais", "Aplicativos & Game Design", "Plataformas Sob Medida"]
+        "title": "Como mostrar uma inovação que ninguém viu?",
+        "desc": "A cada movimento de rolagem, uma camada do produto se abre. O visitante acompanha o mecanismo em ação e vê a diferença que ele faz no uso diário.",
+        "deliverables": ["Sites de Produto", "Demonstrações Interativas", "Animação 3D"]
       }
     ],
     "proofHeadline": "Produtos que você pode explorar",
@@ -48,10 +48,10 @@ export const WEBSITES_LP_DATA = {
     "prompt": "O que você vai lançar, para quem e em que prazo?"
   },
   "en": {
-    "docTitle": "Web design, campaign landing pages and 3D configurators | OJO Studio",
-    "title": "Does your product do more than your website shows?",
-    "titleLines": ["Does your product","do more than your","website shows?"],
-    "lead": "We build sites and landing pages that help buyers understand your offer, compare options and request a demo.",
+    "docTitle": "Interactive websites for product launches | OJO Studio",
+    "title": "Give your launch a website people want to explore.",
+    "titleLines": ["Give your launch", "a website people", "want to explore."],
+    "lead": "We build interactive launch websites where people can try a feature, compare options and discover what makes your product special before they talk to sales.",
     "cardCall": "Interactive platforms built\nto be explored.",
     "cardHeadline2": "What do buyers need to see to decide?",
     "cardSub": "We use that question to shape the journey from the first visit to a sales conversation.",
@@ -74,9 +74,9 @@ export const WEBSITES_LP_DATA = {
       {
         "num": "03",
         "bgImage": "./assets/BG-LPs/WEB_03.webp",
-        "title": "Your website has fallen behind.",
-        "desc": "We organise corporate websites around buyer needs. Each service gets a clear explanation, a project that shows the work and a direct route to sales.",
-        "deliverables": ["Flagship Websites", "Mobile Apps & Game Design", "Custom Digital Platforms"]
+        "title": "How do you show something nobody has seen before?",
+        "desc": "Each scroll reveals another layer of the product. Visitors see the mechanism in motion and discover what it changes in everyday use.",
+        "deliverables": ["Product Websites", "Interactive Demos", "3D Animation"]
       }
     ],
     "proofHeadline": "Products buyers can explore",
