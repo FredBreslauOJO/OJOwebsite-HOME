@@ -1695,3 +1695,123 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
 }
 
 #ojoUiShell #ojoActions[hidden], #ojoActions .ojo-sub-actions:not(:has(> :not([hidden]))) { display: none !important; }
+
+/* ==========================================================================
+   HYPERBODY CONCEPTUAL INTRO (Entre Home e Ato 01)
+   ========================================================================== */
+body.has-hyperbody-intro #ojoUiShell,
+body.has-hyperbody-intro #journeyContainer,
+body.has-hyperbody-intro #sharedCamBox {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.ojo-hb-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: clamp(20px, 4.5svh, 54px) max(20px, 4 * var(--u)) clamp(38px, 8.2svh, 92px);
+  box-sizing: border-box;
+  pointer-events: auto;
+  color: #f3f0ea;
+  perspective: 1050px;
+  perspective-origin: 50% 50%;
+}
+
+.ojo-hb-intro__sr-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ojo-hb-intro__body {
+  width: min(44ch, calc(100vw - 40px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transform-style: preserve-3d;
+}
+
+.ojo-hb-intro__copy {
+  margin: 0 0 clamp(28px, 5.8svh, 66px);
+  font-family: var(--ds-font-sans);
+  font-weight: 400;
+  font-size: clamp(13px, 0.72 * var(--u), 16.5px);
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  color: rgba(243, 240, 234, 0.92);
+  text-wrap: balance;
+}
+
+.ojo-hb-intro__scroll {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: clamp(14px, 2.2svh, 24px);
+  --ig-ink: #f3f0ea;
+  --ig-gold: #e6c88a;
+  pointer-events: none;
+}
+
+.ojo-hb-intro .ojo-hb-intro__scroll .interlude-guide__icon {
+  width: 44px;
+  height: 44px;
+}
+
+.ojo-hb-intro__scroll-label {
+  font-family: var(--ds-font-mono);
+  font-size: clamp(8.5px, 0.48 * var(--u), 10px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(243, 240, 234, 0.56);
+}
+
+.ojo-hb-intro__btn {
+  min-width: 96px;
+  height: 36px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid #f3f0ea;
+  background: #f3f0ea;
+  color: #141413;
+  font-family: var(--ds-font-mono);
+  font-size: clamp(9px, 0.48 * var(--u), 10.5px);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.25s var(--ds-ease-out-quint), background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.ojo-hb-intro__btn:hover,
+.ojo-hb-intro__btn:focus-visible {
+  background: #ffffff;
+  border-color: #ffffff;
+  transform: scale(1.04);
+}
+
+@media (max-width: 860px), (max-height: 700px) {
+  .ojo-hb-intro {
+    padding-bottom: max(22px, env(safe-area-inset-bottom) + 18px);
+  }
+  .ojo-hb-intro__copy {
+    margin-bottom: clamp(16px, 3svh, 30px);
+    font-size: clamp(12.5px, 3.4vw, 15px);
+  }
+  .ojo-hb-intro .ojo-hb-intro__scroll .interlude-guide__icon {
+    width: 34px;
+    height: 34px;
+  }
+}

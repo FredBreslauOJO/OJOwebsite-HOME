@@ -134,6 +134,7 @@ const lazyModules = {
   institutional: null,
   landings: null,
   snapshot: null,
+  hyperbodyIntro: null,
 };
 
 function isPracticeLandingRoute(routeName) {
@@ -171,6 +172,95 @@ async function ensureRouteModule(routeName) {
 async function ensureSnapshotModule() {
   lazyModules.snapshot ||= await import('./core/domSnapshot.js');
   return lazyModules.snapshot;
+}
+
+async function ensureHyperbodyIntroModule() {
+  lazyModules.hyperbodyIntro ||= await import('./ui/hyperbodyIntro.js');
+  return lazyModules.hyperbodyIntro;
+}
+
+let activeHyperbodyIntro = null;
+function clearHyperbodyIntro() {
+  if (!activeHyperbodyIntro) return;
+  activeHyperbodyIntro.destroy();
+  activeHyperbodyIntro = null;
+}
+
+async function activateExperienceStageFromIntro({ manager, opticalEngine, OPTICAL_CONFIG, gsap, fromHome = true }) {
+  if (routeTransitionLock) return;
+  routeTransitionLock = true;
+  try {
+    const fallback = OPTICAL_CONFIG.fallbackFadeOnly;
+    const durSec = fallback ? 0.36 : Math.max(0.28, OPTICAL_CONFIG.durationMs / 1000);
+    const zDist = fallback ? 0 : OPTICAL_CONFIG.textDepthZ;
+    const tSwap = durSec * 0.39;
+    const entryDur = durSec * 0.78;
+
+    const intro = activeHyperbodyIntro;
+    const outTargets = intro ? intro.getAnimTargets() : [];
+    const fromIntroTex = opticalEngine.captureCurrentFrameTexture();
+
+    playTransitionSound();
+    opticalEngine.clearAmbientSource();
+    document.body.classList.add('is-route-transitioning');
+    opticalEngine.onResize();
+    opticalEngine.setActive(true);
+
+    if (outTargets.length > 0) {
+      gsap.to(outTargets, {
+        z: zDist * 0.74,
+        opacity: 0,
+        filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+        duration: tSwap,
+        stagger: 0.015,
+        ease: 'power2.in',
+      });
+    }
+
+    await manager.activate({ fromHome, waitForWarp: true });
+
+    const expTextItems = Array.from(document.querySelectorAll('#ui-root .ojo-z-item'));
+    const expCaseCard = document.getElementById('ojoCaseCard');
+
+    opticalEngine.transitionTextureToStage(
+      fromIntroTex,
+      manager.activeStage.id,
+      1,
+      () => {
+        clearHyperbodyIntro();
+        syncExperienceTheme(manager);
+        setExperienceAudio(globalTopbar);
+
+        if (expTextItems.length > 0) {
+          gsap.set(expTextItems, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
+          gsap.to(expTextItems, {
+            z: 0,
+            opacity: 1,
+            filter: 'blur(0px)',
+            duration: entryDur,
+            stagger: 0.024,
+            ease: 'expo.out',
+            clearProps: 'filter',
+          });
+        }
+        if (expCaseCard) {
+          gsap.set(expCaseCard, { z: -zDist * 0.85, opacity: 0 });
+          gsap.to(expCaseCard, { z: 0, opacity: 1, duration: entryDur, ease: 'expo.out' });
+        }
+      },
+      () => {
+        fromIntroTex?.dispose();
+        document.body.classList.remove('is-route-transitioning');
+        eventBus.emit('transition:end', { active: manager.activeStage });
+        routeTransitionLock = false;
+      }
+    );
+  } catch (err) {
+    console.error('[OJO Intro Transition] Erro inesperado:', err);
+    clearHyperbodyIntro();
+    document.body.classList.remove('is-route-transitioning');
+    routeTransitionLock = false;
+  }
 }
 
 let expManagerPromise = null;
@@ -463,15 +553,29 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       experienceLayer.setAttribute('aria-hidden', 'false');
 
       try {
-        const manager = await getExperienceManager();
+        const [opt, introMod, manager] = await Promise.all([
+          getOpticalModules(),
+          ensureHyperbodyIntroModule(),
+          getExperienceManager(),
+        ]);
+        const { opticalEngine, OPTICAL_CONFIG, gsap } = opt;
         if (!manager.isScene01Ready() || forceRetry) {
           globalTopbar.setTheme('dark');
           loadingScreen.showLoading();
-          await manager.prepareScene01({ forceRetry, onIntro: () => loadingScreen.hide() });
+          await manager.prepareScene01({ forceRetry });
         }
-        await manager.activate();
-        syncExperienceTheme(manager);
-        setExperienceAudio(globalTopbar);
+        if (router.current.name !== 'experience') {
+          loadingScreen.hide();
+          return;
+        }
+        globalTopbar.setTheme('dark');
+        document.body.dataset.cursorTheme = 'dark';
+        activeHyperbodyIntro = introMod.mountHyperbodyIntro({
+          i18n,
+          opticalEngine,
+          onEnter: () => activateExperienceStageFromIntro({ manager, opticalEngine, OPTICAL_CONFIG, gsap, fromHome: true }),
+        });
+        opticalEngine.showShore(manager.instances.get('hero'), { intro: true });
         loadingScreen.hide();
       } catch (err) {
         console.error('[OJO App] Falha ao iniciar HYPERBODY:', err);
@@ -535,6 +639,8 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       globalTopbar.setAudioControl({ visible: false, onToggle: null });
       globalTopbar.setScrolled(false);
 
+      const fromHome = document.body.classList.contains('is-welcome-route');
+      const wasInPortfolio = document.body.classList.contains('is-portfolio-route');
       const manager = await getExperienceManager();
       if (!manager.isScene01Ready() || forceRetry) {
         globalTopbar.setTheme('dark');
@@ -559,6 +665,8 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
       loadingScreen.hide();
 
+      const shouldShowConceptualIntro = fromHome || (!wasInPortfolio && manager.activeStage.index === 0);
+
       // Fade before the snapshot so the SVG never gets cropped by the canvas cover pass.
       const welcome = viewSlot.querySelector('.ojo-welcome__content');
       if (welcome) {
@@ -574,7 +682,63 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       opticalEngine.onResize();
       opticalEngine.setActive(true);
 
-      await manager.activate({ fromHome: document.body.classList.contains('is-welcome-route') });
+      if (shouldShowConceptualIntro) {
+        const introMod = await ensureHyperbodyIntroModule();
+        activeHyperbodyIntro = introMod.mountHyperbodyIntro({
+          i18n,
+          opticalEngine,
+          onEnter: () => activateExperienceStageFromIntro({ manager, opticalEngine, OPTICAL_CONFIG, gsap, fromHome: true }),
+        });
+        const introTargets = activeHyperbodyIntro.getAnimTargets();
+        if (introTargets.length > 0) {
+          gsap.set(introTargets, { z: -zDist, opacity: 0, filter: fallback ? 'blur(0px)' : 'blur(4.5px)' });
+        }
+
+        if (outTargets.length > 0) {
+          gsap.to(outTargets, {
+            z: zDist * 0.74,
+            opacity: 0,
+            filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+            duration: tSwap,
+            stagger: 0.015,
+            ease: 'power2.in',
+          });
+        }
+
+        opticalEngine.transitionTextureToIntro(
+          fromTex,
+          manager.instances.get('hero'),
+          1,
+          () => {
+            document.body.classList.remove('is-institutional-route', 'is-welcome-route', 'is-portfolio-route');
+            document.body.classList.add('is-experience-route');
+            experienceLayer.setAttribute('aria-hidden', 'false');
+            unmountInstitutionalView();
+            globalTopbar.setTheme('dark');
+            document.body.dataset.cursorTheme = 'dark';
+
+            if (introTargets.length > 0) {
+              gsap.to(introTargets, {
+                z: 0,
+                opacity: 1,
+                filter: 'blur(0px)',
+                duration: entryDur,
+                stagger: 0.024,
+                ease: 'expo.out',
+                clearProps: 'filter',
+              });
+            }
+          },
+          () => {
+            fromTex.dispose();
+            document.body.classList.remove('is-route-transitioning');
+            routeTransitionLock = false;
+          }
+        );
+        return;
+      }
+
+      await manager.activate({ fromHome });
 
       const expTextItems = Array.from(document.querySelectorAll('#ui-root .ojo-z-item'));
       const expCaseCard = document.getElementById('ojoCaseCard');
@@ -646,6 +810,9 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     if (wasInExp && !goingToExp) {
       const manager = await getExperienceManager();
       const fromStageId = manager.activeStage.id;
+      const fromIntro = activeHyperbodyIntro;
+      const introTargets = fromIntro ? fromIntro.getAnimTargets() : [];
+      const fromIntroTex = fromIntro ? opticalEngine.captureCurrentFrameTexture() : null;
 
       mountInstitutionalRouteDOM(route);
       const inTargets = getInstitutionalZTargets();
@@ -662,9 +829,20 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
       const expFooterWrap = document.querySelector('#sec-footer .ojo-footer-wrap');
 
       playTransitionSound();
+      if (fromIntro) opticalEngine.clearAmbientSource();
       document.body.classList.add('is-route-transitioning');
 
-      if (expTextItems.length > 0) {
+      if (introTargets.length > 0) {
+        gsap.to(introTargets, {
+          z: -zDist * 0.76,
+          opacity: 0,
+          filter: fallback ? 'blur(0px)' : 'blur(3.5px)',
+          duration: tSwap,
+          stagger: 0.015,
+          ease: 'power2.in',
+        });
+      }
+      if (!fromIntro && expTextItems.length > 0) {
         gsap.to(expTextItems, {
           z: -zDist * 0.76,
           opacity: 0,
@@ -674,51 +852,55 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
           ease: 'power2.in',
         });
       }
-      if (expCaseCard) {
+      if (!fromIntro && expCaseCard) {
         gsap.to(expCaseCard, { z: -zDist * 0.62, opacity: 0, duration: tSwap, ease: 'power2.in' });
       }
-      if (expFooterWrap) {
+      if (!fromIntro && expFooterWrap) {
         gsap.to(expFooterWrap, { z: -zDist * 0.65, opacity: 0, duration: tSwap, ease: 'power2.in' });
       }
 
-      opticalEngine.transitionStageToTexture(
-        fromStageId,
-        toTex,
-        -1,
-        () => {
-          setExperienceAudio(null);
-          document.body.classList.remove('is-experience-route');
-          document.body.classList.add('is-institutional-route');
-          experienceLayer.setAttribute('aria-hidden', 'true');
-          globalTopbar.setTheme('dark');
+      const onSwapToInst = () => {
+        clearHyperbodyIntro();
+        setExperienceAudio(null);
+        document.body.classList.remove('is-experience-route');
+        document.body.classList.add('is-institutional-route');
+        experienceLayer.setAttribute('aria-hidden', 'true');
+        globalTopbar.setTheme('dark');
 
-          const cleanupExpNodes = [...expTextItems, expCaseCard, expFooterWrap].filter(Boolean);
-          if (cleanupExpNodes.length > 0) {
-            gsap.set(cleanupExpNodes, { clearProps: 'transform,opacity,filter' });
-          }
-
-          if (inTargets.length > 0) {
-            gsap.to(inTargets, {
-              z: 0,
-              opacity: 1,
-              filter: 'blur(0px)',
-              duration: entryDur,
-              stagger: 0.022,
-              ease: 'expo.out',
-              clearProps: 'filter',
-            });
-          }
-        },
-        () => {
-          toTex.dispose();
-          manager.suspend();
-          if (route.name !== 'index') {
-            opticalEngine.setActive(false);
-          }
-          document.body.classList.remove('is-route-transitioning');
-          routeTransitionLock = false;
+        const cleanupExpNodes = [...expTextItems, expCaseCard, expFooterWrap].filter(Boolean);
+        if (cleanupExpNodes.length > 0) {
+          gsap.set(cleanupExpNodes, { clearProps: 'transform,opacity,filter' });
         }
-      );
+
+        if (inTargets.length > 0) {
+          gsap.to(inTargets, {
+            z: 0,
+            opacity: 1,
+            filter: 'blur(0px)',
+            duration: entryDur,
+            stagger: 0.022,
+            ease: 'expo.out',
+            clearProps: 'filter',
+          });
+        }
+      };
+
+      const onCompleteToInst = () => {
+        fromIntroTex?.dispose();
+        toTex.dispose();
+        manager.suspend();
+        if (route.name !== 'index') {
+          opticalEngine.setActive(false);
+        }
+        document.body.classList.remove('is-route-transitioning');
+        routeTransitionLock = false;
+      };
+
+      if (fromIntroTex) {
+        opticalEngine.transitionTextureToTexture(fromIntroTex, toTex, -1, onSwapToInst, onCompleteToInst);
+      } else {
+        opticalEngine.transitionStageToTexture(fromStageId, toTex, -1, onSwapToInst, onCompleteToInst);
+      }
       return;
     }
 
@@ -792,6 +974,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
     );
   } catch (err) {
     console.error('[OJO Route Transition] Erro inesperado:', err);
+    clearHyperbodyIntro();
     document.body.classList.remove('is-route-transitioning');
     setExperienceAudio(null);
     document.body.classList.remove('is-experience-route');

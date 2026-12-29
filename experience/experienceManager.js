@@ -391,7 +391,7 @@ class HyperbodyExperienceManager {
     );
   }
 
-  async activate({ fromHome = false } = {}) {
+  async activate({ fromHome = false, waitForWarp = false } = {}) {
     await this.prepareScene01();
     if (fromHome && this.activeStage.index !== 0) {
       document.getElementById(this.activeStage.domId)?.classList.remove('is-active', 'is-running');
@@ -405,7 +405,7 @@ class HyperbodyExperienceManager {
     const activeInst = await this.ensureStageMounted(this.activeStage.index);
     this.opticalEngine.onResize();
     this.opticalEngine.setActive(true);
-    this.enterChapter(this.activeStage, activeInst);
+    this.enterChapter(this.activeStage, activeInst, waitForWarp);
 
     this.eventBus.emit('stage:active', this.activeStage);
   }

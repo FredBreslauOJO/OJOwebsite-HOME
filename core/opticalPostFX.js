@@ -125,10 +125,13 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
   uniform vec4 lensTo;
   uniform sampler2D tTo;
   uniform sampler2D tRipple;
+  uniform sampler2D tIntroMask;
 
   uniform vec2 uResolution;
   uniform vec2 uRippleTexel;
   uniform float uRippleStrength;
+  uniform float uIntroFrom;
+  uniform float uIntroTo;
 
   uniform float uMix;
   uniform float uWarp;
@@ -321,8 +324,25 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
     return col;
   }
 
+  vec3 applyIntroMask(vec3 baseCol, float amount, vec2 baseUv, vec2 rippleOff, float rippleMag) {
+    if (amount <= 0.001) return baseCol;
+    vec2 mUv = clamp(baseUv + rippleOff * 2.25, vec2(0.001), vec2(0.999));
+    vec2 disp = rippleOff * (0.75 + rippleMag * 1.6);
+    vec4 maskSample = texture2D(tIntroMask, mUv);
+    float edge = clamp(
+      abs(texture2D(tIntroMask, clamp(mUv - disp, 0.001, 0.999)).a -
+          texture2D(tIntroMask, clamp(mUv + disp, 0.001, 0.999)).a),
+      0.0,
+      1.0
+    );
+    vec3 masked = mix(baseCol, maskSample.rgb, maskSample.a);
+    masked += vec3(0.96, 0.68, 0.36) * edge * clamp(rippleMag * 18.0 + length(rippleOff) * 55.0, 0.0, 0.65);
+    return mix(baseCol, masked, amount);
+  }
+
   void main() {
     vec2 uv = vUv;
+    vec2 rippleOffset = vec2(0.0);
     float rippleChroma = 0.0;
     float rippleSheen = 0.0;
 
@@ -334,7 +354,7 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
       vec2 wake = texture2D(tRipple, uv).ba;
 
       vec2 grad = vec2(hR - hL, hU - hD);
-      vec2 rippleOffset = (grad * 1.45 - wake * 0.022) * (uRippleStrength * 0.048);
+      rippleOffset = (grad * 1.45 - wake * 0.022) * (uRippleStrength * 0.048);
       uv = clamp(uv + rippleOffset, vec2(0.001), vec2(0.999));
 
       float hCenter = abs(texture2D(tRipple, vUv).r);
@@ -347,11 +367,14 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
       rippleSheen = (spec - 0.12) * clamp(length(grad) * 2.4, 0.0, 1.0) * uRippleStrength * 0.22;
     }
 
+    float introMixWeight = mix(uIntroFrom, uIntroTo, clamp(uMix, 0.0, 1.0));
     float totalChroma = uEncounterLocked ? 0.0 : uChroma + rippleChroma;
 
     vec3 colFrom = sampleScene(
       tFrom, depthFrom, lensFrom, zFrom, lightFrom, uv, uWarp, uCurvature, uZoomFrom, totalChroma, uDir, uFromToneMap, uFromExposure
     );
+    vec2 uvFrom = deformOpticalLens(uv, uWarp, uCurvature, uZoomFrom, uDir);
+    colFrom = applyIntroMask(colFrom, uIntroFrom, uvFrom, rippleOffset, rippleChroma);
 
     vec3 finalLinear = colFrom;
     if (uMix > 0.0005) {
@@ -359,10 +382,12 @@ const FRAG_OPTICAL_COMPOSITE = /* glsl */ `
       vec3 colTo = sampleScene(
         tTo, depthTo, lensTo, zTo, lightTo, uv, uWarp, uCurvature, uZoomTo, totalChroma, -uDir, uToToneMap, uToExposure
       );
+      vec2 uvTo = deformOpticalLens(uv, uWarp, uCurvature, uZoomTo, -uDir);
+      colTo = applyIntroMask(colTo, uIntroTo, uvTo, rippleOffset, rippleChroma);
       finalLinear = mix(colFrom, colTo, uMix);
     }
 
-    finalLinear = max(vec3(0.0), finalLinear + vec3(rippleSheen));
+    finalLinear = max(vec3(0.0), finalLinear + vec3(rippleSheen * (1.0 + 1.1 * introMixWeight)));
     vec3 displayColor = linearToSRGB(finalLinear);
     if (uGrain.x > 0.0) {
       // Monochrome grain in display space, strongest in the midtones.
@@ -417,6 +442,11 @@ class OpticalPostFXEngine {
 
     this.customFromTex = null;
     this.customToTex = null;
+    this.targetShoreHero = null;
+    this.targetShoreStarted = 0;
+    this.introMaskTexture = null;
+    this.introActive = false;
+    this.targetIntroActive = false;
 
     this.isTransitioning = false;
     this.isRunning = false;
@@ -520,9 +550,12 @@ class OpticalPostFXEngine {
         lensTo: { value: new THREE.Vector4() },
         tTo: { value: this.rtTo.texture },
         tRipple: { value: this.rippleB.texture },
+        tIntroMask: { value: null },
         uResolution: { value: new THREE.Vector2(w, h) },
         uRippleTexel: { value: new THREE.Vector2(1 / rippleSize, 1 / rippleSize) },
         uRippleStrength: { value: OPTICAL_CONFIG.rippleStrength },
+        uIntroFrom: { value: 0 },
+        uIntroTo: { value: 0 },
         uMix: { value: 0 },
         uWarp: { value: 0 },
         uCurvature: { value: OPTICAL_CONFIG.curvature },
@@ -598,11 +631,47 @@ class OpticalPostFXEngine {
     this._updateAmbientTexture();
   }
 
-  showShore(hero) {
-    this.ambientSource = { hero, started: performance.now() };
+  showShore(hero, { intro = false } = {}) {
+    this.ambientSource = { hero, intro, started: performance.now() };
+    this.introActive = Boolean(intro);
     this.onResize();
     this.renderCompositeFrame();
     this.setActive(true);
+  }
+
+  setIntroMaskCanvas(canvas) {
+    if (!canvas) return;
+    if (this.introMaskTexture && this.introMaskTexture.image === canvas) {
+      this.introMaskTexture.needsUpdate = true;
+      return;
+    }
+    this.introMaskTexture?.dispose();
+    this.introMaskTexture = new THREE.CanvasTexture(canvas);
+    this.introMaskTexture.colorSpace = THREE.SRGBColorSpace;
+    this.introMaskTexture.minFilter = THREE.LinearFilter;
+    this.introMaskTexture.magFilter = THREE.LinearFilter;
+    this.introMaskTexture.generateMipmaps = false;
+    this.introMaskTexture.needsUpdate = true;
+    if (this.compositeMat) {
+      this.compositeMat.uniforms.tIntroMask.value = this.introMaskTexture;
+    }
+  }
+
+  captureCurrentFrameTexture() {
+    if (!this.masterRenderer) return null;
+    this.renderCompositeFrame();
+    const src = this.masterRenderer.domElement;
+    const copy = document.createElement('canvas');
+    copy.width = src.width;
+    copy.height = src.height;
+    copy.getContext('2d')?.drawImage(src, 0, 0);
+    const tex = new THREE.CanvasTexture(copy);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    return tex;
   }
 
   captureShore() {
@@ -614,6 +683,9 @@ class OpticalPostFXEngine {
   clearAmbientSource() {
     this.ambientSource?.hero?.leaveShore();
     this.ambientSource = null;
+    this.introActive = false;
+    this.targetIntroActive = false;
+    this.targetShoreHero = null;
   }
 
   _syncAmbientCanvasSize() {
@@ -818,6 +890,16 @@ class OpticalPostFXEngine {
 
     const finish = () => {
       if (nextStageId) this.activeStageId = nextStageId;
+      if (this.targetShoreHero) {
+        this.ambientSource = {
+          hero: this.targetShoreHero,
+          intro: this.targetIntroActive,
+          started: this.targetShoreStarted,
+        };
+        this.introActive = this.targetIntroActive;
+      }
+      this.targetShoreHero = null;
+      this.targetIntroActive = false;
       this.targetStageId = null;
       this.customFromTex = null;
       this.customToTex = null;
@@ -893,6 +975,15 @@ class OpticalPostFXEngine {
     return this._runOpticalTimeline({ fromTex, toTex, direction, onApexSwap, onComplete });
   }
 
+  transitionTextureToIntro(fromTex, hero, direction = 1, onApexSwap, onComplete) {
+    this.introActive = false;
+    this.targetShoreHero = hero || null;
+    this.targetShoreStarted = performance.now();
+    this.targetIntroActive = true;
+    hero?.showShore?.();
+    return this._runOpticalTimeline({ fromTex, direction, onApexSwap, onComplete });
+  }
+
   setTargetTexture(toTex) {
     this.customToTex = toTex;
   }
@@ -961,7 +1052,7 @@ class OpticalPostFXEngine {
     this.frameRequest = requestAnimationFrame(() => this.renderLoop());
 
     const now = performance.now();
-    if (this.ambientSource?.hero && !this.isTransitioning && now - this.lastFrameTime < 32) return;
+    if (this.ambientSource?.hero && !this.ambientSource.intro && !this.isTransitioning && now - this.lastFrameTime < 32) return;
     // Keep the full warp cadence, but avoid redrawing a paused preview at 120 Hz.
     if (isMobileViewport() && !this.isTransitioning && !this.frameMonitor &&
         document.body.classList.contains('has-interlude') && now - this.lastFrameTime < 32) return;
@@ -1032,7 +1123,10 @@ class OpticalPostFXEngine {
     let toMeta = this.isTransitioning ? { toneMode: 0, exposure: 1.0 } : fromMeta;
 
     if (this.isTransitioning) {
-      if (this.customToTex) {
+      if (this.targetShoreHero) {
+        this.targetShoreHero.driftShore((performance.now() - this.targetShoreStarted) / 1000);
+        toMeta = this.renderStageToTarget('hero', this.rtTo);
+      } else if (this.customToTex) {
         toTexObj = this.customToTex;
         toMeta = { toneMode: 0, exposure: 1.0 };
       } else if (this.targetStageId) {
@@ -1057,7 +1151,7 @@ class OpticalPostFXEngine {
       );
     };
     setLens(cu.lensFrom, fromMeta.camera, this.ambientSource?.hero ? 'hero' : this.activeStageId);
-    setLens(cu.lensTo, toMeta.camera, this.targetStageId);
+    setLens(cu.lensTo, toMeta.camera, this.targetShoreHero ? 'hero' : this.targetStageId);
     cu.tFrom.value = fromTexObj;
     cu.tTo.value = this.isTransitioning && (this.customToTex || toMeta.camera) ? toTexObj : fromTexObj;
     cu.uMix.value = this.isTransitioning ? this.anim.mix : 0.0;
@@ -1098,6 +1192,9 @@ class OpticalPostFXEngine {
     cu.uFromExposure.value = fromMeta.exposure;
     cu.uToToneMap.value = toMeta.toneMode;
     cu.uToExposure.value = toMeta.exposure;
+    cu.tIntroMask.value = this.introMaskTexture;
+    cu.uIntroFrom.value = this.introActive && this.introMaskTexture ? 1.0 : 0.0;
+    cu.uIntroTo.value = this.isTransitioning && this.targetIntroActive && this.introMaskTexture ? 1.0 : 0.0;
 
     this.quadMesh.material = this.compositeMat;
     this.masterRenderer.setRenderTarget(null);

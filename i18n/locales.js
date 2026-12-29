@@ -77,6 +77,11 @@ export const LOCALES = {
       awardWinner: 'Projeto vencedor',
       resultTitle: 'RESULTADO',
     },
+    hyperbodyIntro: {
+      body: 'Na interseção entre o corpo humano e a tecnologia, encontramos caminhos para desafiar nossa compreensão sobre o eu e o outro. Minha versão digital ainda sou eu, ou já é outra coisa? Quando nossos sentidos se expandem e nossas percepções se ampliam, tempo, espaço e matéria ganham um novo tom, uma perspectiva única. Isto é HYPERBODY.',
+      scrollHint: 'ROLE PARA SE APROXIMAR',
+      enter: 'ENTRAR',
+    },
     chapters: {
       c01: {
         eyebrow: 'ATO',
@@ -456,6 +461,11 @@ export const LOCALES = {
       processTitle: 'OUR WORK',
       awardWinner: 'Award winner',
       resultTitle: 'OUTCOME',
+    },
+    hyperbodyIntro: {
+      body: 'In the intersection of human body and technology, we find ways to challenge our understanding of what is the self and the other. Is my digital version still me, or something else? When our senses get expanded, our perceptions augmented, time, space and matter gain a different tone, a unique perspective. This is HYPERBODY.',
+      scrollHint: 'SCROLL TO APPROACH',
+      enter: 'ENTER',
     },
     chapters: {
       c01: {
