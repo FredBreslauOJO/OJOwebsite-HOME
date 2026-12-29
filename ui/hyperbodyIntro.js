@@ -210,7 +210,7 @@ export function renderHyperbodyMaskCanvas(width, height, dpr = 1, targetCanvas =
     ? Math.max(40, Math.min(height * 0.115, targetW / 7.8))
     : Math.max(76, Math.min(height * 0.235, targetW / 7.6));
   const wordX = (width - targetW) * 0.5;
-  const wordY = isPortrait ? height * 0.23 : height * 0.22;
+  const wordY = height * (isPortrait ? 0.27 : 0.28);
   const strokeW = Math.max(2.0, Math.min(8.0, capH * 0.034));
 
   // Recorte (knockout) de HYPERBODY revelando o WebGL vivo por baixo
