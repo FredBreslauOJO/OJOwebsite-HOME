@@ -335,6 +335,7 @@ export function createHeroExperience(arg1, arg2) {
 
     if (!forceWarmupFrame && running) {
       activeTelemetry?.addStageTime?.('hero', rawDt);
+      container.dataset.progress = completed || automatic ? '1000' : String(Math.round(travel * 1000));
     }
 
     renderer.render(scene, camera);
@@ -427,6 +428,7 @@ export function createHeroExperience(arg1, arg2) {
     },
     pause() {
       running = false;
+      delete container.dataset.progress;
       touchY = null;
       completed = false;
       automatic = false;

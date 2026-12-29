@@ -637,7 +637,7 @@ fs.writeFileSync('index.html', rootHomeHtml);
 
 for (const lang of ['en', 'pt-BR']) {
   const dir = lang === 'en' ? 'en' : 'pt';
-  fs.writeFileSync(`campaign-pages/${dir}/fred-breslau.html`, profilePage(ORIGIN, lang));
+  fs.writeFileSync(`campaign-pages/${dir}/fred-breslau.html`, renderSeoPage({basePath:'/fred-breslau', lang, ...profilePage(ORIGIN, lang)}));
   for (const path of ['/', '/about', '/fred-breslau', '/services', '/work', ...Object.keys(practicePages).map(slug => '/' + slug)]) {
     const url = localizedUrl(path, lang);
     if ((modified.get(url) || '') < '2026-12-29') modified.set(url, '2026-12-29');

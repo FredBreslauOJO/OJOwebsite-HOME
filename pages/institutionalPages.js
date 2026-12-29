@@ -1,5 +1,6 @@
 import { insightPage } from './insightView.js';
 import { bindContact } from '../core/contact.js';
+import { renderLeadQualificationHTML, bindLeadQualification } from '../core/leadQualification.js';
 import { studioSocials } from '../core/studioSocials.js';
 import { createCircleCTA } from '../design-system/components.js';
 import { isMobileExperienceBypass } from '../design-system/tokens.js';
@@ -620,7 +621,7 @@ export function renderContactPage({ container, router, i18n }) {
   const wrap = document.createElement('div');
   wrap.className = 'inst-page inst-page--contact';
 
-  const draft = { name: '', email: '', company: '', message: '' };
+  const draft = { name: '', email: '', company: '', message: '', qualification: {} };
 
   function buildContent() {
     const socialPillsHtml = OJO_STUDIO_INFO.socials
@@ -653,6 +654,8 @@ export function renderContactPage({ container, router, i18n }) {
             <span class="ds-field__label">${i18n.t('contact.companyLabel')}</span>
             <input type="text" name="company" class="ds-input" autocomplete="organization" />
           </label>
+
+          ${renderLeadQualificationHTML({ i18n, draft })}
 
           <label class="ds-field">
             <span class="ds-field__label">${i18n.t('contact.messageLabel')}</span>
@@ -718,6 +721,7 @@ export function renderContactPage({ container, router, i18n }) {
     submitBtn.type = 'submit';
     wrap.querySelector('#contactSubmitSlot').appendChild(submitBtn);
 
+    bindLeadQualification(form, draft);
     bindContact({ form, feedback, submitBtn, draft, i18n, service: 'contact' });
 
     const copyBtn = wrap.querySelector('#btnCopyStudioEmail');

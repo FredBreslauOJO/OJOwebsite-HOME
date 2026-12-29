@@ -1,6 +1,11 @@
 // One portfolio example per numbered application, shared by the UI and HTML build.
 const example = (slug, pt, en) => ({slug, 'pt-BR':pt, en});
 const examples = {
+  founder: {
+    '01': example('bmw-brand-identity', 'Ver a identidade da BMW', 'Explore the BMW identity'),
+    '02': example('devenir', 'Conhecer Devenir', 'Discover Devenir'),
+    '03': example('siemens-experience-room', 'Explorar a sala da Siemens', 'Explore the Siemens Experience Room'),
+  },
   experiential: {
     '01': example('montblanc', 'Veja como a Montblanc levou o público aos Alpes', 'See how Montblanc brought the Alps into stores'),
     '02': example('siemens-experience-room', 'Explore a sala interativa da Siemens', 'Explore the Siemens Experience Room'),

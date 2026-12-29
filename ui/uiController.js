@@ -109,6 +109,16 @@ export function initUI({ eventBus, i18n }) {
             </div>
           </div>
         </aside>
+
+        <div class="ojo-stall-hint" id="ojoStallHint" aria-live="polite" hidden>
+          <span class="ojo-stall-hint__text" id="ojoStallHintText"></span>
+          <span class="ojo-stall-hint__line" aria-hidden="true"></span>
+        </div>
+
+        <button type="button" class="ojo-skip-chapter" id="ojoSkipBtn" hidden>
+          <span class="ojo-skip-chapter__label"></span>
+          <span class="ojo-skip-chapter__arrow" aria-hidden="true">→</span>
+        </button>
       </div>
 
     </div>
@@ -142,6 +152,10 @@ export function initUI({ eventBus, i18n }) {
   const caseTagsEl = document.getElementById('ojoCaseTags');
   const caseCtaLabel = document.getElementById('ojoCaseCtaLabel');
   const caseBtn = document.getElementById('ojoCaseBtn');
+  const stallHintEl = document.getElementById('ojoStallHint');
+  const stallHintTextEl = document.getElementById('ojoStallHintText');
+  const skipBtn = document.getElementById('ojoSkipBtn');
+  const skipLabelEl = skipBtn.querySelector('.ojo-skip-chapter__label');
 
   let activeChapterIndex = 0;
   let currentChapter = resolveLocalizedChapter(UI_CHAPTERS[0]);
@@ -334,6 +348,7 @@ export function initUI({ eventBus, i18n }) {
     }
     thumbVideoEl.pause();
     clearEntry();
+    resetStallHint();
     if (UI_CHAPTERS[pending.index].hideEditorialHud) return;
     entry = pending;
     interlude.classList.toggle('is-opening', Boolean(entry.loading));
@@ -407,6 +422,12 @@ export function initUI({ eventBus, i18n }) {
   ctaBtn.addEventListener('click', () => {
     playSliderClickSound();
     executeAction(currentChapter.ctaAction);
+  });
+  skipBtn.addEventListener('pointerenter', () => playSliderHoverSound());
+  skipBtn.addEventListener('click', () => {
+    playSliderClickSound();
+    resetStallHint();
+    advanceToNextStage();
   });
   caseBtn.addEventListener('click', openFeaturedCase);
   caseThumbEl.addEventListener('click', openFeaturedCase);
@@ -547,6 +568,12 @@ export function initUI({ eventBus, i18n }) {
     updateMetric();
 
     const fc = ch.featuredCase;
+    skipBtn.hidden = Boolean(ch.hideEditorialHud || ch.id === 'footer');
+    if (skipLabelEl) {
+      skipLabelEl.textContent = pt ? 'Pular capítulo' : 'Skip chapter';
+    }
+    skipBtn.setAttribute('aria-label', pt ? 'Pular para o próximo capítulo' : 'Skip to next chapter');
+    resetStallHint();
     shell.classList.toggle('has-featured-case', Boolean(fc && !ch.hideEditorialHud));
     if (fc && !ch.hideEditorialHud) {
       caseCardEl.style.display = '';
@@ -709,8 +736,243 @@ export function initUI({ eventBus, i18n }) {
       for (const attr of ['role', 'aria-label', 'aria-valuenow', 'aria-valuetext']) metricEl.removeAttribute(attr);
     }
   }
+  const stall = {
+    lastVal: null,
+    checkpointVal: null,
+    checkpointAt: performance.now(),
+    lastProgressAt: performance.now(),
+    shownAt: 0,
+    hiddenAt: 0,
+    tipIdx: 0,
+    phase: 'idle',
+    exitTimer: null,
+  };
+
+  function resetStallHint() {
+    clearTimeout(stall.exitTimer);
+    stall.exitTimer = null;
+    stall.lastVal = null;
+    stall.checkpointVal = null;
+    stall.checkpointAt = performance.now();
+    stall.lastProgressAt = performance.now();
+    stall.shownAt = 0;
+    stall.hiddenAt = 0;
+    stall.tipIdx = 0;
+    stall.phase = 'idle';
+    if (stallHintEl) {
+      stallHintEl.classList.remove('is-visible', 'is-exiting');
+      stallHintEl.hidden = true;
+    }
+  }
+
+  function hideStallHint() {
+    if (!stallHintEl || stall.phase === 'idle' || stall.phase === 'exiting') return;
+    stall.phase = 'exiting';
+    stallHintEl.classList.remove('is-visible');
+    stallHintEl.classList.add('is-exiting');
+    clearTimeout(stall.exitTimer);
+    stall.exitTimer = setTimeout(() => {
+      stallHintEl.classList.remove('is-exiting');
+      stallHintEl.hidden = true;
+      stall.phase = 'idle';
+      stall.hiddenAt = performance.now();
+    }, 520);
+  }
+
+  function showStallHint(text) {
+    if (!stallHintEl || !stallHintTextEl || !text) return;
+    clearTimeout(stall.exitTimer);
+    stall.exitTimer = null;
+    stallHintTextEl.textContent = text;
+    stallHintEl.classList.remove('is-exiting', 'is-visible');
+    stallHintEl.hidden = false;
+    void stallHintEl.offsetWidth;
+    stallHintEl.classList.add('is-visible');
+    stall.phase = 'visible';
+    stall.shownAt = performance.now();
+  }
+
+  function getStageProgressSample() {
+    const id = currentChapter.id;
+    const pt = String(i18n.lang || i18n.locale || 'en').toLowerCase().startsWith('pt');
+
+    if (id === 'hero') {
+      const val = Number(document.getElementById('sec-hero')?.dataset.progress || 0);
+      if (val >= 975) return null;
+      return {
+        val,
+        minStep: 12,
+        paceDelta: 24,
+        delayMs: val < 10 ? 2800 : 3800,
+        tips: pt
+          ? ['Role para se aproximar', 'Continue rolando até o encontro']
+          : ['Start scrolling to approach', 'Keep scrolling forward to meet her'],
+      };
+    }
+
+    if (id === 'concept') {
+      const activeBtn = document.querySelector('#sec-concept .aug-stage-btn.is-active');
+      const stageIdx = Number(activeBtn?.dataset.stageIdx ?? 0);
+      const pct = parseFloat(document.getElementById('augProgressPct')?.textContent || '0') || 0;
+      const caption = document.getElementById('augHintCaption')?.textContent || '';
+      if (caption.includes('3/3')) return null;
+      const val = stageIdx * 100 + pct;
+      const zoneTips = pt
+        ? [
+            ['Tente cobrir toda a área do torso', 'Gire e tente pintar por trás', 'Cubra as áreas em branco'],
+            ['Tente cobrir toda a área do braço e mão', 'Gire e tente pintar por trás', 'Cubra as áreas em branco'],
+            ['Percorra o rosto e a cabeça inteira', 'Gire e pinte a parte de trás', 'Cubra as áreas em branco'],
+          ]
+        : [
+            ['Try covering the whole torso area', 'Drag outside to paint from behind', 'Cover the remaining blank areas'],
+            ['Try covering the hand and arm area', 'Rotate the view to paint behind', 'Cover the remaining blank areas'],
+            ['Brush across the entire face and head', 'Rotate and paint around the back', 'Fill in the blank areas to finish'],
+          ];
+      return {
+        val,
+        minStep: 2,
+        paceDelta: 4,
+        delayMs: 3600,
+        tips: zoneTips[stageIdx] || zoneTips[0],
+      };
+    }
+
+    if (id === 'face') {
+      const pct = parseFloat(document.getElementById('faceSyncPct')?.textContent || '0') || 0;
+      if (pct >= 100) return null;
+      const camActive = Boolean(document.getElementById('btnFaceCam')?.disabled);
+      return {
+        val: pct,
+        minStep: 2,
+        paceDelta: 4,
+        delayMs: 3800,
+        tips: camActive
+          ? (pt
+              ? ['Vire a cabeça para os lados, cima e baixo', 'Mova o rosto devagar em novas direções']
+              : ['Turn your head left, right, up, and down', 'Explore different angles smoothly'])
+          : (pt
+              ? ['Arraste a cabeça em várias direções', 'Ative a câmera para sincronizar com seu rosto', 'Arraste fora da cabeça para girar o ângulo']
+              : ['Drag her head in different directions', 'Enable camera for facial tracking', 'Drag outside to orbit the view']),
+      };
+    }
+
+    if (id === 'hand') {
+      const count = parseFloat(document.getElementById('handAlignedCount')?.textContent || '0') || 0;
+      if (count >= 3) return null;
+      const camActive = Boolean(document.getElementById('btnHandCam')?.disabled);
+      return {
+        val: count,
+        minStep: 1,
+        paceDelta: 1,
+        delayMs: 4800,
+        tips: camActive
+          ? (pt
+              ? ['Faça a pinça com os dedos sobre uma peça', 'Leve cada prisma até seu pódio']
+              : ['Pinch your fingers over a piece', 'Guide each prism onto its podium'])
+          : (pt
+              ? ['Arraste os prismas até seus pódios', 'Ative a câmera para usar a pinça']
+              : ['Drag each prism onto its podium', 'Enable camera to use air pinch']),
+      };
+    }
+
+    if (id === 'marionette') {
+      const count = parseFloat(document.getElementById('marRuptureNum')?.textContent || '0') || 0;
+      if (count >= 4) return null;
+      const camActive = Boolean(document.getElementById('btnMarCam')?.disabled);
+      return {
+        val: count,
+        minStep: 1,
+        paceDelta: 1,
+        delayMs: 4800,
+        tips: camActive
+          ? (pt
+              ? ['Faça a pinça em um ponto de luz e puxe', 'Mude a direção ou puxe mais forte']
+              : ['Pinch a point of light and pull', 'Vary direction or pulling intensity'])
+          : (pt
+              ? ['Clique e arraste um ponto de luz', 'Use o botão direito para girar ao redor', 'Puxe em outra direção ou ritmo']
+              : ['Click and drag a glowing joint', 'Right-drag to orbit around the figure', 'Try changing direction or pull speed']),
+      };
+    }
+
+    if (id === 'archive') {
+      const count = parseFloat(document.getElementById('lightsCaught')?.textContent || '0') || 0;
+      if (count >= 5) return null;
+      return {
+        val: count,
+        minStep: 1,
+        paceDelta: 1,
+        delayMs: 4500,
+        tips: pt
+          ? ['Clique e conduza uma luz pelo campo', 'Desperte os 5 rastros de luz']
+          : ['Click and guide a floating light', 'Awaken 5 light traces to continue'],
+      };
+    }
+
+    return null;
+  }
+
+  function tickStallHint(now) {
+    if (entry || currentChapter.hideEditorialHud || !document.body.classList.contains('is-experience-route')) {
+      if (stall.phase !== 'idle') hideStallHint();
+      return;
+    }
+    const sample = getStageProgressSample();
+    if (!sample) {
+      if (stall.phase !== 'idle') hideStallHint();
+      return;
+    }
+
+    if (stall.lastVal === null) {
+      stall.lastVal = sample.val;
+      stall.checkpointVal = sample.val;
+      stall.checkpointAt = now;
+      stall.lastProgressAt = now;
+      return;
+    }
+
+    if (sample.val - stall.lastVal >= sample.minStep) {
+      stall.lastVal = sample.val;
+      stall.lastProgressAt = now;
+      if (sample.val - stall.checkpointVal >= sample.paceDelta) {
+        stall.checkpointVal = sample.val;
+        stall.checkpointAt = now;
+        if (stall.phase === 'visible') hideStallHint();
+        return;
+      }
+    } else if (sample.val < stall.lastVal) {
+      stall.lastVal = sample.val;
+      stall.checkpointVal = sample.val;
+      stall.checkpointAt = now;
+      stall.lastProgressAt = now;
+      if (stall.phase === 'visible') hideStallHint();
+      return;
+    }
+
+    if (now - stall.checkpointAt >= sample.delayMs && sample.val - stall.checkpointVal >= sample.paceDelta) {
+      stall.checkpointVal = sample.val;
+      stall.checkpointAt = now;
+      if (stall.phase === 'visible') hideStallHint();
+      return;
+    }
+
+    const stalledLongEnough =
+      now - stall.lastProgressAt >= sample.delayMs ||
+      (now - stall.checkpointAt >= sample.delayMs && sample.val - stall.checkpointVal < sample.paceDelta);
+
+    if (stall.phase === 'idle' && stalledLongEnough && now - stall.hiddenAt >= 1200) {
+      const tip = sample.tips[stall.tipIdx % sample.tips.length];
+      stall.tipIdx += 1;
+      showStallHint(tip);
+    } else if (stall.phase === 'visible' && now - stall.shownAt >= 4600) {
+      hideStallHint();
+    }
+  }
+
   setInterval(() => {
-    if (!entry && document.body.classList.contains('is-experience-route') && currentChapter.liveMetricSelector) updateMetric();
+    if (!entry && document.body.classList.contains('is-experience-route')) {
+      if (currentChapter.liveMetricSelector) updateMetric();
+      tickStallHint(performance.now());
+    }
   }, 100);
 
   window.addEventListener(

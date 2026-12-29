@@ -1,6 +1,8 @@
+import { FOUNDER_LP_DATA } from './LPs/founderLP.js';
 import { gsap } from 'gsap';
 import { measure } from '../core/analytics.js';
 import { bindContact } from '../core/contact.js';
+import { renderLeadQualificationHTML, bindLeadQualification } from '../core/leadQualification.js';
 import { eventBus } from '../core/eventBus.js';
 import { LOCALES } from '../i18n/locales.js';
 import { getEnabledCases } from './casesCatalog.js';
@@ -30,6 +32,7 @@ const DETENT_CFG = {
 };
 
 const PRACTICE_PAGES = {
+  founder: FOUNDER_LP_DATA,
   experiential: EXPERIENTIAL_LP_DATA,
   cgi: CGI_LP_DATA,
   digital: WEBSITES_LP_DATA,
@@ -1011,6 +1014,10 @@ function injectSpatialLPStyles() {
         width: calc(100vw - 24px);
         height: calc(100dvh - 84px);
       }
+      .lp-spatial-root--founder .lp-opening-headline span { display: block; }
+      .lp-spatial-root--founder .lp-video-card__video { object-position: 56% center; }
+      .lp-spatial-root--founder .lp-video-card__headline--primary { max-width: 49%; }
+      .lp-spatial-root--founder .lp-video-card__secondary { top: 18svh; }
       .lp-video-card__copy {
         left: 22px;
         width: calc(100% - 44px);
@@ -1050,7 +1057,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
 
   container.appendChild(root);
 
-  const canonicalRoute = OJO_PRACTICE_LINKS.find((p) => p.key === canonicalKey).route;
+  const canonicalRoute = pageSpec.route || OJO_PRACTICE_LINKS.find((p) => p.key === canonicalKey).route;
   const canonical = document.querySelector('link[rel="canonical"]') || document.createElement('link');
   canonical.rel = 'canonical';
   document.head.append(canonical);
@@ -1061,7 +1068,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
   ];
   const originalMeta = metadata.map((m) => m.dataset.original || m.content);
 
-  const draft = { name: '', email: '', company: '', message: '' };
+  const draft = { name: '', email: '', company: '', message: '', qualification: {} };
 
   const localListeners = new Map();
   const localBus = {
@@ -1273,7 +1280,9 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         </div>
 
         <article class="lp-video-card">
-          <video
+          ${pageSpec.portrait
+            ? `<img class="lp-video-card__video" src="${pageSpec.portrait}" alt="Fred Breslau" fetchpriority="high">`
+            : `<video
             class="lp-video-card__video"
             src="./assets/videos/${pageSpec.videoFile || 'BG-About_Video.webm'}"
             muted
@@ -1282,7 +1291,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
             autoplay
             preload="auto"
             aria-hidden="true"
-          ></video>
+          ></video>`}
           <div class="lp-video-card__scrim" aria-hidden="true"></div>
           <div class="lp-video-card__frame" aria-hidden="true"></div>
           <div class="lp-video-card__copy">
@@ -1360,6 +1369,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
               <span class="ds-body-mono inst-kicker">${meetingLabel}</span>
               <h2 class="inst-section-heading">${copy.formHeadline}</h2>
               <p class="ds-body-editorial" style="margin-top:16px;">${copy.formLead}</p>
+              ${copy.links ? `<nav class="ds-body-editorial" style="margin-top:20px;display:grid;gap:12px" aria-label="Fred Breslau">${copy.links}</nav>` : ''}
               ${pageSpec.key === 'branding' ? `<nav class="ds-body-editorial" style="margin-top:20px;display:grid;gap:12px" aria-label="${pt ? 'Ideias para marcas' : 'Brand ideas'}">
                 <a style="color:inherit" href="${pt ? '/pt' : ''}/insights/motion-branding">${pt ? 'Uma marca em movimento' : 'A brand in motion'} ↗</a>
                 <a style="color:inherit" href="${pt ? '/pt' : ''}/insights/festival-identity">${pt ? 'Uma identidade que reage à plateia' : 'An identity that responds to the crowd'} ↗</a>
@@ -1387,6 +1397,8 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
                 <span class="ds-field__label">${pt ? 'Empresa (opcional)' : 'Company (optional)'}</span>
                 <input type="text" name="company" class="ds-input" autocomplete="organization" />
               </label>
+
+              ${renderLeadQualificationHTML({ i18n, draft })}
 
               <label class="ds-field">
                 <span class="ds-field__label">${i18n.t('contact.messageLabel')}</span>
@@ -1596,7 +1608,8 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     const submitBtn = createCircleCTA({ label: i18n.t('contact.sendCta') });
     submitBtn.type = 'submit';
     root.querySelector('#lpSubmitSlot').appendChild(submitBtn);
-    bindContact({ form, feedback, submitBtn, draft, i18n, service: canonicalKey });
+    bindLeadQualification(form, draft);
+    bindContact({ form, feedback, submitBtn, draft, i18n, service: pageSpec.portrait ? undefined : canonicalKey });
 
     bindInstitutionalFooter(root, router);
     root.querySelectorAll('[data-ft-top]').forEach((topBtn) => {
@@ -1909,9 +1922,9 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     openingLayerEl.style.opacity = openingAlpha.toFixed(3);
     openingLayerEl.style.transform = `translate3d(0, ${(-exitP * 40).toFixed(1)}px, 0)`;
     openingLayerEl.style.pointerEvents = openingAlpha > 0.15 ? 'auto' : 'none';
-    if (openingAlpha > 0.05 && bgVideoEl.paused && !reducedMotion.matches) {
+    if (openingAlpha > 0.05 && bgVideoEl.paused === true && !reducedMotion.matches) {
       bgVideoEl.play().catch(() => {});
-    } else if (openingAlpha <= 0.05 && !bgVideoEl.paused) {
+    } else if (openingAlpha <= 0.05 && bgVideoEl.paused === false) {
       bgVideoEl.pause();
     }
 
@@ -1951,7 +1964,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
 
     const blurPx = 18 * (1 - smoothstep(0.1, 0.85, expandP));
     const scaleVideo = 1.08 - 0.08 * expandP;
-    bgVideoEl.style.filter = `blur(${blurPx.toFixed(1)}px) brightness(${(0.76 + 0.14 * expandP).toFixed(2)})`;
+    bgVideoEl.style.filter = pageSpec.portrait ? "brightness(0.82)" : `blur(${blurPx.toFixed(1)}px) brightness(${(0.76 + 0.14 * expandP).toFixed(2)})`;
     bgVideoEl.style.transform = `scale(${scaleVideo.toFixed(3)})`;
 
     videoFrameEl.style.opacity = smoothstep(0.35, 0.9, expandP).toFixed(3);

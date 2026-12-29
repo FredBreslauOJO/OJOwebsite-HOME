@@ -72,6 +72,7 @@ export function matchRoute(rawPath) {
   if (path === '/digital-products' || path === '/websites' || path === '/landing-pages') {
     return wrap({ name: 'lp-digital', path: '/digital-products', params: { practice: 'digital' } });
   }
+  if (path === '/fred-breslau') return wrap({ name: 'lp-founder', path, params: { practice: 'founder' } });
   if (path === '/branding' || path === '/living-branding') {
     return wrap({ name: 'lp-branding', path: '/branding', params: { practice: 'branding' } });
   }

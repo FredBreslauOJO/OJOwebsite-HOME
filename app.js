@@ -142,6 +142,7 @@ function isPracticeLandingRoute(routeName) {
     routeName === 'lp-experiential' ||
     routeName === 'lp-cgi' ||
     routeName === 'lp-digital' ||
+    routeName === 'lp-founder' ||
     routeName === 'lp-branding'
   );
 }

@@ -1,4 +1,5 @@
 import { campaignData, measure } from './analytics.js';
+import { formatLeadQualificationMessage, clearLeadQualificationUI } from './leadQualification.js';
 
 // Public anonymous project key for the Edge gateway. No CRM table privileges.
 const gatewayKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJsZmJ3aW10Z3Jlamp1bnR3dXJ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExNzAwOTQsImV4cCI6MjEwNjc0NjA5NH0.AxAI-XeH6U_w7HY71wmld4mlAxCKtuuvnhSlEsc8DIM';
@@ -23,6 +24,7 @@ export function bindContact({form, feedback, submitBtn, draft, i18n, service}) {
     const values = Object.fromEntries(new FormData(form));
     const data = {service, campaign:campaignData()};
     for (const name of ['name','email','company','message','website']) data[name] = String(values[name] || '').trim();
+    data.message = formatLeadQualificationMessage(draft, data.message, i18n);
     if (service === 'contact' && ['digital','cgi','branding','experiential'].includes(data.campaign.service)) {
       data.service = data.campaign.service;
     }
@@ -43,7 +45,10 @@ export function bindContact({form, feedback, submitBtn, draft, i18n, service}) {
       if (result.accepted !== true) throw Error('Contact not confirmed');
       if (!result.duplicate) measure('generate_lead',{method:'form',transaction_id:requestId});
       form.reset();
-      for (const key of Object.keys(draft)) draft[key] = '';
+      clearLeadQualificationUI(form, draft);
+      for (const key of Object.keys(draft)) {
+        if (key !== 'qualification') draft[key] = '';
+      }
       requestId = undefined;
       feedback.textContent = i18n.t('contact.sentFeedback');
     } catch {
