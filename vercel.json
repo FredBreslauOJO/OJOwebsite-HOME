@@ -18,6 +18,24 @@
     }
   ],
   "redirects": [
+    {"source":"/immersive","destination":"/experiential","permanent":true},
+    {"source":"/experiences","destination":"/experiential","permanent":true},
+    {"source":"/animation","destination":"/cgi","permanent":true},
+    {"source":"/3d-cgi","destination":"/cgi","permanent":true},
+    {"source":"/websites","destination":"/digital-products","permanent":true},
+    {"source":"/landing-pages","destination":"/digital-products","permanent":true},
+    {"source":"/living-branding","destination":"/branding","permanent":true},
+    {"source":"/privacy","destination":"/impressum","permanent":true},
+    {"source":"/legal","destination":"/impressum","permanent":true},
+    {"source":"/pt/immersive","destination":"/pt/experiential","permanent":true},
+    {"source":"/pt/experiences","destination":"/pt/experiential","permanent":true},
+    {"source":"/pt/animation","destination":"/pt/cgi","permanent":true},
+    {"source":"/pt/3d-cgi","destination":"/pt/cgi","permanent":true},
+    {"source":"/pt/websites","destination":"/pt/digital-products","permanent":true},
+    {"source":"/pt/landing-pages","destination":"/pt/digital-products","permanent":true},
+    {"source":"/pt/living-branding","destination":"/pt/branding","permanent":true},
+    {"source":"/pt/privacy","destination":"/pt/impressum","permanent":true},
+    {"source":"/pt/legal","destination":"/pt/impressum","permanent":true},
     { "source": "/home-eng", "destination": "/", "permanent": true },
     { "source": "/works", "destination": "/work", "permanent": true },
     { "source": "/hublot", "destination": "/work/hublot", "permanent": true },
@@ -39,9 +57,7 @@
     { "source": "/pt/", "destination": "/campaign-pages/pt/home.html" },
     { "source": "/pt/:page(digital-products|branding|cgi|experiential|experience|services|work|about|contact)", "destination": "/campaign-pages/pt/:page.html" },
     { "source": "/:page(digital-products|branding|cgi|experiential|experience|services|work|about|contact)", "destination": "/campaign-pages/en/:page.html" },
-    {
-      "source": "/((?!assets/|core/|css/|design-system/|experience/|experiences/|i18n/|pages/|ui/|campaign-pages/|.*\\..*).*)",
-      "destination": "/index.html"
-    }
+    { "source": "/impressum", "destination": "/index.html" },
+    { "source": "/pt/impressum", "destination": "/index.html" }
   ]
 }

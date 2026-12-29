@@ -892,7 +892,7 @@ export default {
         "EN": "SCHOTT Pharma"
       },
       "ESCOPO": {
-        "PT": "Motion & CGI · Pharmaversity",
+        "PT": "Série animada Pharmaversity",
         "EN": "Motion & CGI · Pharmaversity"
       },
       "RESUMO_ROLETA": {

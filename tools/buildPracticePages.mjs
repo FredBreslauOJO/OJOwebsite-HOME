@@ -331,6 +331,7 @@ for (const slug of Object.keys(practicePages)) {
   if (fs.existsSync(legacy)) fs.unlinkSync(legacy);
 }
 
+const caseImages = new Map();
 const sitemapEntries = [];
 const writePair = (fileSlug, basePath, priority, buildSpec) => {
   for (const lang of ['en', 'pt-BR']) {
@@ -524,6 +525,7 @@ for (const project of projects) {
     const description = project.coverShort[lang] || project.selectorBrief[lang];
     const url = localizedUrl(path, lang);
     const ogImage = new URL(project.hero.poster, ORIGIN).href;
+    caseImages.set(url, ogImage);
     const sections = [['challenge','Desafio','Challenge'],['process','Processo','Approach'],['result','Resultado','Outcome']]
       .map(([field,br,en]) => `<h2>${pt ? br : en}</h2><p>${escape(project[field][lang])}</p>`).join('');
     const bodyHtml = `<article class="inst-page ojo-seo-snapshot">
@@ -645,6 +647,7 @@ sitemapEntries.push({ basePath: '/fred-breslau', priority: '0.7' });
 // Generate sitemap.xml (EN + PT-BR with xhtml:link hreflang)
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${sitemapEntries
   .flatMap(({ basePath, priority }) => {
@@ -659,7 +662,7 @@ ${sitemapEntries
       (loc) => `  <url>
     <loc>${loc}</loc>${modified.has(loc) ? '\n    <lastmod>' + modified.get(loc) + '</lastmod>' : ''}
     <priority>${priority}</priority>
-${alts}
+${alts}${caseImages.has(loc) ? "\n    <image:image><image:loc>" + escape(caseImages.get(loc)) + "</image:loc></image:image>" : ""}
   </url>`
     );
   })

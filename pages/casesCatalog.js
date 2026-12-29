@@ -268,7 +268,7 @@ const PUBLISHED_CASE_SPECS = {
     client: 'SCHOTT PHARMA',
     year: '2024',
     scope: {
-      'pt-BR': 'Motion & CGI · Pharmaversity',
+      'pt-BR': 'Série animada Pharmaversity',
       en: 'Motion & CGI · Pharmaversity',
     },
     selectorBrief: {

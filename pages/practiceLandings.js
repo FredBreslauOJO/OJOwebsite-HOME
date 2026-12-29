@@ -1118,7 +1118,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           <article class="lp-zcase-card" data-zcase-idx="${idx}" data-case-slug="${project.slug}" ${posterSrc ? `data-poster-src="${posterSrc}"` : ''}>
             ${
               videoSrc
-                ? `<video class="lp-zcase-media" data-video-src="${videoSrc}" ${posterSrc ? `poster="${posterSrc}"` : ''} muted loop playsinline preload="none"></video>`
+                ? `<video class="lp-zcase-media" data-video-src="${videoSrc}" muted loop playsinline preload="none"></video>`
                 : posterSrc
                 ? `<img class="lp-zcase-media" src="${posterSrc}" alt="${i18n.resolve(project.title)}" loading="eager" decoding="async">`
                 : ''
@@ -1261,7 +1261,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
             muted
             loop
             playsinline
-            preload="auto"
+            preload="none"
           ></video>
         </div>
         <div class="lp-cases-subbar">
@@ -1391,6 +1391,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           border: el.querySelector('.lp-zcase-border'),
           ensureLoaded() {
             if (!card.video || card.video.getAttribute('src')) return;
+            if (posterSrc) card.video.poster = posterSrc;
             const src = card.video.dataset.videoSrc;
             if (!src) return;
             card.video.preload = 'auto';
