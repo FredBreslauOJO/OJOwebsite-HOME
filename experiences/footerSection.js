@@ -8,6 +8,22 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
     const st = document.createElement('style');
     st.id = 'ojoFt4ColStyle';
     st.textContent = `
+      #sec-footer .ojo-footer-wrap { overflow-y: auto; }
+      #sec-footer .ojo-footer-wrap > * { flex-shrink: 0; }
+      #sec-footer .ojo-ft-work {
+        display: grid;
+        justify-items: start;
+        gap: 18px;
+        max-width: 30ch;
+      }
+      #sec-footer .ojo-ft-work .ojo-ft-headline {
+        margin: 0;
+        line-height: 1.06;
+        text-wrap: balance;
+      }
+      @media (max-width: 860px) {
+        #sec-footer .ojo-ft-top { flex-direction: column; gap: 32px; }
+      }
       @media (min-width: 861px) {
         .ojo-ft-grid.ojo-ft-grid--4col {
           grid-template-columns: repeat(4, minmax(135px, calc(13.5 * var(--u))));
@@ -92,6 +108,12 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
 
     uiLayer.innerHTML = `
       <div class="ojo-ft-top">
+        <div class="ojo-ft-work">
+          <h2 class="ojo-ft-headline">${isPt ? 'Veja o que criamos para outras marcas.' : 'See what we’ve created for other brands.'}</h2>
+          <button type="button" class="ojo-pill-btn" data-route="/work">
+            ${isPt ? 'Ver portfólio' : 'Explore our work'} <span aria-hidden="true">→</span>
+          </button>
+        </div>
         <div class="ojo-ft-cta-block">
           <span class="ojo-ft-kicker">— ${i18n.t('contact.eyebrow')}</span>
           <h2 class="ojo-ft-headline">${i18n.t('chapters.c08.body')}</h2>
