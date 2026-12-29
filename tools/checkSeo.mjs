@@ -15,8 +15,11 @@ assert(projects.length);
 const {rewrites, redirects} = JSON.parse(read('vercel.json'));
 for (const {source, destination} of redirects) {
   assert(!urls.includes('https://www.ojo-studio.com' + source), source);
-  assert(urls.includes('https://www.ojo-studio.com' + destination), destination);
+  assert(destination.endsWith('/impressum') || urls.includes('https://www.ojo-studio.com' + destination), destination);
 }
+const titles = new Set(), descriptions = new Set(), links = new Map();
+const sitemap = read('sitemap.xml');
+assert(!rewrites.some(r => r.destination === '/index.html' && !['/impressum','/pt/impressum'].includes(r.source)));
 let cases = 0;
 for (const url of urls) {
   const path = new URL(url).pathname;
@@ -25,6 +28,21 @@ for (const url of urls) {
   const slug = path.replace(/^\/pt\b/, '').slice(1) || 'home';
   const file = `campaign-pages/${dir}/${slug}.html`;
   const html = read(file);
+  const title = html.match(/<title>(.+?)<\/title>/)?.[1];
+  const description = html.match(/name="description" content="([^"]+)"/)?.[1];
+  assert(title && !titles.has(title), url);
+  assert(description && !descriptions.has(description), url);
+  titles.add(title);
+  descriptions.add(description);
+  const destinations = new Set();
+  for (const [,href] of html.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
+    const target = new URL(href,url);
+    if (target.origin !== new URL(url).origin) continue;
+    const dest = target.origin + target.pathname;
+    assert(urls.includes(dest) || target.pathname.endsWith('/impressum'), url + ' -> ' + dest);
+    destinations.add(dest);
+  }
+  links.set(url,destinations);
   const lp = matchRoute(path);
   if (lp.params.practice) {
     const sections = [...html.matchAll(/<section><h3>.*?<\/h3><p>.*?<\/p><a href="([^"]+)">([^<]+)<\/a><\/section>/g)];
@@ -69,6 +87,8 @@ for (const url of urls) {
   assert.equal(rule.destination.replace(':slug',project.slug), '/' + file);
   assert(read(`campaign-pages/${dir}/work.html`).includes(`href="${path}"`), path);
   const work = data['@graph'].find(item => item['@type'] === 'CreativeWork');
+  assert(sitemap.split('<loc>'+url+'</loc>')[1].split('</url>')[0].includes('<image:loc>'+work.image+'</image:loc>'), url);
+  if (project.hero.type === 'video') assert(read(decodeURIComponent(project.hero.src)).length);
   assert.equal(work.url,url);
   assert.equal(work.inLanguage,route.lang);
   assert.equal(work.name,project.title[route.lang]);
@@ -76,5 +96,8 @@ for (const url of urls) {
   assert(read(decodeURIComponent(new URL(work.image).pathname.slice(1))).length > 0);
   assert(!html.includes('<p></p>'), url);
 }
+const reachable = new Set(['https://www.ojo-studio.com/', 'https://www.ojo-studio.com/pt']);
+for (const url of reachable) for (const dest of links.get(url) || []) reachable.add(dest);
+assert.deepEqual(urls.filter(url => !reachable.has(url)), []);
 assert.equal(cases,projects.length * 2);
 console.log(`OK: ${urls.length} URLs, ${cases} localized case pages`);

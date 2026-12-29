@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { measure } from '../core/analytics.js';
 import { bindContact } from '../core/contact.js';
+import { eventBus } from '../core/eventBus.js';
 import { LOCALES } from '../i18n/locales.js';
 import { getEnabledCases } from './casesCatalog.js';
 import { createCircleCTA } from '../design-system/components.js';
@@ -838,12 +839,56 @@ function injectSpatialLPStyles() {
       transition: opacity 0.35s ease;
     }
 
+    /* Fundo branco editorial para o trecho de Método (antes do rodapé) */
+    .lp-method-white-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      background-color: #f4f2ed;
+      background-image:
+        linear-gradient(to right, rgba(20, 20, 19, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 20, 19, 0.05) 1px, transparent 1px);
+      background-size: var(--u) var(--u);
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    .lp-slide--method-light .lp-focus-index {
+      color: var(--ds-palette-amber-deep, #9a5220);
+    }
+
+    .lp-slide--method-light .lp-focus-context {
+      color: rgba(20, 20, 19, 0.58);
+    }
+
+    .lp-slide--method-light .lp-focus-title {
+      color: #141413;
+    }
+
+    .lp-slide--method-light .lp-focus-desc {
+      color: rgba(20, 20, 19, 0.78);
+    }
+
+    .lp-slide--method-light .ds-btn-pill {
+      color: #141413;
+      border-color: rgba(20, 20, 19, 0.34);
+      background: rgba(20, 20, 19, 0.03);
+    }
+
+    .lp-slide--method-light .ds-btn-pill:hover,
+    .lp-slide--method-light .ds-btn-pill:focus-visible {
+      background: #141413;
+      border-color: #141413;
+      color: #f4f2ed;
+    }
+
     /* Slide 09: Sheet final Método / Imersão + Request a Call */
     .lp-sheet-overlay {
       position: fixed;
       inset: 0;
       z-index: 22;
-      background: rgba(9, 10, 13, 0.82);
+      background: rgba(9, 10, 13, 0.96);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       color: var(--ds-text-primary);
@@ -1118,7 +1163,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           <article class="lp-zcase-card" data-zcase-idx="${idx}" data-case-slug="${project.slug}" ${posterSrc ? `data-poster-src="${posterSrc}"` : ''}>
             ${
               videoSrc
-                ? `<video class="lp-zcase-media" data-video-src="${videoSrc}" ${posterSrc ? `poster="${posterSrc}"` : ''} muted loop playsinline preload="none"></video>`
+                ? `<video class="lp-zcase-media" data-video-src="${videoSrc}" muted loop playsinline preload="none"></video>`
                 : posterSrc
                 ? `<img class="lp-zcase-media" src="${posterSrc}" alt="${i18n.resolve(project.title)}" loading="eager" decoding="async">`
                 : ''
@@ -1189,7 +1234,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
         const labelNum = String(stopNum + 1).padStart(2, '0');
         const isLastMethod = i === methodSteps.length - 1;
         return `
-          <section class="lp-slide-panel lp-slide--focus" data-method-slide="${i}" data-stop="${stopNum}">
+          <section class="lp-slide-panel lp-slide--focus lp-slide--method-light" data-method-slide="${i}" data-stop="${stopNum}">
             <div class="lp-slide-inner">
               <div class="lp-focus-wrap">
                 <span class="lp-focus-index">${labelNum} · ${pt ? 'MÉTODO' : 'METHOD'} — ${st.num} · ${st.tag}</span>
@@ -1261,7 +1306,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
             muted
             loop
             playsinline
-            preload="auto"
+            preload="none"
           ></video>
         </div>
         <div class="lp-cases-subbar">
@@ -1292,6 +1337,8 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           </ul>
         </div>
       </section>
+
+      <div class="lp-method-white-bg" aria-hidden="true"></div>
 
       ${methodSlidesHtml}
 
@@ -1372,6 +1419,8 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       secEl: root.querySelector('.lp-video-card__secondary'),
       appPanels: [...root.querySelectorAll('[data-app-slide]')],
       methodPanels: [...root.querySelectorAll('[data-method-slide]')],
+      methodWhiteBgEl: root.querySelector('.lp-method-white-bg'),
+      scrollbarLayerEl: root.querySelector('.lp-scrollbar-layer'),
       casesStageEl: root.querySelector('.lp-cases-stage'),
       casesBgVideoEl: root.querySelector('.lp-cases-bg__video'),
       casesDeckEl: root.querySelector('#lpCasesDeck'),
@@ -1391,6 +1440,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
           border: el.querySelector('.lp-zcase-border'),
           ensureLoaded() {
             if (!card.video || card.video.getAttribute('src')) return;
+            if (posterSrc) card.video.poster = posterSrc;
             const src = card.video.dataset.videoSrc;
             if (!src) return;
             card.video.preload = 'auto';
@@ -1790,6 +1840,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
   window.addEventListener('keydown', onKeyDown);
 
   const offLang = i18n.onChange(() => {
+    lastMethodLight = null;
     buildDOM();
     if (navState.anchor === SHEET_STOP_INDEX && domRefs?.sheetOverlayEl) {
       domRefs.sheetOverlayEl.inert = false;
@@ -1809,6 +1860,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     panelEl.inert = !interactive;
   }
 
+  let lastMethodLight = null;
   function animate() {
     if (destroyed) return;
     rafId = requestAnimationFrame(animate);
@@ -1831,6 +1883,8 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       diagramPanelEl: _unusedDiagram,
       appPanels,
       methodPanels,
+      methodWhiteBgEl,
+      scrollbarLayerEl,
       casesStageEl,
       casesBgVideoEl,
       casesDeckEl,
@@ -2004,7 +2058,20 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       clientsLogosEl.classList.toggle('is-revealed', Math.abs(pos - CLIENTS_STOP) < 0.55);
     }
 
-    // 5. Slides 10-12: Método individualizado (sem formulário ainda)
+    // 5. Slides 10-12: Método individualizado em fundo branco (antes do rodapé escuro)
+    const methodBgFadeIn = smoothstep(METHOD_START_STOP - 0.65, METHOD_START_STOP - 0.12, pos);
+    if (methodWhiteBgEl) {
+      methodWhiteBgEl.style.opacity = methodBgFadeIn.toFixed(3);
+    }
+    const sheetProgress = clamp01(pos - (SHEET_STOP_INDEX - 1));
+    const isMethodLightDominant = pos >= METHOD_START_STOP - 0.42 && sheetProgress < 0.38;
+    if (lastMethodLight !== isMethodLightDominant) {
+      lastMethodLight = isMethodLightDominant;
+      const nextTheme = isMethodLightDominant ? 'light' : 'dark';
+      if (scrollbarLayerEl) scrollbarLayerEl.dataset.theme = nextTheme;
+      document.body.dataset.cursorTheme = nextTheme;
+      eventBus.emit('topbar:theme', { theme: nextTheme });
+    }
     methodPanels.forEach((panel, i) => {
       renderPanelVisibility(panel, METHOD_START_STOP + i, pos);
     });
@@ -2012,8 +2079,9 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     // 6. Cue inferior + Sheet final Request a Call (Stop 12 / Slide 13)
     scrollCueEl.style.opacity = pos < 0.15 ? '1' : '0';
 
-    const sheetProgress = clamp01(pos - (SHEET_STOP_INDEX - 1));
     const sheetY = (1 - sheetProgress) * 100;
+    const sheetVisible = sheetProgress > 0.005;
+    sheetOverlayEl.style.visibility = sheetVisible ? 'visible' : 'hidden';
     sheetOverlayEl.style.transform = sheetProgress === 1 ? 'none' : `translate3d(0, ${sheetY.toFixed(2)}%, 0)`;
     sheetOverlayEl.setAttribute('aria-hidden', String(sheetProgress < 0.5));
     sheetOverlayEl.inert = sheetProgress < 0.5;
@@ -2036,6 +2104,8 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
     window.removeEventListener('keydown', onKeyDown);
 
     document.body.classList.remove('is-spatial-lp-active');
+    document.body.dataset.cursorTheme = 'dark';
+    eventBus.emit('topbar:theme', { theme: 'dark' });
     document.querySelector('.ojo-global-topbar')?.classList.remove('is-scrolled');
 
     metadata.forEach((m, i) => {
