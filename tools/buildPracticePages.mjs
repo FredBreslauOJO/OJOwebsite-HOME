@@ -119,12 +119,12 @@ const SERVICE_LIST = [
     en: {
       name: 'Branding',
       serviceType: 'Brand Strategy, Positioning & Visual Identity',
-      desc: 'Brand strategy, positioning, adaptive visual identities, and scalable design systems across every digital and physical channel.',
+      desc: BRANDING_LP_DATA['en'].lead,
     },
     'pt-BR': {
       name: 'Branding',
       serviceType: 'Estratégia de Marca, Posicionamento e Identidade Visual',
-      desc: 'Posicionamento, identidade visual adaptativa e sistemas de design escaláveis para cada ponto de contato.',
+      desc: BRANDING_LP_DATA['pt-BR'].lead,
     },
   },
 ];
@@ -380,6 +380,7 @@ for (const [slug, spec] of Object.entries(practicePages)) {
         <p>${links.join(' · ')}</p>
         <h2>${escape(copy.formHeadline)}</h2>
         <p>${escape(copy.formLead)}</p>
+        ${insights.filter(item => item.service === slug).map(item => `<p><a href="${localizedHref('/insights/'+item.slug,lang)}">${escape(item[lang][0])}</a></p>`).join('')}
         <p><a href="mailto:hello@ojo-studio.com">${isPt ? 'Pedir uma conversa' : 'Start a conversation'}</a></p>
         ${buildCoreNavHtml(lang)}
       </article>`;

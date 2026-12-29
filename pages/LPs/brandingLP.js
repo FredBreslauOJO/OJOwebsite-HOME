@@ -12,77 +12,77 @@ export const BRANDING_LP_DATA = {
     "here-technologies"
   ],
   "pt-BR": {
-    "docTitle": "Branding, posicionamento e identidade visual | OJO Studio",
-    "title": "Sua marca mostra o valor do que você entrega?",
-    "titleLines": ["Sua marca", "mostra o valor", "do que você entrega?"],
-    "lead": "Ajudamos o cliente a reconhecer sua marca e entender por que escolhê-la. Da embalagem ao site, cada contato reforça o que só a sua empresa oferece.",
-    "cardCall": "Sistemas criados para liderar\nem cada ponto de contato.",
-    "cardHeadline2": "Uma marca que a equipe sabe usar.",
-    "cardSub": "Transformamos decisões de posicionamento em linguagem, identidade e ferramentas para o dia a dia.",
-    "applicationsHeadline": "O que está diluindo a sua marca?",
+    "docTitle": "Branding e identidade visual em movimento | OJO Studio",
+    "title": "E se reconhecessem sua marca só pelo jeito de se mover?",
+    "titleLines": ["E se reconhecessem", "sua marca só pelo", "jeito de se mover?"],
+    "lead": "Criamos identidades visuais que funcionam na fachada de uma loja, ganham movimento na tela e podem até reagir à música ou ao público de um show.",
+    "cardCall": "Antes de aparecer o logo,\njá dá para saber de quem é.",
+    "cardHeadline2": "Que gesto só a sua marca faria?",
+    "cardSub": "Uma letra pode respirar no ritmo da música. Uma forma pode se abrir quando alguém se aproxima. O desafio é fazer cada gesto parecer seu.",
+    "applicationsHeadline": "Como sua marca se comporta quando muda de lugar?",
     "applications": [
       {
         "num": "01",
         "bgImage": "./assets/BG-LPs/BND_01.webp",
-        "title": "O cliente só compara preço.",
-        "desc": "Ouvimos liderança, marketing e vendas para mapear por que os clientes escolhem a empresa. Definimos o posicionamento e os argumentos que sustentam o valor da oferta.",
-        "deliverables": ["Posicionamento de Marca", "Estratégia & Proposta de Valor", "Arquitetura de Mensagens"]
+        "title": "Na rua, um sinal que fica.",
+        "desc": "O que alguém reconhece do outro lado da rua? Definimos o que a marca representa e desenhamos nome, símbolo, cores e tipografia. Testamos a identidade na fachada, na embalagem e na menor imagem do celular.",
+        "deliverables": ["Estratégia de marca", "Identidade visual", "Rebranding"]
       },
       {
         "num": "02",
         "bgImage": "./assets/BG-LPs/BND_02.webp",
-        "title": "Cada campanha parece de outra empresa.",
-        "desc": "Criamos uma identidade com sinais fáceis de reconhecer, da tipografia ao movimento. A repetição desses sinais ajuda o público a associar cada nova peça à mesma marca.",
-        "deliverables": ["Identidade Visual Completa", "Direção em Movimento", "Rebranding Global"]
+        "title": "Na tela, um ritmo próprio.",
+        "desc": "Uma marca de tecnologia pode transmitir precisão pelo modo como os elementos se encaixam. Criamos uma linguagem de movimento para as telas do produto, os filmes de lançamento e as apresentações da equipe.",
+        "deliverables": ["Motion branding", "Tipografia animada", "Interfaces"]
       },
       {
         "num": "03",
         "bgImage": "./assets/BG-LPs/BND_03.webp",
-        "title": "A equipe refaz tudo do zero.",
-        "desc": "Organizamos modelos, componentes e regras de uso em um sistema compartilhado. Equipes e agências podem produzir com menos retrabalho e medir tempo de aprovação e custo por peça.",
-        "deliverables": ["Design Systems Vivos", "Toolkits para Equipes", "Guidelines Digitais & 3D"]
+        "title": "No palco, o público participa.",
+        "desc": "Imagine a identidade de um festival mudando com a intensidade do som ou com o movimento da plateia. Definimos o que pode variar e o que deve permanecer, do cartaz ao telão.",
+        "deliverables": ["Identidade reativa", "Eventos e cultura", "Design generativo"]
       }
     ],
-    "proofHeadline": "Uma identidade em diferentes escalas",
-    "formHeadline": "Onde sua marca perde força?",
-    "formLead": "Traga duas peças que parecem contar histórias diferentes. Vamos comparar as mensagens e identificar o que precisa mudar primeiro, da promessa à aplicação.",
-    "prompt": "O que mudou na empresa e como você quer que o mercado a reconheça?"
+    "proofHeadline": "Uma marca, muitas formas de aparecer",
+    "formHeadline": "Onde sua marca precisa ganhar vida?",
+    "formLead": "Pode ser a primeira fachada, o lançamento de um aplicativo ou a abertura de um festival. Conte onde o público vai encontrar sua marca e como você quer que ele se sinta.",
+    "prompt": "O que as pessoas deveriam reconhecer na sua marca, mesmo sem ver o nome?"
   },
   "en": {
-    "docTitle": "Brand strategy, positioning and visual identity | OJO Studio",
-    "title": "Does your brand reflect the value you deliver?",
-    "titleLines": ["Does your brand", "reflect the value", "you deliver?"],
-    "lead": "We help customers recognise your brand and understand why to choose it. From packaging to your website, every encounter reinforces what sets you apart.",
-    "cardCall": "Systems built to lead across\nevery touchpoint.",
-    "cardHeadline2": "A brand your team can use.",
-    "cardSub": "We turn positioning decisions into language, identity and tools for everyday work.",
-    "applicationsHeadline": "What’s diluting your brand?",
+    "docTitle": "Branding, visual identity and motion design | OJO Studio",
+    "title": "Could people recognise your brand by the way it moves?",
+    "titleLines": ["Could people", "recognise your brand", "by the way it moves?"],
+    "lead": "We design visual identities that work on a shopfront, come to life on screen and can even respond to music or a crowd at a live show.",
+    "cardCall": "You know the brand\nbefore the logo appears.",
+    "cardHeadline2": "What gesture could only belong to your brand?",
+    "cardSub": "A letter can breathe in time with the music. A shape can unfold as someone approaches. The challenge is making every gesture feel like yours.",
+    "applicationsHeadline": "How does your brand behave in different places?",
     "applications": [
       {
         "num": "01",
         "bgImage": "./assets/BG-LPs/BND_01.webp",
-        "title": "Buyers only compare prices.",
-        "desc": "We work with leadership, marketing and sales to understand why customers choose you. We define your positioning and the evidence behind your value proposition.",
-        "deliverables": ["Brand Positioning", "Value Narrative", "Messaging Framework"]
+        "title": "On the street, a familiar sign.",
+        "desc": "What can someone recognise from across the street? We define what the brand stands for and develop its name, symbol, colours and typography. We test it on signs, packaging and the smallest mobile icon.",
+        "deliverables": ["Brand strategy", "Visual identity", "Rebranding"]
       },
       {
         "num": "02",
         "bgImage": "./assets/BG-LPs/BND_02.webp",
-        "title": "Every campaign looks like a different company.",
-        "desc": "We build distinctive cues, from type to motion. Repeating them helps people connect each new campaign to the same brand.",
-        "deliverables": ["Visual Identity Systems", "Motion Brand Language", "Global Rebrands"]
+        "title": "On screen, a rhythm of its own.",
+        "desc": "A technology brand can convey precision through the way elements click into place. We design a language of motion for product interfaces, launch films and presentations.",
+        "deliverables": ["Motion branding", "Kinetic type", "Interfaces"]
       },
       {
         "num": "03",
         "bgImage": "./assets/BG-LPs/BND_03.webp",
-        "title": "Teams keep starting from scratch.",
-        "desc": "Shared templates, components and guidelines let teams and agencies reuse work and track approval time and production cost per asset.",
-        "deliverables": ["Living Design Systems", "Team Production Toolkits", "Digital & 3D Guidelines"]
+        "title": "On stage, the audience joins in.",
+        "desc": "Imagine a festival identity changing with the intensity of the music or the movement of the crowd. We define what can change and what stays constant, from the poster to the stage screens.",
+        "deliverables": ["Responsive identities", "Arts and events", "Generative design"]
       }
     ],
-    "proofHeadline": "Identity at different scales",
-    "formHeadline": "Where does your brand lose its impact?",
-    "formLead": "Bring two pieces that tell different stories. We’ll compare the messages and decide what to address first, from positioning to execution.",
-    "prompt": "What has changed in your company? How do you want people to recognise it?"
+    "proofHeadline": "One identity in many settings",
+    "formHeadline": "Where should your brand come to life?",
+    "formLead": "It could be your first shopfront, an app launch or the opening of a festival. Tell us where people will encounter your brand and how you want them to feel.",
+    "prompt": "What should people recognise about your brand even without its name?"
   }
 };

@@ -1291,6 +1291,10 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
               <span class="ds-body-mono inst-kicker">${meetingLabel}</span>
               <h2 class="inst-section-heading">${copy.formHeadline}</h2>
               <p class="ds-body-editorial" style="margin-top:16px;">${copy.formLead}</p>
+              ${pageSpec.key === 'branding' ? `<nav class="ds-body-editorial" style="margin-top:20px;display:grid;gap:12px" aria-label="${pt ? 'Ideias para marcas' : 'Brand ideas'}">
+                <a style="color:inherit" href="${pt ? '/pt' : ''}/insights/motion-branding">${pt ? 'Uma marca em movimento' : 'A brand in motion'} ↗</a>
+                <a style="color:inherit" href="${pt ? '/pt' : ''}/insights/festival-identity">${pt ? 'Uma identidade que reage à plateia' : 'An identity that responds to the crowd'} ↗</a>
+              </nav>` : ''}
               <div class="inst-info-group" style="margin-top:32px;">
                 <span class="ds-body-mono inst-kicker">${i18n.t('contact.directLabel')}</span>
                 <a href="mailto:${OJO_STUDIO_INFO.email}?subject=${encodeURIComponent(pageSpec.practiceName[lang])}" class="inst-direct-mail">

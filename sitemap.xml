@@ -96,6 +96,34 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights" />
   </url>
   <url>
+    <loc>https://www.ojo-studio.com/insights/motion-branding</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/motion-branding" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/motion-branding" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/motion-branding" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/motion-branding</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/motion-branding" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/motion-branding" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/motion-branding" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/insights/festival-identity</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/festival-identity" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/festival-identity" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/festival-identity" />
+  </url>
+  <url>
+    <loc>https://www.ojo-studio.com/pt/insights/festival-identity</loc>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/festival-identity" />
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.ojo-studio.com/pt/insights/festival-identity" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.ojo-studio.com/insights/festival-identity" />
+  </url>
+  <url>
     <loc>https://www.ojo-studio.com/insights/trade-shows</loc>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.ojo-studio.com/insights/trade-shows" />

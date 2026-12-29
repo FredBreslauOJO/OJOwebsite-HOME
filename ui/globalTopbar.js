@@ -684,6 +684,10 @@ export function createGlobalTopbar({ router, i18n, eventBus }) {
 
   i18n.onChange(() => {
     i18n.translateDOM(header);
+    for (const link of header.querySelectorAll('a[data-nav-path]')) {
+      link.href = router.localizePath(link.dataset.navPath, i18n.lang);
+    }
+    brandEl.href = router.localizePath('/', i18n.lang);
     const srvTxt = servicesTrigger?.querySelector('.ojo-gnav__link-text');
     if (srvTxt) {
       const srvDef = NAV_ITEMS.find((n) => n.name === 'services');
