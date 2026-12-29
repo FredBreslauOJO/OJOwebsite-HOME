@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { matchRoute } from '../core/router.js';
+import { applicationCase } from '../pages/LPs/applicationCases.js';
+import { saveLpReturn, acknowledgePendingLpReturn, consumeLpReturnStop } from '../core/lpReturnState.js';
 import { getEnabledCases } from '../pages/casesCatalog.js';
 import { studioSocials } from '../core/studioSocials.js';
 
@@ -23,6 +25,21 @@ for (const url of urls) {
   const slug = path.replace(/^\/pt\b/, '').slice(1) || 'home';
   const file = `campaign-pages/${dir}/${slug}.html`;
   const html = read(file);
+  const lp = matchRoute(path);
+  if (lp.params.practice) {
+    const sections = [...html.matchAll(/<section><h3>.*?<\/h3><p>.*?<\/p><a href="([^"]+)">([^<]+)<\/a><\/section>/g)];
+    assert.equal(sections.length, 3, path);
+    sections.forEach(([,link,label],i) => {
+      const proof = applicationCase(lp.params.practice, '0' + (i+1), lp.lang);
+      assert.equal(link, proof.href);
+      assert.equal(label, proof.label);
+      assert.equal(matchRoute(link).lang, lp.lang);
+      assert(urls.includes('https://www.ojo-studio.com' + link), link);
+      saveLpReturn({route:lp.basePath, stopIndex:2+i});
+      assert(acknowledgePendingLpReturn());
+      assert.equal(consumeLpReturnStop(lp.basePath),2+i);
+    });
+  }
   assert(html.includes(`rel="canonical" href="${url}"`), url);
   assert.equal(html.match(/<meta\s+name="description"\s+content="[^"]+"/g)?.length, 1, url);
   assert.equal(html.match(/hreflang="/g)?.length, 3, url);

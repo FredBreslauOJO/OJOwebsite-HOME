@@ -14,6 +14,7 @@ import {
   bindInstitutionalFooter,
 } from './institutionalPages.js';
 import { saveLpReturn, consumeLpReturnStop } from '../core/lpReturnState.js';
+import { applicationCase } from './LPs/applicationCases.js';
 import { EXPERIENTIAL_LP_DATA } from './LPs/experientialLP.js';
 import { CGI_LP_DATA } from './LPs/cgiLP.js';
 import { WEBSITES_LP_DATA } from './LPs/websitesLP.js';
@@ -533,6 +534,25 @@ function injectSpatialLPStyles() {
       -webkit-backdrop-filter: blur(8px);
     }
 
+    .lp-focus-wrap .lp-example {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      max-width: 100%;
+      padding: 7px 0;
+      color: #fff;
+      font: 500 clamp(14px, .86vw, 18px)/1.3 var(--ds-font-sans);
+      text-decoration: underline;
+      text-decoration-color: #edb579;
+      text-underline-offset: 5px;
+      text-wrap: balance;
+    }
+    .lp-example span, .lp-focus-wrap .lp-example:hover { color: #edb579; }
+    .lp-example:focus-visible { outline: 2px solid #edb579; outline-offset: 4px; }
+    @media (max-height: 720px) {
+      .lp-slide-panel[data-app-slide] .lp-focus-wrap { gap: 9px; padding-block: 6px; }
+    }
     .lp-focus-actions {
       margin-top: 8px;
       opacity: 0;
@@ -1062,6 +1082,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       .map(
         (c, i) => {
           const stopNum = APPS_START_STOP + i;
+          const proof = applicationCase(pageSpec.key, c.num, lang);
           const labelNum = String(stopNum + 1).padStart(2, '0');
           const totalApps = String(copy.applications.length).padStart(2, '0');
           const deliverablesHtml = Array.isArray(c.deliverables) && c.deliverables.length
@@ -1081,6 +1102,7 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
                   <p class="lp-focus-context">${copy.applicationsHeadline}</p>
                   <h2 class="lp-focus-title">${c.title}</h2>
                   <p class="lp-focus-desc">${c.desc}</p>
+                  <a class="lp-focus-actions lp-example" href="${proof.href}" data-example="${proof.slug}">${proof.label}<span aria-hidden="true">↗</span></a>
                   ${deliverablesHtml}
                 </div>
               </div>
@@ -1404,10 +1426,18 @@ export function renderPracticeLandingPage({ container, router, i18n, practiceKey
       }
     }
 
-    function navigateToCaseFromLp(slug) {
+    root.querySelectorAll('a[data-example]').forEach(link => {
+      link.addEventListener('click', event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        navigateToCaseFromLp(link.dataset.example, Number(link.closest('[data-app-slide]').dataset.stop));
+      });
+    });
+
+    function navigateToCaseFromLp(slug, stopIndex = navState.anchor) {
       if (!slug) return;
       measure('case_open', { case_slug: slug });
-      saveLpReturn({ route: canonicalRoute, stopIndex: navState.anchor });
+      saveLpReturn({ route: canonicalRoute, stopIndex });
       playSliderClickSound();
       router.navigate('/work/' + slug);
     }
