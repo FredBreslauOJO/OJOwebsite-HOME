@@ -1860,6 +1860,7 @@ body.has-interlude #ojoZStage, body.has-interlude #sharedCamBox, body.has-interl
 /* ==========================================================================
    HYPERBODY CONCEPTUAL INTRO (Entre Home e Ato 01)
    ========================================================================== */
+body.has-hyperbody-intro #ojoAmbientGrid { z-index: 89; }
 body.has-hyperbody-intro #ojoUiShell,
 body.has-hyperbody-intro #journeyContainer,
 body.has-hyperbody-intro #sharedCamBox {

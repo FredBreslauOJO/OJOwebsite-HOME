@@ -185,6 +185,7 @@ function clearHyperbodyIntro() {
   if (!activeHyperbodyIntro) return;
   activeHyperbodyIntro.destroy();
   activeHyperbodyIntro = null;
+  ambientGrid?.setRoute(router.current.name);
 }
 
 async function activateExperienceStageFromIntro({ manager, opticalEngine, OPTICAL_CONFIG, gsap, fromHome = true }) {
@@ -571,6 +572,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
         }
         globalTopbar.setTheme('dark');
         document.body.dataset.cursorTheme = 'dark';
+        ambientGrid?.setRoute('hyperbody-intro');
         activeHyperbodyIntro = introMod.mountHyperbodyIntro({
           i18n,
           opticalEngine,
@@ -685,6 +687,7 @@ async function handleRoute(route, { isInitial = false, forceRetry = false } = {}
 
       if (shouldShowConceptualIntro) {
         const introMod = await ensureHyperbodyIntroModule();
+        ambientGrid?.setRoute('hyperbody-intro');
         activeHyperbodyIntro = introMod.mountHyperbodyIntro({
           i18n,
           opticalEngine,

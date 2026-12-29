@@ -1,12 +1,6 @@
 import { mountInterludeGuide } from './interludeGuides.js';
 import { playSliderHoverSound, playSliderClickSound } from './uiAudio.js';
 
-function hash2D(ix, iy) {
-  let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
-  n = (n ^ (n >>> 13)) * 1274126177;
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-}
-
 /**
  * Vetor geométrico ultrafino de HYPERBODY desenhado diretamente como recorte
  * (`destination-out`) para garantir peso tipográfico uniforme em qualquer SO.
@@ -154,40 +148,6 @@ export function renderHyperbodyMaskCanvas(width, height, dpr = 1, targetCanvas =
   // Fundo escuro obsidian idêntico ao conceito visual
   ctx.fillStyle = '#050507';
   ctx.fillRect(0, 0, width, height);
-
-  // Grid sutil de 80u + interseções esparsas
-  const step = Math.max(12, width / 80);
-  const cols = Math.ceil(width / step) + 1;
-  const rows = Math.ceil(height / step) + 1;
-
-  ctx.strokeStyle = 'rgba(243, 240, 234, 0.048)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let c = 0; c <= cols; c++) {
-    const gx = Math.round(c * step) + 0.5;
-    ctx.moveTo(gx, 0);
-    ctx.lineTo(gx, height);
-  }
-  for (let r = 0; r <= rows; r++) {
-    const gy = Math.round(r * step) + 0.5;
-    ctx.moveTo(0, gy);
-    ctx.lineTo(width, gy);
-  }
-  ctx.stroke();
-
-  const dotR = Math.max(1.0, Math.min(2.2, step * 0.08));
-  for (let r = 0; r <= rows; r++) {
-    const gy = r * step;
-    for (let c = 0; c <= cols; c++) {
-      const h = hash2D(c, r);
-      if (h > 0.88) {
-        ctx.fillStyle = `rgba(243, 240, 234, ${(0.09 + (h - 0.88) * 1.1).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(c * step, gy, dotR, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
 
   // Vinheta suave nas bordas para foco dramático
   const vig = ctx.createRadialGradient(

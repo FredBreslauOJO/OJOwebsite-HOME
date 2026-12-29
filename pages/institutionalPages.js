@@ -382,7 +382,7 @@ export function renderStudioStory(i18n, router) {
       <h2 class="inst-kicker">${pt ? 'Fundador e diretor criativo' : 'Founder & creative director'}</h2>
       <a class="studio-practice" href="${pt ? '/pt' : ''}/fred-breslau">
         <span class="studio-index">OJO</span>
-        <h3>Fred Breslau</h3><p>${pt ? 'De Munique a Bauru. Conheça a trajetória e os projetos de Fred.' : 'From Munich to Bauru. Explore Fred’s career and selected projects.'}</p>
+        <h3>Fred Breslau</h3><p>${pt ? 'Atuação internacional entre Europa e Brasil. Conheça a trajetória e os projetos globais de Fred.' : 'International creative direction across Europe and Brazil. Explore Fred’s global career and selected work.'}</p>
         <span class="studio-arrow" aria-hidden="true">↗</span>
       </a>
     </section>

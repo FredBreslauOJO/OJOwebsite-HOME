@@ -20,8 +20,8 @@ function profileCopy(lang) {
   const base = pt ? '/pt' : '';
 
   const title = 'Fred Breslau | ' + t('Diretor criativo e fundador da OJO Studio', 'Creative Director and Founder of OJO Studio');
-  const description = t('Conheça a trajetória de Fred Breslau entre Brasil e Alemanha, da identidade global da BMW às experiências interativas da OJO Studio.',
-    'Explore Fred Breslau’s work across Germany and Brazil, from BMW’s global brand identity to interactive experiences at OJO Studio.');
+  const description = t('Conheça a trajetória internacional de Fred Breslau entre Europa e Brasil, com mais de 20 anos liderando identidades globais e experiências interativas no mundo todo.',
+    'Explore Fred Breslau’s international career across Europe and Brazil — over 20 years leading global brand identities and interactive experiences worldwide.');
   const projects = [
     ['BMW Global Brand Identity', 'BECC Agency', 'bmw-brand-identity', t('Uma identidade para conectar BMW, BMW M e BMW i.', 'A shared visual identity for BMW, BMW M and BMW i.')],
     ['Devenir', 'Dentsu / Merkle', 'devenir', t('Como seria ver e ouvir a própria atividade cerebral? Nesta instalação, sinais de EEG transformam a paisagem e o som.', 'What would your brain activity look and sound like? In this installation, EEG signals shape the landscape and sound.')],
@@ -34,12 +34,12 @@ function profileCopy(lang) {
   return {
     docTitle: title, description, links,
     titleLines: ['Fred Breslau', t('Diretor criativo', 'Creative Director'), 'OJO Studio'],
-    lead: t('Depois de trabalhar em Munique, voltei a Bauru. Hoje dirijo a OJO Studio, onde ajudo marcas e agências a apresentar produtos, explicar tecnologias e criar identidades que funcionam em diferentes mercados.',
-  'After working in Munich, I returned to Bauru, Brazil. Today I lead OJO Studio, helping brands and agencies launch products, explain technology and build identities that travel across markets.'),
+    lead: t('Com mais de 20 anos de experiência internacional entre Europa e Brasil, dirijo a OJO Studio criando identidades globais, lançamentos e experiências interativas para marcas no mundo todo.',
+      'With over 20 years of international experience between Europe and Brazil, I lead OJO Studio, partnering with brands and agencies worldwide on global identities, product launches and interactive experiences.'),
     cardCall: t('Fundador da OJO Studio', 'Founder of OJO Studio'),
-    cardHeadline2: t('De Munique a Bauru', 'From Munich to Bauru'),
-    cardSub: t('Em mais de 20 anos de design e direção criativa, trabalhei tanto na escala de uma marca global quanto no detalhe de como uma pessoa interage com uma instalação.',
-  'Over more than 20 years in design and creative direction, I’ve worked at the scale of a global identity and on details as small as a single gesture in an interactive installation.'),
+    cardHeadline2: t('Entre Europa e Brasil, entregas para o mundo', 'Between Europe & Brazil, built worldwide'),
+    cardSub: t('Mais de duas décadas em design e direção criativa internacional entre Europa e Brasil, assinando projetos globais que vão de grandes arquiteturas de marca a instalações interativas ao redor do mundo.',
+      'Over two decades in design and creative direction across Europe and Brazil, delivering work worldwide — from global brand systems to flagship interactive installations.'),
     applicationsHeadline: t('Projetos em colaboração', 'Selected collaborations'),
     applications: projects.map(([title,partner,slug,desc],i) => ({
       num: '0' + (i+1), title, desc, slug, deliverables:[t('Com ', 'With ') + partner]
