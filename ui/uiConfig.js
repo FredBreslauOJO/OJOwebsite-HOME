@@ -78,13 +78,10 @@ export const UI_CHAPTERS = [
     i18nPrefix: 'chapters.c05',
     theme: 'dark',
     ctaAction: 'proxy:#btnMarCam',
-    secondaryActions: [
-      { i18nKey: 'chapters.c05.secAudio', proxy: '#btnMarAudio' },
-    ],
     liveMetricSelector: '#marRuptureNum',
     metricMax: 4,
     liveMetricKey: 'chapters.c05.metric',
-    ringScale: 1.04,
+    ringScale: 1.08,
     guideItems: [
       { type: 'pinch', labelKey: 'chapters.c05.guidePinch' },
       { type: 'drag', labelKey: 'chapters.c05.guide' },
@@ -162,7 +159,7 @@ export function resolveLocalizedChapter(rawCh) {
       ...a,
       label: i18n.t(a.i18nKey),
     })),
-    metricHint: rawCh.metricMax && rawCh.id !== 'hand' ? i18n.t(p + '.metricHint') : '',
+    metricHint: rawCh.metricMax && !['hand', 'marionette'].includes(rawCh.id) ? i18n.t(p + '.metricHint') : '',
     liveMetricTemplate: rawCh.liveMetricKey ? i18n.t(rawCh.liveMetricKey) : '',
     guides: rawCh.hideEditorialHud
       ? []

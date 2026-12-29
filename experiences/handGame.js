@@ -1,5 +1,5 @@
 import { createPuzzle, loadSculptures } from './newSenses.js';
-import { createPinchReader, pinchViewport, stylePinchCursor } from '../core/pinchInput.js';
+import { createPinchReader, pinchViewport, stylePinchCursor, createPinchCursor, createPinchGrip, pickPinchTarget, followPinch } from '../core/pinchInput.js';
 import { HAND_CONNECTIONS } from '../core/cameraManager.js';
 import { playPlatformSound, preloadPlatformSound, startHoldPulse } from '../ui/uiAudio.js';
 import { mountStage } from '../core/studioStage.js';
@@ -78,18 +78,8 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
   let completionTimer = null;
   let dragPointer = null;
 
-  const pinchCursor = new THREE.Mesh(
-    new THREE.SphereGeometry(0.42, 24, 24),
-    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, roughness: 0.2 })
-  );
-  pinchCursor.visible = false;
-  scene.add(pinchCursor);
-
-  const cursorRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.58, 0.76, 32),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
-  );
-  pinchCursor.add(cursorRing);
+  const {dot: pinchCursor, ring: cursorRing} = createPinchCursor(THREE, scene);
+  const grip = createPinchGrip();
   const cursorShadow = createShadow(0.55, 0x38bdf8, 0.35);
   cursorShadow.visible = false;
 
@@ -111,7 +101,6 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
 
   const pinchState = {
     isPinching: false,
-    lastPinchTime: 0,
     cursorTarget: new THREE.Vector3(),
     hoveredObject: null,
     grabbedObject: null,
@@ -131,21 +120,8 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
 
   function findTarget(ndc) {
     const free = hitProxies.filter((hp) => !hp.userData.ownerMesh.userData.lockedSlot);
-    raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObjects(free, false);
-    if (hits.length > 0) return hits[0].object.userData.ownerMesh;
-
-    // Distances in screen-width units keep the capture area circular in portrait.
-    const mobile = mobileInput.matches;
-    let best = null, bestD = mobile ? Math.min(.36, .24 / camera.aspect) : .28;
-    const proj = new THREE.Vector3();
-    for (const obj of grabbables) {
-      if (obj.userData.lockedSlot) continue;
-      proj.copy(obj.position).project(camera);
-      const d = Math.hypot(proj.x - ndc.x, (proj.y - ndc.y) / (mobile ? camera.aspect : 1));
-      if (d < bestD) { bestD = d; best = obj; }
-    }
-    return best;
+    return pickPinchTarget(ndc, camera, raycaster, free, hit => hit.userData.ownerMesh,
+      free.map(hit => hit.userData.ownerMesh), obj => obj.position, new THREE.Vector3(), mobileInput.matches);
   }
 
   function computePalmQuat(lmWorld, side) {
@@ -203,7 +179,6 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     if (countEl.dataset.help !== message) countEl.dataset.help = message;
   }
   let lastHandSeen = 0;
-  let openingSince = null;
   function releaseObject() {
     const held = pinchState.grabbedObject;
     if (held && !held.userData.lockedSlot) {
@@ -212,13 +187,13 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       held.userData.targetQuat.copy(held.userData.homeQuat);
     }
     pinchState.grabbedObject = null;
-    openingSince = null;
     stopPulse?.();
     stopPulse = null;
   }
   function loseHand() {
     dragPointer = null;
     releaseObject();
+    grip.reset();
     pinchState.isPinching = false;
     pinchState.hoveredObject = null;
     pinchCursor.visible = false;
@@ -293,20 +268,9 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     const handDeltaZ = mobile ? 0 : THREE.MathUtils.clamp(-(scale2D - neutralPalmSize) * 65.0, -15, 10);
     const handQuat = computePalmQuat(lmWorld, side);
 
-    const wasPinching = pinchState.isPinching;
-    if (!wasPinching && closing) {
-      pinchState.isPinching = true;
-      pinchState.lastPinchTime = now;
-      stats.pinchCount++;
-    } else if (wasPinching && opening) {
-      openingSince ??= now;
-      if (now - openingSince >= 100) {
-        pinchState.isPinching = false;
-        openingSince = null;
-      }
-    } else {
-      openingSince = null;
-    }
+    const gesture = grip.sample({closing, opening}, mobile, now);
+    pinchState.isPinching = gesture.pinching;
+    if (gesture.started) stats.pinchCount++;
 
     if (!pinchState.grabbedObject) {
       const target = findTarget(pointerNDC);
@@ -314,8 +278,8 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
       const cursorZ = target ? target.position.z + 1.5 : handDeltaZ;
       pinchState.cursorTarget.copy(unprojectAtZ(ndcX, ndcY, cursorZ));
 
-      const buffered = pinchState.isPinching && openingSince === null && (mobile || now - pinchState.lastPinchTime <= 250);
-      if (target && ((!wasPinching && pinchState.isPinching) || buffered)) {
+      if (target && gesture.canGrab) {
+        grip.consume();
         pinchState.grabbedObject = target;
         if (mobile) target.userData.returnTime = null;
         stopPulse = startHoldPulse();
@@ -330,7 +294,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     if (pinchState.grabbedObject) {
       if (!pinchState.isPinching) {
         checkSlotSnap(pinchState.grabbedObject);
-      } else if (openingSince === null) {
+      } else if (gesture.dragging) {
         const obj = pinchState.grabbedObject;
         const newZ = THREE.MathUtils.clamp(
           pinchState.grabStartObjPos.z + (handDeltaZ - pinchState.grabStartCursor.z) * 0.32, -3.5, 3.5
@@ -506,7 +470,7 @@ export function createHandExperience({ meshes, container, telemetry, cameraManag
     puzzle.update(dt, pinchState.grabbedObject, pinchState.hoveredObject);
 
     if (pinchCursor.visible) {
-      pinchCursor.position.lerp(pinchState.cursorTarget, alpha);
+      followPinch(pinchCursor.position, pinchState.cursorTarget, dt);
       cursorShadow.position.x = pinchCursor.position.x;
       cursorShadow.position.z = pinchCursor.position.z;
     }
