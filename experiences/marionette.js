@@ -1,5 +1,5 @@
 import { ensureAudioContext, experienceOutput } from '../ui/uiAudio.js';
-import { createPinchReader, pinchViewport, stylePinchCursor, createPinchCursor, createPinchGrip, pickPinchTarget, followPinch } from '../core/pinchInput.js';
+import { createPinchReader, pinchViewport, stylePinchCursor, createPinchCursor, createResistanceGrip, snapJoint, followPinch } from '../core/pinchInput.js';
 import { HAND_CONNECTIONS } from '../core/cameraManager.js';
 import { mountStage } from '../core/studioStage.js';
 import { followGarden, releaseGarden } from '../core/journeyGarden.js';
@@ -381,11 +381,11 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
   scene.add(stolenOrbGroup);
 
   const orbCoreMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.034, 20, 20),
+    new THREE.SphereGeometry(0.017, 20, 20),
     new THREE.MeshBasicMaterial({ color: 0xffffff })
   );
   const orbHaloMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.085, 24, 24),
+    new THREE.SphereGeometry(0.0425, 24, 24),
     new THREE.MeshBasicMaterial({
       color: 0xfde047,
       transparent: true,
@@ -714,7 +714,7 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
     const hit = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 12), new THREE.MeshBasicMaterial({ visible: false }));
     hit.userData.hotspotId = def.id; hotspotMeshes.push(hit);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.125, 32), new THREE.MeshBasicMaterial({ color: 0xf8fafc, side: THREE.DoubleSide, transparent: true, opacity: 0.55 }));
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 16), new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85 }));
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 16), new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85 }));
     for (const marker of [ring, dot]) {
       marker.material.depthTest = false;
       marker.material.depthWrite = false;
@@ -820,7 +820,7 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
   }
 
   function triggerYank(sev = 0.75) {
-    state.yankDuration = 0.68 + sev * 0.45;
+    state.yankDuration = grabSource === 'hand' ? .28 + sev * .12 : .68 + sev * .45;
     state.yankTimer = state.yankDuration;
     state.yankPower = sev;
     state.reflexCharge = 0;
@@ -901,6 +901,7 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
     });
 
     if (!isFinal) {
+      if (grabSource === 'hand') grip.rupture(performance.now(), handNdc.x, handNdc.y);
       state.grabbedId = null;
       state.pullAggression = 0;
       state.yankTimer = 0;
@@ -930,6 +931,7 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
     const visc = 1.15 / stiffness, rebel = 1.25 * responseGain;
     const ruptureMem = (state.mode === 'LIBERATED_FINAL' || state.mode === 'CURSOR_THEFT') ? 0 : (state.ruptureCount / 3);
 
+    const handHeldNow = grabSource === 'hand' && !!state.grabbedId;
     const mouseSpeed = state.grabbedId ? state.rawUserAnchor.distanceTo(state.prevRawAnchor) / Math.max(dt, 0.008) : 0;
     state.prevRawAnchor.copy(state.rawUserAnchor);
 
@@ -1021,12 +1023,14 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
       const distC = state.rawUserAnchor.distanceTo(new THREE.Vector3(0, FLOAT_PELVIS_Y + 0.45, 0));
       const drain = ((0.032 + remapSmooth(state.holdDuration, 1.0, 5.0) * 0.055 + Math.max(0, distC - 1.0) * 0.03)
         + ((state.pullAggression * state.pullAggression) * 0.55 + state.pullAggression * distC * 0.095) * rebel) * (1 + ruptureMem * 0.35);
-      state.patience = Math.max(0, state.patience - drain * dt);
+      // Measure the user's pull even if the character follows the hand closely.
+      const effort = handHeldNow ? remapSmooth(state.rawUserAnchor.distanceTo(handStart), .12, .65) : 0;
+      state.patience = Math.max(0, state.patience - (drain + effort * .85) * dt);
 
       const irrit = 1 - state.patience;
       state.lingeringGuard = Math.max(state.lingeringGuard, remapSmooth(irrit, 0.15, 0.72) * 0.92);
 
-      if (mouseSpeed > (2.7 - ruptureMem * 0.5) && state.yankTimer <= 0 && state.holdDuration > 0.10) {
+      if (mouseSpeed > (2.7 - ruptureMem * 0.5) && (!handHeldNow || state.yankCooldown <= 0) && state.yankTimer <= 0 && state.holdDuration > 0.10) {
         state.patience = Math.max(0, state.patience - 0.09);
         if (state.patience > 0.02) triggerYank(THREE.MathUtils.clamp(0.65 + irrit * 0.35, 0.65, 1));
       }
@@ -1159,7 +1163,7 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
       const invM = spineNodes.map((n) => 1 / n.baseMass);
       if (grabW > 0.01 && state.mode === 'STRUGGLING') {
         const gId = state.lastActiveId;
-        const effRes = THREE.MathUtils.lerp(THREE.MathUtils.clamp(0.08 + intensity * 0.48, 0.06, 0.58), 0.96, yankEnv);
+        const effRes = THREE.MathUtils.lerp(THREE.MathUtils.clamp(0.08 + intensity * 0.48, 0.06, 0.58), handHeld ? .56 : .96, yankEnv);
         const auth = (1 - effRes) * grabW;
         // The spine solver distributes a single joint's pull across nine masses.
         // Drive the torso as a unit too, retaining the local bend and defensive yank.
@@ -1632,10 +1636,18 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
 
   let grabSource = null;
   const {dot: handReticle, ring: handRingMesh} = createPinchCursor(THREE, scene);
-  const grip = createPinchGrip();
+  const grip = createResistanceGrip();
+  const countdown = new THREE.Mesh(
+    new THREE.RingGeometry(1.68, 1.82, 96, 1, Math.PI / 2),
+    new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide})
+  );
+  countdown.visible = false;
+  countdown.renderOrder = 106;
+  handReticle.add(countdown);
   const cursorTarget = new THREE.Vector3();
-  const projected = new THREE.Vector3();
-  const lightIds = HOTSPOTS.map(h => h.id);
+  const lightPoints = HOTSPOTS.map(({id}) => Object.assign(new THREE.Vector3(), {id}));
+  const handStart = new THREE.Vector3();
+  const dragPoint = new THREE.Vector3();
   // Draw above the character's joint markers without writing into the depth buffer.
   for (const mesh of [handReticle, handRingMesh]) {
     mesh.material.transparent = true;
@@ -1727,6 +1739,11 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
     state.lastActiveId = id;
     state.holdDuration = 0;
     const startP = hotspotById[id].getPos();
+    if (source === 'hand') {
+      handStart.copy(startP);
+      state.yankTimer = state.reflexCharge = 0;
+      state.yankCooldown = .35;
+    }
     state.rawUserAnchor.copy(startP);
     state.prevRawAnchor.copy(startP);
     if (source === 'hand' || state.grabBlend.val < 0.05) {
@@ -1753,17 +1770,18 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
     handNdc.set(ndcX, ndcY);
     pointer.copy(handNdc); // The final cursor theft follows the active input.
     const z = cursorTarget.copy(controls.target).project(camera).z;
-    cursorTarget.set(ndcX, ndcY, z).unproject(camera);
-    if (!handReticle.visible) handReticle.position.copy(cursorTarget);
-    handReticle.visible = true;
+    cursorTarget.set(ndcX, ndcY, z);
     if (!state.grabbedId) {
       grabSource = null;
-      const hitId = pickPinchTarget(handNdc, camera, raycaster, hotspotMeshes,
-        hit => hit.userData.hotspotId, lightIds, id => hotspotById[id].grp.position, projected, mobile);
+      for (const p of lightPoints) p.copy(hotspotById[p.id].grp.position).project(camera);
+      const target = snapJoint(lightPoints, handNdc, container.clientWidth, container.clientHeight, state.hoveredId);
+      const hitId = target?.id ?? null;
       state.hoveredId = hitId;
+      if (target) cursorTarget.set(target.x, target.y, z);
       if (hitId && gesture.canGrab) {
         grip.consume();
         beginGrab(hitId, 'hand');
+        raycaster.setFromCamera(handNdc, camera);
         // Preserve the initial separation so grabbing never counts as pulling.
         raycaster.ray.intersectPlane(state.dragPlane, handOffset);
         handOffset.sub(state.rawUserAnchor);
@@ -1775,9 +1793,9 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
         tetherLine.visible = false;
       } else if (gesture.dragging) {
         raycaster.setFromCamera(handNdc, camera);
-        const pt = new THREE.Vector3();
+        const pt = dragPoint;
         if (raycaster.ray.intersectPlane(state.dragPlane, pt)) {
-          pt.sub(handOffset);
+          pt.sub(handOffset).sub(handStart).multiplyScalar(1.15).add(handStart);
           pt.x = THREE.MathUtils.clamp(pt.x, -3.6, 3.6);
           pt.y = THREE.MathUtils.clamp(pt.y, FLOOR_Y + 0.35, 3.2);
           pt.z = THREE.MathUtils.clamp(pt.z, -2.5, 2.5);
@@ -1785,6 +1803,13 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
         }
       }
     }
+    if (grabSource === 'hand') {
+      cursorTarget.copy(state.rawUserAnchor).project(camera);
+      cursorTarget.z = z;
+    }
+    cursorTarget.unproject(camera);
+    if (!handReticle.visible) handReticle.position.copy(cursorTarget);
+    handReticle.visible = true;
     stylePinchCursor(handReticle, handRingMesh, ratio, handPinching, mobile && state.grabbedId);
   }
 
@@ -1948,6 +1973,12 @@ export function createMarionetteExperience({ container, telemetry, cameraManager
       if (returning) handReticle.visible = false;
       followPinch(handReticle.position, cursorTarget, rawDt);
       handRingMesh.lookAt(camera.position);
+      const remaining = grip.remaining(performance.now());
+      countdown.visible = remaining > 0;
+      if (countdown.visible) {
+        countdown.quaternion.copy(handRingMesh.quaternion);
+        countdown.geometry.setDrawRange(0, Math.ceil(remaining * 96) * 6);
+      }
       // Match the projected New Senses cursor at its 25/29 unit camera distance.
       const portrait = camera.aspect < 1;
       const distance = portrait ? 29 : 25;

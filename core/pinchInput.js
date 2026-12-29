@@ -12,10 +12,11 @@ export function createPinchReader() {
     const distance = (a,b) => Math.hypot((lm[a].x - lm[b].x) * aspect, lm[a].y - lm[b].y);
     const palm = Math.max(distance(9,0), distance(5,17) * 1.25);
     const scale2D = scale.filter(Math.max(palm, .06), now);
-    const ratio = pinch.filter(distance(4,8) / (mobile ? Math.max(palm, .04) : scale2D), now);
+    const rawRatio = distance(4,8) / (mobile ? Math.max(palm, .04) : scale2D);
+    const ratio = pinch.filter(rawRatio, now);
     const center = axis => (lm[4][axis] + lm[8][axis]) * .325 + lm[5][axis] * .35;
     return {
-      scale2D, ratio,
+      scale2D, ratio, rawRatio,
       ndcX: x.filter(1 - 2 * center('x'), now),
       ndcY: y.filter(1 - 2 * center('y'), now),
       closing: ratio < (mobile ? .44 : .38),
@@ -68,7 +69,7 @@ export function pickPinchTarget(ndc, camera, raycaster, proxies, owner, candidat
 
 export function createPinchCursor(THREE, scene) {
   const dot = new THREE.Mesh(
-    new THREE.SphereGeometry(.42, 24, 24),
+    new THREE.SphereGeometry(.21, 24, 24),
     new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, roughness: .2 })
   );
   const ring = new THREE.Mesh(
@@ -83,4 +84,49 @@ export function createPinchCursor(THREE, scene) {
 
 export function followPinch(cursor, target, dt) {
   cursor.lerp(target, 1 - Math.exp(-Math.min(dt, .05) * 18));
+}
+
+// Resistance uses screen-space joint targets. Keep a small hysteresis at the
+// boundary so the closing fingers don't switch from the head to a nearby wrist.
+export function snapJoint(points, pointer, width, height, previous) {
+  const radius = Math.min(76, Math.max(38, height * .072));
+  let best = null, bestScore = Infinity;
+  for (const p of points) {
+    if (Math.abs(p.z) > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1) continue;
+    const central = p.id === 'head' || p.id === 'chest' || p.id === 'pelvis';
+    const distance = Math.hypot((p.x-pointer.x)*width/2, (p.y-pointer.y)*height/2);
+    const score = distance - (p.id === previous ? radius * .22 : 0);
+    if (score <= radius * (central ? 1.3 : .9) && score < bestScore) {
+      bestScore = score;
+      best = p;
+    }
+  }
+  return best;
+}
+
+export function createResistanceGrip() {
+  const grip = createPinchGrip();
+  let until = 0, last = null;
+  return {
+    reset() { grip.reset(); until = 0; last = null; },
+    rupture(now, x, y) {
+      last = {x, y};
+      until = now + 550;
+    },
+    remaining(now) { return Math.max(0, Math.min(1, (until - now) / 550)); },
+    consume() { grip.consume(); },
+    sample(reading, mobile, now) {
+      const {ndcX, ndcY, rawRatio} = reading;
+      // A fresh pinch interrupts recoil. A continuously closed hand can also
+      // move on to another light, but staying still must never farm ruptures.
+      if (last && now >= until && Math.hypot(ndcX-last.x, ndcY-last.y) > .09) {
+        grip.reset();
+        last = null;
+      }
+      const open = rawRatio > (mobile ? .69 : .62);
+      const gesture = grip.sample({closing: reading.closing && !open, opening: open}, true, now);
+      if (!gesture.pinching) { last = null; until = 0; }
+      return gesture;
+    }
+  };
 }

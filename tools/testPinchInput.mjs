@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 globalThis.window = { matchMedia: () => ({ matches: false }) };
 globalThis.document = { createElement: () => ({ setAttribute() {} }) };
-const {createPinchReader, createPinchGrip, pickPinchTarget, followPinch, stylePinchCursor} = await import('../core/pinchInput.js');
+const {createPinchReader, createResistanceGrip, snapJoint, createPinchGrip, pickPinchTarget, followPinch, stylePinchCursor} = await import('../core/pinchInput.js');
 
 for (const mobile of [true, false]) {
   const video = {videoWidth:1280, videoHeight:720};
@@ -56,6 +56,41 @@ for (const mobile of [true, false]) {
   const cursor = {x:0,lerp(target,a){this.x+=(target.x-this.x)*a}};
   for(let i=0;i<6;i++) followPinch(cursor,{x:1},1/60);
   assert.ok(cursor.x>.83 && cursor.x<.84);
+  const resistance = createResistanceGrip();
+  const points = Object.entries(joints).map(([id,p])=>({id,...p}));
+  const [w,h] = mobile ? [390,844] : [1920,1080];
+  const at = (p,t,open=false)=>resistance.sample({
+    ndcX:p.x,ndcY:p.y,rawRatio:open ? 1 : .1,closing:!open,
+  },mobile,t);
+  const grab = (id,t) => {
+    const p = joints[id];
+    assert.equal(snapJoint(points,{x:p.x+62/w,y:p.y},w,h,null)?.id,id);
+    assert.equal(at(p,t).canGrab,true);
+    resistance.consume();
+    resistance.rupture(t+300,p.x,p.y);
+    assert.equal(resistance.remaining(t+300),1);
+    assert.equal(resistance.remaining(t+575),.5);
+    assert.equal(at(p,t+840).canGrab,false);
+    assert.equal(resistance.remaining(t+850),0);
+    assert.equal(at(p,t+900).canGrab,false);
+  };
+  at({x:.9,y:.9},0);
+  grab('head',800); // close before entering the target
+  grab('chest',1800);
+  grab('pelvis',2800);
+  grab('wrist',3800);
+  assert.equal(at(joints.head,4800).canGrab,true);
+  resistance.consume();
+  resistance.rupture(4900,0,.28);
+  at(joints.head,4910,true);
+  assert.equal(at(joints.head,5020,true).pinching,false);
+  assert.equal(resistance.remaining(5020),0);
+  assert.equal(at(joints.chest,5060).canGrab,true);
+  resistance.reset();
+  assert.equal(at(joints.head,5070).canGrab,true);
+  assert.equal(snapJoint(points,{x:-.95,y:-.95},w,h,null),null);
+  assert.equal(snapJoint(points,{x:0,y:.185},w,h,'head').id,'head');
+  assert.equal(snapJoint(points,joints.chest,w,h,'head').id,'chest');
   let color, size;
   const dot={material:{color:{setHex:c=>color=c}}},ring={scale:{setScalar:s=>size=s}};
   stylePinchCursor(dot,ring,2,false,false);

@@ -142,6 +142,11 @@ body.is-welcome-route #ojoCursorDot.ojo-cursor-dot.is-hovering {
     opacity 0.25s ease;
 }
 
+body.is-experience-route #ojoCursorDot.ojo-cursor-dot:not(.is-hovering) {
+  width: 3.5px;
+  height: 3.5px;
+}
+
 #ojoCursorDot.ojo-cursor-dot.is-ready {
   opacity: 0.92;
 }

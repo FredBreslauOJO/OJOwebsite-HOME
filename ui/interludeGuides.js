@@ -144,7 +144,7 @@ function buildPaintSvg() {
       <circle cx="42" cy="65" r="10" class="ig-ripple ig-paint-bloom-a" />
       <circle cx="76" cy="74" r="10" class="ig-ripple ig-paint-bloom-b" />
       <g class="ig-paint-rig">
-        <circle cx="24" cy="77" r="4.5" class="ig-gold-fill" />
+        <circle cx="24" cy="77" r="2.25" class="ig-gold-fill" />
         <path class="ig-silhouette" d="M24 77C24.5 70.5 27.5 64.5 32.5 59.5L51 39C53.6 36.2 58 36.2 60.6 38.8C63.2 41.4 63.2 45.8 60.4 48.4L39.5 67.5C34.8 72 29.5 75.5 24 77Z" />
       </g>
     </svg>`;
@@ -159,7 +159,7 @@ function buildCameraSvg() {
       </g>
       <g class="ig-cam-motion">
         <circle cx="60" cy="60" r="18" class="ig-ripple ig-cam-pulse" />
-        <circle cx="60" cy="60" r="7.5" class="ig-gold-fill" />
+        <circle cx="60" cy="60" r="3.75" class="ig-gold-fill" />
       </g>
       <g class="ig-cam-arrow-r">
         <path d="${CHEVRON_HEAD_PATH}" transform="translate(99 60) scale(0.085)" class="ig-arrow-head" />
