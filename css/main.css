@@ -963,6 +963,10 @@ body.is-portfolio-route {
   overscroll-behavior: none;
 }
 
+body.is-portfolio-route #institutional-view {
+  perspective: none;
+}
+
 body.is-institutional-route #experience-layer {
   opacity: 0;
   visibility: hidden;

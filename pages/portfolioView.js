@@ -1,4 +1,5 @@
 import { channelOutput, mixGain, onMixChange } from '../ui/audioMix.js';
+import { attachVideoLimiter } from '../ui/videoLimiter.js';
 import { gsap } from 'gsap';
 import {
   DEFAULT_PORTFOLIO_SLUG,
@@ -690,6 +691,33 @@ export function renderPortfolioView({
     });
   }
 
+  function muteVideoOutput(vc, { muteEl = false } = {}) {
+    vc.gainProxy.vol = 0;
+    vc.audioPipeline?.setGain(0);
+    if (!vc.audioPipeline || vc.audioPipeline.disposed) {
+      vc.el.volume = 0;
+    }
+    if (muteEl) vc.el.muted = true;
+  }
+
+  function ensureLimiterPipeline(vc) {
+    if (!vc?.isVideo || !vc.el) return null;
+    if (vc.audioPipeline && !vc.audioPipeline.disposed) {
+      if (vc.audioPipeline.ctx.state === 'suspended') {
+        vc.audioPipeline.ctx.resume().catch(() => {});
+      }
+      return vc.audioPipeline;
+    }
+    const ctx = getSwooshContext();
+    if (!ctx) return null;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    const pipeline = attachVideoLimiter(vc.el, ctx);
+    if (pipeline) vc.audioPipeline = pipeline;
+    return vc.audioPipeline || null;
+  }
+
   function setPortfolioVolume(nextSliderVal) {
     if (destroyed) return;
     unlockSwooshContext();
@@ -706,9 +734,7 @@ export function renderPortfolioView({
 
       allVideoControllers.forEach((vc) => {
         vc.fadeTween?.kill();
-        vc.gainProxy.vol = 0;
-        vc.el.volume = 0;
-        vc.el.muted = true;
+        muteVideoOutput(vc, { muteEl: true });
       });
       syncTopbarAudioState();
       return;
@@ -722,6 +748,7 @@ export function renderPortfolioView({
     allVideoControllers.forEach((vc) => {
       if (!vc.inEvidence) return;
       vc.fadeTween?.kill();
+      ensureLimiterPipeline(vc);
       vc.gainProxy.vol = perceptualGain;
       vc.el.muted = false;
       applyVideoMix(vc);
@@ -735,7 +762,13 @@ export function renderPortfolioView({
 
   // Scale the current envelope without restarting playback or cancelling fades.
   function applyVideoMix(vc) {
-    vc.el.volume = clamp(vc.gainProxy.vol * mixGain(vc.mixChannel), 0, 1);
+    const target = clamp(vc.gainProxy.vol * mixGain(vc.mixChannel), 0, 1);
+    if (vc.audioPipeline && !vc.audioPipeline.disposed) {
+      vc.el.volume = 1;
+      vc.audioPipeline.setGain(target);
+    } else {
+      vc.el.volume = target;
+    }
   }
   const offMix = onMixChange(() => allVideoControllers.forEach(applyVideoMix));
 
@@ -768,14 +801,11 @@ export function renderPortfolioView({
               applyVideoMix(vc);
             },
             onComplete: () => {
-              vc.el.muted = true;
-              vc.el.volume = 0;
+              muteVideoOutput(vc, { muteEl: true });
             },
           });
         } else {
-          vc.gainProxy.vol = 0;
-          vc.el.muted = true;
-          vc.el.volume = 0;
+          muteVideoOutput(vc, { muteEl: true });
         }
       });
     } else {
@@ -792,6 +822,7 @@ export function renderPortfolioView({
       allVideoControllers.forEach((vc) => {
         vc.fadeTween?.kill();
         if (vc.inEvidence) {
+          ensureLimiterPipeline(vc);
           vc.el.muted = false;
           applyVideoMix(vc);
           vc.el.play().catch(() => {});
@@ -827,16 +858,17 @@ export function renderPortfolioView({
       const targetGain = getTargetVideoGain();
 
       if (silentVideoOnly || userMuted || targetGain <= 0.0005) {
-        vid.muted = true;
-        vid.volume = 0;
-        mediaObj.gainProxy.vol = 0;
+        muteVideoOutput(mediaObj, { muteEl: true });
         vid.play().catch(() => {});
         syncTopbarAudioState();
         return;
       }
 
+      ensureLimiterPipeline(mediaObj);
+
       if (wasInEvidence && !vid.paused && !vid.muted && Math.abs(mediaObj.gainProxy.vol - targetGain) <= 0.015) {
-        vid.volume = clamp(targetGain * mixGain(mediaObj.mixChannel), 0, 1);
+        mediaObj.gainProxy.vol = targetGain;
+        applyVideoMix(mediaObj);
         syncTopbarAudioState();
         return;
       }
@@ -850,12 +882,11 @@ export function renderPortfolioView({
           .then(() => {
             if (destroyed || !mediaObj.inEvidence) return;
             if (userMuted || getTargetVideoGain() <= 0.0005) {
-              vid.muted = true;
-              vid.volume = 0;
-              mediaObj.gainProxy.vol = 0;
+              muteVideoOutput(mediaObj, { muteEl: true });
               syncTopbarAudioState();
               return;
             }
+            ensureLimiterPipeline(mediaObj);
             mediaObj.fadeTween?.kill();
             mediaObj.fadeTween = gsap.to(mediaObj.gainProxy, {
               vol: getTargetVideoGain(),
@@ -873,9 +904,7 @@ export function renderPortfolioView({
             // Leaving a slide aborts play(). Only an autoplay block needs a muted retry.
             if (destroyed || !mediaObj.inEvidence || error.name !== 'NotAllowedError') return;
             userMuted = true;
-            vid.muted = true;
-            vid.volume = 0;
-            mediaObj.gainProxy.vol = 0;
+            muteVideoOutput(mediaObj, { muteEl: true });
             vid.play().catch(() => {});
             syncTopbarAudioState();
           });
@@ -901,8 +930,7 @@ export function renderPortfolioView({
     syncTopbarAudioState();
 
     if (vid.paused) {
-      mediaObj.gainProxy.vol = 0;
-      vid.volume = 0;
+      muteVideoOutput(mediaObj);
       return;
     }
 
@@ -915,13 +943,12 @@ export function renderPortfolioView({
           applyVideoMix(mediaObj);
         },
         onComplete: () => {
-          vid.volume = 0;
+          muteVideoOutput(mediaObj);
           if (!mediaObj.inEvidence) vid.pause();
         },
       });
     } else {
-      mediaObj.gainProxy.vol = 0;
-      vid.volume = 0;
+      muteVideoOutput(mediaObj);
       mediaObj.pauseTimer = setTimeout(() => {
         if (!mediaObj.inEvidence) vid.pause();
       }, 480);
@@ -997,7 +1024,9 @@ export function renderPortfolioView({
     maxIndex: 5,
     snapDurationSec: SCROLL_DETENT_CONFIG.snapDurationSec,
     onCommitTarget: (nextStop, prevStop) => {
-      ensureTunnelLoadedUpTo(nextStop + 2);
+      if (nextStop >= 1) {
+        ensureTunnelLoadedUpTo(Math.max(0, nextStop - 1));
+      }
 
       if (mode === 'case') {
         const shouldPlaySwoosh = SLIDE_SWOOSH_CONFIG.onlyGalleryCards
@@ -1029,6 +1058,8 @@ export function renderPortfolioView({
     clearTimeout(mediaObj.releaseTimer);
     clearTimeout(mediaObj.retryTimer);
     mediaObj.inEvidence = false;
+    mediaObj.audioPipeline?.dispose();
+    mediaObj.audioPipeline = null;
     mediaObj.el.pause();
     mediaObj.el.removeAttribute('src');
     mediaObj.el.load();
@@ -1071,7 +1102,7 @@ export function renderPortfolioView({
     const controller = {
       el: vid, mixChannel, isVideo: true, inEvidence: false,
       gainProxy: { vol: 0 }, fadeTween: null, pauseTimer: null,
-      releaseTimer: null, retryTimer: null,
+      releaseTimer: null, retryTimer: null, audioPipeline: null,
       load(mode) {
         vid.preload = mode;
         if (mode === 'none' || vid.hasAttribute('src')) return;
@@ -1336,7 +1367,7 @@ export function renderPortfolioView({
         },
       };
 
-      if (!deferOffscreenGallery && i < 2) {
+      if (!deferOffscreenGallery && i === 0) {
         entry.ensureLoaded();
       }
       return entry;
@@ -1579,12 +1610,12 @@ export function renderPortfolioView({
 
   scrollHintBtn.addEventListener('pointerenter', () => {
     playSliderHoverSound();
-    if (mode === 'case') ensureTunnelLoadedUpTo(2);
+    if (mode === 'case') ensureTunnelLoadedUpTo(0);
   });
   scrollHintBtn.addEventListener('click', () => {
     unlockSwooshContext();
     if (mode === 'case' && caseStepper.state.anchor === 0) {
-      ensureTunnelLoadedUpTo(2);
+      ensureTunnelLoadedUpTo(0);
       caseStepper.commitTo(1);
     }
   });
@@ -1610,6 +1641,11 @@ export function renderPortfolioView({
     if (p <= 0.001 || p >= 2.02) {
       whiteScreenEl.style.visibility = 'hidden';
       whiteScreenEl.style.opacity = '0';
+      whiteScreenEl.style.transform = `translate3d(0, ${p <= 0.001 ? '100%' : '0px'}, 0)`;
+    } else if (Math.abs(p - 1) <= 0.002) {
+      whiteScreenEl.style.visibility = 'visible';
+      whiteScreenEl.style.opacity = '1';
+      whiteScreenEl.style.transform = 'none';
     } else {
       whiteScreenEl.style.visibility = 'visible';
       whiteScreenEl.style.opacity = (1 - clamp((p - 1.15) / .8, 0, 1)).toFixed(3);
@@ -1691,7 +1727,9 @@ export function renderPortfolioView({
     if (mode === 'selector') {
       wheelStepper.feedDelta(rawPx);
     } else if (mode === 'case') {
-      ensureTunnelLoadedUpTo(caseStepper.state.anchor + 2);
+      if (caseStepper.state.anchor >= 1 || rawPx > 0) {
+        ensureTunnelLoadedUpTo(Math.max(0, caseStepper.state.anchor));
+      }
       caseStepper.feedDelta(rawPx);
     }
   };
@@ -1705,7 +1743,9 @@ export function renderPortfolioView({
     if (e.target.closest('button, a, input, #global-header-slot')) return;
     lastDragY = e.clientY;
     dragMult = e.pointerType === 'touch' ? 1.65 : 1.15;
-    if (mode === 'case') ensureTunnelLoadedUpTo(caseStepper.state.anchor + 2);
+    if (mode === 'case' && caseStepper.state.anchor >= 1) {
+      ensureTunnelLoadedUpTo(caseStepper.state.anchor);
+    }
   };
 
   const onPointerMove = (e) => {
@@ -1745,7 +1785,7 @@ export function renderPortfolioView({
     } else if (mode === 'case') {
       if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') {
         e.preventDefault();
-        ensureTunnelLoadedUpTo(caseStepper.state.anchor + 3);
+        ensureTunnelLoadedUpTo(Math.max(0, caseStepper.state.anchor));
         caseStepper.commitTo(caseStepper.state.anchor + 1);
       } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
         e.preventDefault();

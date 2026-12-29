@@ -11,15 +11,46 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
       #sec-footer .ojo-footer-wrap { overflow-y: auto; }
       #sec-footer .ojo-footer-wrap > * { flex-shrink: 0; }
       #sec-footer .ojo-ft-work {
-        display: grid;
-        justify-items: start;
-        gap: 18px;
-        max-width: 30ch;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+        margin-top: clamp(20px, calc(1.8 * var(--u)), 34px);
+        padding-top: clamp(16px, calc(1.4 * var(--u)), 26px);
+        border-top: 1px solid rgba(243, 240, 234, 0.14);
       }
-      #sec-footer .ojo-ft-work .ojo-ft-headline {
+      #sec-footer .ojo-ft-work__title {
         margin: 0;
-        line-height: 1.06;
-        text-wrap: balance;
+        font-family: var(--ds-font-sans);
+        font-weight: 400;
+        font-size: clamp(15px, calc(1.02 * var(--u)), 21px);
+        line-height: 1.35;
+        color: rgba(243, 240, 234, 0.88);
+      }
+      #sec-footer .ojo-ft-work__btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        height: 40px;
+        padding: 0 22px;
+        border-radius: 999px;
+        border: 1px solid #f3f0ea;
+        background: #f3f0ea;
+        color: #141413;
+        font-family: var(--font-mono);
+        font-size: clamp(9px, calc(0.48 * var(--u)), 10.5px);
+        font-weight: 500;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background-color 0.24s ease, border-color 0.24s ease, transform 0.24s ease;
+      }
+      #sec-footer .ojo-ft-work__btn:hover,
+      #sec-footer .ojo-ft-work__btn:focus-visible {
+        background: #e5a970;
+        border-color: #e5a970;
+        color: #141413;
+        transform: translateY(-1px);
       }
       @media (max-width: 860px) {
         #sec-footer .ojo-ft-top { flex-direction: column; gap: 32px; }
@@ -108,12 +139,6 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
 
     uiLayer.innerHTML = `
       <div class="ojo-ft-top">
-        <div class="ojo-ft-work">
-          <h2 class="ojo-ft-headline">${isPt ? 'Veja o que criamos para outras marcas.' : 'See what we’ve created for other brands.'}</h2>
-          <button type="button" class="ojo-pill-btn" data-route="/work">
-            ${isPt ? 'Ver portfólio' : 'Explore our work'} <span aria-hidden="true">→</span>
-          </button>
-        </div>
         <div class="ojo-ft-cta-block">
           <span class="ojo-ft-kicker">— ${i18n.t('contact.eyebrow')}</span>
           <h2 class="ojo-ft-headline">${i18n.t('chapters.c08.body')}</h2>
@@ -121,6 +146,12 @@ export function createFooterExperience({ container, telemetry, eventBus, router 
             <span class="ojo-circle-icon">↗</span>
             <span>${UI_FOOTER_CONFIG.email}</span>
           </a>
+          <div class="ojo-ft-work">
+            <p class="ojo-ft-work__title">${isPt ? 'Veja o que criamos para outras marcas.' : 'See what we’ve created for other brands.'}</p>
+            <button type="button" class="ojo-ft-work__btn" data-route="/work">
+              ${isPt ? 'Ver portfólio' : 'Explore our work'} <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
 
         <div class="ojo-ft-session-badge">

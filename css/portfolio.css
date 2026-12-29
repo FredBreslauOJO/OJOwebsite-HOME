@@ -719,12 +719,14 @@
   display: flex;
   align-items: center;
   padding: clamp(92px, calc(6 * var(--u)), 120px) var(--ds-page-margin-x, calc(4 * var(--u))) 32px;
-  backface-visibility: hidden;
   transform: translate3d(0, 100%, 0);
-  will-change: transform, opacity;
+  will-change: auto;
 }
 
 .ojo-portfolio .pview-editorial-grid {
+  position: relative;
+  z-index: 2;
+  opacity: 1;
   width: 100%;
   display: grid;
   grid-template-columns: calc(32 * var(--u)) calc(34 * var(--u));
