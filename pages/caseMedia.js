@@ -248,7 +248,7 @@ export default {
       "CONFIG": {
         "SLUG": "deecee",
         "ATIVO": "SIM",
-        "CLIENTE": "DeeCee"
+        "CLIENTE": "Dentsu Creative"
       },
       "TITULO": {
         "PT": "DeeCee",

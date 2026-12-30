@@ -525,6 +525,7 @@ export function renderPortfolioView({
             <span class="pview-ed-kicker" id="pviewEdKicker"></span>
             <h2 class="pview-ed-headline" id="pviewEdHeadline"></h2>
             <div class="pview-awards" id="pviewAwards" hidden></div>
+            <div class="pview-awards pview-exhibitions" id="pviewExhibitions" hidden></div>
           </div>
 
           <div class="pview-ed-right">
@@ -577,6 +578,7 @@ export function renderPortfolioView({
   const edKicker = root.querySelector('#pviewEdKicker');
   const edHeadline = root.querySelector('#pviewEdHeadline');
   const edAwards = root.querySelector('#pviewAwards');
+  const edExhibitions = root.querySelector('#pviewExhibitions');
   const edMeta = root.querySelector('#pviewEdMeta');
   const titleChallenge = root.querySelector('#pviewTitleChallenge');
   const titleProcess = root.querySelector('#pviewTitleProcess');
@@ -1292,6 +1294,19 @@ export function renderPortfolioView({
         line.textContent = credit;
         edAwards.append(line);
       }
+    }
+    const eventsByRoute = i18n.t('portfolio.exhibitionsByRoute');
+    const events = Array.isArray(eventsByRoute?.['/work/' + proj.slug])
+      ? eventsByRoute['/work/' + proj.slug]
+      : [];
+    edExhibitions.hidden = !events.length;
+    edExhibitions.replaceChildren();
+    if (events.length) {
+      const label = document.createElement('small');
+      label.textContent = i18n.t('portfolio.exhibitedAt');
+      const line = document.createElement('strong');
+      line.textContent = events.join(' · ');
+      edExhibitions.append(label, line);
     }
     edMeta.innerHTML = `
       <div><small>${i18n.t('portfolio.metaClient')}</small><strong>${proj.client}</strong></div>

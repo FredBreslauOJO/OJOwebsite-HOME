@@ -75,6 +75,20 @@ export const LOCALES = {
       challengeTitle: 'CONTEXTO',
       processTitle: 'O QUE FIZEMOS',
       awardWinner: 'Projeto vencedor',
+      exhibitedAt: 'Exibido nos eventos',
+      exhibitionsByRoute: {
+        '/work/devenir': [
+          'Cannes Lions FR',
+          'OMR Hamburgo DE',
+          'DMEXCO DE',
+          'Netcomm Forum',
+        ],
+        '/work/deecee': [
+          'Cannes Lions FR',
+          'OMR Hamburgo DE',
+          'DMEXCO DE',
+        ],
+      },
       resultTitle: 'RESULTADO',
     },
     hyperbodyIntro: {
@@ -460,6 +474,20 @@ export const LOCALES = {
       challengeTitle: 'CONTEXT',
       processTitle: 'OUR WORK',
       awardWinner: 'Award winner',
+      exhibitedAt: 'Exhibited at',
+      exhibitionsByRoute: {
+        '/work/devenir': [
+          'Cannes Lions FR',
+          'OMR Hamburg DE',
+          'DMEXCO DE',
+          'Netcomm Forum',
+        ],
+        '/work/deecee': [
+          'Cannes Lions FR',
+          'OMR Hamburg DE',
+          'DMEXCO DE',
+        ],
+      },
       resultTitle: 'OUTCOME',
     },
     hyperbodyIntro: {
