@@ -13,8 +13,22 @@ function isMobileViewport() {
 }
 
 let mobileDpr = 1.5;
+// Start conservatively. Budget physical pixels as well as CSS scale on large displays.
+const desktopProfiles = [
+  { scale: .65, pixels: 1000000, samples: 0 },
+  { scale: .85, pixels: 1600000, samples: 0 },
+  { scale: 1.25, pixels: 2600000, samples: 0 },
+  { scale: 2, pixels: 4800000, samples: 4 },
+];
+let desktopLevel = 2;
+function targetSamples() {
+  return OPTICAL_CONFIG.fallbackFadeOnly || isMobileViewport() ? 0 : desktopProfiles[desktopLevel].samples;
+}
 function getEffectiveDpr() {
-  return Math.min(window.devicePixelRatio || 1, isMobileViewport() ? mobileDpr : 2);
+  const native = window.devicePixelRatio || 1;
+  if (isMobileViewport()) return Math.min(native, mobileDpr);
+  const { scale, pixels } = desktopProfiles[desktopLevel];
+  return Math.min(native, scale, Math.sqrt(pixels / (window.innerWidth * window.innerHeight)));
 }
 
 // Probe the actual rendering surface. WebGL context attributes are fixed on
@@ -465,7 +479,7 @@ class OpticalPostFXEngine {
     this.pointerMovedFlag = 0;
     this.hasPointer = false;
 
-    this.slowFrameStreak = 0;
+    this.upgradeDelay = 0;
     this.lastFrameTime = performance.now();
   }
 
@@ -497,7 +511,7 @@ class OpticalPostFXEngine {
       magFilter: THREE.LinearFilter,
       depthBuffer: true,
       stencilBuffer: false,
-      samples: OPTICAL_CONFIG.fallbackFadeOnly || isMobileViewport() ? 0 : 4,
+      samples: targetSamples(),
     };
 
     this.rtFrom = new THREE.WebGLRenderTarget(Math.floor(w * dpr), Math.floor(h * dpr), rtOpts);
@@ -821,14 +835,21 @@ class OpticalPostFXEngine {
     }
   }
 
-  onResize() {
+  onResize(qualityOnly = false) {
     if (!this.masterRenderer) return;
-    this.ambientSource?.hero?.showShore();
+    if (!qualityOnly) this.ambientSource?.hero?.showShore();
     const w = Math.max(2, window.innerWidth);
     const h = Math.max(2, window.innerHeight);
     const dpr = getEffectiveDpr();
 
     const canvas = this.masterRenderer.domElement;
+    const samples = targetSamples();
+    for (const target of [this.rtFrom, this.rtTo]) {
+      if (target.samples !== samples) {
+        target.dispose();
+        target.samples = samples;
+      }
+    }
     if (this.viewportWidth === w && this.viewportHeight === h && this.viewportDpr === dpr) return;
     this.viewportWidth = w;
     this.viewportHeight = h;
@@ -1017,6 +1038,43 @@ class OpticalPostFXEngine {
     this.compositeMat.uniforms.uRippleStrength.value = OPTICAL_CONFIG.rippleStrength;
   }
 
+  adaptDesktopQuality(dt) {
+    const shore = Boolean(this.ambientSource?.hero && !this.ambientSource.intro);
+    const stage = shore ? 'shore' : this.activeStageId;
+    if (document.hidden || this.isTransitioning || this.frameMonitor || editingDof ||
+        (this.ambientSource && !this.ambientSource.hero) || !stage || dt <= 0 ||
+        document.body.classList.contains('has-interlude')) {
+      this.desktopWindow = null;
+      this.fastDesktopWindows = 0;
+      return;
+    }
+    if (stage !== this.desktopStage) {
+      this.desktopStage = stage;
+      this.desktopWindow = null;
+      this.fastDesktopWindows = 0;
+      this.upgradeDelay = 0;
+    }
+    // Bound single loading stalls, but count repeated very slow frames.
+    const sample = (this.desktopWindow ??= { ms: 0, frames: 0 });
+    sample.ms += Math.min(dt, 250);
+    sample.frames++;
+    if (sample.ms < 1500) return;
+    this.desktopWindow = null;
+    const fps = sample.frames * 1000 / sample.ms;
+    this.fastDesktopWindows = fps > (shore ? 27 : 50) ? this.fastDesktopWindows + 1 : 0;
+    if (this.upgradeDelay) this.upgradeDelay--;
+    const slow = fps < (shore ? 21 : 28);
+    if (slow && desktopLevel > 0) {
+      // Avoid retrying a failed upgrade repeatedly in the same chapter.
+      this.upgradeDelay = 10;
+      desktopLevel--;
+    } else if (this.fastDesktopWindows >= 4 && !this.upgradeDelay && desktopLevel < desktopProfiles.length - 1) {
+      desktopLevel++;
+    } else return;
+    this.fastDesktopWindows = 0;
+    this.onResize(true);
+  }
+
   adaptMobileResolution(dt) {
     // Ignore loading stalls and warp. Recovery requires sustained headroom.
     if (!isMobileViewport() || document.hidden || this.isTransitioning || this.frameMonitor ||
@@ -1058,15 +1116,8 @@ class OpticalPostFXEngine {
         document.body.classList.contains('has-interlude') && now - this.lastFrameTime < 32) return;
     const dtMs = now - this.lastFrameTime;
     this.lastFrameTime = now;
-    this.adaptMobileResolution(dtMs);
-    if (dtMs > 62 && dtMs < 400 && !this.isTransitioning) {
-      this.slowFrameStreak++;
-      if (this.slowFrameStreak > 55 && !OPTICAL_CONFIG.fallbackFadeOnly) {
-        OPTICAL_CONFIG.fallbackFadeOnly = true;
-      }
-    } else {
-      this.slowFrameStreak = Math.max(0, this.slowFrameStreak - 1);
-    }
+    if (isMobileViewport()) this.adaptMobileResolution(dtMs);
+    else this.adaptDesktopQuality(dtMs);
 
     const sample = this.frameMonitor;
     if (this.activeStageId === 'hand' && !sample && !document.hidden && !this.isTransitioning && dtMs < 1000) {
@@ -1135,10 +1186,11 @@ class OpticalPostFXEngine {
     }
 
     const cu = this.compositeMat.uniforms;
+    const cinematic = useDof && (isMobileViewport() || desktopLevel >= 2 || editingDof || dofMode === '1');
     cu.depthFrom.value = fromMeta.camera ? this.rtFrom.depthTexture : null;
     cu.depthTo.value = this.isTransitioning && toMeta.camera ? this.rtTo.depthTexture : null;
     const setLens = (uniform, camera, id) => {
-      if (!useDof || dofSettings.bypass || !camera?.isPerspectiveCamera) return uniform.value.set(0, 0, 0, 0);
+      if (!cinematic || dofSettings.bypass || !camera?.isPerspectiveCamera) return uniform.value.set(0, 0, 0, 0);
       const preset = dofSettings.stages[id] ?? dofDefaults[id];
       const target = camera.userData.focusTarget;
       const distance =
@@ -1158,7 +1210,7 @@ class OpticalPostFXEngine {
     const sceneWeight = (fromMeta.camera ? 1 - cu.uMix.value : 0) + (toMeta.camera ? cu.uMix.value : 0);
     cu.uContactStrength.value = OPTICAL_CONFIG.contactStrength;
     const setContact = (camera, z, light) => {
-      if (!useDof || !camera?.isPerspectiveCamera || !OPTICAL_CONFIG.contactStrength) {
+      if (!cinematic || !camera?.isPerspectiveCamera || !OPTICAL_CONFIG.contactStrength) {
         z.value.set(0, 0);
         return;
       }
